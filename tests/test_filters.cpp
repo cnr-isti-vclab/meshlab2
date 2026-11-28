@@ -7081,7 +7081,7 @@ void FilterTests::textureSignalProcessingRepairsAndDilatesSeams()
     reloaded.setCurrentMeshIndex(0);
     const MeshFilterRunResult fromFile = reloaded.runFilter(dilateKey, radius);
     QVERIFY2(fromFile.success, qPrintable(fromFile.errorMessage));
-    QCOMPARE(Document::meshTextureAssociationCount(reloaded.mesh(0)), 1);
+    QCOMPARE(Document::meshImageCount(reloaded.mesh(0)), 1);
     QImage written;
     QString error;
     QVERIFY2(TextureAssociationUtils::loadAssociatedTextureImage(reloaded.mesh(0), 0, written, error), qPrintable(error));
@@ -7536,7 +7536,7 @@ void FilterTests::textureSignalProcessingDetailSizeIsTheCrossover()
         Document doc;
         QVERIFY(doc.addMesh(grid, QStringLiteral("grid"), vcg::tri::io::Mask::IOM_WEDGTEXCOORD) >= 0);
         doc.setCurrentMeshIndex(0);
-        TextureAssociationUtils::replaceTextureAssociations(doc.mesh(0), { TextureAssociationUtils::makeTextureAssetFromImage(wave, QStringLiteral("wave.png")) });
+        TextureAssociationUtils::resetTextureAssociations(doc.mesh(0), { TextureAssociationUtils::makeTextureAssetFromImage(wave, QStringLiteral("wave.png")) });
         MeshFilterParameterValues params;
         params.insert(QStringLiteral("detailSize"), wavelength);
         params.insert(QStringLiteral("gradientScale"), scale);
@@ -7818,7 +7818,7 @@ void FilterTests::textureSignalProcessingTakesUvsAlignedWithTheTexels()
         for (int y = 0; y < size; ++y)
             for (int x = 0; x < size; ++x)
                 ramp.setPixel(x, y, qRgba(x * 255 / size, y * 255 / size, 128, 255));
-        TextureAssociationUtils::replaceTextureAssociations(doc.mesh(0), { TextureAssociationUtils::makeTextureAssetFromImage(ramp, QStringLiteral("ramp.png")) });
+        TextureAssociationUtils::resetTextureAssociations(doc.mesh(0), { TextureAssociationUtils::makeTextureAssetFromImage(ramp, QStringLiteral("ramp.png")) });
         const MeshFilterRunResult smooth = doc.runFilter(smoothKey, {});
         QVERIFY2(smooth.success, qPrintable(QStringLiteral("%1: %2").arg(size).arg(smooth.errorMessage)));
         MeshFilterParameterValues lic;
@@ -10959,7 +10959,7 @@ void FilterTests::packTextureImagesCreatesGutteredAtlas()
     QImage green(2, 2, QImage::Format_RGBA8888);
     red.fill(Qt::red);
     green.fill(Qt::green);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(meshIndex),
         {
             TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("red.png")),
@@ -11159,7 +11159,7 @@ void FilterTests::removeTexturesCanTakeOne()
         VCGMesh mesh;
         makeTwoTextureTriangles(mesh); // face 0 on texture 0, face 1 on texture 1
         const int index = doc.addMesh(mesh, QStringLiteral("uv"), Mask::IOM_VERTCOORD | Mask::IOM_WEDGTEXCOORD);
-        TextureAssociationUtils::replaceTextureAssociations(
+        TextureAssociationUtils::resetTextureAssociations(
             doc.mesh(index),
             { TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("red.png")),
               TextureAssociationUtils::makeTextureAssetFromImage(green, QStringLiteral("green.png")) });
@@ -11344,7 +11344,7 @@ void FilterTests::texelDensityCountsTexelsPerUnit()
     QImage wide(512, 128, QImage::Format_RGB32), small(64, 64, QImage::Format_RGB32);
     wide.fill(Qt::red);
     small.fill(Qt::green);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(0),
         { TextureAssociationUtils::makeTextureAssetFromImage(wide, QStringLiteral("wide.png")),
           TextureAssociationUtils::makeTextureAssetFromImage(small, QStringLiteral("small.png")) });
@@ -11677,7 +11677,7 @@ void FilterTests::textureFiltersWriteNoFile()
     Document doc;
     const int index = doc.addMesh(mesh, QStringLiteral("disk.ply"), mask);
     doc.setCurrentMeshIndex(index);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(index), { TextureAssociationUtils::makeTextureAssetFromPath(original) });
     QCOMPARE(doc.saveMesh(index, layerDir.filePath(QStringLiteral("disk.ply"))), 0);
     const QStringList before = QDir(layerDir.path()).entryList(QDir::Files);
@@ -11720,7 +11720,7 @@ void FilterTests::textureFiltersWriteNoFile()
     Document normals;
     const int n = normals.addMesh(mesh, QStringLiteral("disk.ply"), mask);
     normals.setCurrentMeshIndex(n);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         normals.mesh(n), { TextureAssociationUtils::makeTextureAssetFromPath(original) });
     const QString tangentKey = filterKeyForId(normals, QStringLiteral("convert_object_space_normal_map_to_tangent_space"));
     QVERIFY(!tangentKey.isEmpty());
@@ -11741,7 +11741,7 @@ void FilterTests::textureFiltersWriteNoFile()
     Document renamed;
     const int k = renamed.addMesh(mesh, QStringLiteral("disk.ply"), mask);
     renamed.setCurrentMeshIndex(k);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         renamed.mesh(k), { TextureAssociationUtils::makeTextureAssetFromPath(original) });
     QCOMPARE(renamed.saveMesh(k, layerDir.filePath(QStringLiteral("renamed.ply"))), 0);
     QCOMPARE(renamed.meshTextureStoredState(k, 0), Document::StoredState::Stored);
@@ -11807,7 +11807,7 @@ void FilterTests::closestPointTransfersWriteTheCurrentLayer()
     const int from = doc.addMesh(source, QStringLiteral("source"), mask);
     QImage blue(32, 32, QImage::Format_RGB32);
     blue.fill(Qt::blue);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(from), { TextureAssociationUtils::makeTextureAssetFromImage(blue, QStringLiteral("blue.png")) });
     QCOMPARE(doc.saveMesh(from, dir.filePath(QStringLiteral("source.ply"))), 0);
     VCGMesh target;
@@ -12524,7 +12524,7 @@ int addSeamRampLayer(Document &doc, const QString &name, bool withTexture)
         for (int x = 0; x < 8; ++x)
             for (int y = 0; y < 8; ++y)
                 texture.setPixel(x, y, qRgba(x < 4 ? 20 * x : 20 * x - 70, 0, 0, 255));
-        TextureAssociationUtils::replaceTextureAssociations(
+        TextureAssociationUtils::resetTextureAssociations(
             doc.mesh(index),
             { TextureAssociationUtils::makeTextureAssetFromImage(texture, QStringLiteral("ramps.png")) });
     }
@@ -12588,7 +12588,7 @@ void FilterTests::measureSeamDiscrepancyComparesTheColorsAcrossASeam()
         vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_WEDGTEXCOORD);
     doc.setCurrentMeshIndex(whole);
     QVERIFY(!doc.runFilter(key, MeshFilterParameterValues()).success);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(whole),
         { TextureAssociationUtils::makeTextureAssetFromImage(texture, QStringLiteral("ramps.png")) });
     r = doc.runFilter(key, MeshFilterParameterValues());
@@ -12901,7 +12901,7 @@ void FilterTests::texmetroReportScriptNamesKeysThatTheFiltersReturn()
         vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_WEDGTEXCOORD);
     QImage image(8, 8, QImage::Format_ARGB32);
     image.fill(qRgba(120, 80, 40, 255));
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(index), { TextureAssociationUtils::makeTextureAssetFromImage(image, QStringLiteral("flat.png")) });
     doc.setCurrentMeshIndex(index);
 
@@ -14970,7 +14970,7 @@ void FilterTests::islandMergeSurvivesATextureItCannotDecode()
         // pointing at a legacy .tga leaves behind, since import records the path and
         // decodes nothing.
         TextureAssociationUtils::ensureTextureListed(doc.mesh(index), texturePath);
-        return Document::meshTextureAssociationCount(doc.mesh(index)) == 1;
+        return Document::meshImageCount(doc.mesh(index)) == 1;
     };
 
     MeshFilterParameterValues params;
@@ -19127,7 +19127,7 @@ void FilterTests::packUvChartsWorksWithoutATexture()
         if (runSuccessPath) {
             Document doc;
             QVERIFY(build(doc));
-            QCOMPARE(Document::meshTextureAssociationCount(doc.mesh(0)), 0);
+            QCOMPARE(Document::meshImageCount(doc.mesh(0)), 0);
             MeshFilterParameterValues params;
             params.insert(QStringLiteral("resampleTextures"), false);
             // Only the island merge has it, and without it the merge search is slow.
@@ -19138,7 +19138,7 @@ void FilterTests::packUvChartsWorksWithoutATexture()
             QVERIFY2(r.success, qPrintable(QStringLiteral("%1: %2").arg(id, r.errorMessage)));
             QVERIFY(!r.newMeshIndices.empty());
             const Document::MeshEntry &out = doc.mesh(r.newMeshIndices.front());
-            QCOMPARE(Document::meshTextureAssociationCount(out), 0);
+            QCOMPARE(Document::meshImageCount(out), 0);
             QVERIFY2(vcg::tri::HasPerWedgeTexCoord(out.mesh), qPrintable(id));
         }
 
@@ -19186,7 +19186,7 @@ void FilterTests::atlasFiltersLeaveUntexturedFacesAlone()
         if (textured) {
             QImage image(256, 256, QImage::Format_RGBA8888);
             image.fill(Qt::red);
-            TextureAssociationUtils::replaceTextureAssociations(
+            TextureAssociationUtils::resetTextureAssociations(
                 doc.mesh(meshIndex),
                 { TextureAssociationUtils::makeTextureAssetFromImage(image, QStringLiteral("red.png")) });
         }
@@ -19255,7 +19255,7 @@ void FilterTests::textureFiltersLeaveUntexturedFacesOut()
     QImage red(256, 256, QImage::Format_RGBA8888), green(256, 256, QImage::Format_RGBA8888);
     red.fill(Qt::red);
     green.fill(Qt::green);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(meshIndex),
         { TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("red.png")),
           TextureAssociationUtils::makeTextureAssetFromImage(green, QStringLiteral("green.png")) });
@@ -19372,7 +19372,7 @@ void FilterTests::packUvChartsRunsEveryAlgorithm()
 
         QImage texture(256, 256, QImage::Format_RGBA8888);
         texture.fill(Qt::red);
-        TextureAssociationUtils::replaceTextureAssociations(
+        TextureAssociationUtils::resetTextureAssociations(
             doc.mesh(meshIndex),
             { TextureAssociationUtils::makeTextureAssetFromImage(
                   texture, QStringLiteral("atlas.png")) });
@@ -19442,7 +19442,7 @@ void FilterTests::textureIslandMergeCanSkipResampling()
 
         QImage texture(256, 256, QImage::Format_RGBA8888);
         texture.fill(Qt::red);
-        TextureAssociationUtils::replaceTextureAssociations(
+        TextureAssociationUtils::resetTextureAssociations(
             doc.mesh(meshIndex),
             { TextureAssociationUtils::makeTextureAssetFromImage(
                   texture, QStringLiteral("atlas.png")) });
@@ -19460,7 +19460,7 @@ void FilterTests::textureIslandMergeCanSkipResampling()
         if (r.newMeshIndices.empty()) { error = QStringLiteral("no output layer"); return false; }
 
         const Document::MeshEntry &out = doc.mesh(r.newMeshIndices.front());
-        outputTextures = Document::meshTextureAssociationCount(out);
+        outputTextures = Document::meshImageCount(out);
         // The point of the option is the UV layout, so it must survive either way.
         if (!vcg::tri::HasPerWedgeTexCoord(out.mesh)) {
             error = QStringLiteral("output lost its per-wedge UVs");

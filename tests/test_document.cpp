@@ -20,6 +20,7 @@
 #include "testdatasets.h"
 #include "filedialogdirectory.h"
 #include "textureassociationutils.h"
+#include "textureresampling.h"
 #include <QImageReader>
 #include "layerdata.h"
 #include "helperprocess.h"
@@ -167,6 +168,8 @@ private slots:
     void reloadKeepsMaterialChannelTextures();
     void gltfFacesUseTheirOwnMaterial();
     void materialsRoundTripThroughGltfAndUsd();
+    void textureNumberingPutsBaseColorsFirst();
+    void resamplingCopiesWhatMovedByTexelSymmetries();
     void savingWithoutAMaskWritesWhatTheLayerHolds();
     void e57SavesAConstantColor();
     void e57RoundTripsPointAttributes();
@@ -2012,7 +2015,7 @@ void DocumentTests::saveMeshLabProjectWritesWhatChangedUnderUniqueNames()
             doc.mesh(i).mesh.face[0].WT(corner).N() = 0;
         QImage image(4, 4, QImage::Format_RGB32);
         image.fill(color);
-        TextureAssociationUtils::replaceTextureAssociations(
+        TextureAssociationUtils::resetTextureAssociations(
             doc.mesh(i), { TextureAssociationUtils::makeTextureAssetFromImage(image, QStringLiteral("scan_color.png")) });
         doc.mesh(i).ioMask |= vcg::tri::io::Mask::IOM_WEDGTEXCOORD;
         return i;
@@ -5550,6 +5553,191 @@ void DocumentTests::materialsRoundTripThroughGltfAndUsd()
     QVERIFY(std::abs(back.metallicFactor) < 1e-6f);
 }
 
+// A layer's textures are numbered by one rule: slot i's base color is image i, the materials'
+// other maps after. Faces count slots, pickers count images; appending a texture keeps the rule;
+// the OBJ importer on rapidobj, which listed every map of every material and gave every face slot
+// 0, now gives each face its material's slot; a misnumbered layer is put in order.
+void DocumentTests::textureNumberingPutsBaseColorsFirst()
+{
+    // glTF: two textured materials (sharing one image) and a normal map.
+    Document doc;
+    QCOMPARE(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/data/gltf/shared_materials.gltf")), 0);
+    Document::MeshEntry &entry = doc.mesh(0);
+    QCOMPARE(Document::meshMaterialSlotCount(entry), 2);
+    QCOMPARE(Document::meshImageCount(entry), 3);
+    QCOMPARE(entry.materialSet.entries[1].normalTexture.assetIndex, 2);
+
+    // Appending goes in after the base colors: the normal map moves up, and its reference with it.
+    MeshIOTextureAsset added;
+    added.name = QStringLiteral("added.png");
+    added.image = QImage(2, 2, QImage::Format_RGBA8888);
+    TextureAssociationUtils::appendTextureAssociations(entry, { added });
+    QCOMPARE(Document::meshMaterialSlotCount(entry), 3);
+    QCOMPARE(entry.materialSet.entries[2].baseColorTexture.assetIndex, 2);
+    QCOMPARE(Document::meshTextureDisplayName(entry, 2), QStringLiteral("added.png"));
+    QCOMPARE(entry.materialSet.entries[1].normalTexture.assetIndex, 3);
+
+    // Replacing base colors keeps each slot's other maps; resetting says what it dropped.
+    MeshIOTextureAsset painted;
+    painted.name = QStringLiteral("painted.png");
+    painted.image = QImage(2, 2, QImage::Format_RGBA8888);
+    TextureAssociationUtils::replaceBaseColorTextures(entry, { painted, painted });
+    QCOMPARE(Document::meshTextureDisplayName(entry, 1), QStringLiteral("painted.png"));
+    QCOMPARE(entry.materialSet.entries[1].baseColorTexture.assetIndex, 1);
+    QCOMPARE(entry.materialSet.entries[1].normalTexture.assetIndex, 3);
+    const QString dropped = TextureAssociationUtils::resetTextureAssociations(entry, { painted });
+    QVERIFY2(dropped.contains(QStringLiteral("normal")) && dropped.contains(QStringLiteral("1 material")), qPrintable(dropped));
+    QVERIFY(TextureAssociationUtils::resetTextureAssociations(entry, { painted }).isEmpty());
+
+    // A layer whose importer listed the normal map first is put in order.
+    Document::MeshEntry misnumbered;
+    MeshIOTextureAsset normal, base;
+    normal.name = QStringLiteral("normal.png");
+    normal.image = QImage(1, 1, QImage::Format_RGBA8888);
+    base.name = QStringLiteral("base.png");
+    base.image = QImage(1, 1, QImage::Format_RGBA8888);
+    misnumbered.textureAssets = { normal, base };
+    MeshIOMaterialSlot slot;
+    slot.baseColorTexture.assetIndex = 1;
+    slot.normalTexture.assetIndex = 0;
+    misnumbered.materialSet.entries = { slot };
+    QVERIFY(TextureAssociationUtils::enforceTextureNumbering(misnumbered));
+    QCOMPARE(misnumbered.textureAssets[0].name, QStringLiteral("base.png"));
+    QCOMPARE(misnumbered.materialSet.entries[0].baseColorTexture.assetIndex, 0);
+    QCOMPARE(misnumbered.materialSet.entries[0].normalTexture.assetIndex, 1);
+    QVERIFY(!TextureAssociationUtils::enforceTextureNumbering(misnumbered));
+
+    // OBJ through rapidobj: two materials with a diffuse map, one with a normal map too, one
+    // with none; each face takes its own material's slot.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    for (const QString name : { QStringLiteral("a.png"), QStringLiteral("a_normal.png"), QStringLiteral("b.png") })
+        QVERIFY(QImage(2, 2, QImage::Format_RGB32).save(dir.filePath(name)));
+    QFile mtl(dir.filePath(QStringLiteral("two.mtl")));
+    QVERIFY(mtl.open(QIODevice::WriteOnly | QIODevice::Text));
+    mtl.write("newmtl A\nKd 1 1 1\nmap_Kd a.png\nnorm a_normal.png\n"
+              "newmtl Plain\nKd 0 0 1\n"
+              "newmtl B\nKd 1 1 1\nmap_Kd b.png\n");
+    mtl.close();
+    QFile obj(dir.filePath(QStringLiteral("two.obj")));
+    QVERIFY(obj.open(QIODevice::WriteOnly | QIODevice::Text));
+    obj.write("mtllib two.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\n"
+              "usemtl A\nf 1/1 2/2 3/3\nusemtl Plain\nf 2/2 4/4 3/3\nusemtl B\nf 1/1 3/3 4/4\n");
+    obj.close();
+    Document rapid;
+    const QString previousObj = rapid.preferredImportPluginForExtension(QStringLiteral("obj"));
+    const auto restore = qScopeGuard([&] {
+        rapid.setPreferredImportPluginForExtension(QStringLiteral("obj"), previousObj);
+    });
+    rapid.setPreferredImportPluginForExtension(QStringLiteral("obj"), QStringLiteral("io_obj_rapidobj"));
+    QCOMPARE(rapid.loadMesh(dir.filePath(QStringLiteral("two.obj"))), 0);
+    const Document::MeshEntry &loaded = rapid.mesh(0);
+    QCOMPARE(Document::meshMaterialSlotCount(loaded), 2);
+    QCOMPARE(Document::meshTextureDisplayName(loaded, 0), QStringLiteral("a.png"));
+    QCOMPARE(Document::meshTextureDisplayName(loaded, 1), QStringLiteral("b.png"));
+    QVERIFY(loaded.materialSet.entries[0].normalTexture.isValid());
+    QCOMPARE(int(loaded.mesh.face[0].cWT(0).N()), 0);
+    QCOMPARE(int(loaded.mesh.face[1].cWT(0).N()), -1);
+    QCOMPARE(int(loaded.mesh.face[2].cWT(0).N()), 1);
+}
+
+// Resampling a layer's materials onto new texture coordinates: a quarter turn of the coordinates
+// moves every texel centre onto a texel centre, so the base color comes back texel for texel and
+// the tangent-space normal map with its two tangent components turned, exactly; a 1.5 scale is
+// sampled. The material keeps its factors, and roughness and metallic, read from green and blue of
+// one image, still share one.
+void DocumentTests::resamplingCopiesWhatMovedByTexelSymmetries()
+{
+    VCGMesh quad;
+    for (const auto &p : { VCGMesh::CoordType(0, 0, 0), VCGMesh::CoordType(1, 0, 0), VCGMesh::CoordType(1, 1, 0),
+                           VCGMesh::CoordType(0, 1, 0) })
+        vcg::tri::Allocator<VCGMesh>::AddVertex(quad, p);
+    vcg::tri::Allocator<VCGMesh>::AddFace(quad, size_t(0), size_t(1), size_t(2));
+    vcg::tri::Allocator<VCGMesh>::AddFace(quad, size_t(0), size_t(2), size_t(3));
+    quad.face.EnableWedgeTexCoord();
+    for (VCGFace &f : quad.face)
+        for (int k = 0; k < 3; ++k) {
+            f.WT(k).U() = f.V(k)->P()[0];
+            f.WT(k).V() = f.V(k)->P()[1];
+            f.WT(k).N() = 0;
+        }
+    const int n = 8;
+    const auto pattern = [n](int seed) {
+        QImage image(n, n, QImage::Format_ARGB32);
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x)
+                image.setPixel(x, y, qRgba((x * 31 + seed) % 256, (y * 37 + seed * 3) % 256, (x * y * 7 + seed) % 256, 255));
+        return image;
+    };
+    const QImage base = pattern(1), normal = pattern(2), orm = pattern(3);
+    MeshIOMaterialSlot slot;
+    slot.name = QStringLiteral("Stone");
+    slot.baseColorTexture.assetIndex = 0;
+    slot.normalTexture.assetIndex = 1;
+    slot.roughnessTexture.assetIndex = 2;
+    slot.roughnessTexture.channel = MeshIOTextureChannel::G;
+    slot.metallicTexture.assetIndex = 2;
+    slot.metallicTexture.channel = MeshIOTextureChannel::B;
+    slot.roughnessFactor = 0.4f;
+    slot.metallicFactor = 0.9f;
+
+    const auto makeLayer = [&](Document &doc) -> Document::MeshEntry & {
+        using M = vcg::tri::io::Mask;
+        const int i = doc.addMesh(quad, QStringLiteral("stone"), M::IOM_VERTCOORD | M::IOM_FACEINDEX | M::IOM_WEDGTEXCOORD);
+        Document::MeshEntry &entry = doc.mesh(i);
+        entry.textureAssets = { TextureAssociationUtils::makeTextureAssetFromImage(base, QStringLiteral("base.png")),
+            TextureAssociationUtils::makeTextureAssetFromImage(normal, QStringLiteral("normal.png")),
+            TextureAssociationUtils::makeTextureAssetFromImage(orm, QStringLiteral("orm.png")) };
+        entry.materialSet.entries = { slot };
+        return entry;
+    };
+
+    // A quarter turn about the centre: new (u, v) = (1 - v, u).
+    Document doc;
+    Document::MeshEntry &entry = makeLayer(doc);
+    const auto old = TextureResampling::captureParametrization(entry.mesh);
+    for (VCGFace &f : entry.mesh.face)
+        for (int k = 0; k < 3; ++k) {
+            const vcg::Point2f p = f.WT(k).P();
+            f.WT(k).P() = vcg::Point2f(1 - p[1], p[0]);
+        }
+    TextureResampling::Report report;
+    QString error;
+    QVERIFY2(TextureResampling::resampleMaterials(entry, old, {}, report, error), qPrintable(error));
+    QVERIFY(report.exactTexels > 0);
+    QCOMPARE(report.sampledTexels, qint64(0));
+    const MeshIOMaterialSlot &back = entry.materialSet.entries[0];
+    QCOMPARE(back.name, QStringLiteral("Stone"));
+    QCOMPARE(back.roughnessFactor, 0.4f);
+    QCOMPARE(back.metallicFactor, 0.9f);
+    QCOMPARE(back.baseColorTexture.assetIndex, 0);
+    QCOMPARE(back.roughnessTexture.assetIndex, back.metallicTexture.assetIndex);
+    QCOMPARE(back.roughnessTexture.channel, MeshIOTextureChannel::G);
+    QCOMPARE(back.metallicTexture.channel, MeshIOTextureChannel::B);
+    // Texel (x, y) of the new image, rows from the bottom, is texel (y, n - 1 - x) of the old one.
+    const auto at = [n](const QImage &image, int x, int y) { return image.pixel(x, n - 1 - y); };
+    const QImage &newBase = entry.textureAssets[size_t(back.baseColorTexture.assetIndex)].image;
+    const QImage &newNormal = entry.textureAssets[size_t(back.normalTexture.assetIndex)].image;
+    for (int y = 0; y < n; ++y)
+        for (int x = 0; x < n; ++x) {
+            QCOMPARE(at(newBase, x, y), at(base, y, n - 1 - x));
+            // The new tangent is the old bitangent turned back: x' = -y, y' = x.
+            const QRgb o = at(normal, y, n - 1 - x);
+            QCOMPARE(at(newNormal, x, y), qRgba(255 - qGreen(o), qRed(o), qBlue(o), qAlpha(o)));
+        }
+
+    // Scaled by 1.5: no texel centre lands on one, so the images are sampled.
+    Document scaledDoc;
+    Document::MeshEntry &scaled = makeLayer(scaledDoc);
+    const auto before = TextureResampling::captureParametrization(scaled.mesh);
+    for (VCGFace &f : scaled.mesh.face)
+        for (int k = 0; k < 3; ++k)
+            f.WT(k).P() = f.WT(k).P() / 1.5f;
+    TextureResampling::Report scaledReport;
+    QVERIFY2(TextureResampling::resampleMaterials(scaled, before, {}, scaledReport, error), qPrintable(error));
+    QVERIFY(scaledReport.sampledTexels > 0);
+}
+
 // A layer whose first texture exists only in memory -- what Texture Defragmentation leaves --
 // and whose second has a file of its own. Saving writes the first next to the mesh in every
 // format, whatever the options, and refers to or copies the second; reopening finds both, on
@@ -5585,7 +5773,7 @@ void DocumentTests::savingWritesTheTexturesNoFileHolds()
 
     Document doc;
     const int index = doc.addMesh(mesh, QStringLiteral("defragmented"), vcg::tri::io::Mask::IOM_WEDGTEXCOORD);
-    TextureAssociationUtils::replaceTextureAssociations(doc.mesh(index), {
+    TextureAssociationUtils::resetTextureAssociations(doc.mesh(index), {
         TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("atlas image.png")),
         TextureAssociationUtils::makeTextureAssetFromPath(bluePath) });
     QCOMPARE(doc.meshTextureStoredState(index, 0), Document::StoredState::NotStored);
@@ -5600,7 +5788,7 @@ void DocumentTests::savingWritesTheTexturesNoFileHolds()
         Document saving;
         const int i = saving.addMesh(doc.mesh(index).mesh, QStringLiteral("defragmented"),
                                      vcg::tri::io::Mask::IOM_WEDGTEXCOORD);
-        TextureAssociationUtils::replaceTextureAssociations(saving.mesh(i), doc.mesh(index).textureAssets);
+        TextureAssociationUtils::resetTextureAssociations(saving.mesh(i), doc.mesh(index).textureAssets);
         QCOMPARE(saving.saveMesh(i, path, options), 0);
         QCOMPARE(saving.meshStoredState(i), Document::StoredState::Stored);
         QCOMPARE(saving.meshTextureStoredState(i, 0), Document::StoredState::Stored);
@@ -5681,7 +5869,7 @@ void DocumentTests::savingOneTextureOrPlaneNamesItsFile()
     doc.mesh(0).mesh.face.EnableWedgeTexCoord();
     QImage red(4, 4, QImage::Format_RGB32);
     red.fill(Qt::red);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(0), { TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("atlas.png")) });
     MeshIOSaveOptions options;
     options.mask = vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEINDEX

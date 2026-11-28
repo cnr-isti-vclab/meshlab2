@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSet>
 #include <QImageReader>
 #include <QObject>
 
@@ -315,7 +316,7 @@ TextureSizes resolveTextureSizes(const Document::MeshEntry &entry, int askedWidt
         result.error = QObject::tr("Give both Texture Width and Texture Height, or neither.");
         return result;
     }
-    const int textureCount = Document::meshTextureAssociationCount(entry);
+    const int textureCount = Document::meshImageCount(entry);
     if (askedWidth > 0) {
         result.sizes.assign(size_t(std::max(textureCount, 1)), QSizeF(askedWidth, askedHeight));
         result.units = QObject::tr("texels of a %1 x %2 texture").arg(askedWidth).arg(askedHeight);
@@ -356,10 +357,61 @@ void rebuildLegacyTextureAssociation(Document::MeshEntry &entry)
     }
 }
 
-void replaceTextureAssociations(
+void replaceBaseColorTextures(
     Document::MeshEntry &entry,
     const std::vector<MeshIOTextureAsset> &assets)
 {
+    // Slot i's base color is image i (Document::meshImageCount): replacing it is replacing the
+    // image, the slot's other references untouched. More images than slots make new slots.
+    const int slotCount = Document::meshMaterialSlotCount(entry);
+    for (int i = 0; i < int(assets.size()); ++i) {
+        if (i < slotCount && i < int(entry.textureAssets.size())) {
+            entry.textureAssets[size_t(i)] = assets[size_t(i)];
+        } else if (i >= slotCount) {
+            appendTextureAssociations(entry, { assets[size_t(i)] });
+            continue;
+        } else {
+            while (int(entry.textureAssets.size()) < i)
+                entry.textureAssets.push_back(MeshIOTextureAsset{});
+            entry.textureAssets.push_back(assets[size_t(i)]);
+        }
+        if (i < int(entry.materialSet.entries.size())) {
+            MeshIOMaterialTextureRef &base = entry.materialSet.entries[size_t(i)].baseColorTexture;
+            base.fileName = assets[size_t(i)].name.trimmed();
+            base.filePath = assets[size_t(i)].sourcePath.trimmed();
+            base.assetIndex = i;
+        }
+    }
+    rebuildLegacyTextureAssociation(entry);
+}
+
+QString resetTextureAssociations(
+    Document::MeshEntry &entry,
+    const std::vector<MeshIOTextureAsset> &assets)
+{
+    // What goes with the old materials, for the filter's log: their maps other than the base
+    // color. Factors only scale those maps and the base color, so they are not counted apart.
+    int withMaps = 0;
+    QSet<QString> kinds;
+    for (const MeshIOMaterialSlot &slot : entry.materialSet.entries) {
+        bool any = false;
+        forEachTextureRef(slot, [&](MeshIOTextureRole role, const MeshIOMaterialTextureRef &ref) {
+            if (role == MeshIOTextureRole::BaseColor || !ref.isValid())
+                return;
+            any = true;
+            kinds.insert(role == MeshIOTextureRole::Normal ? QObject::tr("normal")
+                : role == MeshIOTextureRole::Occlusion     ? QObject::tr("occlusion")
+                : role == MeshIOTextureRole::Roughness     ? QObject::tr("roughness")
+                : role == MeshIOTextureRole::Metallic      ? QObject::tr("metallic")
+                                                           : QObject::tr("emissive"));
+        });
+        withMaps += any ? 1 : 0;
+    }
+    QStringList sorted(kinds.begin(), kinds.end());
+    sorted.sort();
+    const QString dropped = withMaps == 0 ? QString()
+        : QObject::tr("dropped the %1 maps of %n material(s)", nullptr, withMaps).arg(sorted.join(QStringLiteral(", ")));
+
     entry.textureAssets = assets;
     rebuildLegacyTextureAssociation(entry);
     entry.materialSet.clear();
@@ -372,16 +424,33 @@ void replaceTextureAssociations(
         slot.baseColorTexture.assetIndex = i;
         entry.materialSet.entries.push_back(std::move(slot));
     }
+    return dropped;
 }
 
 void appendTextureAssociations(
     Document::MeshEntry &entry,
     const std::vector<MeshIOTextureAsset> &assets)
 {
-    const int slotBase = Document::meshTextureAssociationCount(entry);
-    const int assetBase = int(entry.textureAssets.size());
-    for (const MeshIOTextureAsset &asset : assets)
-        entry.textureAssets.push_back(asset);
+    // A layer with no materials has one implicit slot per image: made explicit first, so that the
+    // new slots come after them.
+    const int slotBase = Document::meshMaterialSlotCount(entry);
+    for (int i = int(entry.materialSet.entries.size()); i < slotBase; ++i) {
+        MeshIOMaterialSlot slot;
+        slot.name = QObject::tr("Material %1").arg(i + 1);
+        slot.baseColorTexture.fileName = Document::meshTextureDisplayName(entry, i);
+        slot.baseColorTexture.filePath = Document::meshTextureSourcePath(entry, i);
+        slot.baseColorTexture.assetIndex = i < int(entry.textureAssets.size()) ? i : -1;
+        entry.materialSet.entries.push_back(std::move(slot));
+    }
+    // The new images go in right after the slots' base colors, before the materials' other maps,
+    // which move up: slot i's base color stays image i (Document::meshImageCount).
+    const int insertAt = std::min(slotBase, int(entry.textureAssets.size()));
+    entry.textureAssets.insert(entry.textureAssets.begin() + insertAt, assets.begin(), assets.end());
+    for (MeshIOMaterialSlot &slot : entry.materialSet.entries)
+        forEachTextureRef(slot, [&](MeshIOTextureRole, MeshIOMaterialTextureRef &ref) {
+            if (ref.assetIndex >= insertAt)
+                ref.assetIndex += int(assets.size());
+        });
     rebuildLegacyTextureAssociation(entry);
     for (int i = 0; i < int(assets.size()); ++i) {
         const MeshIOTextureAsset &asset = assets[size_t(i)];
@@ -389,9 +458,81 @@ void appendTextureAssociations(
         slot.name = QObject::tr("Material %1").arg(slotBase + i + 1);
         slot.baseColorTexture.fileName = asset.name.trimmed();
         slot.baseColorTexture.filePath = asset.sourcePath.trimmed();
-        slot.baseColorTexture.assetIndex = assetBase + i;
+        slot.baseColorTexture.assetIndex = insertAt + i;
         entry.materialSet.entries.push_back(std::move(slot));
     }
+}
+
+bool enforceTextureNumbering(Document::MeshEntry &entry)
+{
+    const int slotCount = int(entry.materialSet.entries.size());
+    const int imageCount = Document::meshImageCount(entry);
+    if (slotCount == 0 || imageCount == 0)
+        return false;
+    // Every image gets an entry in each of the parallel lists, so that they reorder together.
+    while (int(entry.textureAssets.size()) < imageCount) {
+        const int i = int(entry.textureAssets.size());
+        MeshIOTextureAsset asset;
+        asset.name = Document::meshTextureDisplayName(entry, i);
+        asset.sourcePath = Document::meshTextureSourcePath(entry, i);
+        entry.textureAssets.push_back(std::move(asset));
+    }
+    // The image a reference names: by asset index, else by file, else by name.
+    const auto imageOf = [&](const MeshIOMaterialTextureRef &ref) -> int {
+        if (ref.assetIndex >= 0 && ref.assetIndex < imageCount)
+            return ref.assetIndex;
+        const QString path = ref.filePath.trimmed(), name = ref.fileName.trimmed();
+        for (int j = 0; j < imageCount; ++j) {
+            const MeshIOTextureAsset &asset = entry.textureAssets[size_t(j)];
+            if (!path.isEmpty() && QFileInfo(asset.sourcePath) == QFileInfo(path))
+                return j;
+        }
+        for (int j = 0; name.size() && j < imageCount; ++j)
+            if (entry.textureAssets[size_t(j)].name.trimmed() == name)
+                return j;
+        return -1;
+    };
+    std::vector<int> base(static_cast<size_t>(slotCount), -1);
+    bool aligned = true;
+    for (int i = 0; i < slotCount; ++i) {
+        base[size_t(i)] = imageOf(entry.materialSet.entries[size_t(i)].baseColorTexture);
+        aligned &= base[size_t(i)] == i;
+    }
+    if (aligned)
+        return false;
+    // Each slot's base color first, in slot order, then the other imageCount as they were. A slot
+    // with no image of its own, or sharing one an earlier slot took, cannot be put in order:
+    // left as it is.
+    std::vector<int> order;
+    std::vector<bool> used(static_cast<size_t>(imageCount), false);
+    for (int i = 0; i < slotCount; ++i) {
+        const int j = base[size_t(i)];
+        if (j < 0 || used[size_t(j)])
+            return false;
+        order.push_back(j);
+        used[size_t(j)] = true;
+    }
+    for (int j = 0; j < imageCount; ++j)
+        if (!used[size_t(j)])
+            order.push_back(j);
+    std::vector<int> newIndex(static_cast<size_t>(imageCount), -1);
+    std::vector<MeshIOTextureAsset> reordered;
+    reordered.reserve(size_t(imageCount));
+    for (int k = 0; k < imageCount; ++k) {
+        newIndex[size_t(order[size_t(k)])] = k;
+        reordered.push_back(entry.textureAssets[size_t(order[size_t(k)])]);
+    }
+    for (int i = 0; i < slotCount; ++i) {
+        MeshIOMaterialSlot &slot = entry.materialSet.entries[size_t(i)];
+        forEachTextureRef(slot, [&](MeshIOTextureRole, MeshIOMaterialTextureRef &ref) {
+            const int j = imageOf(ref);
+            if (j >= 0)
+                ref.assetIndex = newIndex[size_t(j)];
+        });
+    }
+    entry.textureAssets = std::move(reordered);
+    rebuildLegacyTextureAssociation(entry);
+    return true;
 }
 
 int ensureTextureSlotIndices(VCGMesh &mesh)
@@ -472,7 +613,7 @@ MeshIOTextureAsset *writableTextureAsset(Document::MeshEntry &entry, int texture
     const auto asset = [&](int i) { return const_cast<MeshIOTextureAsset *>(Document::meshTextureAsset(entry, i)); };
     if (MeshIOTextureAsset *found = asset(textureIndex))
         return found;
-    const int count = Document::meshTextureAssociationCount(entry);
+    const int count = Document::meshImageCount(entry);
     if (textureIndex < 0 || textureIndex >= count || Document::meshTextureSourcePath(entry, textureIndex).isEmpty())
         return nullptr;
     // Without slots a texture's asset is the one at its own index, so the file-only textures can

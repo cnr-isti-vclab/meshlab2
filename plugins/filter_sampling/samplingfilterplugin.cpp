@@ -1000,7 +1000,7 @@ MeshFilterRunResult SamplingFilterPlugin::runFilter(
 
         std::vector<QImage> textureImages;
         if (recoverColor) {
-            const int textureCount = Document::meshTextureAssociationCount(entry);
+            const int textureCount = Document::meshImageCount(entry);
             if (textureCount <= 0)
                 return failResult(QObject::tr("Recover Color is enabled, but the current mesh has no associated textures."));
             if (requestedTextureSlot < 0)

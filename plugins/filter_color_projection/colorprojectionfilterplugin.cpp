@@ -413,7 +413,7 @@ MeshFilterRunResult ColorProjectionFilterPlugin::runFilter(
         if (dr) vcg::PullPush(img, qRgba(0,0,0,0));
 
         auto oa = TextureAssociationUtils::makeTextureAssetsFromImages({tn}, {img});
-        TextureAssociationUtils::replaceTextureAssociations(ent, oa);
+        TextureAssociationUtils::resetTextureAssociations(ent, oa);
         ent.ioMask |= Mask::IOM_WEDGTEXCOORD;
         doc.markMeshMaterialChanged(mi, QObject::tr("Projected rasters onto texture '%1'.").arg(tn));
         return success({QObject::tr("Made texture '%1'; saving the mesh writes it.").arg(tn)});

@@ -290,7 +290,7 @@ MeshFilterRunResult TextureDefragFilterPlugin::runFilter(
             "island -- or set Islands to merge back to 'below a size threshold'.")
                         .arg(filterLabel));
     const bool wantsResampling = params.getBool(QStringLiteral("resampleTextures"), true);
-    const int sourceTextureCount = Document::meshTextureAssociationCount(sourceEntry);
+    const int sourceTextureCount = Document::meshMaterialSlotCount(sourceEntry);
     // All three filters read the source images only to learn their resolution, and sample
     // them only when they are going to resample. With resampling off each is a pure UV
     // operation, so a layer that carries a parametrization but no texture yet -- straight
@@ -835,7 +835,7 @@ MeshFilterRunResult TextureDefragFilterPlugin::runFilter(
             *renderedTextures[size_t(i)],
             textureAssetName(sourceEntry.name, i)));
     }
-    Tex::replaceTextureAssociations(newEntry, outputAssets);
+    Tex::resetTextureAssociations(newEntry, outputAssets);
     doc.markMeshMaterialChanged(newIndex, QObject::tr("Created '%1'.").arg(newEntry.name));
 
     progress(100, "Done.");

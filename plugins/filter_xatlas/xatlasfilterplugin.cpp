@@ -278,7 +278,7 @@ MeshFilterRunResult XAtlasFilterPlugin::runFilter(
         }
         const QString displayName =
             QStringLiteral("xatlas Dummy %1").arg(Tex::dummyTextureName(dummyType));
-        Tex::replaceTextureAssociations(
+        Tex::resetTextureAssociations(
             entry,
             { Tex::makeTextureAssetFromImage(
                 Tex::makeDummyTexture(imageSize, checkSize, dummyType),

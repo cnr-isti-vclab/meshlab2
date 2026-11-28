@@ -346,7 +346,7 @@ MeshFilterRunResult colorizeNewTextures(const FilterParams &params, Document &do
 
     const std::vector<MeshIOTextureAsset> assets = Tex::makeTextureAssetsFromImages(
         Tex::outputTextureNames(entry, {}, reaction ? QStringLiteral("reaction_diffusion") : QStringLiteral("lic"), slotCount), images);
-    const int previous = Document::meshTextureAssociationCount(entry);
+    const int previous = Document::meshMaterialSlotCount(entry);
     const QString what = reaction
         ? QObject::tr("Colorized %1 new texture(s) of '%2' by reaction-diffusion").arg(slotCount).arg(entry.name)
         : QObject::tr("Colorized %1 new texture(s) of '%2' by principal directions").arg(slotCount).arg(entry.name);
@@ -356,7 +356,7 @@ MeshFilterRunResult colorizeNewTextures(const FilterParams &params, Document &do
         ++entry.materialRevision;
         doc.markMeshGeometryChanged(meshIndex, what);
     } else {
-        Tex::replaceTextureAssociations(entry, assets);
+        Tex::resetTextureAssociations(entry, assets);
         doc.markMeshMaterialChanged(meshIndex, what);
     }
 
@@ -449,7 +449,7 @@ MeshFilterRunResult TextureSignalProcessingFilterPlugin::runFilter(
     Document::MeshEntry &entry = doc.mesh(meshIndex);
 
     const int texture = params.getTextureRef(QStringLiteral("texture"), 1) - 1;
-    if (texture < 0 || texture >= Document::meshTextureAssociationCount(entry))
+    if (texture < 0 || texture >= Document::meshImageCount(entry))
         return fail(QObject::tr("'%1' has no texture %2.").arg(entry.name).arg(texture + 1));
     QImage source;
     QString error;
@@ -462,7 +462,7 @@ MeshFilterRunResult TextureSignalProcessingFilterPlugin::runFilter(
     int detailTexture = -1;
     if (kind == Kind::TransferDetail) {
         detailTexture = params.getTextureRef(QStringLiteral("detailTexture"), 1) - 1;
-        if (detailTexture < 0 || detailTexture >= Document::meshTextureAssociationCount(entry))
+        if (detailTexture < 0 || detailTexture >= Document::meshImageCount(entry))
             return fail(QObject::tr("'%1' has no texture %2.").arg(entry.name).arg(detailTexture + 1));
         if (!TextureAssociationUtils::loadAssociatedTextureImage(entry, detailTexture, detail, error))
             return fail(error);

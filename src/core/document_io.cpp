@@ -299,6 +299,11 @@ Document::ImportedTextureInfo Document::prepareImportedMesh(
             entry.textureFilePaths.append(p);
         });
     }
+    // Slot i's base color is image i, whatever order the importer listed them in.
+    if (TextureAssociationUtils::enforceTextureNumbering(entry))
+        writeLog(tr("'%1': its textures were put in material order, each material's base color first.")
+                     .arg(QFileInfo(filename).fileName()),
+            LogSource::Application, LogLevel::Debug);
     return info;
 }
 

@@ -143,7 +143,7 @@ void RenderWidget::syncUvTextureGroupUi()
                 const QString wanted = normalizeTexturePath(
                     entry.materialSet.entries[size_t(group)].baseColorTexture.filePath);
                 if (!wanted.isEmpty()) {
-                    for (int i = 0; i < Document::meshTextureAssociationCount(entry); ++i) {
+                    for (int i = 0; i < Document::meshImageCount(entry); ++i) {
                         if (normalizeTexturePath(Document::meshTextureSourcePath(entry, i)) == wanted) {
                             textureIndex = i;
                             break;
@@ -478,7 +478,7 @@ void RenderWidget::renderParametrization(QRhiCommandBuffer *cb)
         : PerMeshRenderSettings{};
     const bool hasMeshTextures =
         (m_doc && meshIndex >= 0 && meshIndex < m_doc->meshCount())
-        ? (Document::meshTextureAssociationCount(m_doc->mesh(meshIndex)) > 0)
+        ? (Document::meshImageCount(m_doc->mesh(meshIndex)) > 0)
         : false;
     const bool canDraw =
         (meshIndex >= 0)

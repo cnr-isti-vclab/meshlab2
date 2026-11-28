@@ -892,7 +892,7 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
     }
 
     if (filterId == QString::fromLatin1(kFilterTextureToVertex)) {
-        const int textureCount = Document::meshTextureAssociationCount(entry);
+        const int textureCount = Document::meshImageCount(entry);
         if (textureCount <= 0)
             return fail(QObject::tr("Current mesh has no associated textures."));
 

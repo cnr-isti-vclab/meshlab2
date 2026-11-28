@@ -313,7 +313,7 @@ void LayerWidgetTests::theMarkSaysWhetherAFileHoldsTheLayer()
     doc.mesh(0).ioMask |= vcg::tri::io::Mask::IOM_WEDGTEXCOORD;
     QImage red(2, 2, QImage::Format_RGBA8888);
     red.fill(Qt::red);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(0), { TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("atlas.png")) });
     LayerWidget widget(&doc);
     widget.show();
@@ -395,7 +395,7 @@ void LayerWidgetTests::typingANameRunsTheRenameFilter()
     doc.mesh(0).mesh.face.EnableWedgeTexCoord();
     QImage red(2, 2, QImage::Format_RGBA8888);
     red.fill(Qt::red);
-    TextureAssociationUtils::replaceTextureAssociations(
+    TextureAssociationUtils::resetTextureAssociations(
         doc.mesh(0), { TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("atlas.png")) });
     QImage photo(4, 4, QImage::Format_RGBA8888);
     photo.fill(Qt::blue);

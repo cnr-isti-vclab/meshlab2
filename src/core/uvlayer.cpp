@@ -35,7 +35,7 @@ QString buildUvLayer(const Document::MeshEntry &entry, int askedWidth, int asked
     Tex::TextureSizes textureSizes = Tex::resolveTextureSizes(entry, askedWidth, askedHeight);
     if (!textureSizes.error.isEmpty())
         return textureSizes.error;
-    const int textureCount = Document::meshTextureAssociationCount(entry);
+    const int textureCount = Document::meshImageCount(entry);
     layer.sizes = std::move(textureSizes.sizes);
     layer.texelsKnown = textureSizes.known;
     layer.units = textureSizes.units;

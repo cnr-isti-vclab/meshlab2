@@ -2,7 +2,7 @@
 
 using namespace DocumentInternal;
 
-int Document::meshTextureAssociationCount(const MeshEntry &entry)
+int Document::meshImageCount(const MeshEntry &entry)
 {
     int count = std::max(entry.textureFileNames.size(), entry.textureFilePaths.size());
     count = std::max(count, int(entry.mesh.textures.size()));
@@ -11,9 +11,14 @@ int Document::meshTextureAssociationCount(const MeshEntry &entry)
     return count;
 }
 
+int Document::meshMaterialSlotCount(const MeshEntry &entry)
+{
+    return entry.materialSet.empty() ? meshImageCount(entry) : int(entry.materialSet.entries.size());
+}
+
 bool Document::hasMeshTextureAssociation(const MeshEntry &entry)
 {
-    return meshTextureAssociationCount(entry) > 0;
+    return meshImageCount(entry) > 0;
 }
 
 QString Document::meshTextureDisplayName(const MeshEntry &entry, int textureIndex)

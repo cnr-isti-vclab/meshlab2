@@ -32,7 +32,7 @@ int findTextureIndexByPath(const Document::MeshEntry &entry, const QString &path
     const QString wanted = normalizeTexturePath(path);
     if (wanted.isEmpty())
         return -1;
-    const int textureCount = Document::meshTextureAssociationCount(entry);
+    const int textureCount = Document::meshImageCount(entry);
     for (int i = 0; i < textureCount; ++i) {
         if (normalizeTexturePath(Document::meshTextureSourcePath(entry, i)) == wanted)
             return i;
@@ -67,7 +67,7 @@ int defaultTextureIndexForChannel(
         if (ref->assetIndex >= 0)
             return ref->assetIndex;
     }
-    if (channel == MaterialTextureChannel::BaseColor && Document::meshTextureAssociationCount(entry) > 0)
+    if (channel == MaterialTextureChannel::BaseColor && Document::meshImageCount(entry) > 0)
         return 0;
     return -1;
 }
@@ -75,7 +75,7 @@ int defaultTextureIndexForChannel(
 QStringList pbrTextureSelectorEntries(const Document::MeshEntry &entry)
 {
     QStringList labels;
-    const int textureCount = Document::meshTextureAssociationCount(entry);
+    const int textureCount = Document::meshImageCount(entry);
     labels.reserve(textureCount);
     for (int i = 0; i < textureCount; ++i) {
         const QString name = Document::meshTextureDisplayName(entry, i);
@@ -105,7 +105,7 @@ RenderWidget::MeshRenderMode RenderWidget::defaultRenderModeForMesh(int meshInde
     const bool hasTextureCoords =
         (mask & vcg::tri::io::Mask::IOM_WEDGTEXCOORD) != 0
         || (mask & vcg::tri::io::Mask::IOM_VERTTEXCOORD) != 0;
-    const bool hasTextures = hasTextureCoords && Document::meshTextureAssociationCount(entry) > 0;
+    const bool hasTextures = hasTextureCoords && Document::meshImageCount(entry) > 0;
     const int defaultAlbedoTextureIndex =
         defaultTextureIndexForChannel(entry, MaterialTextureChannel::BaseColor);
     const int defaultNormalTextureIndex =
@@ -489,7 +489,7 @@ void RenderWidget::refreshColorSourceAvailability()
         hasVertexQuality = (mask & vcg::tri::io::Mask::IOM_VERTQUALITY) != 0;
         hasFaceQuality = (mask & vcg::tri::io::Mask::IOM_FACEQUALITY) != 0;
         hasEdgeQuality = (mask & vcg::tri::io::Mask::IOM_EDGEQUALITY) != 0;
-        hasTextures = hasTextureCoords && Document::meshTextureAssociationCount(meshEntry) > 0;
+        hasTextures = hasTextureCoords && Document::meshImageCount(meshEntry) > 0;
         hasVertexNormals = (mask & vcg::tri::io::Mask::IOM_VERTNORMAL) != 0;
         hasPerMeshColor = meshEntry.mesh.C()[0] != 0
                        || meshEntry.mesh.C()[1] != 0
@@ -564,7 +564,7 @@ void RenderWidget::refreshColorSourceAvailability()
     }
     const int textureCount =
         hasCurrentMesh
-        ? Document::meshTextureAssociationCount(m_doc->mesh(meshIndex))
+        ? Document::meshImageCount(m_doc->mesh(meshIndex))
         : 0;
     auto clampTextureIndex = [textureCount](int &index) {
         if (index < -1 || index >= textureCount)
@@ -633,7 +633,7 @@ QRhiTexture *RenderWidget::resolveSelectedPbrTexture(
     }
 
     const auto &meshEntry = m_doc->mesh(meshIndex);
-    if (textureIndex >= Document::meshTextureAssociationCount(meshEntry))
+    if (textureIndex >= Document::meshImageCount(meshEntry))
         return nullptr;
 
     const QString wantedPath = normalizeTexturePath(Document::meshTextureSourcePath(meshEntry, textureIndex));

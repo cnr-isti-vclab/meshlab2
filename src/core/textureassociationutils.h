@@ -67,12 +67,25 @@ struct TextureSizes
 TextureSizes resolveTextureSizes(const Document::MeshEntry &entry, int askedWidth, int askedHeight);
 
 void rebuildLegacyTextureAssociation(Document::MeshEntry &entry);
-void replaceTextureAssociations(
+// For a filter that keeps the texture coordinates and makes new base color images: image i
+// becomes slot i's base color, each slot keeping its other maps, factors and name.
+void replaceBaseColorTextures(
+    Document::MeshEntry &entry,
+    const std::vector<MeshIOTextureAsset> &assets);
+// For a filter after which the old materials cannot follow: the layer's images and materials
+// become the given images, one base-color-only slot each. Returns what was dropped with the old
+// materials, for the filter to say in its log ("dropped the normal, roughness maps of 2
+// materials"), empty when nothing was.
+QString resetTextureAssociations(
     Document::MeshEntry &entry,
     const std::vector<MeshIOTextureAsset> &assets);
 void appendTextureAssociations(
     Document::MeshEntry &entry,
     const std::vector<MeshIOTextureAsset> &assets);
+// Puts a layer's images in the order Document::meshImageCount describes -- slot i's base color
+// is image i, the materials' other maps after -- reordering them, and the references to them,
+// when an importer listed them otherwise. Returns whether it did.
+bool enforceTextureNumbering(Document::MeshEntry &entry);
 // Gives every corner of a textured face the face's texture index, and returns how many textures
 // the faces use. A face with no texture (index -1, as on the cap of a plane cut) is left without one.
 int ensureTextureSlotIndices(VCGMesh &mesh);

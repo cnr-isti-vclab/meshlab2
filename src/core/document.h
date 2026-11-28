@@ -491,7 +491,14 @@ public:
     int rasterCount() const { return static_cast<int>(m_rasters.size()); }
     RasterEntry &raster(int i) { return *m_rasters[i]; }
     const RasterEntry &raster(int i) const { return *m_rasters[i]; }
-    static int meshTextureAssociationCount(const MeshEntry &entry);
+    // A layer's textures are numbered once, by one rule (enforced on every import,
+    // docs/design/proposals/texture_resampling.md R0): material slot i's base color is image i,
+    // and the images past the slots are the materials' other maps (normal, occlusion...).
+    // meshImageCount counts the images -- what a texture picker, the UV view or Save Texture
+    // offers; meshMaterialSlotCount the slots -- what a face's texture index names, and so what
+    // a filter that walks faces counts. A layer with no materials has one slot per image.
+    static int meshImageCount(const MeshEntry &entry);
+    static int meshMaterialSlotCount(const MeshEntry &entry);
     static bool hasMeshTextureAssociation(const MeshEntry &entry);
     static QString meshTextureDisplayName(const MeshEntry &entry, int textureIndex);
     static QString meshTextureSourcePath(const MeshEntry &entry, int textureIndex);

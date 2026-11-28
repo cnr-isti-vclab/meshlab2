@@ -238,6 +238,28 @@ public:
             return vertexIndex;
         };
 
+        // One material slot per material with a diffuse texture, each face's texture index its
+        // material's slot, -1 for a face whose material has none (it keeps the Kd face color);
+        // slot i's base color is texture i, the other maps follow (docs/design/proposals/
+        // texture_resampling.md, R0).
+        std::vector<int> materialSlot(result.materials.size(), -1);
+        std::unordered_set<std::string> seenTextures;
+        for (size_t m = 0; m < result.materials.size(); ++m) {
+            if (result.materials[m].diffuse_texname.empty())
+                continue;
+            materialSlot[m] = int(mesh.textures.size());
+            mesh.textures.push_back(result.materials[m].diffuse_texname);
+            seenTextures.insert(result.materials[m].diffuse_texname);
+        }
+        for (const auto &material : result.materials) {
+            appendTexture(seenTextures, mesh, material.normal_texname);
+            appendTexture(seenTextures, mesh, material.bump_texname);
+            appendTexture(seenTextures, mesh, material.specular_texname);
+            appendTexture(seenTextures, mesh, material.emissive_texname);
+            appendTexture(seenTextures, mesh, material.ambient_texname);
+            appendTexture(seenTextures, mesh, material.roughness_texname);
+        }
+
         for (size_t shapeIndex = 0; shapeIndex < result.shapes.size(); ++shapeIndex) {
             const rapidobj::Shape &shape = result.shapes[shapeIndex];
             size_t indexOffset = 0;
@@ -287,8 +309,11 @@ public:
 
                 // OBJ has no native per-face RGB, but usemtl provides a material per face.
                 // Map the face material diffuse color (Kd) into FaceColor so Fill/PerFace works.
+                int faceSlot = -1;
                 if (faceIndex < shape.mesh.material_ids.size()) {
                     const int materialId = shape.mesh.material_ids[faceIndex];
+                    if (materialId >= 0 && size_t(materialId) < materialSlot.size())
+                        faceSlot = materialSlot[size_t(materialId)];
                     if (materialId >= 0 && size_t(materialId) < result.materials.size()) {
                         const auto &mat = result.materials[size_t(materialId)];
                         fi->C() = vcg::Color4b(
@@ -311,7 +336,7 @@ public:
                     const size_t tBase = size_t(idx.texcoord_index) * 2;
                     fi->WT(c).U() = texcoords[tBase + 0];
                     fi->WT(c).V() = texcoords[tBase + 1];
-                    fi->WT(c).N() = 0;
+                    fi->WT(c).N() = faceSlot;
                     importedTexcoords = true;
                 }
             }
@@ -376,19 +401,11 @@ public:
             }
         }
 
-        std::unordered_set<std::string> seenTextures;
-        for (const auto &material : result.materials) {
-            appendTexture(seenTextures, mesh, material.diffuse_texname);
-            appendTexture(seenTextures, mesh, material.normal_texname);
-            appendTexture(seenTextures, mesh, material.bump_texname);
-            appendTexture(seenTextures, mesh, material.specular_texname);
-            appendTexture(seenTextures, mesh, material.emissive_texname);
-            appendTexture(seenTextures, mesh, material.ambient_texname);
-        }
-
         MeshIOMaterialSet materialSet;
         materialSet.entries.reserve(result.materials.size());
         for (size_t materialIndex = 0; materialIndex < result.materials.size(); ++materialIndex) {
+            if (materialSlot[materialIndex] < 0)
+                continue;
             const auto &material = result.materials[materialIndex];
             MeshIOMaterialSlot slot;
             slot.name = QString::fromStdString(material.name).trimmed();
@@ -468,6 +485,8 @@ public:
             loadMask |= vcg::tri::io::Mask::IOM_VERTNORMAL;
         if (importedTexcoords)
             loadMask |= vcg::tri::io::Mask::IOM_WEDGTEXCOORD;
+        if (importedTexcoords && materialSet.entries.size() > 1)
+            loadMask |= vcg::tri::io::Mask::IOM_WEDGTEXMULTI;
         if (importedColors)
             loadMask |= vcg::tri::io::Mask::IOM_VERTCOLOR;
         if (importedFaceColors)

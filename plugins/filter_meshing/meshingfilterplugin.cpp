@@ -2482,7 +2482,7 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             const QString layerError = UvLayerUtils::buildUvLayer(entry, 1, 1, layer, false, false);
             if (!layerError.isEmpty())
                 return fail(layerError);
-            const int textureCount = Document::meshTextureAssociationCount(entry);
+            const int textureCount = Document::meshImageCount(entry);
             const bool withValues = textureCount > 0;
             UvLayerUtils::SeamTextures textures;
             if (withValues) {

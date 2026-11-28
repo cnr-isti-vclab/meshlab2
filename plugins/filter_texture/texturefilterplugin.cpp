@@ -67,7 +67,7 @@ MeshFilterRunResult fail(const QString &message)
 QStringList overwriteTextureNames(const Document::MeshEntry &entry, int slotCount)
 {
     QStringList out;
-    if (Document::meshTextureAssociationCount(entry) < slotCount)
+    if (Document::meshImageCount(entry) < slotCount)
         return out;
     for (int i = 0; i < slotCount; ++i)
         out.push_back(Document::meshTextureDisplayName(entry, i));
@@ -78,11 +78,6 @@ void keepOverwrittenTexturePaths(const Document::MeshEntry &entry, std::vector<M
 {
     for (int i = 0; i < int(assets.size()); ++i)
         assets[size_t(i)].sourcePath = Document::meshTextureSourcePath(entry, i);
-}
-
-int textureAssociationCount(const Document::MeshEntry &entry)
-{
-    return Document::meshTextureAssociationCount(entry);
 }
 
 template<class Scalar>
@@ -974,7 +969,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
             entry.textureAssets[size_t(chosen - 1)] = newAssets.front();
             Tex::rebuildLegacyTextureAssociation(entry);
         } else {
-            Tex::replaceTextureAssociations(entry, newAssets);
+            Tex::resetTextureAssociations(entry, newAssets);
         }
 
         doc.markMeshMaterialChanged(
@@ -1027,7 +1022,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
     }
 
     if (filterId == QString::fromLatin1(kFilterRemoveTextures)) {
-        const int textures = Document::meshTextureAssociationCount(entry);
+        const int textures = Document::meshImageCount(entry);
         const bool removeTexCoords = params.getBool(QStringLiteral("removeTexCoords"));
 
         // One texture: 0 is all of them, k the k-th as the texture list shows it.
@@ -1061,7 +1056,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
 
         // The images and the materials that refer to them, all of them: a material slot counts
         // as a texture association, and its factors only scale its textures. Files on disk stay.
-        Tex::replaceTextureAssociations(entry, {});
+        Tex::resetTextureAssociations(entry, {});
         QStringList info;
         if (textures > 0)
             info << QObject::tr("Removed %n texture(s) from '%1'.", nullptr, textures).arg(entry.name);
@@ -1102,7 +1097,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         // New textures go one to each texture the faces use; overwriting keeps the indices of the old.
         const int usedSlots = Tex::ensureTextureSlotIndices(mesh);
         const int slotCount = std::max(1, overwrite ? usedSlots : Tex::compactTextureSlotIndices(mesh));
-        const int previousTextureCount = textureAssociationCount(entry);
+        const int previousTextureCount = Document::meshMaterialSlotCount(entry);
         const QStringList outputNames = overwrite
             ? overwriteTextureNames(entry, slotCount)
             : Tex::outputTextureNames(entry, requestedName, QStringLiteral("color"), slotCount);
@@ -1157,7 +1152,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
                     .arg(slotCount)
                     .arg(entry.name));
         } else {
-            Tex::replaceTextureAssociations(entry, outputAssets);
+            Tex::resetTextureAssociations(entry, outputAssets);
             doc.markMeshMaterialChanged(
                 meshIndex,
                 QObject::tr("Baked vertex color to %1 texture image(s) for '%2'.")
@@ -1188,7 +1183,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         const Document::MeshEntry &sourceEntry = doc.mesh(sourceMeshIndex);
         Document::MeshEntry &targetEntry = doc.mesh(targetMeshIndex);
 
-        const int sourceTextureCount = textureAssociationCount(sourceEntry);
+        const int sourceTextureCount = Document::meshMaterialSlotCount(sourceEntry);
         std::vector<QImage> sourceImages;
         sourceImages.reserve(size_t(std::max(0, sourceTextureCount)));
         for (int textureIndex = 0; textureIndex < sourceTextureCount; ++textureIndex) {
@@ -1317,7 +1312,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
             break;
         }
 
-        const int sourceTextureCount = samplingFromTexture ? textureAssociationCount(sourceEntry) : 0;
+        const int sourceTextureCount = samplingFromTexture ? Document::meshMaterialSlotCount(sourceEntry) : 0;
         if (samplingFromTexture && sourceTextureCount <= 0)
             return fail(QObject::tr("Source mesh does not have any associated texture."));
 
@@ -1336,7 +1331,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         // New textures go one to each texture the faces use; overwriting keeps the indices of the old.
         const int usedTargetSlots = Tex::ensureTextureSlotIndices(targetEntry.mesh);
         const int targetSlotCount = std::max(1, overwrite ? usedTargetSlots : Tex::compactTextureSlotIndices(targetEntry.mesh));
-        const int previousTextureCount = textureAssociationCount(targetEntry);
+        const int previousTextureCount = Document::meshMaterialSlotCount(targetEntry);
         const QStringList outputNames = overwrite
             ? overwriteTextureNames(targetEntry, targetSlotCount)
             : Tex::outputTextureNames(targetEntry, requestedName, QStringLiteral("transfer"), targetSlotCount);
@@ -1477,7 +1472,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
                     .arg(targetSlotCount)
                     .arg(targetEntry.name));
         } else {
-            Tex::replaceTextureAssociations(targetEntry, outputAssets);
+            Tex::resetTextureAssociations(targetEntry, outputAssets);
             doc.markMeshMaterialChanged(
                 targetMeshIndex,
                 QObject::tr("Transferred %1 into %2 texture image(s) for '%3'.")
@@ -1510,7 +1505,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
     }
 
     if (filterId == QString::fromLatin1(kFilterObjectToTangentNormal)) {
-        const int availableTextureCount = textureAssociationCount(entry);
+        const int availableTextureCount = Document::meshImageCount(entry);
         if (availableTextureCount <= 0)
             return fail(QObject::tr("Current mesh must already have at least one associated texture slot."));
 
@@ -1721,7 +1716,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
             outputAssets.push_back(
                 Tex::makeTextureAssetFromImage(packedTextures[size_t(i)], name));
         }
-        Tex::replaceTextureAssociations(outputEntry, outputAssets);
+        Tex::resetTextureAssociations(outputEntry, outputAssets);
         doc.markMeshMaterialChanged(
             outputIndex,
             QObject::tr("Created packed-texture mesh '%1'.").arg(outputEntry.name));

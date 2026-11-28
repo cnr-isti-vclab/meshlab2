@@ -227,6 +227,7 @@ add_library(MeshLab2Core STATIC
     src/core/filterparam.h src/core/filterparam.cpp
     src/core/filedialogdirectory.h src/core/filedialogdirectory.cpp
     src/core/textureassociationutils.h src/core/textureassociationutils.cpp
+    src/core/textureresampling.h src/core/textureresampling.cpp
     src/core/stbimageimpl.cpp
     src/core/uvlayer.h src/core/uvlayer.cpp
     src/core/uvpacker.h src/core/uvpacker.cpp

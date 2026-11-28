@@ -381,7 +381,7 @@ MeshFilterRunResult TextureConsolidationFilterPlugin::runFilter(
 
     progress(doc, 98, "Attaching the texture...");
     const auto assets = TextureAssociationUtils::makeTextureAssetsFromImages({textureName}, {texture});
-    TextureAssociationUtils::replaceTextureAssociations(entry, assets);
+    TextureAssociationUtils::resetTextureAssociations(entry, assets);
     doc.markMeshMaterialChanged(
         meshIndex, QObject::tr("Consolidated %1 rasters into texture '%2'.").arg(viewCount).arg(textureName));
     progress(doc, 100, "Texture consolidation complete.");

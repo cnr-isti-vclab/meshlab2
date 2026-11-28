@@ -477,7 +477,7 @@ private:
 
         if (m_doc && m_sourceMeshIndex >= 0 && m_sourceMeshIndex < m_doc->meshCount()) {
             const Document::MeshEntry &entry = m_doc->mesh(m_sourceMeshIndex);
-            const int textureCount = Document::meshTextureAssociationCount(entry);
+            const int textureCount = Document::meshImageCount(entry);
             for (int i = 0; i < textureCount; ++i)
                 m_combo->addItem(textureChoiceLabel(entry, i), i + 1);
             hasTextures = textureCount > 0;
@@ -573,7 +573,7 @@ private:
 
         if (m_doc && m_sourceMeshIndex >= 0 && m_sourceMeshIndex < m_doc->meshCount()) {
             const Document::MeshEntry &entry = m_doc->mesh(m_sourceMeshIndex);
-            const int textureCount = Document::meshTextureAssociationCount(entry);
+            const int textureCount = Document::meshImageCount(entry);
             for (int i = 0; i < textureCount; ++i)
                 m_combo->addItem(QObject::tr("Overwrite %1").arg(textureChoiceLabel(entry, i)), i + 1);
         }

@@ -1251,7 +1251,7 @@ MeshFilterRunResult ImgPatchParamFilterPlugin::runFilter(
         sLog << QStringLiteral("TEXTURE PAINTING: %1 sec.").arg(0.001f * pt.elapsed(), 0, 'f', 3);
 
         auto oa = TextureAssociationUtils::makeTextureAssetsFromImages({texName}, {tex});
-        TextureAssociationUtils::replaceTextureAssociations(doc.mesh(mi), oa);
+        TextureAssociationUtils::resetTextureAssociations(doc.mesh(mi), oa);
         doc.mesh(mi).ioMask |= Mask::IOM_WEDGTEXCOORD;
         doc.markMeshMaterialChanged(mi,
             QObject::tr("Textured '%1' from registered rasters.").arg(doc.mesh(mi).name));
