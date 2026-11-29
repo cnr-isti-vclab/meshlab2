@@ -275,8 +275,8 @@ left out is listed in <a class="reference internal" href="#10-not-done-yet"><spa
 <td><p>done, 2026-11-29, less §10</p></td>
 </tr>
 <tr class="row-even"><td><p>3</p></td>
-<td><p>Load options for LAS: point budget, Keep GPS time (<a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a>)</p></td>
-<td><p>done with stage 2; no per-field choice</p></td>
+<td><p>Load options for LAS: point budget, Keep GPS time, one option per field (<a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a>)</p></td>
+<td><p>done, 2026-11-29</p></td>
 </tr>
 <tr class="row-odd"><td><p>4</p></td>
 <td><p>COPC: load a chosen level of detail or region of a cloud-optimized file</p></td>
@@ -360,15 +360,24 @@ float</strong>: once the values are float the precision is already lost. The ori
 out through <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext</span></code> (<code class="docutils literal notranslate"><span class="pre">src/plugins/meshioplugin.h</span></code>), which replaced the
 <code class="docutils literal notranslate"><span class="pre">LengthUnit</span> <span class="pre">*outUnit</span></code> of the last <code class="docutils literal notranslate"><span class="pre">load</span></code> overload and is where load options will go. The
 photos’ cameras (<code class="docutils literal notranslate"><span class="pre">loadRasters</span></code>) are relative to the same origin.</p></li>
-<li><p><strong>Which origin.</strong> If the document has one, every new layer uses it, so layers still align;
-one that is still far from zero relative to it is reported with the precision it keeps.
+<li><p><strong>Which origin.</strong> If the document has one, every new layer uses it, so layers still align.
 If it has none and the file is far from zero, the file proposes one, and the document adopts
-it when the layer is its only one (no other layer or raster, not inside a project). Otherwise
-the layer is moved back to the file’s coordinates, as precise as float allows there, and the
-log says so: open it in a document of its own. <strong>Far</strong> (<code class="docutils literal notranslate"><span class="pre">isFarFromZero</span></code>) means the float step
-at the bounding box’s centre is coarser than a millionth of its diagonal, about 16 diagonals
-from zero. The first rule written here, “the centre farther from zero than the diagonal is
-long”, gave an origin to a 2 m scan 5 m from zero, which loses nothing to float. E57
+it when the layer is its only one (no other layer or raster, not inside a project), with a
+warning in the log that positions are now relative to it.</p></li>
+<li><p><strong>Refused</strong> (2026-11-29): a layer the document could not hold precisely is not loaded, and
+the error says why and to open it in a new document. That is a layer still far from zero
+relative to the document’s origin, which is also how a PLY or OBJ in true coordinates shows
+itself (read as relative, it would land the origin away from where it belongs), and a far
+file whose origin the document cannot adopt because it already holds layers. The check
+(<code class="docutils literal notranslate"><span class="pre">Document::originRefusal</span></code>) runs before anything is added, so a refused load, reload or
+import of layers leaves the document as it was. Until then such layers loaded anyway with a
+log warning, which was easy to miss.</p></li>
+<li><p><strong>Far</strong> (<code class="docutils literal notranslate"><span class="pre">isFarFromZero</span></code>) means the float step at the bounding box’s centre is coarser than
+1e-5 of its diagonal (<code class="docutils literal notranslate"><span class="pre">kFarFromZeroTolerance</span></code>), beyond about 84 diagonals from zero. Chosen
+2026-11-29 for the refusal: the earlier millionth (16 diagonals) would have refused a crop
+of a survey spanning 1 m, saved 100 m from the origin, which float holds to 4 micrometers. The
+first rule written here, “the centre farther from zero than the diagonal is long”, gave an
+origin to a 2 m scan 5 m from zero, which loses nothing to float. E57
 proposes the corner of its bounding box rounded down to whole units; it reads the points
 relative to the first one, rounded, so it needs no second pass over the file.</p></li>
 <li><p><strong>Shown</strong>: the status bar shows the origin when one is set, and the measuring tool’s printed
@@ -386,8 +395,10 @@ multi-layer algorithm, the renderer and the trackball rely on: a layer’s world
 matrix times its vertex. Each would have to reconcile origins, and folding their difference
 into the float layer matrix only works when it is small, which is when one origin suffices.
 CloudCompare’s per-entity “global shift” offers to reuse the previous shift for the same
-reason. Layers far from the document origin are reported instead; a per-layer origin would be
-a proposal of its own, and nothing here prevents it.</p>
+reason. Layers far from the document origin are refused instead, which keeps the common case,
+tiles of one survey around the first one’s origin, working: 100 tiles of 1 km over 10 km all
+load. A per-layer origin would be a proposal of its own, and nothing here prevents it; it would
+not help a file in true coordinates in a float format, whose precision is lost on reading.</p>
 <p>The regression test is the grid above (<code class="docutils literal notranslate"><span class="pre">e57FarFromZeroKeepsItsPrecision</span></code>): 10,000 distinct
 points, each within 0.01 mm, in the coordinates and placed by the pose, its camera too, and
 true coordinates written back on save. <code class="docutils literal notranslate"><span class="pre">theDocumentOriginTravelsWithTheProject</span></code> covers the
@@ -493,7 +504,16 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 </tbody>
 </table>
 </div>
-<p>A field that is zero on every point read makes no attribute. Expression filters read named
+<p>A field that is zero on every point read makes no attribute. <strong>Each field has a load option</strong>
+that reads it or leaves it out: <em>Keep intensity</em> (<code class="docutils literal notranslate"><span class="pre">keepIntensity</span></code>), <em>Keep color</em>, <em>Keep
+classification</em>, <em>Keep returns</em> (both return attributes), <em>Keep scan angle</em>, <em>Keep user data</em>,
+<em>Keep point source ID</em>, <em>Keep near-infrared</em> and <em>Keep flags</em>, all on by default, and <em>Keep GPS
+time</em>, off. A named attribute costs 4 bytes a point, 400 MB on 100 million points, so leaving
+out what a task does not need is worth a reload; the scalar and the color are in every vertex
+anyway, and their options only leave them unset. Every option is declared for every file, whether or not its
+point format has the field: a script passing one set of options to a batch of tiles in
+different formats is then not refused (§2 of <a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a> refuses unknown
+names). Expression filters read named
 per-vertex <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code> and <code class="docutils literal notranslate"><span class="pre">Point3f</span></code> attributes
 (<code class="docutils literal notranslate"><span class="pre">plugins/filter_expression/expressionfilterplugin.cpp</span></code>), and those three types survive undo,
 <em>Duplicate Layer</em> and <code class="docutils literal notranslate"><span class="pre">addMesh</span></code> (<code class="docutils literal notranslate"><span class="pre">copyVertexAttribute</span></code>, <code class="docutils literal notranslate"><span class="pre">src/core/document_internal.cpp</span></code>).</p>
@@ -563,8 +583,10 @@ committed: <code class="docutils literal notranslate"><span class="pre">lasFarFr
 (format 3, a GeoTIFF unit) and as LAZ 1.4 (format 7, a WKT unit, classifications above 31),
 every hundredth point withheld, and checks the origin, 9,900 distinct points within 1e-6 m,
 classification, intensity, color and unit, then saves as LAZ and checks the file’s integers,
-version and format and reads it back to the same floats. <code class="docutils literal notranslate"><span class="pre">lasPointBudgetAndGpsTime</span></code> checks
-the stride, <code class="docutils literal notranslate"><span class="pre">gps_time</span></code> and that a save with it writes format 3. The E57 grid
+version and format and reads it back to the same floats. <code class="docutils literal notranslate"><span class="pre">lasLoadOptions</span></code> checks
+the stride, <code class="docutils literal notranslate"><span class="pre">gps_time</span></code>, that a save with it writes format 3, and that the per-field options
+leave out the scalar, the color and <code class="docutils literal notranslate"><span class="pre">classification</span></code>, and accept near-infrared on a format
+without it. The E57 grid
 (<code class="docutils literal notranslate"><span class="pre">e57FarFromZeroKeepsItsPrecision</span></code>) is the regression test of stage 1.</p></li>
 <li><p>Still wanted: one real airborne tile in the dataset manifest (<a class="reference internal" href="../test_data.html"><span class="std std-doc">Test Data</span></a>),
 and a file with RGB stored in 8 bits.</p></li>

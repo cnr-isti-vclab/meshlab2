@@ -28,7 +28,7 @@ in the importer or a global preference:
 |---|---|---|
 | STL | merge the duplicated corners into shared vertices | was the global preference `document.mergeStlDuplicateVertices`; now `io_vcg`'s load option `mergeDuplicateVertices` (§5) |
 | E57 | which scans; intensity as scalar; open the photos as rasters; panoramas resampled into pinhole views | all of it always done (`plugins/io_e57`) |
-| LAS/LAZ | keep every point or a subset; which per-point fields to keep; the coordinate offset | `io_las`'s load options `maxPoints` (30 million, an even stride) and `keepGpsTime` (off); the offset is the document origin; no per-field choice ([LAS Support](las_support.md)) |
+| LAS/LAZ | keep every point or a subset; which per-point fields to keep; the coordinate offset | `io_las`'s load options `maxPoints` (30 million, an even stride), one `keep…` option per field (on) and `keepGpsTime` (off); the offset is the document origin ([LAS Support](las_support.md)) |
 | glTF, USD, 3MF, E57 | one layer, or one per node, item or scan | always one layer (stage 3) |
 | USD, glTF | rotate a Y-up file Z-up | the `rotateYUpToZUp` load option, off by default (since 2026-11-28: MeshLab keeps a file's frame) |
 | OBJ | which of the three importers that accept `.obj` reads it | the plugin order |

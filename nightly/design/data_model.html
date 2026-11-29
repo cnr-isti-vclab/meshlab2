@@ -454,10 +454,11 @@ everyday meshes. Only a load sets it, and only a georeferenced format uses it
 float and its exporter adds it back (<code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext::origin</span></code>, <code class="docutils literal notranslate"><span class="pre">MeshIOSaveOptions::origin</span></code>, which
 <code class="docutils literal notranslate"><span class="pre">loadMesh</span></code>, <code class="docutils literal notranslate"><span class="pre">reloadMesh</span></code> and <code class="docutils literal notranslate"><span class="pre">saveMesh</span></code> fill in); every other format holds coordinates relative to it both
 ways, and a save in one logs the origin to add. Given no origin, such an importer chooses one when the file
-is far from zero (<code class="docutils literal notranslate"><span class="pre">isFarFromZero</span></code>: the float step at the box centre is coarser than a millionth of its
-diagonal; <code class="docutils literal notranslate"><span class="pre">GeoreferencedPlacement</span></code> is the one implementation), and <code class="docutils literal notranslate"><span class="pre">adoptFileOrigin</span></code> makes it the document’s when the layer is the only one (no raster, not
-inside a project); otherwise the layer is moved back to the file’s coordinates and the log says how
-precise it is. A layer loaded far from an existing origin is reported the same way. It is in the undo state
+is far from zero (<code class="docutils literal notranslate"><span class="pre">isFarFromZero</span></code>: the float step at the box centre is coarser than 1e-5 of its
+diagonal, <code class="docutils literal notranslate"><span class="pre">kFarFromZeroTolerance</span></code>; <code class="docutils literal notranslate"><span class="pre">GeoreferencedPlacement</span></code> is the one implementation), and <code class="docutils literal notranslate"><span class="pre">adoptFileOrigin</span></code> makes it the document’s, with a log
+warning, when the layer is the only one (no raster, not inside a project). A layer the document could not
+hold precisely is refused before anything is added (<code class="docutils literal notranslate"><span class="pre">originRefusal</span></code>): one far from zero relative to the
+origin, as a file in true coordinates is, or a far file whose origin the document cannot adopt. It is in the undo state
 (<code class="docutils literal notranslate"><span class="pre">UndoState::origin</span></code>), so undoing the load that set it unsets it; <code class="docutils literal notranslate"><span class="pre">clearAllLayers()</span></code> forgets it and
 <code class="docutils literal notranslate"><span class="pre">originChanged()</span></code> tells the interface (the status bar shows it). In the project it is
 <code class="docutils literal notranslate"><span class="pre">&lt;Origin</span> <span class="pre">x=</span> <span class="pre">y=</span> <span class="pre">z=/&gt;</span></code> after <code class="docutils literal notranslate"><span class="pre">&lt;LengthUnit&gt;</span></code>, applied before the layers and only into an empty document.
