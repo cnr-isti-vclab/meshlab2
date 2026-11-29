@@ -6595,16 +6595,13 @@ The fit uses selected **vertices**. If nothing is selected but some faces are, t
 
 Every point counts equally: the fit is purely positional, so face areas do not weight it and a densely tessellated region pulls the plane towards itself.
 
-A fitted plane has no side of its own: the average normal of the selected faces gives it one (with a vertex selection, the faces whose three vertices are selected; on a point cloud, the vertex normals), and **Plane Normal** says whether that normal ends along the positive axis or against it.
-
 The average distance from the selected points to the fitted plane is reported in the log, in mesh units, as a measure of how planar the selection actually was.
 
 **Parameters:**
 
 - **targetPlane** (*enum*, default: `xy`) — Target plane.
 - **rotAxis** (*enum*, default: `any`) — Rotation axis constraint.
-- **planeNormal** (*enum*, default: `positive`) — Which way the selection faces after the rotation: with Positive the average normal of the selected faces points along the positive axis normal to the target plane (+Z for the XY plane), with Negative against it.
-- **ToOrigin** (*bool*, default: `True`) — Also translate the mesh so that the centroid of the selected points sits at the origin. The fitted plane goes through that centroid, so the selection ends on the target plane itself.
+- **ToOrigin** (*bool*, default: `True`) — Also translate the mesh so that the centre of the selection's bounding box sits at the origin. Note this is the bounding-box centre of the selected points, not their centroid: for an uneven selection the two differ.
 ```
 
 ---
