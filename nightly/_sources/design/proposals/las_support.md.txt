@@ -1,9 +1,10 @@
 # LAS/LAZ Support
 
 This document proposes reading and writing ASPRS LAS point clouds and their compressed form,
-LAZ, in MeshLab. It also proposes the piece any georeferenced format needs and MeshLab lacks:
-a **document origin**, so that coordinates in the millions keep their precision. **Nothing
-described here is implemented** except the document origin (§2), done for E57.
+LAZ, in MeshLab. It also proposes the piece any georeferenced format needs and MeshLab lacked:
+a **document origin**, so that coordinates in the millions keep their precision. The document
+origin (§2) and the LAS plugin (`plugins/io_las`, stages 2 and 3) are implemented; what stage 2
+left out is listed in [§10](#10-not-done-yet).
 
 See also: [Load Options](load_options.md) (how the user chooses what to read),
 [Data Model](../data_model.md) (layers, units, provenance),
@@ -15,8 +16,8 @@ See also: [Load Options](load_options.md) (how the user chooses what to read),
 | Stage | What | State |
 |---|---|---|
 | 1 | Document origin: offset subtracted in double precision on load, added back on save; E57 first | done for E57, 2026-11-28 |
-| 2 | `io_las`: LAS and LAZ through LASzip, read and write, fields as in §4 and §5 | not started |
-| 3 | Load options for LAS: point budget, fields to keep ([Load Options](load_options.md)) | not started; follows Load Options stage 1 |
+| 2 | `io_las`: LAS and LAZ through LASzip, read and write, fields as in §4 and §5 | done, 2026-11-29, less §10 |
+| 3 | Load options for LAS: point budget, Keep GPS time ([Load Options](load_options.md)) | done with stage 2; no per-field choice |
 | 4 | COPC: load a chosen level of detail or region of a cloud-optimized file | not started; optional |
 
 ## 1. What LAS is
@@ -131,25 +132,28 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 | RGB, 16 bits per channel | vertex color, scaled to 8 bits. Some writers store 0–255 in the 16-bit fields, so the scale is decided by the file's maximum, as the E57 importer uses color limits |
 | intensity | vertex scalar (quality), so the color-map tools work on it immediately |
 | classification | named `int` attribute `classification`, selectable by expression (`classification == 2` selects ground) |
-| return number, number of returns, scan angle, user data, point source ID | named `int` attributes |
-| GPS time | named attribute; `float` loses it (seconds since an epoch), so it is offset by its minimum like the coordinates, or dropped by default (open question 3) |
-| near-infrared | named `int` attribute |
+| return number, number of returns, user data, point source ID | named `int` attributes `return_number`, `number_of_returns`, `user_data`, `point_source_id` |
+| scan angle | named `float` attribute `scan_angle`, in degrees: LAS 1.4 counts 0.006°, which an `int` would round |
+| GPS time | dropped unless the load option *Keep GPS time* asks for it; then the `float` attribute `gps_time`, in seconds after the earliest point read, whose time goes to the log (a float holds an absolute GPS time only to about a minute) |
+| near-infrared | named `int` attribute `near_infrared` |
 | extra bytes | named attributes; three named as normals become vertex normals |
-| synthetic, key-point, withheld and overlap flags | withheld points dropped (the standard says to ignore them); the others as one named `int` attribute of bits |
+| synthetic, key-point, withheld and overlap flags | withheld points dropped (the standard says to ignore them), with a log line; the others as the named `int` attribute `flags`, laid out as LAS 1.4 does (1 synthetic, 2 key-point, 8 overlap) |
 | waveform packets | dropped, with a log line |
-| coordinate system VLR | the length unit through `MeshIOLoadContext::unit` (meter, foot, US survey foot as foot, with a log line); the WKT kept as layer metadata, written back on save |
+| coordinate system VLR | the length unit through `MeshIOLoadContext::unit`: GeoTIFF's `ProjLinearUnitsGeoKey`, or the last `UNIT` of the WKT (meter, foot, US survey foot as foot, with a log line); unknown otherwise. The WKT is not kept yet (§10) |
 
-Expression filters already read named per-vertex `int`, `float` and `Point3f` attributes
-(`plugins/filter_expression/expressionfilterplugin.cpp`). Before relying on them, check
-that named attributes survive undo snapshots and `tri::Append`.
+A field that is zero on every point read makes no attribute. Expression filters read named
+per-vertex `int`, `float` and `Point3f` attributes
+(`plugins/filter_expression/expressionfilterplugin.cpp`), and those three types survive undo,
+*Duplicate Layer* and `addMesh` (`copyVertexAttribute`, `src/core/document_internal.cpp`).
 
 **Size.** One airborne tile is often 10 to 100 million points, a mobile or terrestrial
 survey more. A vertex takes about 40 bytes before named attributes, so 100 million points is
 about 4 GB. The default load is therefore not "everything" but **at most a point budget**,
-30 million points to start, by an even stride. The stride keeps the scan pattern and needs no
-second pass. Above the budget the log says how many points were skipped; *Reload with Options...* on
-the layer loads them all ([Load Options](load_options.md)). A spatially even subset is a filter's job once the
-points are in.
+30 million points (the load option *Point budget*, `maxPoints`; 0 reads all), by an even
+stride. The stride keeps the scan pattern and needs no second pass. Above the budget the log
+says how many points were read; *Reload with Options...* on the layer loads them all
+([Load Options](load_options.md)). A spatially even subset is a filter's job once the points are
+in. The budget is fixed rather than following the memory preferences (question 4).
 
 ## 5. Export
 
@@ -158,14 +162,17 @@ points are in.
 | a point-cloud layer (a mesh layer writes its vertices only, with a log line) | one file; `.laz` compressed, `.las` not |
 | position plus the document origin | `X` with scale 0.001 file units by default, offset the document origin, or the bounding box minimum when there is none |
 | vertex color | RGB, 8 bits scaled to 16 |
-| scalar | intensity when the layer's scalar came from intensity, otherwise a `float` extra field `scalar` |
-| normals | extra fields `NormalX/Y/Z` |
-| named attributes with the names of §4 | their standard fields |
-| other named attributes | extra fields |
-| unit and kept WKT | the coordinate-system VLR |
+| scalar | intensity, rounded and clamped to 0–65535 |
+| named attributes with the names of §4 | their standard fields; `gps_time` as it is, relative |
+| normals, other named attributes | not written yet (§10) |
+| unit and WKT | not written yet (§10) |
 
-The point format is the smallest that holds what is written: 6 without color, 7 with it, 8
-with near-infrared. This means LAS 1.4, which old readers do not open (open question 1).
+**LAS 1.2 unless 1.4 is needed** (question 1): point format 0 to 3 (GPS time when the layer
+has `gps_time`, RGB when color is written), and 1.4 with format 6, 7 or 8 (near-infrared) when
+a value does not fit 1.2 — a classification above 31, more than 7 returns, a scan angle
+beyond ±90°, near-infrared, more than 2³² points. The offset is the document origin, or the
+points' lowest corner rounded down, and the scale 0.001 file units, coarser by tens if the
+extent would overflow the 32-bit integers.
 
 ## 6. COPC (stage 4)
 
@@ -177,13 +184,16 @@ a few hundred lines of hierarchy parsing, worth doing once stage 2 is in use.
 
 ## 7. Validation
 
-- Fixtures in `tests/sample_mesh/las/`: small LAS and LAZ files in formats 1, 3, 6, 7 and 8,
-  one with extra bytes and one with RGB stored in 8 bits. Synthetic ones are generated with
-  LASzip; one real airborne tile goes in the dataset manifest, not the repository
-  ([Test Data](../test_data.md)).
-- `tests/test_document.cpp`: a georeferenced round trip (load, save, load) that keeps every
-  point within half the file's scale, run on LAS and on E57; the E57 grid above as the
-  regression test of stage 1.
+- `tests/test_document.cpp`, with fixtures written by LASzip in the test rather than
+  committed: `lasFarFromZeroKeepsItsPrecision` writes the survey grid of §2 as LAS 1.2
+  (format 3, a GeoTIFF unit) and as LAZ 1.4 (format 7, a WKT unit, classifications above 31),
+  every hundredth point withheld, and checks the origin, 9,900 distinct points within 1e-6 m,
+  classification, intensity, color and unit, then saves as LAZ and checks the file's integers,
+  version and format and reads it back to the same floats. `lasPointBudgetAndGpsTime` checks
+  the stride, `gps_time` and that a save with it writes format 3. The E57 grid
+  (`e57FarFromZeroKeepsItsPrecision`) is the regression test of stage 1.
+- Still wanted: one real airborne tile in the dataset manifest ([Test Data](../test_data.md)),
+  and a file with RGB stored in 8 bits.
 - Descriptor and smoke tiers are unaffected, as for any importer.
 
 ## 8. Cost
@@ -199,11 +209,21 @@ One new vcpkg dependency, LASzip, with no further dependencies.
 
 ## 9. Open questions
 
-1. **LAS 1.4 or 1.2 on export.** 1.4 holds 8-bit classification, extra bytes and the WKT, but
-   some older tools refuse it. Should 1.4 be written always, or 1.2 when nothing needs 1.4?
+1. ~~**LAS 1.4 or 1.2 on export.**~~ Settled 2026-11-29: 1.2 unless a value needs 1.4 (§5).
 2. ~~**Origin on non-georeferenced formats.**~~ Settled 2026-11-28: they write local
    coordinates and the log gives the origin. A save option to write true ones can come later.
-3. **GPS time.** Kept by default, offset by its minimum, or dropped unless asked for? It is
-   8 bytes a point in double and useless to most users.
-4. **The point budget.** Is 30 million points right, and should it follow the memory
-   preferences rather than be fixed?
+3. ~~**GPS time.**~~ Settled 2026-11-29: dropped unless the load option asks for it (§4).
+4. ~~**The point budget.**~~ Settled 2026-11-29: 30 million, a load option.
+
+## 10. Not done yet
+
+- **Extra bytes** (LAS 1.4): neither read nor written, so normals and other named attributes
+  do not round-trip through LAS; `NormalX/Y/Z` read as vertex normals belongs here.
+- **The coordinate system** is read for its unit only. Keeping the WKT or GeoTIFF keys as layer
+  metadata and writing them back needs a place for per-layer format metadata, which the data
+  model does not have yet.
+- **GPS time** is written back relative to the earliest point, since the offset has nowhere to
+  live on the layer either; the load's log has it.
+- **Scan direction, edge of flight line, scanner channel** are not read.
+- **Intensity vs. scalar**: any scalar is written as intensity, clamped; a scalar that did not
+  come from intensity would rather be an extra field.

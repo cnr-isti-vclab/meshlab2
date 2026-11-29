@@ -247,9 +247,10 @@
           <section class="tex2jax_ignore mathjax_ignore" id="las-laz-support">
 <h1>LAS/LAZ Support<a class="headerlink" href="#las-laz-support" title="Link to this heading">¶</a></h1>
 <p>This document proposes reading and writing ASPRS LAS point clouds and their compressed form,
-LAZ, in MeshLab. It also proposes the piece any georeferenced format needs and MeshLab lacks:
-a <strong>document origin</strong>, so that coordinates in the millions keep their precision. <strong>Nothing
-described here is implemented</strong> except the document origin (§2), done for E57.</p>
+LAZ, in MeshLab. It also proposes the piece any georeferenced format needs and MeshLab lacked:
+a <strong>document origin</strong>, so that coordinates in the millions keep their precision. The document
+origin (§2) and the LAS plugin (<code class="docutils literal notranslate"><span class="pre">plugins/io_las</span></code>, stages 2 and 3) are implemented; what stage 2
+left out is listed in <a class="reference internal" href="#10-not-done-yet"><span class="xref myst">§10</span></a>.</p>
 <p>See also: <a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a> (how the user chooses what to read),
 <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> (layers, units, provenance),
 <a class="reference internal" href="../memory_accounting.html"><span class="std std-doc">Memory Accounting</span></a>, <a class="reference internal" href="../third_party.html"><span class="std std-doc">Third-Party Code</span></a>,
@@ -271,11 +272,11 @@ described here is implemented</strong> except the document origin (§2), done fo
 </tr>
 <tr class="row-odd"><td><p>2</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">io_las</span></code>: LAS and LAZ through LASzip, read and write, fields as in §4 and §5</p></td>
-<td><p>not started</p></td>
+<td><p>done, 2026-11-29, less §10</p></td>
 </tr>
 <tr class="row-even"><td><p>3</p></td>
-<td><p>Load options for LAS: point budget, fields to keep (<a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a>)</p></td>
-<td><p>not started; follows Load Options stage 1</p></td>
+<td><p>Load options for LAS: point budget, Keep GPS time (<a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a>)</p></td>
+<td><p>done with stage 2; no per-field choice</p></td>
 </tr>
 <tr class="row-odd"><td><p>4</p></td>
 <td><p>COPC: load a chosen level of detail or region of a cloud-optimized file</p></td>
@@ -465,40 +466,45 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 <tr class="row-odd"><td><p>classification</p></td>
 <td><p>named <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute <code class="docutils literal notranslate"><span class="pre">classification</span></code>, selectable by expression (<code class="docutils literal notranslate"><span class="pre">classification</span> <span class="pre">==</span> <span class="pre">2</span></code> selects ground)</p></td>
 </tr>
-<tr class="row-even"><td><p>return number, number of returns, scan angle, user data, point source ID</p></td>
-<td><p>named <code class="docutils literal notranslate"><span class="pre">int</span></code> attributes</p></td>
+<tr class="row-even"><td><p>return number, number of returns, user data, point source ID</p></td>
+<td><p>named <code class="docutils literal notranslate"><span class="pre">int</span></code> attributes <code class="docutils literal notranslate"><span class="pre">return_number</span></code>, <code class="docutils literal notranslate"><span class="pre">number_of_returns</span></code>, <code class="docutils literal notranslate"><span class="pre">user_data</span></code>, <code class="docutils literal notranslate"><span class="pre">point_source_id</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>GPS time</p></td>
-<td><p>named attribute; <code class="docutils literal notranslate"><span class="pre">float</span></code> loses it (seconds since an epoch), so it is offset by its minimum like the coordinates, or dropped by default (open question 3)</p></td>
+<tr class="row-odd"><td><p>scan angle</p></td>
+<td><p>named <code class="docutils literal notranslate"><span class="pre">float</span></code> attribute <code class="docutils literal notranslate"><span class="pre">scan_angle</span></code>, in degrees: LAS 1.4 counts 0.006°, which an <code class="docutils literal notranslate"><span class="pre">int</span></code> would round</p></td>
 </tr>
-<tr class="row-even"><td><p>near-infrared</p></td>
-<td><p>named <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute</p></td>
+<tr class="row-even"><td><p>GPS time</p></td>
+<td><p>dropped unless the load option <em>Keep GPS time</em> asks for it; then the <code class="docutils literal notranslate"><span class="pre">float</span></code> attribute <code class="docutils literal notranslate"><span class="pre">gps_time</span></code>, in seconds after the earliest point read, whose time goes to the log (a float holds an absolute GPS time only to about a minute)</p></td>
 </tr>
-<tr class="row-odd"><td><p>extra bytes</p></td>
+<tr class="row-odd"><td><p>near-infrared</p></td>
+<td><p>named <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute <code class="docutils literal notranslate"><span class="pre">near_infrared</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>extra bytes</p></td>
 <td><p>named attributes; three named as normals become vertex normals</p></td>
 </tr>
-<tr class="row-even"><td><p>synthetic, key-point, withheld and overlap flags</p></td>
-<td><p>withheld points dropped (the standard says to ignore them); the others as one named <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute of bits</p></td>
+<tr class="row-odd"><td><p>synthetic, key-point, withheld and overlap flags</p></td>
+<td><p>withheld points dropped (the standard says to ignore them), with a log line; the others as the named <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute <code class="docutils literal notranslate"><span class="pre">flags</span></code>, laid out as LAS 1.4 does (1 synthetic, 2 key-point, 8 overlap)</p></td>
 </tr>
-<tr class="row-odd"><td><p>waveform packets</p></td>
+<tr class="row-even"><td><p>waveform packets</p></td>
 <td><p>dropped, with a log line</p></td>
 </tr>
-<tr class="row-even"><td><p>coordinate system VLR</p></td>
-<td><p>the length unit through <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext::unit</span></code> (meter, foot, US survey foot as foot, with a log line); the WKT kept as layer metadata, written back on save</p></td>
+<tr class="row-odd"><td><p>coordinate system VLR</p></td>
+<td><p>the length unit through <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext::unit</span></code>: GeoTIFF’s <code class="docutils literal notranslate"><span class="pre">ProjLinearUnitsGeoKey</span></code>, or the last <code class="docutils literal notranslate"><span class="pre">UNIT</span></code> of the WKT (meter, foot, US survey foot as foot, with a log line); unknown otherwise. The WKT is not kept yet (§10)</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Expression filters already read named per-vertex <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code> and <code class="docutils literal notranslate"><span class="pre">Point3f</span></code> attributes
-(<code class="docutils literal notranslate"><span class="pre">plugins/filter_expression/expressionfilterplugin.cpp</span></code>). Before relying on them, check
-that named attributes survive undo snapshots and <code class="docutils literal notranslate"><span class="pre">tri::Append</span></code>.</p>
+<p>A field that is zero on every point read makes no attribute. Expression filters read named
+per-vertex <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code> and <code class="docutils literal notranslate"><span class="pre">Point3f</span></code> attributes
+(<code class="docutils literal notranslate"><span class="pre">plugins/filter_expression/expressionfilterplugin.cpp</span></code>), and those three types survive undo,
+<em>Duplicate Layer</em> and <code class="docutils literal notranslate"><span class="pre">addMesh</span></code> (<code class="docutils literal notranslate"><span class="pre">copyVertexAttribute</span></code>, <code class="docutils literal notranslate"><span class="pre">src/core/document_internal.cpp</span></code>).</p>
 <p><strong>Size.</strong> One airborne tile is often 10 to 100 million points, a mobile or terrestrial
 survey more. A vertex takes about 40 bytes before named attributes, so 100 million points is
 about 4 GB. The default load is therefore not “everything” but <strong>at most a point budget</strong>,
-30 million points to start, by an even stride. The stride keeps the scan pattern and needs no
-second pass. Above the budget the log says how many points were skipped; <em>Reload with Options…</em> on
-the layer loads them all (<a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a>). A spatially even subset is a filter’s job once the
-points are in.</p>
+30 million points (the load option <em>Point budget</em>, <code class="docutils literal notranslate"><span class="pre">maxPoints</span></code>; 0 reads all), by an even
+stride. The stride keeps the scan pattern and needs no second pass. Above the budget the log
+says how many points were read; <em>Reload with Options…</em> on the layer loads them all
+(<a class="reference internal" href="load_options.html"><span class="std std-doc">Load Options</span></a>). A spatially even subset is a filter’s job once the points are
+in. The budget is fixed rather than following the memory preferences (question 4).</p>
 </section>
 <section id="export">
 <h2>5. Export<a class="headerlink" href="#export" title="Link to this heading">¶</a></h2>
@@ -520,25 +526,26 @@ points are in.</p>
 <td><p>RGB, 8 bits scaled to 16</p></td>
 </tr>
 <tr class="row-odd"><td><p>scalar</p></td>
-<td><p>intensity when the layer’s scalar came from intensity, otherwise a <code class="docutils literal notranslate"><span class="pre">float</span></code> extra field <code class="docutils literal notranslate"><span class="pre">scalar</span></code></p></td>
+<td><p>intensity, rounded and clamped to 0–65535</p></td>
 </tr>
-<tr class="row-even"><td><p>normals</p></td>
-<td><p>extra fields <code class="docutils literal notranslate"><span class="pre">NormalX/Y/Z</span></code></p></td>
+<tr class="row-even"><td><p>named attributes with the names of §4</p></td>
+<td><p>their standard fields; <code class="docutils literal notranslate"><span class="pre">gps_time</span></code> as it is, relative</p></td>
 </tr>
-<tr class="row-odd"><td><p>named attributes with the names of §4</p></td>
-<td><p>their standard fields</p></td>
+<tr class="row-odd"><td><p>normals, other named attributes</p></td>
+<td><p>not written yet (§10)</p></td>
 </tr>
-<tr class="row-even"><td><p>other named attributes</p></td>
-<td><p>extra fields</p></td>
-</tr>
-<tr class="row-odd"><td><p>unit and kept WKT</p></td>
-<td><p>the coordinate-system VLR</p></td>
+<tr class="row-even"><td><p>unit and WKT</p></td>
+<td><p>not written yet (§10)</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The point format is the smallest that holds what is written: 6 without color, 7 with it, 8
-with near-infrared. This means LAS 1.4, which old readers do not open (open question 1).</p>
+<p><strong>LAS 1.2 unless 1.4 is needed</strong> (question 1): point format 0 to 3 (GPS time when the layer
+has <code class="docutils literal notranslate"><span class="pre">gps_time</span></code>, RGB when color is written), and 1.4 with format 6, 7 or 8 (near-infrared) when
+a value does not fit 1.2 — a classification above 31, more than 7 returns, a scan angle
+beyond ±90°, near-infrared, more than 2³² points. The offset is the document origin, or the
+points’ lowest corner rounded down, and the scale 0.001 file units, coarser by tens if the
+extent would overflow the 32-bit integers.</p>
 </section>
 <section id="copc-stage-4">
 <h2>6. COPC (stage 4)<a class="headerlink" href="#copc-stage-4" title="Link to this heading">¶</a></h2>
@@ -551,13 +558,16 @@ a few hundred lines of hierarchy parsing, worth doing once stage 2 is in use.</p
 <section id="validation">
 <h2>7. Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>Fixtures in <code class="docutils literal notranslate"><span class="pre">tests/sample_mesh/las/</span></code>: small LAS and LAZ files in formats 1, 3, 6, 7 and 8,
-one with extra bytes and one with RGB stored in 8 bits. Synthetic ones are generated with
-LASzip; one real airborne tile goes in the dataset manifest, not the repository
-(<a class="reference internal" href="../test_data.html"><span class="std std-doc">Test Data</span></a>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tests/test_document.cpp</span></code>: a georeferenced round trip (load, save, load) that keeps every
-point within half the file’s scale, run on LAS and on E57; the E57 grid above as the
-regression test of stage 1.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/test_document.cpp</span></code>, with fixtures written by LASzip in the test rather than
+committed: <code class="docutils literal notranslate"><span class="pre">lasFarFromZeroKeepsItsPrecision</span></code> writes the survey grid of §2 as LAS 1.2
+(format 3, a GeoTIFF unit) and as LAZ 1.4 (format 7, a WKT unit, classifications above 31),
+every hundredth point withheld, and checks the origin, 9,900 distinct points within 1e-6 m,
+classification, intensity, color and unit, then saves as LAZ and checks the file’s integers,
+version and format and reads it back to the same floats. <code class="docutils literal notranslate"><span class="pre">lasPointBudgetAndGpsTime</span></code> checks
+the stride, <code class="docutils literal notranslate"><span class="pre">gps_time</span></code> and that a save with it writes format 3. The E57 grid
+(<code class="docutils literal notranslate"><span class="pre">e57FarFromZeroKeepsItsPrecision</span></code>) is the regression test of stage 1.</p></li>
+<li><p>Still wanted: one real airborne tile in the dataset manifest (<a class="reference internal" href="../test_data.html"><span class="std std-doc">Test Data</span></a>),
+and a file with RGB stored in 8 bits.</p></li>
 <li><p>Descriptor and smoke tiers are unaffected, as for any importer.</p></li>
 </ul>
 </section>
@@ -591,15 +601,27 @@ regression test of stage 1.</p></li>
 <section id="open-questions">
 <h2>9. Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
 <ol class="arabic simple">
-<li><p><strong>LAS 1.4 or 1.2 on export.</strong> 1.4 holds 8-bit classification, extra bytes and the WKT, but
-some older tools refuse it. Should 1.4 be written always, or 1.2 when nothing needs 1.4?</p></li>
+<li><p>~~<strong>LAS 1.4 or 1.2 on export.</strong>~~ Settled 2026-11-29: 1.2 unless a value needs 1.4 (§5).</p></li>
 <li><p>~~<strong>Origin on non-georeferenced formats.</strong>~~ Settled 2026-11-28: they write local
 coordinates and the log gives the origin. A save option to write true ones can come later.</p></li>
-<li><p><strong>GPS time.</strong> Kept by default, offset by its minimum, or dropped unless asked for? It is
-8 bytes a point in double and useless to most users.</p></li>
-<li><p><strong>The point budget.</strong> Is 30 million points right, and should it follow the memory
-preferences rather than be fixed?</p></li>
+<li><p>~~<strong>GPS time.</strong>~~ Settled 2026-11-29: dropped unless the load option asks for it (§4).</p></li>
+<li><p>~~<strong>The point budget.</strong>~~ Settled 2026-11-29: 30 million, a load option.</p></li>
 </ol>
+</section>
+<section id="not-done-yet">
+<h2>10. Not done yet<a class="headerlink" href="#not-done-yet" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Extra bytes</strong> (LAS 1.4): neither read nor written, so normals and other named attributes
+do not round-trip through LAS; <code class="docutils literal notranslate"><span class="pre">NormalX/Y/Z</span></code> read as vertex normals belongs here.</p></li>
+<li><p><strong>The coordinate system</strong> is read for its unit only. Keeping the WKT or GeoTIFF keys as layer
+metadata and writing them back needs a place for per-layer format metadata, which the data
+model does not have yet.</p></li>
+<li><p><strong>GPS time</strong> is written back relative to the earliest point, since the offset has nowhere to
+live on the layer either; the load’s log has it.</p></li>
+<li><p><strong>Scan direction, edge of flight line, scanner channel</strong> are not read.</p></li>
+<li><p><strong>Intensity vs. scalar</strong>: any scalar is written as intensity, clamped; a scalar that did not
+come from intensity would rather be an extra field.</p></li>
+</ul>
 </section>
 </section>
 
@@ -651,6 +673,7 @@ preferences rather than be fixed?</p></li>
 <li><a class="reference internal" href="#validation">7. Validation</a></li>
 <li><a class="reference internal" href="#cost">8. Cost</a></li>
 <li><a class="reference internal" href="#open-questions">9. Open questions</a></li>
+<li><a class="reference internal" href="#not-done-yet">10. Not done yet</a></li>
 </ul>
 </li>
 </ul>

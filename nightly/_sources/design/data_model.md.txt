@@ -185,12 +185,12 @@ was; a Z-up one comes back declared Y-up until a layer records the frame it came
 double precision, that every layer's coordinates are relative to, so that survey coordinates in the
 millions stay precise in float vertices (at 5,000,000 a float keeps multiples of 0.5). Unset for
 everyday meshes. Only a load sets it, and only a georeferenced format uses it
-(`MeshIOPlugin::isGeoreferenced`: E57): its importer subtracts the origin in double before converting to
+(`MeshIOPlugin::isGeoreferenced`: E57 and LAS): its importer subtracts the origin in double before converting to
 float and its exporter adds it back (`MeshIOLoadContext::origin`, `MeshIOSaveOptions::origin`, which
 `loadMesh`, `reloadMesh` and `saveMesh` fill in); every other format holds coordinates relative to it both
 ways, and a save in one logs the origin to add. Given no origin, such an importer chooses one when the file
 is far from zero (`isFarFromZero`: the float step at the box centre is coarser than a millionth of its
-diagonal), and `adoptFileOrigin` makes it the document's when the layer is the only one (no raster, not
+diagonal; `GeoreferencedPlacement` is the one implementation), and `adoptFileOrigin` makes it the document's when the layer is the only one (no raster, not
 inside a project); otherwise the layer is moved back to the file's coordinates and the log says how
 precise it is. A layer loaded far from an existing origin is reported the same way. It is in the undo state
 (`UndoState::origin`), so undoing the load that set it unsets it; `clearAllLayers()` forgets it and
