@@ -56,7 +56,7 @@ set(MESHLAB2_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 # Product identity, single source of truth for the macOS bundle (see
 # resources/Info.plist.in) and anywhere else the app names itself.
 # Version follows the MeshLab date scheme (YYYY.MM); CI may override it.
-set(MESHLAB2_VERSION "2026.11" CACHE STRING "Product version, YYYY.MM")
+set(MESHLAB2_VERSION "2026.11.1" CACHE STRING "Product version, YYYY.MM")
 set(MESHLAB2_BUNDLE_NAME "MeshLab")
 # Deliberately distinct from classic MeshLab's com.vcg.meshlab so both can be
 # installed side by side. Changing this invalidates code-signing identity and
