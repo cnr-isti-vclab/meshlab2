@@ -583,9 +583,10 @@ copies what its renderer copied (or, where it sampled bilinearly at aligned cent
 gave), but the shared resampler also fills the rasterizer’s one-texel border band, which the
 vendored renderer leaves to push-pull. Acceptable as the price of one resampler?</p></li>
 <li><p>~~<strong>Sizes.</strong>~~ Settled 2026-11-28: each map keeps its resolution relative to its base color.</p></li>
-<li><p><strong>The normal-map conversion’s convention.</strong> It writes green along decreasing v (DirectX), the
-renderer and glTF read it along increasing v (OpenGL). Switch it, and flip the default of its
-<em>Invert Y</em> to keep a way to the other convention?</p></li>
+<li><p>~~<strong>The normal-map conversion’s convention.</strong>~~ Settled 2026-11-29: normal maps follow the
+formats MeshLab’s material model mirrors – glTF and USD’s UsdPreviewSurface, green along
+increasing v (OpenGL), as the renderer reads them. The conversion, which wrote the opposite,
+now writes that; <em>Invert Y</em> gives DirectX-style maps.</p></li>
 </ol>
 </section>
 <section id="stage-1-as-implemented-2026-11-28">
@@ -654,9 +655,9 @@ source’s materials, every map, resampled face by face onto the current layer
 carry the base color only.</p></li>
 <li><p><strong>F9.</strong> The normal-map conversion takes its tangent frame from <code class="docutils literal notranslate"><span class="pre">TangentFrame</span></code> (whose
 degeneracy test is now relative to the coordinates’ size, so that a dense mesh’s small
-triangles are not degenerate). Its output is unchanged, and so is its convention: v measured
-downwards, green along decreasing v, the opposite of the renderer and of glTF – pinned by
-<code class="docutils literal notranslate"><span class="pre">tangentNormalConversionKeepsItsConvention</span></code>, and left to a decision (open question 4).</p></li>
+triangles are not degenerate). It wrote green along decreasing v, the opposite of the renderer,
+glTF and USD; it now writes green along increasing v, as they do (open question 4), with
+<em>Invert Y</em> for the DirectX convention; <code class="docutils literal notranslate"><span class="pre">tangentNormalConversionKeepsItsConvention</span></code> pins both.</p></li>
 <li><p><strong>C1.</strong> <code class="docutils literal notranslate"><span class="pre">plugins/filter_texture/pushpull.h</span></code>, included by nothing, removed.</p></li>
 <li><p><strong>C2.</strong> Defragmentation no longer calls <code class="docutils literal notranslate"><span class="pre">RenderTexture</span></code>; <code class="docutils literal notranslate"><span class="pre">texture_rendering.cpp</span></code> stays in the
 build for <code class="docutils literal notranslate"><span class="pre">FacesByTextureIndex</span></code>, which <code class="docutils literal notranslate"><span class="pre">TrimTexture</span></code> calls.</p></li>

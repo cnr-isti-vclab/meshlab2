@@ -11678,7 +11678,7 @@ Converts an object-space normal map into a tangent-space normal map using the cu
 - **targetNormalMap** (*textureoutputref*, default: ``) — Where the generated tangent-space normal map goes: over the image of an existing texture, whose file is left alone, or into a new texture added to the mesh, named as given here or after the layer when left empty. Saving the mesh writes it.
 - **bindAsPbrNormal** (*bool*, default: `True`) — If enabled, the converted texture is added to the mesh associated texture list and assigned to the selected slot's PBR normal channel.
 - **invertX** (*bool*, default: `False`) — Invert the tangent-space X channel in the generated normal map.
-- **invertY** (*bool*, default: `False`) — Invert the tangent-space Y channel in the generated normal map.
+- **invertY** (*bool*, default: `False`) — Invert the tangent-space Y (green) channel. Off, green points up the texture (increasing V), as glTF and USD define a normal map and as MeshLab renders one (the OpenGL convention); on, it points down, the DirectX convention some tools expect.
 - **invertZ** (*bool*, default: `False`) — Invert the tangent-space Z channel in the generated normal map.
 - **normalScale** (*double*, default: `1.0`) — Normal intensity stored in the selected material slot when binding the converted map as a PBR normal texture.
 ```

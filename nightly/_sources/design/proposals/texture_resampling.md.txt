@@ -171,9 +171,10 @@ and *Pack Texture Images* the most), and the tests (200). Stage 3 removes code.
    gave), but the shared resampler also fills the rasterizer's one-texel border band, which the
    vendored renderer leaves to push-pull. Acceptable as the price of one resampler?
 3. ~~**Sizes.**~~ Settled 2026-11-28: each map keeps its resolution relative to its base color.
-4. **The normal-map conversion's convention.** It writes green along decreasing v (DirectX), the
-   renderer and glTF read it along increasing v (OpenGL). Switch it, and flip the default of its
-   *Invert Y* to keep a way to the other convention?
+4. ~~**The normal-map conversion's convention.**~~ Settled 2026-11-29: normal maps follow the
+   formats MeshLab's material model mirrors -- glTF and USD's UsdPreviewSurface, green along
+   increasing v (OpenGL), as the renderer reads them. The conversion, which wrote the opposite,
+   now writes that; *Invert Y* gives DirectX-style maps.
 
 ## 8. Stage 1 as implemented (2026-11-28)
 
@@ -240,9 +241,9 @@ a 1.5 scale sampled; factors and the shared metallic-roughness image kept).
   carry the base color only.
 - **F9.** The normal-map conversion takes its tangent frame from `TangentFrame` (whose
   degeneracy test is now relative to the coordinates' size, so that a dense mesh's small
-  triangles are not degenerate). Its output is unchanged, and so is its convention: v measured
-  downwards, green along decreasing v, the opposite of the renderer and of glTF -- pinned by
-  `tangentNormalConversionKeepsItsConvention`, and left to a decision (open question 4).
+  triangles are not degenerate). It wrote green along decreasing v, the opposite of the renderer,
+  glTF and USD; it now writes green along increasing v, as they do (open question 4), with
+  *Invert Y* for the DirectX convention; `tangentNormalConversionKeepsItsConvention` pins both.
 - **C1.** `plugins/filter_texture/pushpull.h`, included by nothing, removed.
 - **C2.** Defragmentation no longer calls `RenderTexture`; `texture_rendering.cpp` stays in the
   build for `FacesByTextureIndex`, which `TrimTexture` calls.
