@@ -1,5 +1,7 @@
 #include "textureassociationutils.h"
 
+#include "pushpull.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -461,6 +463,35 @@ void appendTextureAssociations(
         slot.baseColorTexture.assetIndex = insertAt + i;
         entry.materialSet.entries.push_back(std::move(slot));
     }
+}
+
+void finishBakedTexture(QImage &image, bool fill)
+{
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x) {
+            const QRgb px = image.pixel(x, y);
+            if (qAlpha(px) < 255 && (!fill || qAlpha(px) > 0))
+                image.setPixel(x, y, px | 0xff000000);
+        }
+    if (fill)
+        vcg::PullPush(image, qRgba(0, 0, 0, 0));
+}
+
+QString moreThanOneTextureError(const Document::MeshEntry &entry, const QString &filterName)
+{
+    if (!entry.mesh.face.IsWedgeTexCoordEnabled())
+        return QString();
+    int first = -1;
+    for (const VCGFace &f : entry.mesh.face) {
+        if (f.IsD() || f.cWT(0).N() < 0)
+            continue;
+        if (first < 0)
+            first = f.cWT(0).N();
+        else if (f.cWT(0).N() != first)
+            return QObject::tr("%1 paints one texture, and the faces of '%2' use several. "
+                               "Pack them into one with Pack Texture Images first.").arg(filterName, entry.name);
+    }
+    return QString();
 }
 
 bool enforceTextureNumbering(Document::MeshEntry &entry)

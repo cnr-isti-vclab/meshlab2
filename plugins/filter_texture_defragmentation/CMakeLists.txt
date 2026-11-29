@@ -26,6 +26,8 @@ add_library(MeshLab2PluginFilterTextureDefragmentation STATIC
     ${TEXTURE_DEFRAG_UPSTREAM_DIR}/shell.cpp
     ${TEXTURE_DEFRAG_UPSTREAM_DIR}/texture_object.cpp
     ${TEXTURE_DEFRAG_UPSTREAM_DIR}/texture_optimization.cpp
+    # RenderTexture is no longer called (the shared resampler carries the textures); the file
+    # stays in the build for FacesByTextureIndex, which TrimTexture uses.
     ${TEXTURE_DEFRAG_UPSTREAM_DIR}/texture_rendering.cpp
 )
 

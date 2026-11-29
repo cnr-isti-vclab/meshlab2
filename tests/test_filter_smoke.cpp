@@ -358,6 +358,9 @@ const QHash<QString, QString> &expectedRefusals()
         // Needs a chart-based atlas and rasters together. The raster rung has the rasters,
         // but its UVs are one triangle per chart, which the filter refuses up front: the
         // stitcher took minutes and over 10 GB on exactly that layout.
+        // It paints one texture, and the raster rung's faces use two (half of them the second,
+        // for the multi-texture paths), which it refuses, naming Pack Texture Images.
+        {QStringLiteral("transfer_color_from_visible_rasters_to_texture"), QStringLiteral("paints one texture; the raster rung's faces use two, which it refuses (FilterTests::projectingRastersRefusesSeveralTextures; makePhotoTexturedGargoyle drives it on a single xatlas atlas)")},
         {QStringLiteral("transfer_color_from_visible_rasters_to_texture_texture_consolidation"), QStringLiteral("needs rasters and a chart-based atlas; the raster rung's per-triangle UVs are refused (FilterTests::textureConsolidationBuildsTextureFromRasters drives it)")},
         {QStringLiteral("trim_point_cloud_by_plane"),                      QStringLiteral("needs a point cloud; every rung has faces (FilterTests::trimPointCloudByPlaneDropsThePointsBehindIt drives it)")},
 

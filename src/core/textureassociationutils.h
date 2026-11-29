@@ -86,6 +86,14 @@ void appendTextureAssociations(
 // is image i, the materials' other maps after -- reordering them, and the references to them,
 // when an importer listed them otherwise. Returns whether it did.
 bool enforceTextureNumbering(Document::MeshEntry &entry);
+// For a filter that paints every face into one image: empty when the faces use at most one
+// texture, else why it cannot run (their charts may overlap in texture space, and faces of the
+// other textures would point at slots that no longer exist).
+// The last step of a bake whose samplers write a chart's edge texels with an alpha below 255
+// (rastering.h): those become opaque; with fill, push-pull then fills the texels no face reached
+// (alpha 0), which otherwise become opaque black.
+void finishBakedTexture(QImage &image, bool fill);
+QString moreThanOneTextureError(const Document::MeshEntry &entry, const QString &filterName);
 // Gives every corner of a textured face the face's texture index, and returns how many textures
 // the faces use. A face with no texture (index -1, as on the cap of a plane cut) is left without one.
 int ensureTextureSlotIndices(VCGMesh &mesh);

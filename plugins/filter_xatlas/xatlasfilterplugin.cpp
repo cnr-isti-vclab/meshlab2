@@ -3,6 +3,7 @@
 #include "document.h"
 #include "meshfilterpluginmanager.h"
 #include "textureassociationutils.h"
+#include "textureresampling.h"
 #include "upstream/xatlas.h"
 #include <wrap/callback.h>
 #include <wrap/io_trimesh/io_mask.h>
@@ -243,6 +244,10 @@ MeshFilterRunResult XAtlasFilterPlugin::runFilter(
         return fail(message);
     }
 
+    // The layer's textures follow the new coordinates (docs/design/proposals/texture_resampling.md):
+    // where every face was is kept before they change.
+    const TextureResampling::ParametrizationChange textures =
+        TextureResampling::beginParametrizationChange(entry, params.getBool(QStringLiteral("resampleTextures"), true));
     mesh.face.EnableWedgeTexCoord();
     const float invWidth = 1.0f / float(atlas->width);
     const float invHeight = 1.0f / float(atlas->height);
@@ -262,7 +267,19 @@ MeshFilterRunResult XAtlasFilterPlugin::runFilter(
     }
 
     QString dummyTextureInfo;
-    if (params.getBool(QStringLiteral("use_dummy_texture"))) {
+    // The layer's textures resampled onto an atlas of the computed resolution; the dummy texture
+    // only when there are none to resample.
+    QStringList textureInfo;
+    const bool dummy = !textures.resample && params.getBool(QStringLiteral("use_dummy_texture"));
+    if (!dummy) {
+        QString error;
+        if (!TextureResampling::finishParametrizationChange(entry, textures,
+                [&](int) { return QSize(int(atlas->width), int(atlas->height)); }, textureInfo, error)) {
+            doc.finishFilterProgress(false, error);
+            return fail(error);
+        }
+    }
+    if (dummy) {
         const int imageSize = params.getInt(QStringLiteral("dummy_img_size"));
         const int checkSize = params.getInt(QStringLiteral("dummy_check_size"));
         const QString dummyType = params.getEnum(QStringLiteral("dummy_type"));
@@ -278,11 +295,14 @@ MeshFilterRunResult XAtlasFilterPlugin::runFilter(
         }
         const QString displayName =
             QStringLiteral("xatlas Dummy %1").arg(Tex::dummyTextureName(dummyType));
-        Tex::resetTextureAssociations(
+        const QString dropped = Tex::resetTextureAssociations(
             entry,
             { Tex::makeTextureAssetFromImage(
                 Tex::makeDummyTexture(imageSize, checkSize, dummyType),
                 displayName) });
+        ++entry.materialRevision;
+        if (!dropped.isEmpty())
+            textureInfo << QObject::tr("The dummy texture replaced the layer's textures and %1.").arg(dropped);
         dummyTextureInfo = QObject::tr("Added dummy texture: %1 (%2x%2).")
             .arg(displayName)
             .arg(imageSize);
@@ -307,6 +327,7 @@ MeshFilterRunResult XAtlasFilterPlugin::runFilter(
          << QObject::tr("Texels per unit: %1").arg(QString::number(atlas->texelsPerUnit, 'f', 3));
     if (!dummyTextureInfo.isEmpty())
         info << dummyTextureInfo;
+    info << textureInfo;
     if (atlas->atlasCount > 0 && atlas->utilization)
         info << QObject::tr("Utilization: %1%").arg(QString::number(atlas->utilization[0] * 100.0f, 'f', 2));
 

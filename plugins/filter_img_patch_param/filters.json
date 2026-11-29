@@ -15,10 +15,17 @@
         "requireFaces": true
       },
       "inputPrepare": ["FF", "VF", "WT", "FNorm"],
-      "outputModifies": ["WT"],
+      "outputModifies": ["WT", "TX"],
       "preRunCleanup": ["VF", "FF"],
       "postRunCleanup": ["VF", "FF"],
       "parameters": [
+        {
+          "id": "resampleTextures",
+          "label": "Resample textures",
+          "help": "If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.",
+          "type": "bool",
+          "default": true
+        },
         {
           "id": "useDistanceWeight",
           "label": "Use distance weight",
@@ -110,6 +117,13 @@
       "preRunCleanup": ["VF", "FF"],
       "postRunCleanup": ["VF", "FF"],
       "parameters": [
+        {
+          "id": "resampleTextures",
+          "label": "Resample textures",
+          "help": "If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.",
+          "type": "bool",
+          "default": true
+        },
         {
           "id": "textureSize",
           "label": "Texture Size",

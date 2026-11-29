@@ -6,6 +6,7 @@
 #include "lengthunit.h"
 #include "meshfilterpluginmanager.h"
 #include "textureassociationutils.h"
+#include "textureresampling.h"
 #include "uvlayer.h"
 #include "vcgmesh.h"
 
@@ -1201,6 +1202,10 @@ MeshFilterRunResult ImgPatchParamFilterPlugin::runFilter(
         vcg::tri::Allocator<VCGMesh>::CompactVertexVector(m);
         vcg::tri::UpdateTopology<VCGMesh>::FaceFace(m);
         vcg::tri::UpdateTopology<VCGMesh>::VertexFace(m);
+        // The layer's textures follow the new coordinates; where every face was is kept now, the
+        // faces compacted and not to move again.
+        const TextureResampling::ParametrizationChange textures = TextureResampling::beginParametrizationChange(
+            doc.mesh(mi), p.getBool(QStringLiteral("resampleTextures"), true));
 
         // Rebuild raster contexts after compaction (depth buffers invalidated)
         QElapsedTimer tDbRebuild;
@@ -1233,8 +1238,12 @@ MeshFilterRunResult ImgPatchParamFilterPlugin::runFilter(
         doc.markMeshGeometryChanged(mi,
             QObject::tr("Parameterized '%1' from registered rasters.").arg(doc.mesh(mi).name));
 
-        if (fid == QString::fromLatin1(kPatchParamOnly))
+        if (fid == QString::fromLatin1(kPatchParamOnly)) {
+            QString error;
+            if (!TextureResampling::finishParametrizationChange(doc.mesh(mi), textures, {}, sLog, error))
+                return fail(error);
             return ok(sLog);
+        }
 
         // --- Texturing ---
         int     texSize  = p.getInt(QStringLiteral("textureSize"), 1024);
@@ -1250,8 +1259,20 @@ MeshFilterRunResult ImgPatchParamFilterPlugin::runFilter(
             tex = rectifyColorCPU(patches, tex, texSize, corrSize);
         sLog << QStringLiteral("TEXTURE PAINTING: %1 sec.").arg(0.001f * pt.elapsed(), 0, 'f', 3);
 
+        // The painted image is the base color; the material's other maps, resampled onto the new
+        // coordinates, stay with it.
         auto oa = TextureAssociationUtils::makeTextureAssetsFromImages({texName}, {tex});
-        TextureAssociationUtils::resetTextureAssociations(doc.mesh(mi), oa);
+        if (textures.resample) {
+            QString error;
+            if (!TextureResampling::finishParametrizationChange(
+                    doc.mesh(mi), textures, [texSize](int) { return QSize(texSize, texSize); }, sLog, error))
+                return fail(error);
+            TextureAssociationUtils::replaceBaseColorTextures(doc.mesh(mi), oa);
+        } else {
+            const QString dropped = TextureAssociationUtils::resetTextureAssociations(doc.mesh(mi), oa);
+            if (!dropped.isEmpty())
+                sLog << QObject::tr("The painted texture replaced the layer's material, which %1.").arg(dropped);
+        }
         doc.mesh(mi).ioMask |= Mask::IOM_WEDGTEXCOORD;
         doc.markMeshMaterialChanged(mi,
             QObject::tr("Textured '%1' from registered rasters.").arg(doc.mesh(mi).name));

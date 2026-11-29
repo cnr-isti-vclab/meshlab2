@@ -46,7 +46,7 @@ Adapted files:
 
 - `src/mesh.cpp`: removed standalone mesh file IO behavior from the build path. QMeshLab feeds the algorithm from the in-memory `Document` mesh model.
 - `src/texture_object.cpp`: changed `TextureObject` from an OpenGL texture owner into a QImage/size container. GPU upload is left to QMeshLab renderer backends.
-- `src/texture_rendering.cpp`: replaced the original OpenGL atlas rasterizer with a QImage renderer behind the same `RenderTexture` API. This keeps the backend boundary narrow for a future QRhi renderer.
+- `src/texture_rendering.cpp`: replaced the original OpenGL atlas rasterizer with a QImage renderer behind the same `RenderTexture` API. **`RenderTexture` no longer called** (2026-11-28): the filter resamples through MeshLab's shared resampler (`src/core/textureresampling`, on vcglib's `TextureResampling`), which carries every map of every material and copies exactly the texels of charts moved by quarter turns and whole-texel shifts (docs/design/proposals/texture_resampling.md, row F4). The file stays in the build for `FacesByTextureIndex`, which `TrimTexture` (`texture_optimization.cpp`) calls.
 - `src/mesh_graph.cpp`: removed the stale OpenGL utility include.
 
 ### Merging islands chosen by hand

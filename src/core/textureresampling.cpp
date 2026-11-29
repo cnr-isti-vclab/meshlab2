@@ -5,6 +5,7 @@
 
 #include <vcg/complex/algorithms/update/flag.h>
 #include <vcg/complex/algorithms/update/topology.h>
+#include <wrap/io_trimesh/io_mask.h>
 
 #include <QFileInfo>
 #include <QHash>
@@ -118,6 +119,40 @@ int symmetricComponent(QRgb p, const vcg::Point2i &axis)
     return (axis[0] + axis[1]) > 0 ? c : 255 - c;
 }
 
+// The texels around each chart, kDilation deep, take the value of a covered neighbour, as a
+// baked texture's padding does: mipmaps then average a chart with itself, not with the next one,
+// which push-pull's averages would blend in. Push-pull fills what lies further.
+constexpr int kDilation = 4;
+void dilate(QImage &image)
+{
+    const int w = image.width(), h = image.height();
+    for (int pass = 0; pass < kDilation; ++pass) {
+        const QImage before = image.copy();
+        bool grew = false;
+        for (int y = 0; y < h; ++y) {
+            QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+            for (int x = 0; x < w; ++x) {
+                if (line[x] != kUnfilled)
+                    continue;
+                for (const auto [dx, dy] : { std::pair(-1, 0), std::pair(1, 0), std::pair(0, -1), std::pair(0, 1),
+                                             std::pair(-1, -1), std::pair(1, -1), std::pair(-1, 1), std::pair(1, 1) }) {
+                    const int nx = x + dx, ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h)
+                        continue;
+                    const QRgb n = reinterpret_cast<const QRgb *>(before.constScanLine(ny))[nx];
+                    if (n != kUnfilled) {
+                        line[x] = n;
+                        grew = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!grew)
+            break;
+    }
+}
+
 vcg::Point3d decodeNormal(QRgb p)
 {
     return vcg::Point3d(qRed(p) / 127.5 - 1.0, qGreen(p) / 127.5 - 1.0, qBlue(p) / 127.5 - 1.0);
@@ -149,8 +184,10 @@ std::vector<OldWedges> captureParametrization(const VCGMesh &mesh)
 }
 
 bool resampleMaterials(Document::MeshEntry &entry, const std::vector<OldWedges> &old,
-                       const std::function<QSize(int)> &newBaseSize, Report &report, QString &error)
+                       const std::function<QSize(int)> &newBaseSize, Report &report, QString &error,
+                       const Document::MeshEntry *source)
 {
+    const Document::MeshEntry &from = source ? *source : entry;
     VCGMesh &mesh = entry.mesh;
     if (!mesh.face.IsWedgeTexCoordEnabled() || old.size() != mesh.face.size()) {
         error = QObject::tr("The layer has no texture coordinates to resample onto.");
@@ -158,14 +195,14 @@ bool resampleMaterials(Document::MeshEntry &entry, const std::vector<OldWedges> 
     }
 
     // The old materials: the layer's, or, for a layer with none, one per image.
-    std::vector<MeshIOMaterialSlot> oldSlots = entry.materialSet.entries;
+    std::vector<MeshIOMaterialSlot> oldSlots = from.materialSet.entries;
     if (oldSlots.empty()) {
-        for (int i = 0; i < Document::meshImageCount(entry); ++i) {
+        for (int i = 0; i < Document::meshImageCount(from); ++i) {
             MeshIOMaterialSlot slot;
             slot.name = QObject::tr("Material %1").arg(i + 1);
-            slot.baseColorTexture.fileName = Document::meshTextureDisplayName(entry, i);
-            slot.baseColorTexture.filePath = Document::meshTextureSourcePath(entry, i);
-            slot.baseColorTexture.assetIndex = i < int(entry.textureAssets.size()) ? i : -1;
+            slot.baseColorTexture.fileName = Document::meshTextureDisplayName(from, i);
+            slot.baseColorTexture.filePath = Document::meshTextureSourcePath(from, i);
+            slot.baseColorTexture.assetIndex = i < int(from.textureAssets.size()) ? i : -1;
             oldSlots.push_back(slot);
         }
     }
@@ -181,7 +218,7 @@ bool resampleMaterials(Document::MeshEntry &entry, const std::vector<OldWedges> 
                 continue;
             QImage image;
             QString key;
-            if (!readRef(entry, ref, image, key, error))
+            if (!readRef(from, ref, image, key, error))
                 return false;
             if (!images.contains(key))
                 images.insert(key, image.convertToFormat(QImage::Format_ARGB32));
@@ -380,6 +417,7 @@ bool resampleMaterials(Document::MeshEntry &entry, const std::vector<OldWedges> 
         if (assetIndex[size_t(k)] >= 0)
             return;
         NewImage &image = newImages[size_t(k)];
+        dilate(image.image);
         vcg::PullPush(image.image, kUnfilled);
         QString name = image.name;
         for (int n = 1; takenNames.contains(name); ++n)
@@ -417,6 +455,38 @@ bool resampleMaterials(Document::MeshEntry &entry, const std::vector<OldWedges> 
     entry.materialSet.entries = std::move(newSlots);
     entry.materialSet.textureAssets.clear();
     TextureAssociationUtils::rebuildLegacyTextureAssociation(entry);
+    return true;
+}
+
+ParametrizationChange beginParametrizationChange(const Document::MeshEntry &entry, bool resampleWanted)
+{
+    ParametrizationChange change;
+    change.hadTextures = (entry.ioMask & vcg::tri::io::Mask::IOM_WEDGTEXCOORD) && entry.mesh.face.IsWedgeTexCoordEnabled()
+        && Document::meshImageCount(entry) > 0;
+    change.resample = change.hadTextures && resampleWanted;
+    if (change.resample)
+        change.old = captureParametrization(entry.mesh);
+    return change;
+}
+
+bool finishParametrizationChange(Document::MeshEntry &entry, const ParametrizationChange &change,
+                                 const std::function<QSize(int)> &newBaseSize, QStringList &info, QString &error)
+{
+    if (!change.hadTextures)
+        return true;
+    ++entry.materialRevision;
+    if (!change.resample) {
+        const QString dropped = TextureAssociationUtils::resetTextureAssociations(entry, {});
+        info << QObject::tr("Removed the textures, which the new coordinates no longer fit%1.")
+                    .arg(dropped.isEmpty() ? QString() : QStringLiteral("; ") + dropped);
+        return true;
+    }
+    Report report;
+    if (!resampleMaterials(entry, change.old, newBaseSize, report, error))
+        return false;
+    info << QObject::tr("Resampled the textures onto the new coordinates: %1 texels copied exactly, %2 sampled.")
+                .arg(report.exactTexels).arg(report.sampledTexels);
+    info << report.notes;
     return true;
 }
 

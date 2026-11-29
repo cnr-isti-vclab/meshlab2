@@ -8,19 +8,20 @@
 
 #include "vcgmesh.h"
 #include <vcg/space/rect_packer.h>
-#include <QImage>
 #include <QString>
-#include <functional>
 #include <vector>
 
-// Packs complete source images into fewer container images and updates the
-// mesh's wedge UVs and texture indices accordingly. A face with no texture
-// (index -1) is left as it is.
+// Lays whole texture images out in fewer containers and moves the mesh's wedge UVs and texture
+// indices to them; a face with no texture (index -1) is left as it is. Only the layout: the
+// images follow through TextureResampling, which copies them exactly, since every image only
+// moves by a whole number of texels.
 class TexturePacker
 {
 public:
-    static std::vector<QImage> simplePacking(
-        const std::vector<QImage> &sourceImages,
+    // sizes: one per texture index the faces use, in index order. Returns the containers' sizes,
+    // empty on failure, error saying why.
+    static std::vector<vcg::Point2i> layout(
+        const std::vector<vcg::Point2i> &sizes,
         int outputCount,
         int gutter,
         VCGMesh &mesh,
@@ -28,7 +29,7 @@ public:
 
 private:
     struct Source {
-        std::reference_wrapper<const QImage> image;
+        vcg::Point2i size;
         int container = -1;
         vcg::Point2i offset;
     };
@@ -38,7 +39,7 @@ private:
     };
 
     TexturePacker(
-        const std::vector<QImage> &sourceImages,
+        const std::vector<vcg::Point2i> &sizes,
         int outputCount,
         int gutter,
         VCGMesh &mesh,
@@ -47,7 +48,6 @@ private:
     bool validate();
     bool findPlacements();
     void updateMeshUVs();
-    std::vector<QImage> rasterize();
     bool fail(const QString &message);
 
     int m_gutter = 0;

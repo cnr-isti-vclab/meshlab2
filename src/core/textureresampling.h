@@ -37,9 +37,29 @@ struct Report
 // color); each other map keeps its size relative to the base color. A texel that moved by a
 // rotation of a multiple of 90 degrees and a whole number of texels is copied exactly, any other
 // is sampled bilinearly; a tangent-space normal map is re-expressed in the new tangent frame.
-// Texels no face covers are filled by push-pull. The layer's images and materials are replaced;
+// Texels no face covers take the value of the chart next to them, a few texels deep (a baked
+// texture's padding), and push-pull fills what lies further. The layer's images and materials are replaced;
 // returns false, with error, when an old image cannot be read.
+// source, when given, is another layer with the same faces whose materials and images are carried
+// (old then describes its parametrization); by default the layer's own.
 bool resampleMaterials(Document::MeshEntry &entry, const std::vector<OldWedges> &old,
-                       const std::function<QSize(int)> &newBaseSize, Report &report, QString &error);
+                       const std::function<QSize(int)> &newBaseSize, Report &report, QString &error,
+                       const Document::MeshEntry *source = nullptr);
+
+// What a filter that gives a layer new texture coordinates in place does about its textures,
+// in two steps around the change. begin: whether the layer has textures on wedge coordinates,
+// and, when they are to be resampled, where every face was. finish, once the faces hold the
+// new coordinates: the textures resampled onto them (newBaseSize as for resampleMaterials), or,
+// when the filter was told not to, removed, since they no longer fit; what was done goes to info
+// for the filter's log. False, with error, when an image cannot be read.
+struct ParametrizationChange
+{
+    bool hadTextures = false;
+    bool resample = false;
+    std::vector<OldWedges> old;
+};
+ParametrizationChange beginParametrizationChange(const Document::MeshEntry &entry, bool resampleWanted);
+bool finishParametrizationChange(Document::MeshEntry &entry, const ParametrizationChange &change,
+                                 const std::function<QSize(int)> &newBaseSize, QStringList &info, QString &error);
 
 } // namespace TextureResampling

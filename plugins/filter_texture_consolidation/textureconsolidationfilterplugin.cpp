@@ -144,6 +144,9 @@ MeshFilterRunResult TextureConsolidationFilterPlugin::runFilter(
     if (!vcg::tri::HasPerWedgeTexCoord(entry.mesh))
         return fail(QObject::tr("The mesh has no texture atlas. Create one first, for example "
                                 "with Parametrize by Atlas (xatlas)."));
+    if (const QString error = TextureAssociationUtils::moreThanOneTextureError(
+            entry, QObject::tr("Consolidate Texture")); !error.isEmpty())
+        return fail(error);
 
     const int textureSize = params.getInt(QStringLiteral("textureSize"));
     const QString textureName = TextureAssociationUtils::outputTextureNames(
@@ -381,7 +384,8 @@ MeshFilterRunResult TextureConsolidationFilterPlugin::runFilter(
 
     progress(doc, 98, "Attaching the texture...");
     const auto assets = TextureAssociationUtils::makeTextureAssetsFromImages({textureName}, {texture});
-    TextureAssociationUtils::resetTextureAssociations(entry, assets);
+    // The consolidated image is the base color; the material's other maps stay with it.
+    TextureAssociationUtils::replaceBaseColorTextures(entry, assets);
     doc.markMeshMaterialChanged(
         meshIndex, QObject::tr("Consolidated %1 rasters into texture '%2'.").arg(viewCount).arg(textureName));
     progress(doc, 100, "Texture consolidation complete.");

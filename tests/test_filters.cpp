@@ -636,6 +636,11 @@ private slots:
     void textureIslandMergeCanSkipResampling();
     void packUvChartsRunsEveryAlgorithm();
     void packUvChartsWorksWithoutATexture();
+    void parametrizationFiltersCarryTheirTextures();
+    void bakingKeepsTheMaterialsOtherMaps();
+    void projectingRastersRefusesSeveralTextures();
+    void transferBySameFacesCarriesEveryMap();
+    void tangentNormalConversionKeepsItsConvention();
     void packUvChartsSurvivesAnyRotationCount();
     void atlasFiltersLeaveUntexturedFacesAlone();
     void textureFiltersLeaveUntexturedFacesOut();
@@ -10965,6 +10970,12 @@ void FilterTests::packTextureImagesCreatesGutteredAtlas()
             TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("red.png")),
             TextureAssociationUtils::makeTextureAssetFromImage(green, QStringLiteral("green.png"))
         });
+    // The red material also has a normal map, twice its base color's resolution: it is packed too.
+    QImage bumps(4, 4, QImage::Format_RGBA8888);
+    bumps.fill(QColor(10, 200, 250));
+    doc.mesh(meshIndex).textureAssets.push_back(
+        TextureAssociationUtils::makeTextureAssetFromImage(bumps, QStringLiteral("bumps.png")));
+    doc.mesh(meshIndex).materialSet.entries[0].normalTexture.assetIndex = 2;
 
     QString filterKey;
     for (const auto &info : doc.filterInfos()) {
@@ -10984,8 +10995,16 @@ void FilterTests::packTextureImagesCreatesGutteredAtlas()
     QCOMPARE(result.newMeshIndices.size(), 1);
 
     const auto &output = doc.mesh(result.newMeshIndices.front());
-    QCOMPARE(output.textureAssets.size(), size_t(1));
-    const QImage &atlas = output.textureAssets.front().image;
+    QCOMPARE(output.materialSet.entries.size(), size_t(1));
+    const MeshIOMaterialSlot &packed = output.materialSet.entries[0];
+    QVERIFY(packed.normalTexture.isValid());
+    const QImage &packedBumps = output.textureAssets[size_t(packed.normalTexture.assetIndex)].image;
+    const QImage &atlas = output.textureAssets[size_t(packed.baseColorTexture.assetIndex)].image;
+    QCOMPARE(packedBumps.size(), atlas.size() * 2);
+    // The red triangle's half of the normal map is the map's color; the green material had none,
+    // so its half is neutral.
+    QVERIFY(packedBumps.pixelColor(1, packedBumps.height() - 2) == QColor(10, 200, 250)
+            || packedBumps.pixelColor(packedBumps.width() - 2, packedBumps.height() - 2) == QColor(10, 200, 250));
     QVERIFY(!atlas.isNull());
     int redPixels = 0;
     int greenPixels = 0;
@@ -10996,8 +11015,11 @@ void FilterTests::packTextureImagesCreatesGutteredAtlas()
             greenPixels += color == QColor(Qt::green);
         }
     }
-    QVERIFY(redPixels >= 36);
-    QVERIFY(greenPixels >= 36);
+    // The images follow by resampling, which copies them exactly (they only move by whole
+    // texels), and the gutter is the neighbouring chart's own value: no texel blends the two.
+    QVERIFY(redPixels > 0);
+    QVERIFY(greenPixels > 0);
+    QCOMPARE(redPixels + greenPixels, atlas.width() * atlas.height());
     for (const VCGFace &face : output.mesh.face) {
         for (int corner = 0; corner < 3; ++corner) {
             QCOMPARE(face.cWT(corner).N(), 0);
@@ -19080,6 +19102,234 @@ void FilterTests::packUvChartsSurvivesAnyRotationCount()
 // filter, before anything is baked. All three filters here read the source images only to
 // learn their resolution and sample them only when resampling, so with resampling off each
 // is a UV operation and that layer is a valid input.
+namespace {
+// A 4 x 4 grid whose wedge coordinates follow its geometry, textured with a smooth gradient, a
+// normal map and a roughness factor: what a filter that gives it new coordinates has to carry.
+int addGradientTexturedGrid(Document &doc)
+{
+    constexpr int kSide = 4;
+    VCGMesh grid;
+    vcg::tri::Allocator<VCGMesh>::AddVertices(grid, kSide * kSide);
+    for (int j = 0; j < kSide; ++j)
+        for (int i = 0; i < kSide; ++i)
+            grid.vert[size_t(j * kSide + i)].P() = vcg::Point3f(float(i), float(j), 0.0f);
+    for (int j = 0; j < kSide - 1; ++j)
+        for (int i = 0; i < kSide - 1; ++i) {
+            const int a = j * kSide + i;
+            vcg::tri::Allocator<VCGMesh>::AddFace(grid, a, a + 1, a + kSide + 1);
+            vcg::tri::Allocator<VCGMesh>::AddFace(grid, a, a + kSide + 1, a + kSide);
+        }
+    grid.face.EnableWedgeTexCoord();
+    for (VCGFace &f : grid.face)
+        for (int k = 0; k < 3; ++k) {
+            f.WT(k).U() = f.V(k)->P()[0] / (kSide - 1);
+            f.WT(k).V() = f.V(k)->P()[1] / (kSide - 1);
+            f.WT(k).N() = 0;
+        }
+    vcg::tri::UpdateBounding<VCGMesh>::Box(grid);
+    using M = vcg::tri::io::Mask;
+    const int index = doc.addMesh(grid, QStringLiteral("Grid"), M::IOM_VERTCOORD | M::IOM_FACEINDEX | M::IOM_WEDGTEXCOORD);
+    QImage gradient(64, 64, QImage::Format_ARGB32), normal(64, 64, QImage::Format_ARGB32);
+    for (int y = 0; y < 64; ++y)
+        for (int x = 0; x < 64; ++x) {
+            gradient.setPixel(x, y, qRgba(x * 4, y * 4, 128, 255));
+            normal.setPixel(x, y, qRgba(128, 128, 255, 255));
+        }
+    Document::MeshEntry &entry = doc.mesh(index);
+    entry.textureAssets = { TextureAssociationUtils::makeTextureAssetFromImage(gradient, QStringLiteral("gradient.png")),
+        TextureAssociationUtils::makeTextureAssetFromImage(normal, QStringLiteral("normal.png")) };
+    MeshIOMaterialSlot slot;
+    slot.name = QStringLiteral("Painted");
+    slot.baseColorTexture.assetIndex = 0;
+    slot.normalTexture.assetIndex = 1;
+    slot.roughnessFactor = 0.3f;
+    entry.materialSet.entries = { slot };
+    doc.setCurrentMeshIndex(index);
+    return index;
+}
+
+// The color of an image at texture coordinates, nearest texel.
+QRgb colorAt(const QImage &image, const vcg::Point2f &uv)
+{
+    const int x = std::clamp(int(uv[0] * image.width()), 0, image.width() - 1);
+    const int y = std::clamp(int((1.0f - uv[1]) * image.height()), 0, image.height() - 1);
+    return image.pixel(x, y);
+}
+}
+
+// Triangle Mapping and xatlas give a layer new coordinates; its textures follow them, every map
+// of its material (docs/design/proposals/texture_resampling.md): at each face's centroid the new
+// base color is what the old one was there, the normal map and the factors are kept. With
+// Resample textures off, the textures, which no longer fit, are removed, and the log says so.
+void FilterTests::parametrizationFiltersCarryTheirTextures()
+{
+    for (const QString id : { QStringLiteral("parametrize_by_trivial_per_triangle_layout"),
+                              QStringLiteral("parametrize_by_atlas_xatlas") }) {
+        Document doc;
+        const QString key = filterKeyForId(doc, id);
+        if (key.isEmpty())
+            continue;
+        const int index = addGradientTexturedGrid(doc);
+        std::vector<vcg::Point2f> oldCentroids;
+        for (const VCGFace &f : doc.mesh(index).mesh.face)
+            oldCentroids.push_back((f.cWT(0).P() + f.cWT(1).P() + f.cWT(2).P()) / 3.0f);
+        const QImage oldBase = doc.mesh(index).textureAssets[0].image;
+        MeshFilterParameterValues params;
+        if (id.contains(QStringLiteral("trivial")))
+            params.insert(QStringLiteral("textdim"), 256);
+        const MeshFilterRunResult result = doc.runFilter(key, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        QVERIFY2(result.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("Resampled the textures")), qPrintable(id));
+
+        const Document::MeshEntry &entry = doc.mesh(index);
+        QCOMPARE(int(entry.materialSet.entries.size()), 1);
+        const MeshIOMaterialSlot &slot = entry.materialSet.entries[0];
+        QCOMPARE(slot.name, QStringLiteral("Painted"));
+        QCOMPARE(slot.roughnessFactor, 0.3f);
+        QVERIFY(slot.normalTexture.isValid());
+        const QImage &newBase = entry.textureAssets[size_t(slot.baseColorTexture.assetIndex)].image;
+        if (id.contains(QStringLiteral("trivial")))
+            QCOMPARE(newBase.size(), QSize(256, 256));
+        for (size_t i = 0; i < entry.mesh.face.size(); ++i) {
+            const VCGFace &f = entry.mesh.face[i];
+            const QRgb was = colorAt(oldBase, oldCentroids[i]);
+            const QRgb now = colorAt(newBase, (f.cWT(0).P() + f.cWT(1).P() + f.cWT(2).P()) / 3.0f);
+            QVERIFY2(std::abs(qRed(was) - qRed(now)) <= 12 && std::abs(qGreen(was) - qGreen(now)) <= 12,
+                qPrintable(QStringLiteral("%1 face %2: %3,%4 became %5,%6").arg(id).arg(i).arg(qRed(was)).arg(qGreen(was))
+                               .arg(qRed(now)).arg(qGreen(now))));
+        }
+
+        // Resampling off: the textures go, said in the log.
+        Document off;
+        const int offIndex = addGradientTexturedGrid(off);
+        params.insert(QStringLiteral("resampleTextures"), false);
+        const MeshFilterRunResult dropped = off.runFilter(key, params);
+        QVERIFY2(dropped.success, qPrintable(dropped.errorMessage));
+        QVERIFY(dropped.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("normal")));
+        QCOMPARE(Document::meshImageCount(off.mesh(offIndex)), 0);
+    }
+}
+
+// Color to Texture keeps the coordinates, so the material's other maps still fit: overwriting
+// replaces only the base color, and appending gives the new slot the material its faces had,
+// the baked image its base color.
+void FilterTests::bakingKeepsTheMaterialsOtherMaps()
+{
+    for (const bool overwrite : { true, false }) {
+        Document doc;
+        const int index = addGradientTexturedGrid(doc);
+        Document::MeshEntry &entry = doc.mesh(index);
+        for (VCGVertex &v : entry.mesh.vert)
+            v.C() = vcg::Color4b(200, 30, 30, 255);
+        entry.ioMask |= vcg::tri::io::Mask::IOM_VERTCOLOR;
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("overwrite"), overwrite);
+        params.insert(QStringLiteral("textureSize"), 64);
+        const MeshFilterRunResult result =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("transfer_color_from_vertex_to_texture")), params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        const Document::MeshEntry &after = doc.mesh(index);
+        const int slot = overwrite ? 0 : 1;
+        QCOMPARE(Document::meshMaterialSlotCount(after), slot + 1);
+        const MeshIOMaterialSlot &baked = after.materialSet.entries[size_t(slot)];
+        QVERIFY(baked.normalTexture.isValid());
+        QCOMPARE(baked.roughnessFactor, 0.3f);
+        QCOMPARE(int(after.mesh.face[0].cWT(0).N()), slot);
+        const QImage &base = after.textureAssets[size_t(baked.baseColorTexture.assetIndex)].image;
+        QCOMPARE(colorAt(base, (after.mesh.face[0].cWT(0).P() + after.mesh.face[0].cWT(1).P()
+                                + after.mesh.face[0].cWT(2).P()) / 3.0f), qRgba(200, 30, 30, 255));
+    }
+}
+
+// Project Rasters to Texture paints every face into one image: on a layer whose faces use two
+// textures it refuses, naming Pack Texture Images, instead of leaving half the faces pointing at
+// a texture that no longer exists.
+void FilterTests::projectingRastersRefusesSeveralTextures()
+{
+    Document doc;
+    VCGMesh mesh;
+    makeTwoTextureTriangles(mesh);
+    const int index = doc.addMesh(mesh, QStringLiteral("Two textures"),
+        vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_WEDGTEXCOORD);
+    QImage red(2, 2, QImage::Format_RGBA8888), green(2, 2, QImage::Format_RGBA8888);
+    red.fill(Qt::red);
+    green.fill(Qt::green);
+    TextureAssociationUtils::resetTextureAssociations(doc.mesh(index),
+        { TextureAssociationUtils::makeTextureAssetFromImage(red, QStringLiteral("red.png")),
+          TextureAssociationUtils::makeTextureAssetFromImage(green, QStringLiteral("green.png")) });
+    doc.addRasterImage(QImage(4, 4, QImage::Format_RGB32), QStringLiteral("photo"));
+    doc.setCurrentMeshIndex(index);
+    const MeshFilterRunResult result = doc.runFilter(
+        filterKeyForId(doc, QStringLiteral("transfer_color_from_visible_rasters_to_texture")), {});
+    QVERIFY(!result.success);
+    QVERIFY2(result.errorMessage.contains(QStringLiteral("Pack Texture Images")), qPrintable(result.errorMessage));
+}
+
+// Transfer Texture from Another Layer, Same faces: a copy given new coordinates without its
+// textures gets the source's materials back, every map, each face reading what it had.
+void FilterTests::transferBySameFacesCarriesEveryMap()
+{
+    Document doc;
+    const int source = addGradientTexturedGrid(doc);
+    const int target = addGradientTexturedGrid(doc);
+    doc.setCurrentMeshIndex(target);
+    MeshFilterParameterValues remap;
+    remap.insert(QStringLiteral("textdim"), 128);
+    remap.insert(QStringLiteral("resampleTextures"), false);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_trivial_per_triangle_layout")), remap).success);
+    QCOMPARE(Document::meshImageCount(doc.mesh(target)), 0);
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("sourceMesh"), source);
+    params.insert(QStringLiteral("correspondence"), QStringLiteral("same_faces"));
+    params.insert(QStringLiteral("textureSize"), 128);
+    const MeshFilterRunResult result =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("transfer_texture_from_another_layer")), params);
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    const Document::MeshEntry &from = doc.mesh(source), &to = doc.mesh(target);
+    QCOMPARE(int(to.materialSet.entries.size()), 1);
+    QVERIFY(to.materialSet.entries[0].normalTexture.isValid());
+    QCOMPARE(to.materialSet.entries[0].roughnessFactor, 0.3f);
+    const QImage &was = from.textureAssets[0].image;
+    const QImage &now = to.textureAssets[size_t(to.materialSet.entries[0].baseColorTexture.assetIndex)].image;
+    for (size_t i = 0; i < to.mesh.face.size(); ++i) {
+        const auto centroid = [](const VCGFace &f) { return (f.cWT(0).P() + f.cWT(1).P() + f.cWT(2).P()) / 3.0f; };
+        const QRgb a = colorAt(was, centroid(from.mesh.face[i])), b = colorAt(now, centroid(to.mesh.face[i]));
+        QVERIFY(std::abs(qRed(a) - qRed(b)) <= 12 && std::abs(qGreen(a) - qGreen(b)) <= 12);
+    }
+}
+
+// Convert Object-Space Normal Map to Tangent Space measures v downwards, as image rows run: on a
+// flat grid with u along x and v along y, a normal leaning towards +y comes out with a green
+// below the middle. The renderer and glTF read green along increasing v, so this is the opposite
+// (DirectX) convention -- pinned here so that changing it is a decision, not an accident.
+void FilterTests::tangentNormalConversionKeepsItsConvention()
+{
+    Document doc;
+    const int index = addGradientTexturedGrid(doc);
+    QImage objectSpace(64, 64, QImage::Format_ARGB32);
+    objectSpace.fill(qRgba(128, 218, 218, 255));   // (0, 1, 1) / sqrt(2)
+    doc.mesh(index).textureAssets[1].image = objectSpace;
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("targetTexture"), 1);
+    params.insert(QStringLiteral("sourceNormalMap"), 2);
+    params.insert(QStringLiteral("targetNormalMap"),
+                  QVariantMap{ { QStringLiteral("mode"), QStringLiteral("new") }, { QStringLiteral("name"), QStringLiteral("tangent.png") } });
+    const MeshFilterRunResult result = doc.runFilter(
+        filterKeyForId(doc, QStringLiteral("convert_object_space_normal_map_to_tangent_space")), params);
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    const Document::MeshEntry &entry = doc.mesh(index);
+    QImage tangentSpace;
+    for (const MeshIOTextureAsset &asset : entry.textureAssets)
+        if (asset.name == QStringLiteral("tangent.png"))
+            tangentSpace = asset.image;
+    QVERIFY(!tangentSpace.isNull());
+    const QRgb middle = tangentSpace.pixel(tangentSpace.width() / 2, tangentSpace.height() / 2);
+    QVERIFY2(std::abs(qRed(middle) - 128) <= 2, qPrintable(QString::number(qRed(middle))));
+    QVERIFY2(qGreen(middle) < 64, qPrintable(QString::number(qGreen(middle))));
+    QVERIFY2(qBlue(middle) > 192, qPrintable(QString::number(qBlue(middle))));
+}
+
 void FilterTests::packUvChartsWorksWithoutATexture()
 {
     const auto build = [](Document &doc) {

@@ -6,6 +6,7 @@
 #include "src/core/pushpull.h"
 #include "rastering.h"
 #include "textureassociationutils.h"
+#include "textureresampling.h"
 #include "texture_packer.hpp"
 #include <vcg/complex/append.h>
 #include <vcg/complex/algorithms/clean.h>
@@ -78,6 +79,34 @@ void keepOverwrittenTexturePaths(const Document::MeshEntry &entry, std::vector<M
 {
     for (int i = 0; i < int(assets.size()); ++i)
         assets[size_t(i)].sourcePath = Document::meshTextureSourcePath(entry, i);
+}
+
+// Each face's texture index, before a bake renumbers them.
+std::vector<int> faceTextureIndices(const VCGMesh &mesh)
+{
+    std::vector<int> indices(mesh.face.size(), -1);
+    for (size_t i = 0; i < mesh.face.size(); ++i)
+        if (!mesh.face[i].IsD())
+            indices[i] = mesh.face[i].cWT(0).N();
+    return indices;
+}
+
+// After a bake appended its images as new slots: each new slot is the material its faces had,
+// the baked image its base color, so that the material's other maps and factors stay with them.
+void inheritMaterials(Document::MeshEntry &entry, int firstNewSlot, const std::vector<int> &before)
+{
+    std::vector<MeshIOMaterialSlot> &materials = entry.materialSet.entries;
+    std::vector<bool> done(materials.size(), false);
+    for (size_t i = 0; i < entry.mesh.face.size() && i < before.size(); ++i) {
+        const VCGFace &f = entry.mesh.face[i];
+        const int now = f.IsD() ? -1 : int(f.cWT(0).N()), was = before[i];
+        if (now < firstNewSlot || now >= int(materials.size()) || done[size_t(now)] || was < 0 || was >= firstNewSlot)
+            continue;
+        const MeshIOMaterialTextureRef baked = materials[size_t(now)].baseColorTexture;
+        materials[size_t(now)] = materials[size_t(was)];
+        materials[size_t(now)].baseColorTexture = baked;
+        done[size_t(now)] = true;
+    }
 }
 
 template<class Scalar>
@@ -300,19 +329,6 @@ public:
         const int wrappedSy = (sy + m_sourceImage.height()) % m_sourceImage.height();
         const vcg::Point3f objectNormal = decodeNormalMapPixel(m_sourceImage.pixel(wrappedSx, wrappedSy));
 
-        const vcg::Point3f p0 = f.cV(0)->cP();
-        const vcg::Point3f p1 = f.cV(1)->cP();
-        const vcg::Point3f p2 = f.cV(2)->cP();
-        const vcg::Point2f uv0(f.cWT(0).U(), 1.0f - f.cWT(0).V());
-        const vcg::Point2f uv1(f.cWT(1).U(), 1.0f - f.cWT(1).V());
-        const vcg::Point2f uv2(f.cWT(2).U(), 1.0f - f.cWT(2).V());
-
-        const vcg::Point3f dp1 = p1 - p0;
-        const vcg::Point3f dp2 = p2 - p0;
-        const vcg::Point2f duv1 = uv1 - uv0;
-        const vcg::Point2f duv2 = uv2 - uv0;
-        const float det = duv1.X() * duv2.Y() - duv1.Y() * duv2.X();
-
         vcg::Point3f shadingNormal =
             f.cV(0)->cN() * bary[0]
             + f.cV(1)->cN() * bary[1]
@@ -321,26 +337,13 @@ public:
             shadingNormal = vcg::NormalizedTriangleNormal(f);
         shadingNormal.Normalize();
 
-        vcg::Point3f tangent(1.0f, 0.0f, 0.0f);
-        vcg::Point3f bitangent(0.0f, 1.0f, 0.0f);
-        if (std::abs(det) > 1e-20f) {
-            tangent = (dp1 * duv2.Y() - dp2 * duv1.Y()) / det;
-            bitangent = (dp2 * duv1.X() - dp1 * duv2.X()) / det;
-
-            tangent = tangent - shadingNormal * (tangent * shadingNormal);
-            if (tangent.Norm() > 1e-12f)
-                tangent.Normalize();
-            else
-                tangent = fallbackTangentForNormal(shadingNormal);
-
-            bitangent = bitangent - shadingNormal * (bitangent * shadingNormal) - tangent * (bitangent * tangent);
-            if (bitangent.Norm() > 1e-12f)
-                bitangent.Normalize();
-            else
-                bitangent = (shadingNormal ^ tangent);
-            if (bitangent.Norm() > 1e-12f)
-                bitangent.Normalize();
-        } else {
+        // The face's tangent frame, from the shared code (vcg::tri::TextureResampling). This filter
+        // measures v downwards, as image rows run, so its bitangent points along decreasing v.
+        const vcg::Point2f uv[3] = { vcg::Point2f(f.cWT(0).U(), 1.0f - f.cWT(0).V()),
+                                     vcg::Point2f(f.cWT(1).U(), 1.0f - f.cWT(1).V()),
+                                     vcg::Point2f(f.cWT(2).U(), 1.0f - f.cWT(2).V()) };
+        vcg::Point3f tangent, bitangent;
+        if (!vcg::tri::TextureResampling<VCGMesh>::TangentFrame(f, uv, shadingNormal, tangent, bitangent)) {
             tangent = fallbackTangentForNormal(shadingNormal);
             bitangent = shadingNormal ^ tangent;
             if (bitangent.Norm() > 1e-12f)
@@ -735,6 +738,9 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
             return fail(QObject::tr("Quads per line has an incorrect value."));
 
         vcg::CallBackPos *cb = doc.progressCallback();
+        // The layer's textures follow the new coordinates, into images of Texture Dimension.
+        const TextureResampling::ParametrizationChange textures =
+            TextureResampling::beginParametrizationChange(entry, params.getBool(QStringLiteral("resampleTextures"), true));
 
         if (advanced) {
             const float border = float(pixelBorder) / float(textDim);
@@ -912,6 +918,11 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
             }
         }
 
+        QStringList textureInfo;
+        QString textureError;
+        if (!TextureResampling::finishParametrizationChange(entry, textures,
+                [&](int) { return QSize(textDim, textDim); }, textureInfo, textureError))
+            return fail(textureError);
         entry.ioMask |= Mask::IOM_WEDGTEXCOORD;
         // Writing per-wedge UVs into the mesh is a geometry change (see above).
         doc.markMeshGeometryChanged(
@@ -926,6 +937,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
                 ? QObject::tr("Generated space-optimizing triangle-by-triangle UVs.")
                 : QObject::tr("Generated basic triangle-by-triangle UVs.")
         };
+        result.infoMessages << textureInfo;
         return result;
     }
 
@@ -1095,6 +1107,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
             return fail(QObject::tr("Mesh has no associated texture to overwrite."));
 
         // New textures go one to each texture the faces use; overwriting keeps the indices of the old.
+        const std::vector<int> slotsBefore = faceTextureIndices(mesh);
         const int usedSlots = Tex::ensureTextureSlotIndices(mesh);
         const int slotCount = std::max(1, overwrite ? usedSlots : Tex::compactTextureSlotIndices(mesh));
         const int previousTextureCount = Document::meshMaterialSlotCount(entry);
@@ -1124,17 +1137,8 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         vcg::tri::UpdateTopology<VCGMesh>::FaceFace(mesh);
         vcg::tri::UpdateFlags<VCGMesh>::FaceBorderFromFF(mesh);
 
-        for (int texIndex = 0; texIndex < slotCount; ++texIndex) {
-            for (int y = 0; y < textH; ++y) {
-                for (int x = 0; x < textW; ++x) {
-                    const QRgb px = targetImages[size_t(texIndex)].pixel(x, y);
-                    if (qAlpha(px) < 255 && (!pullPush || qAlpha(px) > 0))
-                        targetImages[size_t(texIndex)].setPixel(x, y, px | 0xff000000);
-                }
-            }
-            if (pullPush)
-                vcg::PullPush(targetImages[size_t(texIndex)], qRgba(0, 0, 0, 0));
-        }
+        for (int texIndex = 0; texIndex < slotCount; ++texIndex)
+            Tex::finishBakedTexture(targetImages[size_t(texIndex)], pullPush);
 
         std::vector<MeshIOTextureAsset> outputAssets =
             Tex::makeTextureAssetsFromImages(outputNames, targetImages);
@@ -1145,12 +1149,18 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         if (appendNewTextures) {
             Tex::offsetTextureSlotIndices(entry.mesh, previousTextureCount);
             Tex::appendTextureAssociations(entry, outputAssets);
+            inheritMaterials(entry, previousTextureCount, slotsBefore);
             doc.markMeshMaterialChanged(meshIndex);
             doc.markMeshGeometryChanged(
                 meshIndex,
                 QObject::tr("Baked vertex color to %1 new texture image(s) and appended them to '%2'.")
                     .arg(slotCount)
                     .arg(entry.name));
+        } else if (overwrite) {
+            Tex::replaceBaseColorTextures(entry, outputAssets);
+            doc.markMeshMaterialChanged(
+                meshIndex,
+                QObject::tr("Baked vertex color into the %1 texture image(s) of '%2'.").arg(slotCount).arg(entry.name));
         } else {
             Tex::resetTextureAssociations(entry, outputAssets);
             doc.markMeshMaterialChanged(
@@ -1287,6 +1297,37 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         if (overwrite && !Document::hasMeshTextureAssociation(targetEntry))
             return fail(QObject::tr("Target mesh has no associated texture to overwrite."));
 
+        // Same faces: the current layer has the source's faces with other texture coordinates (a
+        // copy re-parametrized). Each texel takes, exactly, what its face had in the source's
+        // coordinates, through the shared resampler, every map of every material
+        // (docs/design/proposals/texture_resampling.md, F8); the source's materials replace the
+        // current layer's.
+        if (filterId == QString::fromLatin1(kFilterTextureToTexture)
+            && params.getEnum(QStringLiteral("correspondence")) == QStringLiteral("same_faces")) {
+            if (sourceEntry.mesh.face.size() != targetEntry.mesh.face.size()
+                || !vcg::tri::HasPerWedgeTexCoord(sourceEntry.mesh) || !vcg::tri::HasPerWedgeTexCoord(targetEntry.mesh))
+                return fail(QObject::tr("Same faces needs two layers with the same faces and texture coordinates, one "
+                                        "copied from the other: '%1' has %2 faces, '%3' %4.")
+                                .arg(sourceEntry.name).arg(sourceEntry.mesh.face.size())
+                                .arg(targetEntry.name).arg(targetEntry.mesh.face.size()));
+            if (Document::meshImageCount(sourceEntry) == 0)
+                return fail(QObject::tr("'%1' has no texture to transfer.").arg(sourceEntry.name));
+            TextureResampling::Report report;
+            QString error;
+            if (!TextureResampling::resampleMaterials(targetEntry, TextureResampling::captureParametrization(sourceEntry.mesh),
+                    [textW](int) { return QSize(textW, textW); }, report, error, &sourceEntry))
+                return fail(error);
+            doc.markMeshMaterialChanged(targetMeshIndex,
+                QObject::tr("Transferred the materials of '%1' to '%2', face by face.").arg(sourceEntry.name, targetEntry.name));
+            MeshFilterRunResult result;
+            result.success = true;
+            result.documentModified = true;
+            result.infoMessages << QObject::tr("Texels copied exactly: %1; sampled: %2.")
+                                       .arg(report.exactTexels).arg(report.sampledTexels)
+                                << report.notes;
+            return result;
+        }
+
         bool samplingFromTexture = false;
         switch (*mode) {
         case TransferAttributeMode::VertexColor:
@@ -1329,6 +1370,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         }
 
         // New textures go one to each texture the faces use; overwriting keeps the indices of the old.
+        const std::vector<int> slotsBefore = faceTextureIndices(targetEntry.mesh);
         const int usedTargetSlots = Tex::ensureTextureSlotIndices(targetEntry.mesh);
         const int targetSlotCount = std::max(1, overwrite ? usedTargetSlots : Tex::compactTextureSlotIndices(targetEntry.mesh));
         const int previousTextureCount = Document::meshMaterialSlotCount(targetEntry);
@@ -1441,17 +1483,8 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
                 targetImages[size_t(texIndex)] = std::move(img);
             }
         }
-        for (int texIndex = 0; texIndex < targetSlotCount && !signedDistance; ++texIndex) {
-            for (int y = 0; y < textH; ++y) {
-                for (int x = 0; x < textW; ++x) {
-                    const QRgb px = targetImages[size_t(texIndex)].pixel(x, y);
-                    if (qAlpha(px) < 255 && (!pullPush || qAlpha(px) > 0))
-                        targetImages[size_t(texIndex)].setPixel(x, y, px | 0xff000000);
-                }
-            }
-            if (pullPush)
-                vcg::PullPush(targetImages[size_t(texIndex)], qRgba(0, 0, 0, 0));
-        }
+        for (int texIndex = 0; texIndex < targetSlotCount && !signedDistance; ++texIndex)
+            Tex::finishBakedTexture(targetImages[size_t(texIndex)], pullPush);
 
         std::vector<MeshIOTextureAsset> outputAssets =
             Tex::makeTextureAssetsFromImages(outputNames, targetImages);
@@ -1464,10 +1497,19 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         if (appendNewTextures) {
             Tex::offsetTextureSlotIndices(targetEntry.mesh, previousTextureCount);
             Tex::appendTextureAssociations(targetEntry, outputAssets);
+            inheritMaterials(targetEntry, previousTextureCount, slotsBefore);
             doc.markMeshMaterialChanged(targetMeshIndex);
             doc.markMeshGeometryChanged(
                 targetMeshIndex,
                 QObject::tr("Transferred %1 into %2 new texture image(s) and appended them to '%3'.")
+                    .arg(attributeLabel)
+                    .arg(targetSlotCount)
+                    .arg(targetEntry.name));
+        } else if (overwrite) {
+            Tex::replaceBaseColorTextures(targetEntry, outputAssets);
+            doc.markMeshMaterialChanged(
+                targetMeshIndex,
+                QObject::tr("Transferred %1 into the %2 texture image(s) of '%3'.")
                     .arg(attributeLabel)
                     .arg(targetSlotCount)
                     .arg(targetEntry.name));
@@ -1657,14 +1699,16 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
                             .arg(std::max(0, int(usedGroups.size()) - 1)));
         }
 
-        std::vector<QImage> srcTextures;
-        srcTextures.reserve(usedGroups.size());
+        // The layout needs the images' sizes only; their content follows by resampling, every
+        // map of every material, exactly, since each image only moves by whole texels.
+        std::vector<vcg::Point2i> sourceSizes;
+        sourceSizes.reserve(usedGroups.size());
         for (const int group : usedGroups) {
-            QImage image;
-            QString error;
-            if (!Tex::loadAssociatedTextureImage(sourceEntry, group, image, error))
-                return fail(error);
-            srcTextures.push_back(std::move(image));
+            const QSize size = Tex::associatedTextureSize(sourceEntry, group);
+            if (!size.isValid())
+                return fail(QObject::tr("The size of texture '%1' is unknown: it has no image and no readable file.")
+                                .arg(Document::meshTextureDisplayName(sourceEntry, group)));
+            sourceSizes.emplace_back(size.width(), size.height());
         }
 
         doc.beginFilterProgress(QObject::tr("Pack Texture Images"));
@@ -1677,6 +1721,8 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         VCGMesh outputMesh;
         outputMesh.face.EnableWedgeTexCoord();
         vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopyConst(outputMesh, sourceMesh);
+        const std::vector<TextureResampling::OldWedges> oldParametrization =
+            TextureResampling::captureParametrization(outputMesh);
         for (VCGFace &face : outputMesh.face) {
             if (face.IsD() || face.cWT(0).N() < 0)
                 continue;
@@ -1689,12 +1735,14 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
 
         progress(50, "Packing texture images...");
         QString packingError;
-        std::vector<QImage> packedTextures = TexturePacker::simplePacking(
-            srcTextures, outputCount, gutter, outputMesh, &packingError);
-        if (packedTextures.empty()) {
+        const std::vector<vcg::Point2i> containers = TexturePacker::layout(
+            sourceSizes, outputCount, gutter, outputMesh, &packingError);
+        if (containers.empty()) {
             doc.finishFilterProgress(false, packingError);
             return fail(packingError);
         }
+        std::vector<MeshIOTextureAsset> sourceAssets = sourceEntry.textureAssets;
+        MeshIOMaterialSet sourceMaterials = sourceEntry.materialSet;
 
         outputMesh.textures.clear();
         const QMatrix4x4 outputTransform = sourceEntry.transform;
@@ -1709,14 +1757,20 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         Document::MeshEntry &outputEntry = doc.mesh(outputIndex);
         outputEntry.transform = outputTransform;
 
-        std::vector<MeshIOTextureAsset> outputAssets;
-        outputAssets.reserve(packedTextures.size());
-        for (int i = 0; i < int(packedTextures.size()); ++i) {
-            const QString name = QStringLiteral("packed_texture_%1.png").arg(i);
-            outputAssets.push_back(
-                Tex::makeTextureAssetFromImage(packedTextures[size_t(i)], name));
+        // The new layer reads the old images through the source's materials, and holds the packed
+        // ones once resampled.
+        outputEntry.textureAssets = std::move(sourceAssets);
+        outputEntry.materialSet = std::move(sourceMaterials);
+        progress(70, "Resampling texture images...");
+        TextureResampling::Report report;
+        QString resampleError;
+        if (!TextureResampling::resampleMaterials(outputEntry, oldParametrization,
+                [&](int j) { return j < int(containers.size()) ? QSize(containers[size_t(j)].X(), containers[size_t(j)].Y())
+                                                               : QSize(); },
+                report, resampleError)) {
+            doc.finishFilterProgress(false, resampleError);
+            return fail(resampleError);
         }
-        Tex::resetTextureAssociations(outputEntry, outputAssets);
         doc.markMeshMaterialChanged(
             outputIndex,
             QObject::tr("Created packed-texture mesh '%1'.").arg(outputEntry.name));
@@ -1728,8 +1782,10 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         result.documentModified = true;
         result.infoMessages = {
             QObject::tr("Packed %1 source images into %2 textures with a %3 px gutter.")
-                .arg(srcTextures.size()).arg(packedTextures.size()).arg(gutter)
+                .arg(sourceSizes.size()).arg(containers.size()).arg(gutter),
+            QObject::tr("Texels copied exactly: %1; sampled: %2.").arg(report.exactTexels).arg(report.sampledTexels)
         };
+        result.infoMessages << report.notes;
         if (untexturedFaces > 0)
             result.infoMessages << QObject::tr("%1 face(s) had no texture and were left as they were.")
                                        .arg(untexturedFaces);

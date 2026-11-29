@@ -7,13 +7,12 @@
 #include "texture_packer.hpp"
 
 #include <QObject>
-#include <QPainter>
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-std::vector<QImage> TexturePacker::simplePacking(
-    const std::vector<QImage> &sourceImages,
+std::vector<vcg::Point2i> TexturePacker::layout(
+    const std::vector<vcg::Point2i> &sizes,
     int outputCount,
     int gutter,
     VCGMesh &mesh,
@@ -21,24 +20,27 @@ std::vector<QImage> TexturePacker::simplePacking(
 {
     if (error)
         error->clear();
-    TexturePacker packer(sourceImages, outputCount, gutter, mesh, error);
+    TexturePacker packer(sizes, outputCount, gutter, mesh, error);
     if (!packer.validate() || !packer.findPlacements())
         return {};
     packer.updateMeshUVs();
-    return packer.rasterize();
+    std::vector<vcg::Point2i> containers;
+    for (const Container &container : packer.m_containers)
+        containers.push_back(container.size);
+    return containers;
 }
 
 TexturePacker::TexturePacker(
-    const std::vector<QImage> &sourceImages,
+    const std::vector<vcg::Point2i> &sizes,
     int outputCount,
     int gutter,
     VCGMesh &mesh,
     QString *error)
     : m_gutter(gutter), m_mesh(mesh), m_error(error)
 {
-    m_sources.reserve(sourceImages.size());
-    for (const QImage &image : sourceImages)
-        m_sources.push_back({ image });
+    m_sources.reserve(sizes.size());
+    for (const vcg::Point2i &size : sizes)
+        m_sources.push_back({ size });
 
     if (outputCount <= 0)
         return;
@@ -71,11 +73,11 @@ bool TexturePacker::validate()
 
     constexpr float tolerance = 1e-6f;
     for (int source = 0; source < int(m_sources.size()); ++source) {
-        const QImage &image = m_sources[size_t(source)].image.get();
-        if (image.isNull() || image.width() <= 0 || image.height() <= 0)
-            return fail(QObject::tr("Source texture %1 has no valid image data.").arg(source));
-        if (image.width() > std::numeric_limits<int>::max() - 2 * m_gutter
-            || image.height() > std::numeric_limits<int>::max() - 2 * m_gutter) {
+        const vcg::Point2i &size = m_sources[size_t(source)].size;
+        if (size.X() <= 0 || size.Y() <= 0)
+            return fail(QObject::tr("Source texture %1 has no valid size.").arg(source));
+        if (size.X() > std::numeric_limits<int>::max() - 2 * m_gutter
+            || size.Y() > std::numeric_limits<int>::max() - 2 * m_gutter) {
             return fail(QObject::tr("Source texture %1 is too large to add the requested gutter.")
                             .arg(source));
         }
@@ -114,9 +116,9 @@ bool TexturePacker::findPlacements()
         sizes.reserve(container.sources.size());
         long double area = 0.0;
         for (const int source : container.sources) {
-            const QImage &image = m_sources[size_t(source)].image.get();
-            const int width = image.width() + 2 * m_gutter;
-            const int height = image.height() + 2 * m_gutter;
+            const vcg::Point2i &size = m_sources[size_t(source)].size;
+            const int width = size.X() + 2 * m_gutter;
+            const int height = size.Y() + 2 * m_gutter;
             sizes.emplace_back(width, height);
             area += static_cast<long double>(width) * height;
         }
@@ -152,65 +154,18 @@ void TexturePacker::updateMeshUVs()
         const int sourceIndex = face.cWT(0).N();
         const Source &source = m_sources[size_t(sourceIndex)];
         const Container &container = m_containers[size_t(source.container)];
-        const QImage &image = source.image.get();
+        const vcg::Point2i &size = source.size;
         const float x = float(source.offset.X() + m_gutter);
         const float yFromBottom =
-            float(container.size.Y() - source.offset.Y() - m_gutter - image.height());
+            float(container.size.Y() - source.offset.Y() - m_gutter - size.Y());
 
         for (int corner = 0; corner < 3; ++corner) {
             auto &uv = face.WT(corner);
             uv.N() = source.container;
-            uv.U() = (std::clamp(uv.U(), 0.0f, 1.0f) * image.width() + x)
+            uv.U() = (std::clamp(uv.U(), 0.0f, 1.0f) * size.X() + x)
                 / container.size.X();
-            uv.V() = (std::clamp(uv.V(), 0.0f, 1.0f) * image.height() + yFromBottom)
+            uv.V() = (std::clamp(uv.V(), 0.0f, 1.0f) * size.Y() + yFromBottom)
                 / container.size.Y();
         }
     }
-}
-
-std::vector<QImage> TexturePacker::rasterize()
-{
-    std::vector<QImage> output;
-    output.reserve(m_containers.size());
-    for (const Container &container : m_containers) {
-        QImage image(
-            container.size.X(), container.size.Y(), QImage::Format_RGBA8888);
-        if (image.isNull()) {
-            fail(QObject::tr("Unable to allocate a packed texture image."));
-            return {};
-        }
-        image.fill(Qt::transparent);
-        QPainter painter(&image);
-        if (!painter.isActive()) {
-            fail(QObject::tr("Unable to paint a packed texture image."));
-            return {};
-        }
-        painter.setCompositionMode(QPainter::CompositionMode_Source);
-
-        for (const int sourceIndex : container.sources) {
-            const Source &source = m_sources[size_t(sourceIndex)];
-            const QImage &src = source.image.get();
-            const int x = source.offset.X();
-            const int y = source.offset.Y();
-            const int w = src.width();
-            const int h = src.height();
-            const int g = m_gutter;
-            painter.drawImage(QPoint(x + g, y + g), src);
-            if (g == 0)
-                continue;
-
-            painter.drawImage(QRect(x, y + g, g, h), src, QRect(0, 0, 1, h));
-            painter.drawImage(QRect(x + g + w, y + g, g, h), src, QRect(w - 1, 0, 1, h));
-            painter.drawImage(QRect(x + g, y, w, g), src, QRect(0, 0, w, 1));
-            painter.drawImage(QRect(x + g, y + g + h, w, g), src, QRect(0, h - 1, w, 1));
-            painter.drawImage(QRect(x, y, g, g), src, QRect(0, 0, 1, 1));
-            painter.drawImage(QRect(x + g + w, y, g, g), src, QRect(w - 1, 0, 1, 1));
-            painter.drawImage(QRect(x, y + g + h, g, g), src, QRect(0, h - 1, 1, 1));
-            painter.drawImage(
-                QRect(x + g + w, y + g + h, g, g), src, QRect(w - 1, h - 1, 1, 1));
-        }
-        painter.end();
-        output.push_back(std::move(image));
-    }
-    return output;
 }

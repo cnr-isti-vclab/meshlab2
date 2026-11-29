@@ -4,7 +4,7 @@ This document proposes separating **parametrization** -- giving a layer new text
 from **resampling** -- bringing its images from the old coordinates to the new ones -- with one
 resampler, shared by every filter that changes texture coordinates, that carries every map of
 every material: base color, normal, occlusion, roughness, metallic, emissive. **Nothing described
-here is implemented** but stage 1 (§8).
+here is implemented**: stages 1 to 3 (§8, §9).
 
 See also: [USD Support §6](usd_support.md#6-stage-3-the-material-model-data-only) (the material
 model this keeps whole), [Data Model](../data_model.md), [Vocabulary](../vocabulary.md)
@@ -15,8 +15,8 @@ model this keeps whole), [Data Model](../data_model.md), [Vocabulary](../vocabul
 | Stage | What | State |
 |---|---|---|
 | 1 | One meaning for a face's texture index; the resampler in vcglib with the tangent-frame conversion; the MeshLab adapter over material slots | done 2026-11-28 (§8); R2's move of the normal-map filter onto the shared frame goes with F9 |
-| 2 | The filters moved onto it (§4, rows F1-F10) | not started |
-| 3 | Leftovers removed (§4, rows C1-C3) | not started |
+| 2 | The filters moved onto it (§4, rows F1-F10) | done 2026-11-29 (§9) |
+| 3 | Leftovers removed (§4, rows C1-C3) | done 2026-11-29 (§9) |
 
 Decided 2026-11-28: a filter that changes texture coordinates resamples the layer's materials
 itself, as one operation, behind a *Resample textures* option on by default; the same resampler
@@ -135,7 +135,7 @@ Textures*; a filter run with *Resample textures* off on a layer that has texture
 | F9 | tangent conversion's own frame | R2's | `texturefilterplugin.cpp:308-353` | **reuse** |
 | F10 | *Remove Textures*, colorizer | unchanged, through `resetTextureAssociations` | `texturefilterplugin.cpp:1064`; `texturesignalprocessingfilterplugin.cpp:355-359` | **rename call** |
 | C1 | `plugins/filter_texture/pushpull.h`, included by nothing | removed | the copy in `src/core/pushpull.h` is the one used | **remove** |
-| C2 | defragmentation's vendored renderer and push-pull | no longer compiled; the files stay, with their provenance, as `UPSTREAM.md` records | after F4 | **unbuild** |
+| C2 | defragmentation's vendored renderer and push-pull | `RenderTexture` no longer called; `texture_rendering.cpp` stays compiled for `FacesByTextureIndex`, which `TrimTexture` uses (found 2026-11-28), and the files keep their provenance, as `UPSTREAM.md` records | after F4 | **stop calling** |
 | C3 | "edge texel alpha, then opaque or push-pull" written four times | one helper beside the push-pull | `texturefilterplugin.cpp:1132-1142`, `:1449-1459`; `rastering.h:162-179`; `colorprojectionfilterplugin.cpp:345-349` | **merge** |
 
 Five additions or moves of shared code (R0-R4), ten filter rows (F1-F10), three cleanups
@@ -170,9 +170,10 @@ and *Pack Texture Images* the most), and the tests (200). Stage 3 removes code.
    copies what its renderer copied (or, where it sampled bilinearly at aligned centres, what that
    gave), but the shared resampler also fills the rasterizer's one-texel border band, which the
    vendored renderer leaves to push-pull. Acceptable as the price of one resampler?
-3. **Sizes.** Each map keeps its own resolution relative to its base color (a 2048 normal map with
-   a 1024 base color stays twice as large), or every map takes the base color's new size? Keeping
-   it is also what keeps such a map on the exact path.
+3. ~~**Sizes.**~~ Settled 2026-11-28: each map keeps its resolution relative to its base color.
+4. **The normal-map conversion's convention.** It writes green along decreasing v (DirectX), the
+   renderer and glTF read it along increasing v (OpenGL). Switch it, and flip the default of its
+   *Invert Y* to keep a way to the other convention?
 
 ## 8. Stage 1 as implemented (2026-11-28)
 
@@ -207,3 +208,52 @@ and *Pack Texture Images* the most), and the tests (200). Stage 3 removes code.
 Measured: `textureNumberingPutsBaseColorsFirst`, `resamplingCopiesWhatMovedByTexelSymmetries`
 (base color texel for texel and the normal map's turned components exact under a quarter turn;
 a 1.5 scale sampled; factors and the shared metallic-roughness image kept).
+
+## 9. Stages 2 and 3 as implemented (2026-11-29)
+
+- **F1, F2, F5.** xatlas, *Triangle Mapping* and both patch parametrizations take *Resample
+  textures* (on by default): `TextureResampling::beginParametrizationChange` keeps where every
+  face was, `finishParametrizationChange` resamples (into an atlas of xatlas's resolution, of
+  *Texture Dimension*, or of the painted texture's size) or, told not to, removes the textures
+  and names what went in the log. xatlas's dummy texture is used only when there is nothing to
+  resample; the patch parametrization's painted texture replaces the resampled base color, the
+  other maps kept.
+- **F3, F4.** `TexturePacker` is the layout alone (`layout(sizes, ...)`, from the images' sizes);
+  its pixel copy is gone. *Pack Texture Images* lays the images out and resamples every map of
+  every material into the containers -- exactly, since each image only moves by whole texels.
+  Defragmentation keeps the cleaned copy's coordinates before copying the optimized ones back,
+  re-lays the atlases out (layout only) when Merge Texture Islands asks for fewer, and resamples
+  once, from the source's coordinates to the final ones; its images keep their names.
+- **Padding.** The resampler grows each chart's edge texels outward four texels deep before
+  push-pull, as a baked texture's padding does: push-pull alone averaged neighbouring charts into
+  each other's gutters, which mipmaps would then bleed (found by *Pack Texture Images*' test,
+  which now asserts that every atlas texel is one image's or the other's).
+- **F6.** *Color to Texture* and *Transfer Vertex Attributes to Texture*: overwriting replaces
+  the base colors only; appending gives each new slot the material its faces had, the baked image
+  its base color.
+- **F7.** *Project Rasters to Texture* and *Consolidate Texture* refuse a layer whose faces use
+  more than one texture (`moreThanOneTextureError`, naming *Pack Texture Images*) and replace
+  the base color only.
+- **F8.** *Transfer Texture from Another Layer* gains the *Same faces* correspondence: the
+  source's materials, every map, resampled face by face onto the current layer
+  (`resampleMaterials` reads them from another layer). Closest point and along the normal still
+  carry the base color only.
+- **F9.** The normal-map conversion takes its tangent frame from `TangentFrame` (whose
+  degeneracy test is now relative to the coordinates' size, so that a dense mesh's small
+  triangles are not degenerate). Its output is unchanged, and so is its convention: v measured
+  downwards, green along decreasing v, the opposite of the renderer and of glTF -- pinned by
+  `tangentNormalConversionKeepsItsConvention`, and left to a decision (open question 4).
+- **C1.** `plugins/filter_texture/pushpull.h`, included by nothing, removed.
+- **C2.** Defragmentation no longer calls `RenderTexture`; `texture_rendering.cpp` stays in the
+  build for `FacesByTextureIndex`, which `TrimTexture` calls.
+- **C3.** `finishBakedTexture` (opaque edge texels, then push-pull) replaces the two copies in
+  the texture filters; the projection filter's copy ran on an image nothing had written yet, and
+  is gone.
+
+Measured: `parametrizationFiltersCarryTheirTextures` (Triangle Mapping and xatlas: base color
+at every face's centroid, normal map and factor kept; resampling off removes and logs),
+`packTextureImagesCreatesGutteredAtlas` (a normal map at twice its base color's resolution packed
+too; no blended texel), `bakingKeepsTheMaterialsOtherMaps`, `projectingRastersRefusesSeveralTextures`,
+`transferBySameFacesCarriesEveryMap`, `tangentNormalConversionKeepsItsConvention`. Not measured:
+patch parametrization's resampling (it needs registered rasters), defragmentation's resampled
+content against its source.

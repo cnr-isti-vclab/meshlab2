@@ -4,6 +4,7 @@
 #include "filterparam.h"
 #include "meshfilterpluginmanager.h"
 #include "textureassociationutils.h"
+#include "textureresampling.h"
 #include "uvpacker.h"
 #include "vcgmesh.h"
 #include "../filter_texture/texture_packer.hpp"
@@ -15,7 +16,6 @@
 #include "upstream/TextureDefragmentation/src/seam_remover.h"
 #include "upstream/TextureDefragmentation/src/texture_object.h"
 #include "upstream/TextureDefragmentation/src/texture_optimization.h"
-#include "upstream/TextureDefragmentation/src/texture_rendering.h"
 
 #include <algorithm>
 #include <map>
@@ -742,83 +742,52 @@ MeshFilterRunResult TextureDefragFilterPlugin::runFilter(
         IntegerShift(defragMesh, chartsToPack, texszVec, anchorMap, flipped);
     }
 
-    // The new texture images are rendered by rastering the mesh with the original textures
-    // as input. The resampling of the original textures uses linear interpolation.
-    //
-    // Optional: with it off the filter is a parametrization operation only -- the layer
-    // gets the reorganized atlas layout and no texture images at all. The originals are
-    // deliberately not carried over, because the charts have moved and they would no
-    // longer line up with the UVs. It is not a speed optimization: the merge search
-    // dominates the run, and skipping the render measured 12204 ms against 12332 ms.
-    std::vector<std::shared_ptr<QImage>> renderedTextures;
-    if (resampleTextures) {
-        progress(85, "Resampling textures...");
-        renderedTextures = RenderTexture(defragMesh, textureObject, texszVec, true, Linear);
-        if (renderedTextures.empty()) {
-            const QString message = QObject::tr("%1 produced no output textures.").arg(filterLabel);
-            doc.finishFilterProgress(false, message);
-            return fail(message);
-        }
-    }
-
     if (outputMesh.FN() != defragMesh.FN()) {
         const QString message = QObject::tr("%1 changed the face count during optimization.").arg(filterLabel);
         doc.finishFilterProgress(false, message);
         return fail(message);
     }
 
+    // The textures follow the new coordinates through the shared resampler
+    // (docs/design/proposals/texture_resampling.md), every map of every material: where each
+    // face's texels were is the cleaned copy's own parametrization, kept before the optimized
+    // one is copied back. Charts the optimization only rotated by quarter turns and shifted by
+    // whole texels (IntegerShift above) are copied exactly; the others are sampled bilinearly.
+    //
+    // Optional: with it off the filter is a parametrization operation only -- the layer gets the
+    // reorganized atlas layout and no texture images at all. The originals are deliberately not
+    // carried over, because the charts have moved and they would no longer line up with the UVs.
+    const std::vector<TextureResampling::OldWedges> oldParametrization = resampleTextures
+        ? TextureResampling::captureParametrization(outputMesh) : std::vector<TextureResampling::OldWedges>();
+
     // The optimized Wedge UV coordinates are copied back into the MeshLab layer.
     // The texture index `N()` is also copied, since the packing step may have
     // redistributed charts across multiple textures.
     copyDefragTexcoordsToMesh(defragMesh, outputMesh, pipelineTextureCount);
 
-    // If we are executing the variant `FP_SMALL_CHARTS_REMOVER` we need to guarantee
-    // that the final number of output textures is minor or equal than the
-    // user-provided `targetTexCount`.
-    //
-    // If so, we do not need to apply any further packing. Otherwise, we construct a
-    // TexturePacker instance which will apply a greedy procedure to decrease the
-    // output textures to the number requested.
-    //
-    // Note that if `targetTexCount` is set to zero, then the parameter is ignored, and
-    // we entirely skip this step.
+    // Merge Texture Islands with a target texture count: when the packing made more atlases than
+    // asked, they are laid out again in fewer, whole, by whole-texel shifts. Only the layout:
+    // the single resampling below goes from the source straight to the final coordinates.
+    std::vector<vcg::Point2i> atlasSizes;
+    for (const TextureSize &size : texszVec)
+        atlasSizes.emplace_back(size.w, size.h);
     if (resampleTextures                                &&
         ap.filterType == FilterType::SmallIslandRemover &&
         ap.targetTexCount > 0                           &&
-        renderedTextures.size() > ap.targetTexCount) {
-        std::vector<QImage> convertedTexs;
-        for (auto &t: renderedTextures) {
-            // TexturePacker works over reference_wrapper<const QImage>, while newTextures
-            // hold shared_ptr<QImage> entries. We need to convert them before giving them
-            // to the packer.
-            convertedTexs.push_back(*(t.get()));
-        }
-
+        atlasSizes.size() > size_t(ap.targetTexCount)) {
         QString packingError;
-        std::vector<QImage> packedTexs =
-            TexturePacker::simplePacking(convertedTexs, ap.targetTexCount, 4, outputMesh, &packingError);
-        if (packedTexs.empty()) {
+        atlasSizes = TexturePacker::layout(atlasSizes, ap.targetTexCount, 4, outputMesh, &packingError);
+        if (atlasSizes.empty()) {
             doc.finishFilterProgress(false, packingError);
             return fail(packingError);
         }
-
-        // Replace the entries in newTextures with our new merged results
-        renderedTextures.clear();
-        for (auto &t : packedTexs) {
-            renderedTextures.push_back(std::make_shared<QImage>(t));
-        }
     }
 
-
-
-    // The old textures are cleared and replaced with the new rendered ones.
-    // Finally, the layer now references the new textures computed by the
-    // filter.
     outputMesh.textures.clear();
-    for (int i = 0; i < int(renderedTextures.size()); ++i)
-        outputMesh.textures.push_back(textureAssetName(sourceEntry.name, i).toStdString());
-
     const int outputMask = (sourceEntry.ioMask | Mask::IOM_WEDGTEXCOORD) & ~Mask::IOM_VERTTEXCOORD;
+    std::vector<MeshIOTextureAsset> sourceAssets = sourceEntry.textureAssets;
+    MeshIOMaterialSet sourceMaterials = sourceEntry.materialSet;
+    const QString sourceName = sourceEntry.name;
     const int newIndex = doc.addMesh(outputMesh, {}, outputMask);
     if (newIndex < 0) {
         const QString message = QObject::tr("%1 could not add its result to the document.").arg(filterLabel);
@@ -828,14 +797,29 @@ MeshFilterRunResult TextureDefragFilterPlugin::runFilter(
 
     Document::MeshEntry &newEntry = doc.mesh(newIndex);
     newEntry.transform = sourceTransform;
-    std::vector<MeshIOTextureAsset> outputAssets;
-    outputAssets.reserve(renderedTextures.size());
-    for (int i = 0; i < int(renderedTextures.size()); ++i) {
-        outputAssets.push_back(Tex::makeTextureAssetFromImage(
-            *renderedTextures[size_t(i)],
-            textureAssetName(sourceEntry.name, i)));
+    TextureResampling::Report report;
+    if (resampleTextures) {
+        progress(85, "Resampling textures...");
+        newEntry.textureAssets = std::move(sourceAssets);
+        newEntry.materialSet = std::move(sourceMaterials);
+        QString resampleError;
+        if (!TextureResampling::resampleMaterials(newEntry, oldParametrization,
+                [&](int j) { return j < int(atlasSizes.size()) ? QSize(atlasSizes[size_t(j)].X(), atlasSizes[size_t(j)].Y())
+                                                               : QSize(); },
+                report, resampleError)) {
+            doc.removeMesh(newIndex);
+            doc.finishFilterProgress(false, resampleError);
+            return fail(resampleError);
+        }
+        // The images keep the names this filter has always given them.
+        for (int i = 0; i < int(newEntry.textureAssets.size()); ++i)
+            if (i < int(newEntry.materialSet.entries.size()))
+                newEntry.textureAssets[size_t(i)].name = textureAssetName(sourceName, i);
+        for (MeshIOMaterialSlot &slot : newEntry.materialSet.entries)
+            if (slot.baseColorTexture.assetIndex >= 0)
+                slot.baseColorTexture.fileName = newEntry.textureAssets[size_t(slot.baseColorTexture.assetIndex)].name;
+        Tex::rebuildLegacyTextureAssociation(newEntry);
     }
-    Tex::resetTextureAssociations(newEntry, outputAssets);
     doc.markMeshMaterialChanged(newIndex, QObject::tr("Created '%1'.").arg(newEntry.name));
 
     progress(100, "Done.");
@@ -844,7 +828,8 @@ MeshFilterRunResult TextureDefragFilterPlugin::runFilter(
     QStringList info;
     info << QObject::tr("Created '%1'.").arg(newEntry.name)
          << (resampleTextures
-                 ? QObject::tr("Output textures: %1").arg(renderedTextures.size())
+                 ? QObject::tr("Output textures: %1; texels copied exactly: %2, sampled: %3")
+                       .arg(atlasSizes.size()).arg(report.exactTexels).arg(report.sampledTexels)
                  : QObject::tr("Textures not resampled: the layer carries the new atlas "
                                "layout and no texture images."))
          << QObject::tr("UV islands: %1 before, %2 after (%3 merged away).")

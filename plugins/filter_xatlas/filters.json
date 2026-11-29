@@ -66,9 +66,17 @@
           "default": false
         },
         {
+          "id": "resampleTextures",
+          "label": "Resample textures",
+          "help": "If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into an atlas of the computed resolution. Texels that only move by a quarter turn and a whole number of texels are copied exactly; the others are sampled. Off, the old textures, which no longer fit the new coordinates, are removed.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
           "id": "use_dummy_texture",
           "label": "Add dummy texture",
-          "help": "If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views.",
+          "help": "If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views. Used when there are no textures to resample, or *Resample textures* is off.",
           "group": "main",
           "type": "bool",
           "default": false

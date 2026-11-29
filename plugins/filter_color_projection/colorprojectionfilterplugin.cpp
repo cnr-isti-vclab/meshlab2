@@ -319,6 +319,9 @@ MeshFilterRunResult ColorProjectionFilterPlugin::runFilter(
             ent, p.getString(QStringLiteral("textureName")), QStringLiteral("color"), 1).front();
         if (ts <= 0) return fail(QObject::tr("texsize must be positive."));
         if (doc.rasterCount() == 0) return fail(QObject::tr("No rasters."));
+        if (const QString error = TextureAssociationUtils::moreThanOneTextureError(
+                ent, QObject::tr("Project Rasters to Texture")); !error.isEmpty())
+            return fail(error);
 
         if (ua) vcg::tri::UpdateNormal<VCGMesh>::PerVertex(m);
         QImage img(QSize(ts, ts), QImage::Format_ARGB32);
@@ -342,11 +345,6 @@ MeshFilterRunResult ColorProjectionFilterPlugin::runFilter(
             vcg::tri::UpdateTopology<VCGMesh>::FaceFace(m);
             vcg::tri::UpdateFlags<VCGMesh>::FaceBorderFromFF(m);
         }
-        for (int y = 0; y < ts; ++y)
-            for (int x = 0; x < ts; ++x) {
-                QRgb px = img.pixel(x, y);
-                if (qAlpha(px) < 255 && qAlpha(px) > 0) img.setPixel(x, y, px | 0xff000000u);
-            }
 
         std::vector<float> nr, fr;
         calculateNearFar(doc, m, ent.transform, nr, fr);
@@ -413,7 +411,8 @@ MeshFilterRunResult ColorProjectionFilterPlugin::runFilter(
         if (dr) vcg::PullPush(img, qRgba(0,0,0,0));
 
         auto oa = TextureAssociationUtils::makeTextureAssetsFromImages({tn}, {img});
-        TextureAssociationUtils::resetTextureAssociations(ent, oa);
+        // The projection is the base color; the material's other maps stay with it.
+        TextureAssociationUtils::replaceBaseColorTextures(ent, oa);
         ent.ioMask |= Mask::IOM_WEDGTEXCOORD;
         doc.markMeshMaterialChanged(mi, QObject::tr("Projected rasters onto texture '%1'.").arg(tn));
         return success({QObject::tr("Made texture '%1'; saving the mesh writes it.").arg(tn)});

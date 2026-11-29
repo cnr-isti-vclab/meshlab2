@@ -368,10 +368,18 @@
               "label": "Space-optimizing"
             }
           ]
+        },
+        {
+          "id": "resampleTextures",
+          "label": "Resample textures",
+          "help": "If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into images of *Texture Dimension*. Off, the old textures, which no longer fit the new coordinates, are removed.",
+          "type": "bool",
+          "default": true
         }
       ],
       "outputModifies": [
-        "WT"
+        "WT",
+        "TX"
       ],
       "inputPrepare": [
         "WTex"
@@ -866,7 +874,8 @@
           "default": "closest_point",
           "enumOptions": [
             {"id": "closest_point", "label": "Closest point", "help": "The point of the source closest to the texel's point. Robust, never misses, but bunches samples where the source bends towards the current mesh."},
-            {"id": "along_normal", "label": "Along the normal", "help": "Where a ray along the current mesh's normal, either way, meets the source, the outward hit first; the closest point where both rays miss. Samples the source more evenly (Tarini et al. 2003), and makes Signed Distance a height along the normal."}
+            {"id": "along_normal", "label": "Along the normal", "help": "Where a ray along the current mesh's normal, either way, meets the source, the outward hit first; the closest point where both rays miss. Samples the source more evenly (Tarini et al. 2003), and makes Signed Distance a height along the normal."},
+            {"id": "same_faces", "label": "Same faces", "help": "For two layers with the same faces, one copied from the other before its texture coordinates changed: each texel takes what its face had in the source's coordinates, with no search, copied exactly where the face only moved by quarter turns and whole texels. Every map of every material of the source comes across (base color, normal, occlusion, roughness, metallic, emissive) and replaces the current layer's materials; Source Texture, Max Dist Search, Overwrite and Fill texture do not apply."}
           ]
         },
         {
