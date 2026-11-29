@@ -33,6 +33,9 @@
 #include <wrap/io_trimesh/export_stl.h>
 #include <wrap/io_trimesh/import_obj.h>
 #include <wrap/io_trimesh/io_mask.h>
+#if __has_include(<laszip/laszip_api.h>)
+#include <laszip/laszip_api.h>
+#endif
 #if __has_include(<E57SimpleWriter.h>)
 #include <E57SimpleReader.h>
 #include <E57SimpleWriter.h>
@@ -176,6 +179,8 @@ private slots:
     void e57PinholeImagesBecomeRasters();
     void e57PanoramasBecomePinholeViews();
     void e57FarFromZeroKeepsItsPrecision();
+    void lasFarFromZeroKeepsItsPrecision();
+    void lasPointBudgetAndGpsTime();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -5204,6 +5209,233 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
             return e.message.contains(QStringLiteral("already has layers"));
         }));
     }
+#endif
+}
+
+#if __has_include(<laszip/laszip_api.h>)
+namespace {
+
+// The survey grid as a LAS file, written with LASzip itself: 100 x 100 points 1 mm apart at
+// kSurveyPlace, at scale 0.001 so that each is exact in the file. LAS 1.2 point format 3 (GPS
+// time and RGB), or LAS 1.4 format 7. Point k = 100 j + i has classification k % 3 + 1 (+ 40 in
+// 1.4, which only 1.4 can hold), intensity k, red (k % 256) * 257, GPS time 3e8 + k / 100 s;
+// every hundredth point is marked withheld. The 1.2 file's coordinate system, a GeoTIFF key
+// directory, says its unit is the US survey foot; the 1.4 file's, a WKT, says the meter.
+const vcg::Point3d kLasOffset(500000, 5000000, 0);
+
+laszip_I32 lasInteger(double value, double offset)
+{
+    return laszip_I32(std::lround((value - offset) / 0.001));
+}
+
+bool writeLasGrid(const QString &path, bool las14)
+{
+    laszip_POINTER writer = nullptr;
+    laszip_header_struct *header = nullptr;
+    laszip_point_struct *point = nullptr;
+    if (laszip_create(&writer) != 0 || laszip_get_header_pointer(writer, &header) != 0
+        || laszip_get_point_pointer(writer, &point) != 0)
+        return false;
+    header->version_major = 1;
+    header->version_minor = las14 ? 4 : 2;
+    header->header_size = header->offset_to_point_data = las14 ? 375 : 227;
+    header->point_data_format = las14 ? 7 : 3;
+    header->point_data_record_length = las14 ? 36 : 34;
+    header->x_scale_factor = header->y_scale_factor = header->z_scale_factor = 0.001;
+    header->x_offset = kLasOffset[0];
+    header->y_offset = kLasOffset[1];
+    header->z_offset = kLasOffset[2];
+    if (las14) {
+        const char wkt[] = "PROJCS[\"WGS 84 / UTM zone 32N\",GEOGCS[\"WGS 84\",UNIT[\"degree\",0.0174532925199433]],"
+                           "UNIT[\"metre\",1]]";
+        header->global_encoding = 16;   // the coordinate system is WKT
+        laszip_add_vlr(writer, "LASF_Projection", 2112, sizeof(wkt), "", reinterpret_cast<const laszip_U8 *>(wkt));
+    } else {
+        const laszip_U16 keys[] = { 1, 1, 0, 1, 3076, 0, 1, 9003 };   // ProjLinearUnitsGeoKey
+        laszip_add_vlr(writer, "LASF_Projection", 34735, sizeof(keys), "", reinterpret_cast<const laszip_U8 *>(keys));
+    }
+    auto failed = [writer]() {
+        laszip_CHAR *message = nullptr;
+        laszip_get_error(writer, &message);
+        qWarning("LASzip: %s", message ? message : "");
+        return false;
+    };
+    if (laszip_open_writer(writer, QFile::encodeName(path).constData(), path.endsWith(QLatin1String(".laz"))) != 0)
+        return failed();
+    for (int k = 0; k < 100 * 100; ++k) {
+        const vcg::Point3d p = kSurveyPlace + vcg::Point3d((k % 100) * 0.001, (k / 100) * 0.001, 0);
+        point->X = lasInteger(p[0], kLasOffset[0]);
+        point->Y = lasInteger(p[1], kLasOffset[1]);
+        point->Z = lasInteger(p[2], kLasOffset[2]);
+        point->intensity = laszip_U16(k);
+        point->rgb[0] = laszip_U16((k % 256) * 257);
+        point->gps_time = 3e8 + k * 0.01;
+        if (las14) {
+            point->extended_point_type = 1;
+            point->extended_classification = laszip_U8(k % 3 + 41);
+            point->extended_classification_flags = k % 100 == 0 ? 4 : 0;
+        } else {
+            point->classification = laszip_U8(k % 3 + 1);
+        }
+        point->withheld_flag = k % 100 == 0;   // LASzip wants it to agree with the 1.4 flags
+        if (laszip_write_point(writer) != 0 || laszip_update_inventory(writer) != 0)
+            return failed();
+    }
+    if (laszip_close_writer(writer) != 0)
+        return failed();
+    return laszip_destroy(writer) == 0;
+}
+
+// The point index k of a vertex of the grid, from its true position.
+int lasGridIndex(const vcg::Point3d &origin, const vcg::Point3f &p, double *error = nullptr)
+{
+    const vcg::Point3d local = origin + vcg::Point3d::Construct(p) - kSurveyPlace;
+    const long i = std::lround(local[0] / 0.001), j = std::lround(local[1] / 0.001);
+    if (error)
+        *error = (local - vcg::Point3d(i * 0.001, j * 0.001, 0)).Norm();
+    return int(j * 100 + i);
+}
+
+bool logContains(const Document &doc, const QString &text)
+{
+    return std::any_of(doc.logMessages().begin(), doc.logMessages().end(),
+        [&](const Document::LogEntry &e) { return e.message.contains(text); });
+}
+
+} // namespace
+#endif
+
+// LAS (docs/design/proposals/las_support.md §4, §5): the survey grid, far from zero, keeps
+// every point to the file's precision through load, save as LAZ and load again, with its
+// fields. LAS 1.2 is written back as 1.2; the 1.4 file's classifications above 31 need 1.4.
+void DocumentTests::lasFarFromZeroKeepsItsPrecision()
+{
+#if !__has_include(<laszip/laszip_api.h>)
+    QSKIP("This build has no LAS support.");
+#else
+    using Alloc = vcg::tri::Allocator<VCGMesh>;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    for (const bool las14 : { false, true }) {
+        const QString path = dir.filePath(las14 ? QStringLiteral("grid14.laz") : QStringLiteral("grid12.las"));
+        QVERIFY(writeLasGrid(path, las14));
+
+        Document doc;
+        QCOMPARE(doc.loadMesh(path), 0);
+        QVERIFY(doc.origin().has_value());
+        QVERIFY(*doc.origin() == vcg::Point3d(500000, 5000000, 100));
+        const VCGMesh &mesh = doc.mesh(0).mesh;
+        QCOMPARE(mesh.VN(), 100 * 100 - 100);   // the withheld ones are not read
+        const auto classification = Alloc::FindPerVertexAttribute<int>(mesh, "classification");
+        QVERIFY(Alloc::IsValidHandle(mesh, classification));
+        // Fields that are zero on every point make no attribute; GPS time is not kept by default.
+        QVERIFY(!Alloc::IsValidHandle(mesh, Alloc::FindPerVertexAttribute<int>(mesh, "user_data")));
+        QVERIFY(!Alloc::IsValidHandle(mesh, Alloc::FindPerVertexAttribute<float>(mesh, "scan_angle")));
+        QVERIFY(!Alloc::IsValidHandle(mesh, Alloc::FindPerVertexAttribute<float>(mesh, "gps_time")));
+        QVERIFY(logContains(doc, QStringLiteral("GPS time is not kept")));
+        QCOMPARE(doc.unit(), las14 ? LengthUnit::Meter : LengthUnit::Foot);
+        QCOMPARE(logContains(doc, QStringLiteral("US survey feet")), !las14);
+        std::set<int> seen;
+        double worst = 0;
+        for (const auto &v : mesh.vert) {
+            double error = 0;
+            const int k = lasGridIndex(*doc.origin(), v.cP(), &error);
+            worst = std::max(worst, error);
+            seen.insert(k);
+            QCOMPARE(classification[v], k % 3 + (las14 ? 41 : 1));
+            QCOMPARE(v.cQ(), float(k));
+            QCOMPARE(int(v.cC()[0]), k % 256);
+        }
+        QCOMPARE(seen.size(), size_t(100 * 100 - 100));
+        QVERIFY2(worst < 1e-6, qPrintable(QString::number(worst)));
+
+        // Saved as LAZ: true coordinates, the same integers, the fields back in place.
+        const QString saved = dir.filePath(QStringLiteral("saved.laz"));
+        QCOMPARE(doc.saveMesh(0, saved), 0);
+        {
+            laszip_POINTER reader = nullptr;
+            laszip_BOOL compressed = 0;
+            QCOMPARE(laszip_create(&reader), 0);
+            QCOMPARE(laszip_open_reader(reader, QFile::encodeName(saved).constData(), &compressed), 0);
+            QVERIFY(compressed);
+            laszip_header_struct *header = nullptr;
+            laszip_point_struct *point = nullptr;
+            laszip_get_header_pointer(reader, &header);
+            laszip_get_point_pointer(reader, &point);
+            const laszip_I64 count = las14 ? laszip_I64(header->extended_number_of_point_records)
+                                           : laszip_I64(header->number_of_point_records);
+            QCOMPARE(int(header->version_minor), las14 ? 4 : 2);
+            QCOMPARE(int(header->point_data_format), las14 ? 7 : 2);
+            QCOMPARE(count, laszip_I64(100 * 100 - 100));
+            for (laszip_I64 n = 0; n < count; ++n) {
+                QCOMPARE(laszip_read_point(reader), 0);
+                const vcg::Point3d p(point->X * header->x_scale_factor + header->x_offset,
+                    point->Y * header->y_scale_factor + header->y_offset,
+                    point->Z * header->z_scale_factor + header->z_offset);
+                const vcg::Point3d local = p - kSurveyPlace;
+                const long i = std::lround(local[0] / 0.001), j = std::lround(local[1] / 0.001);
+                const int index = int(j * 100 + i);
+                QVERIFY((local - vcg::Point3d(i * 0.001, j * 0.001, 0)).Norm() < 1e-9);
+                QCOMPARE(las14 ? int(point->extended_classification) : int(point->classification),
+                    index % 3 + (las14 ? 41 : 1));
+                QCOMPARE(int(point->intensity), index);
+                QCOMPARE(int(point->rgb[0]), (index % 256) * 257);
+            }
+            laszip_close_reader(reader);
+            laszip_destroy(reader);
+        }
+        Document reread;
+        QCOMPARE(reread.loadMesh(saved), 0);
+        QVERIFY(reread.origin() == doc.origin());
+        QVERIFY(reread.mesh(0).mesh.vert[17].cP() == mesh.vert[17].cP());
+    }
+#endif
+}
+
+// The load options: a point budget reads an even stride of the file, and Keep GPS time keeps
+// each point's time, relative to the earliest one read, which then makes the save point format
+// 3 (GPS time and color).
+void DocumentTests::lasPointBudgetAndGpsTime()
+{
+#if !__has_include(<laszip/laszip_api.h>)
+    QSKIP("This build has no LAS support.");
+#else
+    using Alloc = vcg::tri::Allocator<VCGMesh>;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("grid.las"));
+    QVERIFY(writeLasGrid(path, false));
+
+    Document doc;
+    QCOMPARE(doc.loadParameters(path).size(), size_t(2));
+    const MeshFilterParameterValues options { { QStringLiteral("maxPoints"), 1000 },
+        { QStringLiteral("keepGpsTime"), true } };
+    QCOMPARE(doc.loadMesh(path, nullptr, QString(), nullptr, options), 0);
+    const VCGMesh &mesh = doc.mesh(0).mesh;
+    // Every tenth point, of which every tenth is withheld.
+    QCOMPARE(mesh.VN(), 1000 - 100);
+    QVERIFY(logContains(doc, QStringLiteral("point budget")));
+    const auto gps = Alloc::FindPerVertexAttribute<float>(mesh, "gps_time");
+    QVERIFY(Alloc::IsValidHandle(mesh, gps));
+    for (const auto &v : mesh.vert) {
+        const int k = lasGridIndex(*doc.origin(), v.cP());
+        QCOMPARE(k % 10, 0);
+        QVERIFY(std::abs(gps[v] - (k - 10) * 0.01f) < 1e-4f);   // point 10 is the earliest read
+    }
+
+    const QString saved = dir.filePath(QStringLiteral("saved.las"));
+    QCOMPARE(doc.saveMesh(0, saved), 0);
+    laszip_POINTER reader = nullptr;
+    laszip_BOOL compressed = 1;
+    QCOMPARE(laszip_create(&reader), 0);
+    QCOMPARE(laszip_open_reader(reader, QFile::encodeName(saved).constData(), &compressed), 0);
+    QVERIFY(!compressed);
+    laszip_header_struct *header = nullptr;
+    laszip_get_header_pointer(reader, &header);
+    QCOMPARE(int(header->version_minor), 2);
+    QCOMPARE(int(header->point_data_format), 3);
+    laszip_close_reader(reader);
+    laszip_destroy(reader);
 #endif
 }
 

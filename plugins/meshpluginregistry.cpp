@@ -14,6 +14,10 @@
 #include "plugins/io_e57/e57importplugin.h"
 #endif
 
+#if MESHLAB2_PLUGIN_IO_LAS_ENABLED
+#include "plugins/io_las/lasplugin.h"
+#endif
+
 #if MESHLAB2_PLUGIN_IO_GLTF_ENABLED
 #include "plugins/io_gltf/gltfimportplugin.h"
 #endif
@@ -50,6 +54,9 @@ void registerBuiltinMeshPlugins(MeshIOPluginManager &pluginManager)
 #endif
 #if MESHLAB2_PLUGIN_IO_E57_ENABLED
     registerE57ImportPlugin(pluginManager);
+#endif
+#if MESHLAB2_PLUGIN_IO_LAS_ENABLED
+    registerLasPlugin(pluginManager);
 #endif
 #if MESHLAB2_PLUGIN_IO_GLTF_ENABLED
     registerGltfImportPlugin(pluginManager);

@@ -20,6 +20,7 @@
     "tinygltf",
     "lib3mf",
     "libe57format",
+    "laszip",
     "xerces-c",
     "rapidobj",
     "stb",

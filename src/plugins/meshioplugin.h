@@ -168,6 +168,50 @@ inline bool isFarFromZero(const vcg::Box3d &box)
     return std::nextafter(centre, std::numeric_limits<float>::infinity()) - centre > 1e-6 * box.Diag();
 }
 
+// How a georeferenced importer turns the double positions it reads into float vertices, in one
+// pass over the file (MeshIOLoadContext::origin). Given an origin, each point is relative to
+// it. Given none, each is first relative to the first point, rounded; finish() then chooses the
+// origin -- the corner of the points' bounding box rounded down to whole units, when they lie
+// far from zero (isFarFromZero), none otherwise -- and moves the vertices to it, or back to the
+// file's own coordinates.
+class GeoreferencedPlacement
+{
+public:
+    explicit GeoreferencedPlacement(const std::optional<vcg::Point3d> &origin)
+        : m_originGiven(origin.has_value()), m_shift(origin.value_or(vcg::Point3d(0, 0, 0)))
+    {
+    }
+
+    vcg::Point3f place(const vcg::Point3d &p)
+    {
+        if (!m_originGiven && m_bounds.IsNull())
+            m_shift = vcg::Point3d(std::round(p[0]), std::round(p[1]), std::round(p[2]));
+        m_bounds.Add(p);
+        return vcg::Point3f::Construct(p - m_shift);
+    }
+
+    // The bounding box of the points placed so far, in the file's coordinates.
+    const vcg::Box3d &bounds() const { return m_bounds; }
+
+    // Once every vertex of mesh has been placed: sets origin when none was given.
+    void finish(VCGMesh &mesh, std::optional<vcg::Point3d> &origin) const
+    {
+        if (m_originGiven)
+            return;
+        if (isFarFromZero(m_bounds))
+            origin = vcg::Point3d(std::floor(m_bounds.min[0]), std::floor(m_bounds.min[1]), std::floor(m_bounds.min[2]));
+        const vcg::Point3d move = m_shift - origin.value_or(vcg::Point3d(0, 0, 0));
+        if (move != vcg::Point3d(0, 0, 0))
+            for (auto &v : mesh.vert)
+                v.P() = vcg::Point3f::Construct(vcg::Point3d::Construct(v.P()) + move);
+    }
+
+private:
+    bool m_originGiven = false;
+    vcg::Point3d m_shift;
+    vcg::Box3d m_bounds;
+};
+
 // One layer of a scene file (MeshIOPlugin::holdsScenes), as loadScene gives it: its mesh in
 // the coordinates of its own prim or node, and the matrix that places it, which becomes the
 // layer matrix. Wedge texture coordinates are enabled on mesh; the Document disables them

@@ -52,6 +52,7 @@ jobs:
             -Dnanobind_DIR="$(python -m nanobind --cmake_dir)" \
             -DMESHLAB2_PLUGIN_OBJ_RAPIDOBJ=OFF \
             -DMESHLAB2_PLUGIN_E57=OFF \
+            -DMESHLAB2_PLUGIN_LAS=OFF \
             -DMESHLAB2_PLUGIN_GLTF=OFF \
             -DMESHLAB2_PLUGIN_FILTER_EXPRESSION=OFF \
             -DMESHLAB2_PLUGIN_FILTER_EMBREE=OFF

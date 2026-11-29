@@ -275,10 +275,7 @@ public:
     // A field only some scans have is defaulted on the others: white, zero, no normal.
     //
     // Positions are made relative to origin in double precision, before they become float
-    // (MeshIOLoadContext::origin). Given none, the points are first read relative to the first
-    // one, rounded, which keeps them precise whatever the file's coordinates; if the cloud then
-    // proves far from zero, the origin is the corner of its bounding box rounded down to whole
-    // meters, and none otherwise.
+    // (MeshIOLoadContext::origin), or, given none, the one GeoreferencedPlacement chooses.
     static int loadScans(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask,
         std::optional<vcg::Point3d> &origin)
     {
@@ -292,10 +289,7 @@ public:
 
         mesh.Clear();
         int loadMask = vcg::tri::io::Mask::IOM_VERTCOORD;
-        const bool originGiven = origin.has_value();
-        vcg::Point3d shift = origin.value_or(vcg::Point3d(0, 0, 0));
-        bool shiftChosen = originGiven;
-        vcg::Box3d bounds;   // in the file's coordinates
+        GeoreferencedPlacement placement(origin);
 
         for (int64_t scanIndex = 0; scanIndex < scanCount; ++scanIndex) {
             e57::Data3D header;
@@ -371,13 +365,7 @@ public:
                         p = vcg::Point3d(r * std::cos(el) * std::cos(az), r * std::cos(el) * std::sin(az),
                             r * std::sin(el));
                     }
-                    const vcg::Point3d position = rotation.Rotate(p) + translation;
-                    if (!shiftChosen) {
-                        shift = vcg::Point3d(std::round(position[0]), std::round(position[1]), std::round(position[2]));
-                        shiftChosen = true;
-                    }
-                    bounds.Add(position);
-                    vi->P() = vcg::Point3f::Construct(position - shift);
+                    vi->P() = placement.place(rotation.Rotate(p) + translation);
                     vi->C() = vcg::Color4b::White;
                     if (color && (colorInvalid.empty() || colorInvalid[i] == 0))
                         vi->C() = vcg::Color4b(toByte(red[i], limits.colorRedMinimum, limits.colorRedMaximum),
@@ -395,15 +383,7 @@ public:
         }
 
         reader.Close();
-        if (!originGiven) {
-            if (isFarFromZero(bounds))
-                origin = vcg::Point3d(std::floor(bounds.min[0]), std::floor(bounds.min[1]), std::floor(bounds.min[2]));
-            // From the provisional shift to the origin, or back to the file's own coordinates.
-            const vcg::Point3d move = shift - origin.value_or(vcg::Point3d(0, 0, 0));
-            if (move != vcg::Point3d(0, 0, 0))
-                for (auto &v : mesh.vert)
-                    v.P() = vcg::Point3f::Construct(vcg::Point3d::Construct(v.P()) + move);
-        }
+        placement.finish(mesh, origin);
         if (outLoadMask)
             *outLoadMask = loadMask;
         return 0;

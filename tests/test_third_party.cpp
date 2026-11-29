@@ -78,6 +78,7 @@ const QHash<QString, QString> &notGeometry()
         { QStringLiteral("tinygltf"),       QStringLiteral("glTF file format") },
         { QStringLiteral("lib3mf"),         QStringLiteral("3MF file format") },
         { QStringLiteral("libe57format"),   QStringLiteral("E57 file format") },
+        { QStringLiteral("laszip"),         QStringLiteral("LAS and LAZ file formats") },
         { QStringLiteral("xerces-c"),       QStringLiteral("XML, required by libE57Format") },
         { QStringLiteral("rapidobj"),       QStringLiteral("OBJ file format") },
         { QStringLiteral("stb"),            QStringLiteral("image loading and writing") },

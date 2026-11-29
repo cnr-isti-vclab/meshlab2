@@ -35,6 +35,12 @@ if (TARGET MeshLab2PluginIOE57)
     target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_IO_E57_ENABLED=1)
 endif()
 
+add_subdirectory(io_las)
+if (TARGET MeshLab2PluginIOLAS)
+    target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginIOLAS)
+    target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_IO_LAS_ENABLED=1)
+endif()
+
 add_subdirectory(io_gltf)
 if (TARGET MeshLab2PluginIOGLTF)
     target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginIOGLTF)

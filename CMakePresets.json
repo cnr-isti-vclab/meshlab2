@@ -31,6 +31,7 @@
         "MESHLAB2_REQUIRE_VCPKG_DEPS": "OFF",
         "MESHLAB2_PLUGIN_OBJ_RAPIDOBJ": "OFF",
         "MESHLAB2_PLUGIN_E57": "OFF",
+        "MESHLAB2_PLUGIN_LAS": "OFF",
         "MESHLAB2_PLUGIN_GLTF": "OFF"
       }
     }
