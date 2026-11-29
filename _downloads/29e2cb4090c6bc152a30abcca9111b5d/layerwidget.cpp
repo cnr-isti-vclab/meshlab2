@@ -18,6 +18,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyle>
+#include <QLineEdit>
 #include <QShortcut>
 #include <QImageReader>
 #include <QImageWriter>
@@ -62,6 +63,7 @@ constexpr int kRoleRasterIndex = Qt::UserRole + 3;
 constexpr int kRoleRasterId = Qt::UserRole + 4;
 constexpr int kRolePlaneIndex = Qt::UserRole + 5;
 constexpr int kRoleTextureIndex = Qt::UserRole + 6;
+const QKeySequence kDuplicateLayerShortcut(Qt::CTRL | Qt::Key_D);
 constexpr int kLayerKindMesh = 1;
 constexpr int kLayerKindRaster = 2;
 
@@ -395,6 +397,12 @@ int selectedFaceCount(const VCGMesh &mesh)
     return count;
 }
 
+// A count, or nothing for zero: used where a zero would only be noise.
+QString countOrBlank(int count)
+{
+    return count > 0 ? QLocale::system().toString(static_cast<qlonglong>(count)) : QString();
+}
+
 int displayedFaceCount(const Document::MeshEntry &entry)
 {
     return entry.polygonFaceCount >= 0 ? entry.polygonFaceCount : entry.mesh.FN();
@@ -552,15 +560,19 @@ QString meshDataTooltip(const Document::MeshEntry &entry, int faceCount)
         (entry.ioMask & vcg::tri::io::Mask::IOM_BITPOLYGONAL) != 0
             ? QObject::tr(" T=%1").arg(entry.mesh.FN())
             : QString();
-    lines << QObject::tr("Counts: V=%1 F=%2%3 E=%4")
-                 .arg(entry.mesh.VN())
-                 .arg(faceCount)
-                 .arg(triangleDetail)
-                 .arg(entry.mesh.EN());
-    lines << QObject::tr("Selected: V=%1 F=%2 E=%3")
-                 .arg(selectedVertexCount(entry.mesh))
-                 .arg(selectedFaceCount(entry.mesh))
-                 .arg(selectedEdgeCount(entry.mesh));
+    // Only the kinds the layer has: a point cloud is counted in vertices alone.
+    QStringList counts{ QObject::tr("V=%1").arg(entry.mesh.VN()) };
+    QStringList selected{ QObject::tr("V=%1").arg(selectedVertexCount(entry.mesh)) };
+    if (faceCount > 0) {
+        counts << QObject::tr("F=%1%2").arg(faceCount).arg(triangleDetail);
+        selected << QObject::tr("F=%1").arg(selectedFaceCount(entry.mesh));
+    }
+    if (entry.mesh.EN() > 0) {
+        counts << QObject::tr("E=%1").arg(entry.mesh.EN());
+        selected << QObject::tr("E=%1").arg(selectedEdgeCount(entry.mesh));
+    }
+    lines << QObject::tr("Counts: %1").arg(counts.join(QLatin1Char(' ')));
+    lines << QObject::tr("Selected: %1").arg(selected.join(QLatin1Char(' ')));
     if (!isIdentityTransform(entry.transform))
         lines << QObject::tr("Transform: %1").arg(meshTransformSummary(entry.transform));
     if (attrs.vertexCount() > 0) {
@@ -656,14 +668,15 @@ std::vector<LayerTextureInfo> collectLayerTextures(const Document::MeshEntry &en
             const MeshIOMaterialSlot &slot = entry.materialSet.entries[size_t(slotIndex)];
             const QString materialName = slot.name.trimmed();
             const QString prefix = materialName.isEmpty() ? QString() : materialName + QStringLiteral(":");
-            appendLayerTexture(out, byKey, slot.baseColorTexture,
-                prefix + QObject::tr("Base"), slot.baseColorTexture.assetIndex);
-            appendLayerTexture(out, byKey, slot.normalTexture,
-                prefix + QObject::tr("Normal"), slot.normalTexture.assetIndex);
-            appendLayerTexture(out, byKey, slot.occlusionTexture,
-                prefix + QObject::tr("AO"), slot.occlusionTexture.assetIndex);
-            appendLayerTexture(out, byKey, slot.roughnessTexture,
-                prefix + QObject::tr("Rough"), slot.roughnessTexture.assetIndex);
+            forEachTextureRef(slot, [&](MeshIOTextureRole role, const MeshIOMaterialTextureRef &ref) {
+                const QString usage = role == MeshIOTextureRole::BaseColor ? QObject::tr("Base")
+                    : role == MeshIOTextureRole::Normal                    ? QObject::tr("Normal")
+                    : role == MeshIOTextureRole::Occlusion                 ? QObject::tr("AO")
+                    : role == MeshIOTextureRole::Roughness                 ? QObject::tr("Rough")
+                    : role == MeshIOTextureRole::Metallic                  ? QObject::tr("Metal")
+                                                                           : QObject::tr("Emissive");
+                appendLayerTexture(out, byKey, ref, prefix + usage, ref.assetIndex);
+            });
         }
     }
 
@@ -1354,6 +1367,11 @@ LayerWidget::LayerWidget(Document *doc, QWidget *parent)
         connect(shortcut, &QShortcut::activated, this, [this, i] { m_doc->showVisibilitySet(i); });
     }
     connect(m_doc, &Document::visibilitySetsChanged, this, [this] { scheduleRebuild(); });
+    // Ctrl+D duplicates the current layer, whichever widget has the focus, as the layer menu shows.
+    auto *duplicate = new QShortcut(kDuplicateLayerShortcut, this);
+    duplicate->setContext(Qt::ApplicationShortcut);
+    connect(duplicate, &QShortcut::activated, this,
+            [this] { requestFilterRun(QStringLiteral("duplicate_current_layer"), {}); });
 
     // --- Tree view (page 0) ---
     auto *treeSplitter = new QSplitter(Qt::Vertical, this);
@@ -1375,6 +1393,10 @@ LayerWidget::LayerWidget(Document *doc, QWidget *parent)
     treeSplitter->addWidget(m_meshTree);
 
     connect(m_meshTree, &QTreeWidget::itemChanged, this, &LayerWidget::onTreeItemChanged);
+    connect(m_meshTree, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *item) {
+        if (item && item->data(0, kRoleTextureIndex).isValid())
+            editTextureName(item);
+    });
     connect(m_meshTree, &QTreeWidget::currentItemChanged, this, &LayerWidget::onTreeCurrentItemChanged);
 
     auto *rasterTree = new LayerTreeWidget(kRoleRasterIndex, this);
@@ -1510,13 +1532,17 @@ LayerWidget::LayerWidget(Document *doc, QWidget *parent)
         scheduleRebuild();
     });
     // A selection counts as a change to save, but it must stay cheap: rebuild only when it
-    // turns a layer's mark, not on every stroke of a brush.
+    // turns a layer's mark, and otherwise update the selected counts in place. Those cannot
+    // wait for a rebuild: a layer that stays Modified, or was never saved, would show the
+    // counts of whatever selection it had when it was last rebuilt.
     connect(m_doc, &Document::meshSelectionChanged, this, [this](int index) {
         if (index < 0 || index >= m_doc->meshCount())
             return;
         const auto shown = m_shownStoredStates.constFind(m_doc->mesh(index).meshId);
         if (shown == m_shownStoredStates.constEnd() || shown.value() != int(m_doc->meshStoredState(index)))
             scheduleRebuild();
+        else
+            refreshSelectionCounts(index);
     });
     connect(m_doc, &Document::rasterAdded, this, [this](int) {
         scheduleRebuild();
@@ -1578,6 +1604,29 @@ void LayerWidget::scheduleRebuild()
 // here run from one digit to eight, and a width chosen while the table was empty would
 // clip most documents. Columns therefore track their contents until the user drags or
 // double-clicks a handle, and after that they are the user's and nothing moves them again.
+// The selected column of one layer's Vert, Edge and Face rows, and the table's tooltip that
+// repeats them; the rest of the layer has not changed.
+void LayerWidget::refreshSelectionCounts(int meshIndex)
+{
+    const Document::MeshEntry &entry = m_doc->mesh(meshIndex);
+    for (int t = 0; t < m_meshTree->topLevelItemCount(); ++t) {
+        QTreeWidgetItem *layer = m_meshTree->topLevelItem(t);
+        if (layer->data(0, kRoleMeshId).toULongLong() != qulonglong(entry.meshId))
+            continue;
+        for (int c = 0; c < layer->childCount(); ++c) {
+            QTreeWidgetItem *row = layer->child(c);
+            if (row->text(1) == tr("Vert"))
+                row->setText(2, countOrBlank(selectedVertexCount(entry.mesh)));
+            else if (row->text(1) == tr("Edge"))
+                row->setText(2, countOrBlank(selectedEdgeCount(entry.mesh)));
+            else if (row->text(1) == tr("Face"))
+                row->setText(2, countOrBlank(selectedFaceCount(entry.mesh)));
+        }
+    }
+    if (QTableWidgetItem *name = m_meshTable->item(meshIndex, 1))
+        name->setToolTip(meshDataTooltip(entry, displayedFaceCount(entry)));
+}
+
 void LayerWidget::makeColumnsResizable(QTableWidget *table, int firstResizable)
 {
     QHeaderView *header = table->horizontalHeader();
@@ -1901,10 +1950,15 @@ void LayerWidget::updateSummary()
         edges += entry.mesh.EN();
         vertices += entry.mesh.VN();
     }
+    // As in each layer's rows, a kind no layer has is left out rather than shown as zero.
     const QLocale locale = QLocale::system();
-    m_summaryText = tr("%1 T").arg(locale.toString(triangles))
-        + QStringLiteral("  ") + tr("%1 E").arg(locale.toString(edges))
-        + QStringLiteral("  ") + tr("%1 V").arg(locale.toString(vertices));
+    QStringList parts;
+    if (triangles > 0)
+        parts << tr("%1 T").arg(locale.toString(triangles));
+    if (edges > 0)
+        parts << tr("%1 E").arg(locale.toString(edges));
+    parts << tr("%1 V").arg(locale.toString(vertices));
+    m_summaryText = parts.join(QStringLiteral("  "));
     emit summaryChanged(m_summaryText);
 }
 
@@ -1985,26 +2039,18 @@ void LayerWidget::rebuildTree()
             item->setData(0, kRoleLayerKind, kLayerKindMesh);
             item->setData(0, kRoleMeshIndex, i);
             item->setData(0, kRoleMeshId, qulonglong(entry.meshId));
-            item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsSelectable | Qt::ItemIsEnabled);
+            // Editable: typing a name renames the layer (onTreeItemChanged).
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsSelectable
+                           | Qt::ItemIsEnabled | Qt::ItemIsEditable);
             item->setCheckState(0, entry.visible ? Qt::Checked : Qt::Unchecked);
             item->setFirstColumnSpanned(true);
 
             const QString vertCountText = locale.toString(static_cast<qlonglong>(entry.mesh.VN()));
             const QString edgeCountText = locale.toString(static_cast<qlonglong>(entry.mesh.EN()));
             const QString faceCountText = locale.toString(static_cast<qlonglong>(faceCount));
-            const int selectedVertCount = selectedVertexCount(entry.mesh);
-            const int selectedEdgeCountValue = selectedEdgeCount(entry.mesh);
-            const int selectedFaceCountValue = selectedFaceCount(entry.mesh);
-            const QString selectedVertText =
-                selectedVertCount > 0 ? locale.toString(static_cast<qlonglong>(selectedVertCount)) : QString();
-            const QString selectedEdgeText =
-                selectedEdgeCountValue > 0
-                    ? locale.toString(static_cast<qlonglong>(selectedEdgeCountValue))
-                    : QString();
-            const QString selectedFaceText =
-                selectedFaceCountValue > 0
-                    ? locale.toString(static_cast<qlonglong>(selectedFaceCountValue))
-                    : QString();
+            const QString selectedVertText = countOrBlank(selectedVertexCount(entry.mesh));
+            const QString selectedEdgeText = countOrBlank(selectedEdgeCount(entry.mesh));
+            const QString selectedFaceText = countOrBlank(selectedFaceCount(entry.mesh));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(vertCountText));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(edgeCountText));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(faceCountText));
@@ -2014,16 +2060,22 @@ void LayerWidget::rebuildTree()
             vItem->setTextAlignment(0, Qt::AlignRight | Qt::AlignVCenter);
             vItem->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
             item->addChild(vItem);
-            auto *eItem = new QTreeWidgetItem({edgeCountText, tr("Edge"), selectedEdgeText});
-            eItem->setFlags(eItem->flags() & ~Qt::ItemIsSelectable);
-            eItem->setTextAlignment(0, Qt::AlignRight | Qt::AlignVCenter);
-            eItem->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
-            item->addChild(eItem);
-            auto *fItem = new QTreeWidgetItem({faceCountText, tr("Face"), selectedFaceText});
-            fItem->setFlags(fItem->flags() & ~Qt::ItemIsSelectable);
-            fItem->setTextAlignment(0, Qt::AlignRight | Qt::AlignVCenter);
-            fItem->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
-            item->addChild(fItem);
+            // A row for each kind the layer has, and Vert always: a point cloud shows one
+            // row, a polyline two, a surface Vert and Face (and Edge, if it carries both).
+            if (entry.mesh.EN() > 0) {
+                auto *eItem = new QTreeWidgetItem({edgeCountText, tr("Edge"), selectedEdgeText});
+                eItem->setFlags(eItem->flags() & ~Qt::ItemIsSelectable);
+                eItem->setTextAlignment(0, Qt::AlignRight | Qt::AlignVCenter);
+                eItem->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
+                item->addChild(eItem);
+            }
+            if (faceCount > 0) {
+                auto *fItem = new QTreeWidgetItem({faceCountText, tr("Face"), selectedFaceText});
+                fItem->setFlags(fItem->flags() & ~Qt::ItemIsSelectable);
+                fItem->setTextAlignment(0, Qt::AlignRight | Qt::AlignVCenter);
+                fItem->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
+                item->addChild(fItem);
+            }
             auto *dItem = new QTreeWidgetItem({QString(), tr("Data"), meshDataSummary(entry)});
             dItem->setFlags(dItem->flags() & ~Qt::ItemIsSelectable);
             item->addChild(dItem);
@@ -2134,7 +2186,8 @@ void LayerWidget::rebuildTree()
             item->setData(0, kRoleLayerKind, kLayerKindRaster);
             item->setData(0, kRoleRasterIndex, i);
             item->setData(0, kRoleRasterId, qulonglong(entry.rasterId));
-            item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsSelectable | Qt::ItemIsEnabled);
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable | Qt::ItemIsSelectable
+                           | Qt::ItemIsEnabled | Qt::ItemIsEditable);
             item->setCheckState(0, entry.visible ? Qt::Checked : Qt::Unchecked);
             item->setFirstColumnSpanned(true);
 
@@ -2267,9 +2320,10 @@ void LayerWidget::rebuildTable()
             vItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             m_meshTable->setItem(i, 3, vItem);
 
-            // E column (4)
+            // E column (4). E and F are left blank for a layer without that kind, as the
+            // tree leaves out the row; the value still sorts as zero.
             auto *eItem = new NumericTableItem(
-                locale.toString(static_cast<qlonglong>(entry.mesh.EN())),
+                countOrBlank(entry.mesh.EN()),
                 static_cast<qlonglong>(entry.mesh.EN()));
             eItem->setFlags(eItem->flags() & ~Qt::ItemIsEditable);
             eItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -2277,7 +2331,7 @@ void LayerWidget::rebuildTable()
 
             // F column (5)
             auto *fItem = new NumericTableItem(
-                locale.toString(static_cast<qlonglong>(faceCount)),
+                countOrBlank(faceCount),
                 static_cast<qlonglong>(faceCount));
             fItem->setFlags(fItem->flags() & ~Qt::ItemIsEditable);
             fItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -2410,6 +2464,13 @@ void LayerWidget::onTreeItemChanged(QTreeWidgetItem *item, int column)
     if (ref.index < 0)
         return;
 
+    // The name and the eye share the column: a text that is not the layer's name is a rename.
+    const QString name = ref.kind == LayerItemKind::Mesh ? m_doc->mesh(ref.index).name
+                                                         : m_doc->raster(ref.index).name;
+    if (item->text(0) != name) {
+        renameLayer(ref, item->text(0));
+        return;
+    }
     const bool visible = (item->checkState(0) == Qt::Checked);
     if (ref.kind == LayerItemKind::Mesh)
         m_doc->setMeshVisible(ref.index, visible);
@@ -2469,35 +2530,15 @@ void LayerWidget::onMeshTableCellChanged(QTableWidgetItem *item)
         return;
     }
 
-    // A rename is the Rename Current Mesh Layer filter, run on this row's layer, so it is
-    // an entry in the action history and in a generated script like any other rename.
-    const QString newName = item->text().trimmed();
-    if (newName.isEmpty() || newName == m_doc->mesh(index).name) {
-        scheduleRebuild(); // puts the name back
-        return;
-    }
-    QString renameKey;
-    for (const Document::FilterInfo &info : m_doc->filterInfos()) {
-        if (info.descriptor.id == QLatin1String("rename_current_mesh_layer")) {
-            renameKey = info.key;
-            break;
-        }
-    }
-    if (renameKey.isEmpty()) {
-        scheduleRebuild();
-        return;
-    }
-    m_doc->setCurrentMeshIndex(index);
-    emit filterRunRequested(renameKey, tr("Rename Current Mesh Layer"),
-                            QVariantMap{ { QStringLiteral("newName"), newName } });
+    renameLayer({ LayerItemKind::Mesh, index }, item->text());
 }
 
 void LayerWidget::onRasterTableCellChanged(QTableWidgetItem *item)
 {
     if (m_rebuilding || !item)
         return;
-    // Only the eye column (0) is checkable
-    if (item->column() != 0)
+    // The eye (0) is checkable and the name (2) is editable; nothing else changes by hand.
+    if (item->column() != 0 && item->column() != 2)
         return;
 
     bool ok = false;
@@ -2505,8 +2546,82 @@ void LayerWidget::onRasterTableCellChanged(QTableWidgetItem *item)
     if (!ok || index < 0 || index >= m_doc->rasterCount())
         return;
 
+    if (item->column() == 2) {
+        renameLayer({ LayerItemKind::Raster, index }, item->text());
+        return;
+    }
     const bool visible = (item->checkState() == Qt::Checked);
     m_doc->setRasterVisible(index, visible);
+}
+
+void LayerWidget::requestFilterRun(const QString &filterId, const QVariantMap &parameters)
+{
+    for (const Document::FilterInfo &info : m_doc->filterInfos()) {
+        if (info.descriptor.id == filterId) {
+            emit filterRunRequested(info.key, info.descriptor.name, parameters);
+            return;
+        }
+    }
+    scheduleRebuild(); // no such filter in this build: put the old name back
+}
+
+void LayerWidget::renameLayer(LayerItemRef ref, const QString &typedName)
+{
+    const QString newName = typedName.trimmed();
+    const bool isMesh = ref.kind == LayerItemKind::Mesh;
+    const QString oldName = isMesh ? m_doc->mesh(ref.index).name : m_doc->raster(ref.index).name;
+    if (newName.isEmpty() || newName == oldName) {
+        scheduleRebuild();
+        return;
+    }
+    // The rename filters act on the current layer.
+    if (isMesh)
+        m_doc->setCurrentMeshIndex(ref.index);
+    else
+        m_doc->setCurrentRasterIndex(ref.index);
+    requestFilterRun(isMesh ? QStringLiteral("rename_current_mesh_layer")
+                            : QStringLiteral("rename_current_raster"),
+                     QVariantMap{ { QStringLiteral("newName"), newName } });
+}
+
+void LayerWidget::editTextureName(QTreeWidgetItem *textureItem)
+{
+    bool ok = false;
+    const int assetIndex = textureItem->data(0, kRoleTextureIndex).toInt(&ok);
+    const LayerItemRef ref = layerRefForItem(textureItem->parent());
+    // A texture with no asset of its own (assetIndex -1) is not one Rename Texture can reach.
+    if (!ok || assetIndex < 0 || ref.kind != LayerItemKind::Mesh || ref.index < 0)
+        return;
+
+    const int meshIndex = ref.index;
+    const QString oldName =
+        Document::meshTextureDisplayName(m_doc->mesh(meshIndex), assetIndex);
+    auto *edit = new QLineEdit(oldName, m_meshTree);
+    edit->selectAll();
+    // The thumbnail and its details come back with the rebuild either way.
+    m_meshTree->setItemWidget(textureItem, 2, edit);
+    edit->setFocus();
+    auto finish = [this, edit, meshIndex, assetIndex, oldName](bool apply) {
+        // editingFinished also comes when the focus leaves; act once.
+        if (edit->property("finished").toBool())
+            return;
+        edit->setProperty("finished", true);
+        const QString newName = edit->text().trimmed();
+        if (!apply || newName.isEmpty() || newName == oldName
+            || meshIndex >= m_doc->meshCount()) {
+            scheduleRebuild();
+            return;
+        }
+        m_doc->setCurrentMeshIndex(meshIndex);
+        // The filter numbers textures from 1, as the texture list shows them.
+        requestFilterRun(QStringLiteral("rename_texture"),
+                         QVariantMap{ { QStringLiteral("texture"), assetIndex + 1 },
+                                      { QStringLiteral("textureName"), newName } });
+    };
+    connect(edit, &QLineEdit::editingFinished, this, [finish] { finish(true); });
+    auto *cancel = new QShortcut(QKeySequence::Cancel, edit);
+    cancel->setContext(Qt::WidgetShortcut);
+    connect(cancel, &QShortcut::activated, this, [finish] { finish(false); });
 }
 
 void LayerWidget::onMeshTableCurrentItemChanged(QTableWidgetItem *current, QTableWidgetItem *)
@@ -2712,12 +2827,33 @@ void LayerWidget::contextMenuEvent(QContextMenuEvent *event)
         const int textureIndex = itemUnderCursor->data(0, kRoleTextureIndex).toInt(&textureOk);
         const LayerItemRef ref = layerRefForItem(itemUnderCursor);
         if (textureOk && ref.kind == LayerItemKind::Mesh && ref.index >= 0 && ref.index < m_doc->meshCount()) {
+            // A texture with no asset of its own (index -1) is not one the texture filters reach.
+            const bool hasAsset = textureIndex >= 0
+                && textureIndex < int(m_doc->mesh(ref.index).textureAssets.size());
             QMenu menu(this);
+            QAction *renameAction = menu.addAction(tr("Rename"));
+            renameAction->setEnabled(hasAsset);
+            connect(renameAction, &QAction::triggered, this, [this, item = itemUnderCursor] {
+                editTextureName(item);
+            });
+            QAction *setAction = menu.addAction(tr("Set Texture from File..."));
+            setAction->setEnabled(hasAsset);
+            connect(setAction, &QAction::triggered, this, [this, meshIndex = ref.index, textureIndex] {
+                replaceMeshTexture(meshIndex, textureIndex);
+            });
             QAction *saveAction = menu.addAction(tr("Save Texture..."));
-            saveAction->setEnabled(textureIndex >= 0
-                                   && textureIndex < int(m_doc->mesh(ref.index).textureAssets.size()));
+            saveAction->setEnabled(hasAsset);
             connect(saveAction, &QAction::triggered, this, [this, meshIndex = ref.index, textureIndex]() {
                 saveMeshTexture(meshIndex, textureIndex);
+            });
+            menu.addSeparator();
+            // Remove Textures on this one (numbered from 1); the image file on disk stays.
+            QAction *removeAction = menu.addAction(tr("Remove"));
+            removeAction->setEnabled(hasAsset);
+            connect(removeAction, &QAction::triggered, this, [this, meshIndex = ref.index, textureIndex] {
+                m_doc->setCurrentMeshIndex(meshIndex);
+                requestFilterRun(QStringLiteral("remove_textures"),
+                                 QVariantMap{ { QStringLiteral("texture"), textureIndex + 1 } });
             });
             menu.exec(event->globalPos());
             return;
@@ -2786,34 +2922,144 @@ void LayerWidget::contextMenuEvent(QContextMenuEvent *event)
     }
 
     const std::vector<Document::FilterInfo> infos = m_doc->filterInfos();
-
+    const auto isLayerFilter = [](const Document::FilterInfo &info) {
+        return info.descriptor.categories.contains(QStringLiteral("Document/Layer"), Qt::CaseInsensitive);
+    };
     QMenu menu(this);
-    bool anyAdded = false;
-    for (const Document::FilterInfo &info : infos) {
-        // Layer-management filters, wherever they sit in their category list.
-        if (!info.descriptor.categories.contains(QStringLiteral("Document/Layer"),
-                                                 Qt::CaseInsensitive))
-            continue;
-        QAction *action = menu.addAction(info.descriptor.name);
-        action->setData(info.key);
-        action->setEnabled(info.applicable);
+    // A filter as a menu entry; it opens in the filter panel, or runs at once if it has no
+    // parameters. The filters act on the current mesh, so the row under the pointer, if any,
+    // is made current first.
+    const auto addFilter = [&](const Document::FilterInfo &info, int meshIndex, const QString &label = {}) {
+        QAction *action = menu.addAction(label.isEmpty() ? info.descriptor.name : label);
+        // Whether it applies was decided on the current mesh; on another row the filter panel
+        // says why, if it does not.
+        action->setEnabled(info.applicable || (meshIndex >= 0 && meshIndex != m_doc->currentMeshIndex()));
         if (!info.applicable && !info.applicabilityError.isEmpty())
             action->setToolTip(info.applicabilityError);
-        connect(action, &QAction::triggered, this, [this, key = info.key]() {
+        connect(action, &QAction::triggered, this, [this, key = info.key, meshIndex]() {
+            if (meshIndex >= 0 && meshIndex < m_doc->meshCount())
+                m_doc->setCurrentMeshIndex(meshIndex);
             emit filterActionRequested(key);
         });
-        anyAdded = true;
+        return action;
+    };
+
+    if (ref.kind != LayerItemKind::Mesh || ref.index < 0 || ref.index >= m_doc->meshCount()) {
+        // Not on a layer: every layer filter, acting on the current layer.
+        for (const Document::FilterInfo &info : infos)
+            if (isLayerFilter(info))
+                addFilter(info, -1);
+        if (!menu.isEmpty())
+            menu.exec(event->globalPos());
+        return;
     }
 
-    // The layer under the pointer, which the filters above do not look at: they act on the
-    // current one.
-    if (ref.kind == LayerItemKind::Mesh && ref.index >= 0 && ref.index < m_doc->meshCount()) {
-        if (anyAdded)
-            menu.addSeparator();
-        addVisibilitySetActions(menu, ref.index);
-        anyAdded = true;
-    }
+    // On a mesh row, what is done to that one layer comes first, most used at the top and the
+    // removal last: name and copy, file, look and sets, the layers made from it, the layers taken
+    // together, and Remove. Raster filters are left out.
+    const int index = ref.index;
+    const auto filterById = [&](QLatin1StringView id) -> const Document::FilterInfo * {
+        for (const Document::FilterInfo &info : infos)
+            if (info.descriptor.id == id)
+                return &info;
+        return nullptr;
+    };
+    const QLatin1StringView placed[] = { QLatin1StringView("rename_current_mesh_layer"),
+                                         QLatin1StringView("duplicate_current_layer"),
+                                         QLatin1StringView("set_random_layer_color"),
+                                         QLatin1StringView("remove_current_mesh_layer") };
 
-    if (anyAdded)
-        menu.exec(event->globalPos());
+    connect(menu.addAction(tr("Rename")), &QAction::triggered, this, [this, index] { editMeshName(index); });
+    if (const Document::FilterInfo *info = filterById(placed[1]))
+        addFilter(*info, index, tr("Duplicate"))->setShortcut(kDuplicateLayerShortcut);
+    menu.addSeparator();
+
+    QAction *saveAction = menu.addAction(tr("Save Mesh..."));
+    saveAction->setShortcut(QKeySequence::Save);
+    connect(saveAction, &QAction::triggered, this, [this, index] {
+        m_doc->setCurrentMeshIndex(index);
+        emit saveMeshRequested();
+    });
+    QAction *reloadAction = menu.addAction(tr("Reload"));
+    reloadAction->setEnabled(!m_doc->mesh(index).sourcePath.isEmpty());
+    connect(reloadAction, &QAction::triggered, this, [this, index] {
+        m_doc->setCurrentMeshIndex(index);
+        emit reloadMeshRequested();
+    });
+    // Only for a layer read from a file whose format has load options.
+    const QString sourcePath = m_doc->mesh(index).sourcePath;
+    if (!sourcePath.isEmpty() && !m_doc->loadParameters(sourcePath).empty()) {
+        connect(menu.addAction(tr("Reload with Options...")), &QAction::triggered, this, [this, index] {
+            m_doc->setCurrentMeshIndex(index);
+            emit reloadMeshWithOptionsRequested();
+        });
+    }
+    menu.addSeparator();
+
+    if (const Document::FilterInfo *info = filterById(placed[2]))
+        addFilter(*info, index);
+    addVisibilitySetActions(menu, index);
+
+    // The rest of the layer filters, by name: first those that work on this layer, then those
+    // that take the document's layers together.
+    for (MeshFilterInputDomain domain : { MeshFilterInputDomain::SingleMesh, MeshFilterInputDomain::WholeDocument }) {
+        std::vector<const Document::FilterInfo *> group;
+        for (const Document::FilterInfo &info : infos)
+            if (isLayerFilter(info) && info.descriptor.inputDomain == domain
+                && std::find(std::begin(placed), std::end(placed), info.descriptor.id) == std::end(placed))
+                group.push_back(&info);
+        std::sort(group.begin(), group.end(), [](auto *a, auto *b) { return a->descriptor.name < b->descriptor.name; });
+        menu.addSeparator();
+        for (const Document::FilterInfo *info : group)
+            addFilter(*info, index);
+    }
+    menu.addSeparator();
+    if (const Document::FilterInfo *info = filterById(placed[3]))
+        addFilter(*info, index, tr("Remove"));
+    menu.exec(event->globalPos());
+}
+
+void LayerWidget::editMeshName(int meshIndex)
+{
+    if (m_viewMode == ViewMode::Tree) {
+        for (int i = 0; i < m_meshTree->topLevelItemCount(); ++i) {
+            QTreeWidgetItem *item = m_meshTree->topLevelItem(i);
+            if (layerRefForItem(item).index == meshIndex) {
+                m_meshTree->editItem(item, 0);
+                return;
+            }
+        }
+        return;
+    }
+    // The table's name column (1) carries the layer index.
+    for (int row = 0; row < m_meshTable->rowCount(); ++row) {
+        QTableWidgetItem *item = m_meshTable->item(row, 1);
+        if (item && item->data(kRoleMeshIndex).toInt() == meshIndex) {
+            m_meshTable->editItem(item);
+            return;
+        }
+    }
+}
+
+void LayerWidget::replaceMeshTexture(int meshIndex, int assetIndex)
+{
+    // The file dialog asks for what the filter's own file parameter asks for.
+    QStringList nameFilters;
+    for (const Document::FilterInfo &info : m_doc->filterInfos())
+        if (info.descriptor.id == QLatin1StringView("set_texture_from_file"))
+            for (const MeshFilterParameterDescriptor &param : info.descriptor.parameters)
+                if (param.id == QLatin1StringView("textureFile"))
+                    nameFilters = param.fileNameFilters;
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Set Texture from File"),
+        FileDialogDirectory::startingPath(QStringLiteral("texture"), QString()),
+        nameFilters.join(QStringLiteral(";;")));
+    if (path.isEmpty() || meshIndex >= m_doc->meshCount())
+        return;
+    FileDialogDirectory::remember(QStringLiteral("texture"), path);
+    m_doc->setCurrentMeshIndex(meshIndex);
+    // The filter numbers textures from 1, as Rename Texture does; 0 would replace them all.
+    requestFilterRun(QStringLiteral("set_texture_from_file"),
+                     QVariantMap{ { QStringLiteral("textureFile"), path },
+                                  { QStringLiteral("texture"), assetIndex + 1 } });
 }

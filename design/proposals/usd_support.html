@@ -1,0 +1,1133 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>USD Support - MeshLab 0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/proposals/usd_support.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="usd-support">
+<h1>USD Support<a class="headerlink" href="#usd-support" title="Link to this heading">¶</a></h1>
+<p>This document proposes reading and writing Pixar’s Universal Scene Description (<code class="docutils literal notranslate"><span class="pre">.usda</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.usdc</span></code>, <code class="docutils literal notranslate"><span class="pre">.usdz</span></code>) in MeshLab, with its materials, and exporting a set of layers to one USD
+file. Stage 1, the flattened import and the one-layer export, is implemented (<code class="docutils literal notranslate"><span class="pre">plugins/io_usd</span></code>);
+stages 2 and 3 are not. Decided 2026-11-23 (Paolo): the library is LightUSD, and import starts
+flattened, as glTF’s does.</p>
+<p>See also: <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> (layers, materials, units),
+<a class="reference internal" href="../history/project_persistence.html"><span class="std std-doc">Project persistence</span></a> (how saving works, and why a save is
+not a filter), <a class="reference internal" href="../third_party.html"><span class="std std-doc">Third-Party Code</span></a>, <a class="reference internal" href="../rendering.html"><span class="std std-doc">Rendering</span></a> (the
+material channels the renderer reads), <code class="docutils literal notranslate"><span class="pre">plugins/io_gltf</span></code> (the precedent for materials and
+for flattening a scene).</p>
+<section id="status">
+<h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>What</p></th>
+<th class="head"><p>State</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>LightUSD as a submodule; read and write the stage-0 fixtures; check against OpenUSD</p></td>
+<td><p>done 2026-11-27 (§3.1): go; <code class="docutils literal notranslate"><span class="pre">external/lightusd</span></code> at v1.0.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">io_usd</span></code>: flattened import, single-layer export, four material channels, units and up axis</p></td>
+<td><p>done 2026-11-27 (§4.4), with the departures from the plan listed there</p></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>Scene I/O: export visible layers to one file, import as separate layers</p></td>
+<td><p>done 2026-11-28 (5.5); cameras left out (5.3)</p></td>
+</tr>
+<tr class="row-odd"><td><p>3</p></td>
+<td><p>The material model, extended once for USD and glTF: data only, nothing new drawn</p></td>
+<td><p>done 2026-11-28 (§6.1)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="what-usd-asks-of-meshlab">
+<h2>1. What USD asks of MeshLab<a class="headerlink" href="#what-usd-asks-of-meshlab" title="Link to this heading">¶</a></h2>
+<p>A USD file is a <strong>scene</strong>, not a mesh: a tree of prims with transforms, many meshes,
+instances, materials bound per face subset, cameras, and composition arcs (references,
+payloads, variants, sublayers) that assemble a stage from several files. Five properties
+matter for us:</p>
+<ul class="simple">
+<li><p><strong>Geometry</strong> is <code class="docutils literal notranslate"><span class="pre">UsdGeomMesh</span></code> with <code class="docutils literal notranslate"><span class="pre">faceVertexCounts</span></code> and <code class="docutils literal notranslate"><span class="pre">faceVertexIndices</span></code>: polygons of
+any size, not triangles. Attributes are <strong>primvars</strong> with an interpolation each: <code class="docutils literal notranslate"><span class="pre">constant</span></code>,
+<code class="docutils literal notranslate"><span class="pre">uniform</span></code> (per face), <code class="docutils literal notranslate"><span class="pre">vertex</span></code>, <code class="docutils literal notranslate"><span class="pre">varying</span></code> and <code class="docutils literal notranslate"><span class="pre">faceVarying</span></code> (per corner). Texture
+coordinates are usually <code class="docutils literal notranslate"><span class="pre">primvars:st</span></code>, faceVarying, with v up as in MeshLab and OBJ. A mesh
+can be <code class="docutils literal notranslate"><span class="pre">leftHanded</span></code>, which reverses the winding.</p></li>
+<li><p><strong>Materials</strong> are bound to a whole mesh, or to the faces of a <code class="docutils literal notranslate"><span class="pre">UsdGeomSubset</span></code> (family
+<code class="docutils literal notranslate"><span class="pre">materialBind</span></code>). The portable surface is <code class="docutils literal notranslate"><span class="pre">UsdPreviewSurface</span></code>, fed by <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> nodes,
+each of which reads one or more channels of an image, with a scale and a bias.</p></li>
+<li><p><strong>Units and orientation</strong> are stage metadata: <code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code>, whose fallback by the
+specification is 0.01 (centimeters), and <code class="docutils literal notranslate"><span class="pre">upAxis</span></code>, whose fallback is <strong>Y</strong>. MeshLab keeps
+a file’s own frame (<a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a>, “Frames are kept”); its default view
+is Y-up.</p></li>
+<li><p><strong>Packaging</strong>: <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> is an uncompressed zip with the stage and its textures inside, the
+form Apple’s Quick Look, Blender, Omniverse and Houdini exchange.</p></li>
+<li><p><strong>Composition</strong>: a file can be a root layer that references others; what the user sees is
+the composed stage.</p></li>
+</ul>
+</section>
+<section id="the-library-lightusd">
+<h2>2. The library: LightUSD<a class="headerlink" href="#the-library-lightusd" title="Link to this heading">¶</a></h2>
+<p>Decided 2026-11-23. LightUSD is lighttransport’s C++ USD library, called TinyUSDZ until its
+1.0 (by the author of tinygltf, which <code class="docutils literal notranslate"><span class="pre">io_gltf</span></code> uses).</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>LightUSD</p></th>
+<th class="head"><p>OpenUSD (Pixar)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Licence</p></td>
+<td><p>Apache 2.0 (some helpers MIT)</p></td>
+<td><p>Tomorrow Open Source Technology License 1.0: Apache 2.0 with a changed trademark clause</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dependencies</p></td>
+<td><p>none; C++17</p></td>
+<td><p>TBB (already ours)</p></td>
+</tr>
+<tr class="row-even"><td><p>Reads</p></td>
+<td><p>USDA, USDC, USDZ</p></td>
+<td><p>all; the reference implementation</p></td>
+</tr>
+<tr class="row-odd"><td><p>Writes</p></td>
+<td><p>USDA, USDC, USDZ</p></td>
+<td><p>all</p></td>
+</tr>
+<tr class="row-even"><td><p>Composition</p></td>
+<td><p>sublayers, references, payloads, variants, inherits, specializes, by eager flattening; prototypes are copied, not shared</p></td>
+<td><p>complete</p></td>
+</tr>
+<tr class="row-odd"><td><p>How it comes in</p></td>
+<td><p>no vcpkg port: a <strong>pinned submodule</strong> under <code class="docutils literal notranslate"><span class="pre">external/</span></code>, by the rule of <a class="reference internal" href="../third_party.html#choosing-how-to-bring-third-party-code-in"><span class="std std-ref">Third-Party Code</span></a></p></td>
+<td><p>vcpkg <code class="docutils literal notranslate"><span class="pre">usd</span></code> 26.8, which builds <strong>shared libraries only</strong> (“a true static usd build is left as a future port improvement”)</p></td>
+</tr>
+<tr class="row-even"><td><p>Packaging</p></td>
+<td><p>compiled into the plugin</p></td>
+<td><p>its plugin registry finds <code class="docutils literal notranslate"><span class="pre">plugInfo.json</span></code> files at run time, and the shared libraries must be bundled and signed on three platforms; a static build needs the monolithic library linked whole-archive</p></td>
+</tr>
+<tr class="row-odd"><td><p>Maturity</p></td>
+<td><p>1.0.0, “first stable release”, November 2026</p></td>
+<td><p>the industry reference</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>OpenUSD’s packaging is at odds with a statically linked application; LightUSD is the kind of
+dependency MeshLab already takes. Its risk is youth: a rename and a 1.0 weeks old. Stage 0
+measures it before anything depends on it, and the tests check what it writes with OpenUSD’s
+own <code class="docutils literal notranslate"><span class="pre">usdchecker</span></code> (section 7), used as a tool, never linked.</p>
+<p><strong>Not confirmed from its documentation</strong>, and the first thing stage 0 tests: per-face material
+binding through <code class="docutils literal notranslate"><span class="pre">GeomSubset</span></code>, and faceVarying primvars (texture coordinates, normals) in its
+render-scene conversion (Tydra). Its schema table marks <code class="docutils literal notranslate"><span class="pre">UsdGeom</span></code> (Mesh and GeomSubset
+included), <code class="docutils literal notranslate"><span class="pre">UsdPreviewSurface</span></code>, <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code>, <code class="docutils literal notranslate"><span class="pre">UsdTransform2d</span></code> and the primvar readers done.</p>
+</section>
+<section id="stage-0-measuring-lightusd">
+<h2>3. Stage 0: measuring LightUSD<a class="headerlink" href="#stage-0-measuring-lightusd" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>The submodule at a release tag, built into a throwaway target; build time and the size it
+adds to the application.</p></li>
+<li><p>Read: the fixtures of section 7, and a few public USDZ assets (Apple’s AR Quick Look
+gallery, Pixar’s Kitchen Set), through Tydra’s render scene; check subsets, faceVarying
+texture coordinates, <code class="docutils literal notranslate"><span class="pre">leftHanded</span></code>, instancing and a referenced file.</p></li>
+<li><p>Write a mesh with two materials and faceVarying coordinates as <code class="docutils literal notranslate"><span class="pre">.usda</span></code>, <code class="docutils literal notranslate"><span class="pre">.usdc</span></code> and
+<code class="docutils literal notranslate"><span class="pre">.usdz</span></code>; <code class="docutils literal notranslate"><span class="pre">usdchecker</span></code> and <code class="docutils literal notranslate"><span class="pre">usdcat</span></code> must accept all three, and <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> must open in Quick
+Look.</p></li>
+<li><p>Outcome: go, or go with patches upstreamed first, or reconsider.</p></li>
+</ul>
+<section id="results-2026-11-27">
+<h3>3.1 Results (2026-11-27)<a class="headerlink" href="#results-2026-11-27" title="Link to this heading">¶</a></h3>
+<p>Measured on LightUSD v1.0.0 (source tarball, not yet a submodule), built as a subdirectory of a
+throwaway CMake project with Release flags on this 16-core Mac, checked with
+OpenUSD 26.11 (<code class="docutils literal notranslate"><span class="pre">usd-core</span></code> from PyPI). The trial program and its outputs stayed outside the
+repository; the written <code class="docutils literal notranslate"><span class="pre">.usda</span></code>, <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> and texture are in the git-ignored <code class="docutils literal notranslate"><span class="pre">tests/local/usd_stage0/</span></code>.</p>
+<p><strong>The library to use is not the one this proposal named.</strong> LightUSD 1.0 ships two
+implementations. The default, <code class="docutils literal notranslate"><span class="pre">src/next</span></code> (<code class="docutils literal notranslate"><span class="pre">lightusd::next</span></code>, with the render conversion
+<code class="docutils literal notranslate"><span class="pre">tydra_next</span></code>), is a rewrite. The older core, with the Tydra described in its README and
+<code class="docutils literal notranslate"><span class="pre">lightusd_static</span></code> in its integration notes, is deprecated (<code class="docutils literal notranslate"><span class="pre">LIGHTUSD_NATIVE_PRODUCT=legacy</span></code>).
+Stage 1 targets the new one: link <code class="docutils literal notranslate"><span class="pre">lightusd::next</span></code> and <code class="docutils literal notranslate"><span class="pre">tydra_next</span></code>, include
+<code class="docutils literal notranslate"><span class="pre">next/lightusd-next.hh</span></code> and <code class="docutils literal notranslate"><span class="pre">tydra/next/render-converter.hh</span></code>.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Check</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Build</p></td>
+<td><p>17.5 s wall, 180 s CPU, 283 build steps, library and Tydra only (no tools, tests, examples, C API, OBJ/FBX import, audio, EXR). Static libraries 14 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>Size added</p></td>
+<td><p>the trial executable, loader, converter and three writers, 4.3 MB stripped (5.4 MB unstripped)</p></td>
+</tr>
+<tr class="row-even"><td><p>GeomSubset materials</p></td>
+<td><p>read: <code class="docutils literal notranslate"><span class="pre">material_subsets</span></code> per mesh (3 subsets covering the 9 faces of <code class="docutils literal notranslate"><span class="pre">geomsubset-material-001.usda</span></code>); written: OpenUSD binds each subset to its material and <code class="docutils literal notranslate"><span class="pre">ValidateFamily</span></code> accepts the <code class="docutils literal notranslate"><span class="pre">materialBind</span></code> partition</p></td>
+</tr>
+<tr class="row-odd"><td><p>faceVarying primvars</p></td>
+<td><p>kept as authored, with an interpolation flag per attribute: normals (<code class="docutils literal notranslate"><span class="pre">facevarying-normal-test.usda</span></code>), texture coordinates (<code class="docutils literal notranslate"><span class="pre">parity-material-uv-subset.usda</span></code>, <code class="docutils literal notranslate"><span class="pre">reference-geom-001.usda</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>Polygons</p></td>
+<td><p>kept with <code class="docutils literal notranslate"><span class="pre">triangulate</span> <span class="pre">=</span> <span class="pre">false</span></code> (<code class="docutils literal notranslate"><span class="pre">reference-geom-001.usda</span></code>: 32 triangles and 468 quads)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">leftHanded</span></code></p></td>
+<td><p>reported per mesh (<code class="docutils literal notranslate"><span class="pre">RenderMesh::left_handed</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>References</p></td>
+<td><p>resolved (<code class="docutils literal notranslate"><span class="pre">reference-geom-001.usda</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Instancing</p></td>
+<td><p>expanded: two instances of one prototype become two meshes, each at its own world transform (<code class="docutils literal notranslate"><span class="pre">blastest-instanced-static.usda</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>Textures</p></td>
+<td><p>asset path, resolved path, output channel (<code class="docutils literal notranslate"><span class="pre">r</span></code>, <code class="docutils literal notranslate"><span class="pre">rgb</span></code>…) and UV set name per texture; images are not decoded with <code class="docutils literal notranslate"><span class="pre">load_textures</span> <span class="pre">=</span> <span class="pre">false</span></code>, so MeshLab reads them with <code class="docutils literal notranslate"><span class="pre">QImage</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code></p></td>
+<td><p>Tydra reports 1.0 when the stage does not author it (<code class="docutils literal notranslate"><span class="pre">render-converter-convert.cc</span></code>), but <code class="docutils literal notranslate"><span class="pre">Stage::GetMeta().metersPerUnit_set</span></code> tells whether it was authored</p></td>
+</tr>
+<tr class="row-even"><td><p>Writing</p></td>
+<td><p>a cube with two materials, one textured through <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> and <code class="docutils literal notranslate"><span class="pre">UsdPrimvarReader_float2</span></code>, faceVarying <code class="docutils literal notranslate"><span class="pre">st</span></code>, GeomSubsets, Z up, millimeters, written as <code class="docutils literal notranslate"><span class="pre">.usda</span></code>, <code class="docutils literal notranslate"><span class="pre">.usdc</span></code> and <code class="docutils literal notranslate"><span class="pre">.usdz</span></code>: OpenUSD reads all three as written, and its 30 registered validators report nothing. The <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> stores its entries uncompressed with <code class="docutils literal notranslate"><span class="pre">root.usdc</span></code> first, and the texture resolves inside the package</p></td>
+</tr>
+<tr class="row-odd"><td><p>Scale</p></td>
+<td><p>a 2.25 M vertex, 4.5 M triangle mesh: write USDC 23 ms (27 MB), load 8 ms (arrays decode lazily), convert 54 ms; peak resident memory 508 MB including the test’s own arrays. OpenUSD reads it back in 20 ms with the same counts and values</p></td>
+</tr>
+<tr class="row-even"><td><p>Quick Look</p></td>
+<td><p>not checked: <code class="docutils literal notranslate"><span class="pre">qlmanage</span></code> produced no thumbnail from the session’s sandbox. To be opened by hand</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Authoring is low-level.</strong> The writer builds prims with <code class="docutils literal notranslate"><span class="pre">StageBuilder</span></code>/<code class="docutils literal notranslate"><span class="pre">LayerBuilder</span></code>,
+values with <code class="docutils literal notranslate"><span class="pre">Value::MakeFloatCompArray(...,</span> <span class="pre">TypeId::Point3f,</span> <span class="pre">3)</span></code> and the like, and records the
+USD type name of each property itself. A shader output (<code class="docutils literal notranslate"><span class="pre">outputs:surface</span></code>) is declared with
+<code class="docutils literal notranslate"><span class="pre">add_property_slot</span></code> on an interned name: a type name alone writes nothing, and the first
+attempt produced connections to undeclared outputs. The <code class="docutils literal notranslate"><span class="pre">materialBind</span></code> family must declare its
+type (<code class="docutils literal notranslate"><span class="pre">subsetFamily:materialBind:familyType</span> <span class="pre">=</span> <span class="pre">&quot;partition&quot;</span></code>): OpenUSD’s validator flagged its
+absence. The exporter is therefore some 300 lines of careful code, not a call. Both pitfalls
+belong in its comments and its round-trip test.</p>
+<p><strong>Verdict: go.</strong> Everything stage 1 needs works, at a cost in build time and size MeshLab
+already pays for comparable libraries.</p>
+</section>
+</section>
+<section id="stage-1-the-io-usd-plugin">
+<h2>4. Stage 1: the <code class="docutils literal notranslate"><span class="pre">io_usd</span></code> plugin<a class="headerlink" href="#stage-1-the-io-usd-plugin" title="Link to this heading">¶</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">MeshIOPlugin</span></code>, as <code class="docutils literal notranslate"><span class="pre">io_gltf</span></code> is, for <code class="docutils literal notranslate"><span class="pre">usda</span></code>, <code class="docutils literal notranslate"><span class="pre">usdc</span></code>, <code class="docutils literal notranslate"><span class="pre">usd</span></code> and <code class="docutils literal notranslate"><span class="pre">usdz</span></code>.</p>
+<section id="import-flattened">
+<h3>4.1 Import, flattened<a class="headerlink" href="#import-flattened" title="Link to this heading">¶</a></h3>
+<p>The composed stage becomes <strong>one layer</strong>, as a glTF scene does: every mesh’s world transform is
+baked into its positions and normals, instances are expanded, and the meshes are appended.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>USD</p></th>
+<th class="head"><p>MeshLab</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UsdGeomMesh</span></code> under the default prim (or the root)</p></td>
+<td><p>faces of the one layer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">purpose</span></code> <code class="docutils literal notranslate"><span class="pre">default</span></code> and <code class="docutils literal notranslate"><span class="pre">render</span></code> only; <code class="docutils literal notranslate"><span class="pre">proxy</span></code> and <code class="docutils literal notranslate"><span class="pre">guide</span></code> are skipped, as are prims made <code class="docutils literal notranslate"><span class="pre">invisible</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>polygons (<code class="docutils literal notranslate"><span class="pre">faceVertexCounts</span></code>)</p></td>
+<td><p>triangles, with faux edges marking each polygon (<code class="docutils literal notranslate"><span class="pre">IOM_BITPOLYGONAL</span></code>), the form <code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>’s PLY and OBJ paths carry</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">leftHanded</span></code></p></td>
+<td><p>winding reversed</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">points</span></code>, world transform</p></td>
+<td><p>vertex positions</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">normals</span></code> / <code class="docutils literal notranslate"><span class="pre">primvars:normals</span></code></p></td>
+<td><p>vertex normals; faceVarying ones as wedge normals (<code class="docutils literal notranslate"><span class="pre">IOM_WEDGNORMAL</span></code>, as <code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>’s OBJ path writes them)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">primvars:st</span></code> (or the name the material’s primvar reader asks for)</p></td>
+<td><p>vertex or wedge texture coordinates, by interpolation</p></td>
+<td><p>v up already; no flip</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">primvars:displayColor</span></code> / <code class="docutils literal notranslate"><span class="pre">displayOpacity</span></code></p></td>
+<td><p>vertex or face color, by interpolation; constant ones to vertex color</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GeomSubset</span></code> (<code class="docutils literal notranslate"><span class="pre">materialBind</span></code>) and the mesh’s own binding</p></td>
+<td><p>each face’s texture slot index (wedge <code class="docutils literal notranslate"><span class="pre">N()</span></code>), one slot per material</p></td>
+<td><p>as glTF’s primitives</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UsdGeomPoints</span></code></p></td>
+<td><p>vertices with no faces</p></td>
+<td><p>a point cloud</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UsdGeomBasisCurves</span></code>, cameras, lights, skinning, blend shapes</p></td>
+<td><p>not read in stage 1; the log says what was skipped</p></td>
+<td><p>curves and cameras come in stage 2</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code></p></td>
+<td><p>the document unit, through <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext::unit</span></code></p></td>
+<td><p>see question 2</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">upAxis</span></code> <code class="docutils literal notranslate"><span class="pre">Y</span></code></p></td>
+<td><p>a rotation of +90° about X on the <strong>layer matrix</strong>; the coordinates are kept</p></td>
+<td><p>nothing is baked, and Freeze Matrix bakes it when the user wants</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="materials-stage-1">
+<h3>4.2 Materials, stage 1<a class="headerlink" href="#materials-stage-1" title="Link to this heading">¶</a></h3>
+<p>Only what <code class="docutils literal notranslate"><span class="pre">MeshIOMaterialSlot</span></code> can hold today, the four channels glTF fills:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>UsdPreviewSurface input</p></th>
+<th class="head"><p>MeshLab slot field</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">diffuseColor</span></code> from a <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">baseColorTexture</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">diffuseColor</span></code> constant</p></td>
+<td><p>vertex color, as glTF does with its base color factor</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">normal</span></code> from a texture (<code class="docutils literal notranslate"><span class="pre">sourceColorSpace</span></code> raw, scale 2, bias −1)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normalTexture</span></code>; <code class="docutils literal notranslate"><span class="pre">normalScale</span></code> 1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">occlusion</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">occlusionTexture</span></code>; <code class="docutils literal notranslate"><span class="pre">occlusionStrength</span></code> 1</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">roughness</span></code>, texture or constant</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">roughnessTexture</span></code> / <code class="docutils literal notranslate"><span class="pre">roughnessFactor</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">metallic</span></code>, <code class="docutils literal notranslate"><span class="pre">emissiveColor</span></code>, <code class="docutils literal notranslate"><span class="pre">opacity</span></code>, <code class="docutils literal notranslate"><span class="pre">opacityThreshold</span></code>, <code class="docutils literal notranslate"><span class="pre">clearcoat</span></code>, <code class="docutils literal notranslate"><span class="pre">ior</span></code>, the specular workflow</p></td>
+<td><p>dropped, with a log line naming them</p></td>
+</tr>
+<tr class="row-even"><td><p>other surfaces (MaterialX, renderer-specific shaders)</p></td>
+<td><p>not interpreted; the mesh keeps <code class="docutils literal notranslate"><span class="pre">displayColor</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Textures come from files beside the stage or from inside the <code class="docutils literal notranslate"><span class="pre">.usdz</span></code>; the latter load as
+in-memory assets with no file, as a <code class="docutils literal notranslate"><span class="pre">.glb</span></code>’s do, and Save Mesh to <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> keeps them inside.
+UDIM paths (<code class="docutils literal notranslate"><span class="pre">&lt;UDIM&gt;</span></code>) are not supported in stage 1, and say so.</p>
+<p><strong>A known limit that stage 1 inherits.</strong> <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> reads named channels: roughness is
+often the green channel of a packed image whose blue is metallic, as in glTF. The renderer
+read the roughness texture as the <strong>mean of its three channels</strong>, so a packed texture rendered
+wrong roughness from glTF; stage 3 added the channel (§6.1).</p>
+</section>
+<section id="export-one-layer">
+<h3>4.3 Export, one layer<a class="headerlink" href="#export-one-layer" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>MeshLab</p></th>
+<th class="head"><p>USD</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>the layer</p></td>
+<td><p>one <code class="docutils literal notranslate"><span class="pre">UsdGeomMesh</span></code> under <code class="docutils literal notranslate"><span class="pre">/World</span></code>, named from the file</p></td>
+</tr>
+<tr class="row-odd"><td><p>faces (polygons where faux edges mark them)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">faceVertexCounts</span></code>, <code class="docutils literal notranslate"><span class="pre">faceVertexIndices</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>vertex normals</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normals</span></code>, vertex interpolation</p></td>
+</tr>
+<tr class="row-odd"><td><p>vertex or wedge texture coordinates</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">primvars:st</span></code>, vertex or faceVarying</p></td>
+</tr>
+<tr class="row-even"><td><p>vertex or face color</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">primvars:displayColor</span></code> (and <code class="docutils literal notranslate"><span class="pre">displayOpacity</span></code>), vertex or uniform</p></td>
+</tr>
+<tr class="row-odd"><td><p>vertex scalar</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">primvars:scalar</span></code>, float, vertex (by the vocabulary’s user-facing word)</p></td>
+</tr>
+<tr class="row-even"><td><p>texture slots</p></td>
+<td><p>one <code class="docutils literal notranslate"><span class="pre">UsdShadeMaterial</span></code> per slot with a <code class="docutils literal notranslate"><span class="pre">UsdPreviewSurface</span></code> and a <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> per channel present (base color, normal, occlusion, roughness), bound by one <code class="docutils literal notranslate"><span class="pre">GeomSubset</span></code> per slot</p></td>
+</tr>
+<tr class="row-odd"><td><p>document unit</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code>; nothing authored while the unit is not set</p></td>
+</tr>
+<tr class="row-even"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">upAxis</span></code> <code class="docutils literal notranslate"><span class="pre">Y</span></code>, as MeshLab’s default view shows the coordinates (decided 2026-11-28; stage 1 wrote <code class="docutils literal notranslate"><span class="pre">Z</span></code>). A Y-up stage read as it is comes back as it was; a Z-up stage read as it is comes back declared Y-up, until a layer records the frame it came from (5.3)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">.usda</span></code> is text, <code class="docutils literal notranslate"><span class="pre">.usdc</span></code> binary, <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> packs the textures. Textures follow the Save Mesh
+rule: stored and unchanged ones are referred to or copied byte for byte, new ones written
+next to the file, or inside it for <code class="docutils literal notranslate"><span class="pre">.usdz</span></code>. Unlike glTF’s saver, which writes only the base
+color texture, all four channels are written.</p>
+</section>
+<section id="as-implemented-2026-11-27">
+<h3>4.4 As implemented (2026-11-27)<a class="headerlink" href="#as-implemented-2026-11-27" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">plugins/io_usd/usdplugin.cpp</span></code>, about 1,150 lines (glTF’s is 2,100), builds LightUSD as a subproject with its
+tools, tests, C API, bundled importers, audio and EXR off. The plugin compiles with
+<code class="docutils literal notranslate"><span class="pre">QT_NO_KEYWORDS</span></code>, because LightUSD names members <code class="docutils literal notranslate"><span class="pre">slots</span></code>.</p>
+<p><strong>Departures from 4.1–4.3</strong>, each forced by what MeshLab or LightUSD offers:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Planned</p></th>
+<th class="head"><p>Implemented</p></th>
+<th class="head"><p>Why</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>faceVarying normals as wedge normals</p></td>
+<td><p>averaged per vertex, with a log line</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">VCGFace</span></code> has no per-corner normal (<code class="docutils literal notranslate"><span class="pre">src/core/vcgmesh.h</span></code>); the OBJ path’s <code class="docutils literal notranslate"><span class="pre">IOM_WEDGNORMAL</span></code> is a mask bit with no storage behind it in MeshLab’s mesh</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">upAxis</span></code> Y as a rotation on the layer matrix (question 1)</p></td>
+<td><p>the coordinates kept as the file has them; the <code class="docutils literal notranslate"><span class="pre">rotateYUpToZUp</span></code> load option, off by default, rotates them, and the log says which (since 2026-11-28; stage 1 first rotated every Y-up stage automatically)</p></td>
+<td><p>MeshLab keeps a file’s own frame (question 1). glTF, Y-up by definition, has the same option</p></td>
+</tr>
+<tr class="row-even"><td><p>unfallbacked <code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code> (question 2)</p></td>
+<td><p>centimeters, by the specification, with a log line</p></td>
+<td><p>the specification’s value; one line to change if Unknown is preferred</p></td>
+</tr>
+<tr class="row-odd"><td><p>texture coordinates as vertex or wedge by interpolation</p></td>
+<td><p>always wedge, as glTF’s importer does</p></td>
+<td><p>one path; a vertex-interpolated <code class="docutils literal notranslate"><span class="pre">st</span></code> gives the same wedges</p></td>
+</tr>
+<tr class="row-even"><td><p>one slot per material</p></td>
+<td><p>one slot per material whose diffuse color is a texture; a material with a constant diffuse color gives its faces a face color, and their slot index is −1</p></td>
+<td><p>a slot is a texture group to the renderer (<code class="docutils literal notranslate"><span class="pre">MeshGpuResourceCache</span></code>), and <code class="docutils literal notranslate"><span class="pre">mesh.textures[i]</span></code> must pair with slot <code class="docutils literal notranslate"><span class="pre">i</span></code> for <code class="docutils literal notranslate"><span class="pre">Document::loadMesh</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>polygons triangulated by MeshLab</p></td>
+<td><p>triangulated by Tydra (ear clipping), which also maps each triangle back to its authored face and corners; the diagonals become faux edges</p></td>
+<td><p>the same map indexes faceVarying data, GeomSubsets and <code class="docutils literal notranslate"><span class="pre">leftHanded</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Also: a prim whose world transform mirrors (negative determinant) has its winding reversed, as
+<code class="docutils literal notranslate"><span class="pre">leftHanded</span></code> does; invisible prims are skipped; <code class="docutils literal notranslate"><span class="pre">UsdGeomPoints</span></code> become vertices; textures inside
+a <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> are decoded with <code class="docutils literal notranslate"><span class="pre">QImage</span></code> from the package (LightUSD’s <code class="docutils literal notranslate"><span class="pre">USDZReader</span></code>), into in-memory
+assets; on export a mesh with one slot on every face binds its material on the mesh, otherwise
+through GeomSubsets whose family is a <code class="docutils literal notranslate"><span class="pre">partition</span></code>, or <code class="docutils literal notranslate"><span class="pre">nonOverlapping</span></code> when some faces have no
+slot; edges are not written, with a log line; texture paths not copied are written relative to
+the file, as PLY’s and OBJ’s are.</p>
+<p><strong>A save with no mask</strong> (a project save, Python’s <code class="docutils literal notranslate"><span class="pre">save_current_mesh</span></code>) writes what the layer
+holds: since 2026-11-27 <code class="docutils literal notranslate"><span class="pre">Document::saveMesh</span></code> fills it in with <code class="docutils literal notranslate"><span class="pre">Document::defaultSaveMask</span></code>, the
+default the Save dialog proposes. Before, every exporter took it as everything the format can
+hold, and in USD the white vertex colors that came with it displaced the layer’s face colors.</p>
+<p><strong>Measured</strong> on build-release, this Mac:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">tests/test_document.cpp</span></code>: four USD tests (the fixtures in <code class="docutils literal notranslate"><span class="pre">tests/data/usd/</span></code>, and a
+usda/usdc/usdz round trip of polygons, wedge coordinates, face colors, a material, an
+in-memory texture and the unit) and the decimal-comma locale test extended to <code class="docutils literal notranslate"><span class="pre">usda</span></code>.</p></li>
+<li><p>OpenUSD 26.11 (<code class="docutils literal notranslate"><span class="pre">usd-core</span></code>, outside the tree) on 12 files MeshLab wrote (the fixtures, a
+1,280-face sphere with face colors and the stage-0 cube, each as usda, usdc and usdz): all
+read as written, all 30 validators report nothing, the <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> textures resolve inside the
+package. Not automated: <code class="docutils literal notranslate"><span class="pre">usd-core</span></code> is not a test dependency.</p></li>
+<li><p>All 1,272 <code class="docutils literal notranslate"><span class="pre">.usd*</span></code> files in LightUSD’s repository opened one by one through <code class="docutils literal notranslate"><span class="pre">--script</span></code>: no
+crash, no hang; 508 load, 764 are refused with a message (no visible mesh or points, or
+invalid on purpose). The two refused <code class="docutils literal notranslate"><span class="pre">models/</span></code> files with a <code class="docutils literal notranslate"><span class="pre">Mesh</span></code> have no points, or
+reference an <code class="docutils literal notranslate"><span class="pre">.obj</span></code>, which needs LightUSD’s OBJ plugin.</p></li>
+<li><p>4.5 M triangles: load 0.27 s, save 0.66 s, peak resident memory 2.2 GB.</p></li>
+<li><p>Not checked: Quick Look and Blender on a written <code class="docutils literal notranslate"><span class="pre">.usdz</span></code>; the GUI’s open and save dialogs.</p></li>
+</ul>
+</section>
+</section>
+<section id="stage-2-scenes">
+<h2>5. Stage 2: scenes<a class="headerlink" href="#stage-2-scenes" title="Link to this heading">¶</a></h2>
+<section id="the-interface">
+<h3>5.1 The interface<a class="headerlink" href="#the-interface" title="Link to this heading">¶</a></h3>
+<p>A plugin returns one mesh. A scene needs the layers, each with its matrix, label, visibility
+and material set. The proposal is the smallest addition that carries that: two optional calls
+on <code class="docutils literal notranslate"><span class="pre">MeshIOPlugin</span></code>, <code class="docutils literal notranslate"><span class="pre">loadScene</span></code> and <code class="docutils literal notranslate"><span class="pre">saveScene</span></code>, taking a list of layer views
+(mesh, matrix, label, visible, material set and texture context), and a capability flag.
+<code class="docutils literal notranslate"><span class="pre">Document</span></code> drives them as it drives <code class="docutils literal notranslate"><span class="pre">load</span></code> and <code class="docutils literal notranslate"><span class="pre">save</span></code>. glTF can implement them later; nothing
+else changes. <strong>This is new framework code and needs approval before it is written.</strong></p>
+</section>
+<section id="export-visible-layers-as-usd">
+<h3>5.2 Export Visible Layers as USD<a class="headerlink" href="#export-visible-layers-as-usd" title="Link to this heading">¶</a></h3>
+<p>A document operation beside Save Project, not a filter: saving changes the disk, not the
+document, by the project-persistence rules. One self-contained file, <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> to send, <code class="docutils literal notranslate"><span class="pre">.usdc</span></code>
+or <code class="docutils literal notranslate"><span class="pre">.usda</span></code> to work with.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>MeshLab</p></th>
+<th class="head"><p>USD</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>each visible layer</p></td>
+<td><p>a prim under <code class="docutils literal notranslate"><span class="pre">/World</span></code>: <code class="docutils literal notranslate"><span class="pre">UsdGeomMesh</span></code>; a point cloud as <code class="docutils literal notranslate"><span class="pre">UsdGeomPoints</span></code>; a polyline layer as linear <code class="docutils literal notranslate"><span class="pre">UsdGeomBasisCurves</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>the layer matrix</p></td>
+<td><p>the prim’s <code class="docutils literal notranslate"><span class="pre">xformOp:transform</span></code>, <strong>not baked</strong>: moving a layer in another tool moves it as in MeshLab</p></td>
+</tr>
+<tr class="row-even"><td><p>the label</p></td>
+<td><p>the prim name, made a valid identifier and unique, and the label itself as <code class="docutils literal notranslate"><span class="pre">displayName</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>visibility</p></td>
+<td><p>only visible layers are written, as the name says</p></td>
+</tr>
+<tr class="row-even"><td><p>materials and textures</p></td>
+<td><p>as in 4.3, under <code class="docutils literal notranslate"><span class="pre">/World/Looks</span></code>, shared textures written once</p></td>
+</tr>
+<tr class="row-odd"><td><p>rasters</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">UsdGeomCamera</span></code> prims from the shot and lens; the images have no standard place and are not written</p></td>
+</tr>
+<tr class="row-even"><td><p>document unit</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>what USD has no place for</p></td>
+<td><p>undo history, selection, render settings, the raster images: the <code class="docutils literal notranslate"><span class="pre">.mlp</span></code> keeps them</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">.mlp</span></code> stays MeshLab’s project. A second form, a root file referencing one USD file per
+layer (what a <code class="docutils literal notranslate"><span class="pre">.mlp</span></code> does), is possible and not proposed: it would be a second project format
+to keep in step.</p>
+</section>
+<section id="import-as-separate-layers">
+<h3>5.3 Import as Separate Layers<a class="headerlink" href="#import-as-separate-layers" title="Link to this heading">¶</a></h3>
+<p>The other half: each <code class="docutils literal notranslate"><span class="pre">UsdGeomMesh</span></code>, <code class="docutils literal notranslate"><span class="pre">UsdGeomPoints</span></code> and <code class="docutils literal notranslate"><span class="pre">UsdGeomBasisCurves</span></code> prim becomes a
+layer, its world transform the layer matrix and its prim name (or <code class="docutils literal notranslate"><span class="pre">displayName</span></code>) the label.
+A file written by 5.2 then comes back as the layers that wrote it. A menu entry beside Import
+Mesh; plain Open keeps flattening.</p>
+<p><strong>Cameras are left out of stage 2</strong> (decided 2026-11-28), both ways: a camera with no image is
+not a raster, and the place for it is the annotations framework to come, which will attach
+geometric information of several kinds to layers.</p>
+<p><strong>Where an imported layer comes from is an open problem</strong> (recorded 2026-11-28). For now a
+layer imported from a scene has no file of its own: it is not reloadable, and <em>Save</em> asks for a
+new file. A layer could instead record the scene file and its prim (as <code class="docutils literal notranslate"><span class="pre">package.usdz[entry]</span></code>
+names a texture inside a package), so that <em>Reload</em> reads that prim again and the stored-state
+mark knows the layer still holds it; that needs provenance below the file level in
+<code class="docutils literal notranslate"><span class="pre">MeshEntry</span></code>, in the stored-state record and in the project, and is worth doing once more than
+one format imports scenes.</p>
+</section>
+<section id="other-formats-that-would-use-the-same-interface">
+<h3>5.4 Other formats that would use the same interface<a class="headerlink" href="#other-formats-that-would-use-the-same-interface" title="Link to this heading">¶</a></h3>
+<p>The interface in 5.1 is not USD-specific. Three formats MeshLab already reads and writes can
+hold several layers, and each is flattened into one mesh today (measured 2026-11-23: glTF
+bakes every node transform, 3MF every build item and component, E57 merges every scan).</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Format</p></th>
+<th class="head"><p>Layers and matrices</p></th>
+<th class="head"><p>Materials</p></th>
+<th class="head"><p>Rasters</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Use</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>glTF / GLB</p></td>
+<td><p>named nodes with transforms</p></td>
+<td><p>metallic-roughness, as USD</p></td>
+<td><p>cameras carry a field of view and aspect only; intrinsics and images only through <code class="docutils literal notranslate"><span class="pre">extras</span></code></p></td>
+<td><p>meters by definition</p></td>
+<td><p>the first one after USD: same material work, cross-check of the two exports</p></td>
+</tr>
+<tr class="row-odd"><td><p>E57</p></td>
+<td><p>one scan per point-cloud layer, with its pose</p></td>
+<td><p>color only</p></td>
+<td><p><strong>yes</strong>: images with pinhole or spherical cameras and their poses</p></td>
+<td><p>meters</p></td>
+<td><p>scan projects: point clouds plus calibrated photos; points only, no meshes</p></td>
+</tr>
+<tr class="row-even"><td><p>3MF</p></td>
+<td><p>build items with transforms, named objects</p></td>
+<td><p>base materials, color groups, textures</p></td>
+<td><p>no</p></td>
+<td><p>stated in the file</p></td>
+<td><p>3D printing: several parts with their placement</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Considered and not proposed: X3D/VRML and COLLADA (scene graphs, but superseded by glTF and
+inconsistent across tools), FBX (writing needs Autodesk’s proprietary SDK; a ufbx-based import
+is possible), OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
+files are photo alignments rather than scenes: an import of rasters onto existing layers.</p>
+</section>
+<section id="as-implemented-2026-11-28">
+<h3>5.5 As implemented (2026-11-28)<a class="headerlink" href="#as-implemented-2026-11-28" title="Link to this heading">¶</a></h3>
+<p><strong>Interface</strong> (<code class="docutils literal notranslate"><span class="pre">src/plugins/meshioplugin.h</span></code>): <code class="docutils literal notranslate"><span class="pre">holdsScenes(filename)</span></code>, <code class="docutils literal notranslate"><span class="pre">loadScene(filename,</span> <span class="pre">layers,</span> <span class="pre">cb,</span> <span class="pre">context)</span></code> filling <code class="docutils literal notranslate"><span class="pre">MeshIOSceneLayer</span></code>s (mesh, load mask, material set, matrix,
+label, visibility), and <code class="docutils literal notranslate"><span class="pre">saveScene(filename,</span> <span class="pre">views,</span> <span class="pre">options,</span> <span class="pre">cb)</span></code> taking
+<code class="docutils literal notranslate"><span class="pre">MeshIOSceneLayerView</span></code>s (mesh, mask, matrix, label, texture context). <strong>Document</strong>:
+<code class="docutils literal notranslate"><span class="pre">importLayers(filename,</span> <span class="pre">error,</span> <span class="pre">options)</span></code> and <code class="docutils literal notranslate"><span class="pre">exportVisibleLayers(filename,</span> <span class="pre">error)</span></code>, <em>File &gt;
+Import Layers…</em> and <em>File &gt; Export Visible Layers…</em> (offered for the formats whose plugin
+holds scenes), Python <code class="docutils literal notranslate"><span class="pre">ms.import_layers(path,</span> <span class="pre">**options)</span></code> and <code class="docutils literal notranslate"><span class="pre">ms.export_visible_layers(path)</span></code>.
+An import is one undo step, recorded as <code class="docutils literal notranslate"><span class="pre">import_layers</span></code> with its load options; an export changes
+no layer and no layer’s file.</p>
+<p><strong>Import.</strong> Each <code class="docutils literal notranslate"><span class="pre">Mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">Points</span></code> and <code class="docutils literal notranslate"><span class="pre">BasisCurves</span></code> prim is a layer in the prim’s own
+coordinates; its world transform is the layer matrix, its <code class="docutils literal notranslate"><span class="pre">displayName</span></code> (or name) the label;
+an invisible prim is a hidden layer. Curves come from Tydra’s tessellation, one polyline per
+curve, its vertices shared; a polyline whose last point repeats its first closes on it. The
+<code class="docutils literal notranslate"><span class="pre">rotateYUpToZUp</span></code> option turns a Y-up stage by a rotation in front of every layer matrix, the
+coordinates untouched. Plain <em>Open</em> flattens as before, now with curve prims as edges too.</p>
+<p><strong>Export.</strong> Each visible layer is a prim under <code class="docutils literal notranslate"><span class="pre">/World</span></code>, named from its label and unique,
+with the label as <code class="docutils literal notranslate"><span class="pre">displayName</span></code> and the matrix as <code class="docutils literal notranslate"><span class="pre">xformOp:transform</span></code>, not baked. A layer with
+faces is a <code class="docutils literal notranslate"><span class="pre">Mesh</span></code>, without a <code class="docutils literal notranslate"><span class="pre">Points</span></code>; its edges are linear <code class="docutils literal notranslate"><span class="pre">BasisCurves</span></code> beside it (alone for a
+polyline), one curve per chain of <code class="docutils literal notranslate"><span class="pre">Clean::EdgeMeshChains</span></code>, so a polyline’s vertices stay shared
+when read back. Materials of every layer go under <code class="docutils literal notranslate"><span class="pre">/World/Looks</span></code>; a texture file or image used
+by several layers is written once. A one-layer <em>Save</em> goes through the same writer, without a
+transform or <code class="docutils literal notranslate"><span class="pre">displayName</span></code>, and now writes edges too (stage 1 dropped them).</p>
+<p><strong>Shared with load and save</strong> (the table approved before the move): <code class="docutils literal notranslate"><span class="pre">Document::prepareImportedMesh</span></code>
+and <code class="docutils literal notranslate"><span class="pre">logImportedMesh</span></code> are the post-import steps of <code class="docutils literal notranslate"><span class="pre">loadMesh</span></code>, <code class="docutils literal notranslate"><span class="pre">reloadMesh</span></code> and <code class="docutils literal notranslate"><span class="pre">importLayers</span></code>
+(reload used to skip registering the PBR channel textures, so a reloaded layer lost its normal,
+occlusion and roughness maps); <code class="docutils literal notranslate"><span class="pre">texturesToSave</span></code> and <code class="docutils literal notranslate"><span class="pre">maskToSave</span></code> the save preparation of
+<code class="docutils literal notranslate"><span class="pre">saveMesh</span></code> and <code class="docutils literal notranslate"><span class="pre">exportVisibleLayers</span></code>; <code class="docutils literal notranslate"><span class="pre">Document::CallbackScope</span></code> the progress-callback setup
+each of them repeated.</p>
+<p><strong>Not done</strong>: cameras (5.3); provenance of an imported layer (5.3); per-layer up axis (a Z-up
+stage read as it is comes back declared Y-up); a branching polyline (a vertex of degree 3 or
+more) comes back with that vertex once per chain; the mirrored-matrix winding that the
+flattened import reverses is left to the layer matrix.</p>
+<p><strong>Measured</strong>: <code class="docutils literal notranslate"><span class="pre">usdScenesRoundTripVisibleLayers</span></code> (usda, usdc, usdz: three visible layers and a
+hidden one; labels, matrices, local coordinates, a polyline and a closed loop back, one undo
+step, the flattened Open placing each prim, a polyline saved alone keeping its edges);
+<code class="docutils literal notranslate"><span class="pre">reloadKeepsMaterialChannelTextures</span></code>.</p>
+</section>
+</section>
+<section id="stage-3-the-material-model-data-only">
+<h2>6. Stage 3: the material model (data only)<a class="headerlink" href="#stage-3-the-material-model-data-only" title="Link to this heading">¶</a></h2>
+<p><strong>Scope, decided 2026-11-28.</strong> Stage 3 is about what MeshLab <em>keeps</em>: every material input that
+glTF and USD share is read, kept on the layer and written back by both, so that neither format
+loses material data on a round trip. It draws nothing new. The view’s PBR material mode is not
+physically based today – Blinn-Phong, roughness choosing the highlight’s exponent and strength,
+a constant ambient, no Fresnel and no environment lighting (<code class="docutils literal notranslate"><span class="pre">shaders/fill_smooth.frag:150-185</span></code>)
+– and metallic and transparency only mean something under a real metallic-roughness shading
+with image-based lighting. That is a rendering proposal of its own; it will also decide what the
+current mode becomes. The Plain material mode reads none of these fields.</p>
+<p>glTF 2.0 (core metallic-roughness model) and USD’s <code class="docutils literal notranslate"><span class="pre">UsdPreviewSurface</span></code> share one set of inputs:
+base color, metallic, roughness, normal, occlusion, emissive, opacity with a cutoff. They differ
+in that glTF packs roughness and metallic into the green and blue of one image where USD
+connects each channel by name, and in what each adds beyond them (USD: specular workflow,
+clearcoat, ior; glTF: extensions). One slot model carries both.</p>
+<p><strong>Measured 2026-11-28</strong> (every read and write of <code class="docutils literal notranslate"><span class="pre">MeshIOMaterialSlot</span></code>, with the evidence below):
+the glTF importer indexes its slots by material and its faces’ texture index by base-color
+image, while every consumer reads the face index as the slot; the renderer reads a roughness
+texture as the mean of its channels; the glTF exporter writes the base color only, and
+tinygltf’s omitted defaults make every exported material fully metallic; USD reads and writes
+neither normal scale nor occlusion strength; undo copies the material set whole, and <code class="docutils literal notranslate"><span class="pre">.mlp</span></code>
+stores no material.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>#</p></th>
+<th class="head"><p>Current</p></th>
+<th class="head"><p>Target</p></th>
+<th class="head"><p>Evidence</p></th>
+<th class="head"><p>Verdict</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>glTF: slots by material, a face’s texture index by base-color image, numbered in visiting order; a face whose material has no base texture gets 0</p></td>
+<td><p>one slot per glTF material, each face’s texture index its material’s slot</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gltfimportplugin.cpp:1249-1295</span></code>, <code class="docutils literal notranslate"><span class="pre">:1463</span></code>; the face index read as the slot at <code class="docutils literal notranslate"><span class="pre">meshgpuresourcecache.cpp:486-501</span></code>, glTF export <code class="docutils literal notranslate"><span class="pre">:1798</span></code>, USD <code class="docutils literal notranslate"><span class="pre">writeLayer</span></code>, <code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:1555</span></code></p></td>
+<td><p><strong>fix first</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>0b</p></td>
+<td><p>a slot with no base-color texture is skipped by the GPU cache, its other maps unloaded</p></td>
+<td><p>white albedo, the slot’s other maps loaded</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">meshgpuresourcecache.cpp:579-605</span></code>; needed once row 0 gives such materials slots</p></td>
+<td><p><strong>change</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>roughness drawn from the mean of a texture’s three channels</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MeshIOMaterialTextureRef::channel</span></code> (RGB, R, G, B, A), set by the importers, written by the exporters, and the one existing roughness read uses it</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fill_smooth.frag:156-161</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_flat.frag:166-169</span></code>; glTF packs roughness in green, USD names the output it connects (<code class="docutils literal notranslate"><span class="pre">usdplugin.cpp:565-568</span></code>)</p></td>
+<td><p><strong>add</strong>; the one draw change, as a fix</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>USD reads and writes neither <code class="docutils literal notranslate"><span class="pre">normalScale</span></code> nor <code class="docutils literal notranslate"><span class="pre">occlusionStrength</span></code></p></td>
+<td><p>the normal scale through <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> scale and bias, both ways; occlusion strength, which USD has no input for, logged</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">usdplugin.cpp:502-515</span></code>, <code class="docutils literal notranslate"><span class="pre">:814-877</span></code></p></td>
+<td><p><strong>complete</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>glTF export: base color only; every material fully metallic by omitted defaults</p></td>
+<td><p>the whole slot: normal, occlusion, metallic-roughness (one image packed from two when they differ, as glTF requires), factors, alpha</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gltfimportplugin.cpp:1781-1855</span></code>; <code class="docutils literal notranslate"><span class="pre">tiny_gltf.h:733-759</span></code></p></td>
+<td><p><strong>complete</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>glTF <code class="docutils literal notranslate"><span class="pre">baseColorFactor</span></code> baked into vertex colors when there is no <code class="docutils literal notranslate"><span class="pre">COLOR_0</span></code>, ignored otherwise; USD’s constant <code class="docutils literal notranslate"><span class="pre">diffuseColor</span></code> dropped on textured materials</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MeshIOMaterialSlot::baseColorFactor</span></code> (RGBA, default 1); untextured materials keep today’s face or vertex colors (question 5)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gltfimportplugin.cpp:1297-1311</span></code>, <code class="docutils literal notranslate"><span class="pre">:1406-1410</span></code>; <code class="docutils literal notranslate"><span class="pre">usdplugin.cpp:502-521</span></code></p></td>
+<td><p><strong>add</strong>, kept, not drawn</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>metallic: not read by glTF, dropped with a log line by USD</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">metallicTexture</span></code> (glTF: the blue channel of the metallic-roughness image) and <code class="docutils literal notranslate"><span class="pre">metallicFactor</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gltfimportplugin.cpp:1283-1284</span></code>; <code class="docutils literal notranslate"><span class="pre">usdplugin.cpp:535-550</span></code></p></td>
+<td><p><strong>add</strong>, kept, not drawn</p></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>emissive: not read by glTF, dropped by USD</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">emissiveTexture</span></code>, <code class="docutils literal notranslate"><span class="pre">emissiveFactor</span></code></p></td>
+<td><p>as row 5</p></td>
+<td><p><strong>add</strong>, kept, not drawn</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td><p>alpha: glTF <code class="docutils literal notranslate"><span class="pre">alphaMode</span></code>/<code class="docutils literal notranslate"><span class="pre">alphaCutoff</span></code> not read; USD <code class="docutils literal notranslate"><span class="pre">opacity</span></code> kept only on untextured faces, <code class="docutils literal notranslate"><span class="pre">opacityThreshold</span></code> not even logged (4.2 says it is)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">alphaMode</span></code> (opaque, mask, blend), <code class="docutils literal notranslate"><span class="pre">alphaCutoff</span></code>, <code class="docutils literal notranslate"><span class="pre">opacity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">usdplugin.cpp:521</span></code>, <code class="docutils literal notranslate"><span class="pre">:535-550</span></code>; this document 4.2</p></td>
+<td><p><strong>add</strong>, kept, not drawn</p></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td><p>the four texture references walked by hand in about eight places</p></td>
+<td><p>one <code class="docutils literal notranslate"><span class="pre">forEachTextureRef(slot,</span> <span class="pre">fn)</span></code> over all six (with metallic and emissive), used by every walk: texture registration on load, removal, the layer widget’s list, the GPU cache</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">document_io.cpp:291-305</span></code>, <code class="docutils literal notranslate"><span class="pre">textureassociationutils.cpp:516-558</span></code>, <code class="docutils literal notranslate"><span class="pre">layerwidget.cpp:666-679</span></code>, <code class="docutils literal notranslate"><span class="pre">meshgpuresourcecache.cpp:515-541</span></code></p></td>
+<td><p><strong>merge</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>9</p></td>
+<td><p>two near-identical batch-fill blocks in the GPU cache</p></td>
+<td><p>one</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">meshgpuresourcecache.cpp:758-830</span></code>, <code class="docutils literal notranslate"><span class="pre">:853-941</span></code></p></td>
+<td><p><strong>merge</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>10</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MeshIOMaterialSet::textureAssets</span></code> always empty inside the document (<code class="docutils literal notranslate"><span class="pre">normalizeMaterialSet</span></code> moves images to <code class="docutils literal notranslate"><span class="pre">MeshEntry::textureAssets</span></code>), yet memory accounting walks it</p></td>
+<td><p>those reads removed</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">document_internal.cpp:248-281</span></code>; <code class="docutils literal notranslate"><span class="pre">document_memory.cpp:61</span></code>; <code class="docutils literal notranslate"><span class="pre">documentundomanager.cpp:91,112</span></code></p></td>
+<td><p><strong>remove</strong></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Totals: one fix and one change it needs (0, 0b), one added field drawn as a fix (1), two
+completions (2, 3), four added fields kept but not drawn (4-7), three cleanups (8-10): eleven
+rows. Undo and <code class="docutils literal notranslate"><span class="pre">.mlp</span></code> need nothing. About 500-700 lines, most of them in the glTF importer and
+exporter and in the USD material code.</p>
+<p>Approved 2026-11-28, with untextured materials kept as face or vertex colors (question 5).</p>
+<section id="id1">
+<h3>6.1 As implemented (2026-11-28)<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">MeshIOMaterialSlot</span></code> gained <code class="docutils literal notranslate"><span class="pre">metallicTexture</span></code>, <code class="docutils literal notranslate"><span class="pre">emissiveTexture</span></code>, <code class="docutils literal notranslate"><span class="pre">baseColorFactor</span></code> (RGBA, the
+alpha the opacity), <code class="docutils literal notranslate"><span class="pre">metallicFactor</span></code> (0 unless a file says otherwise), <code class="docutils literal notranslate"><span class="pre">emissiveFactor</span></code>,
+<code class="docutils literal notranslate"><span class="pre">alphaMode</span></code> and <code class="docutils literal notranslate"><span class="pre">alphaCutoff</span></code>; <code class="docutils literal notranslate"><span class="pre">MeshIOMaterialTextureRef</span></code> gained <code class="docutils literal notranslate"><span class="pre">channel</span></code> (RGB, R, G, B, A);
+<code class="docutils literal notranslate"><span class="pre">forEachTextureRef(slot,</span> <span class="pre">f)</span></code> walks all six references, and every former hand-written walk uses
+it (reference normalization, texture registration on load, the load log, texture removal, the
+layer widget’s list, which now tags Metal and Emissive).</p>
+<ul class="simple">
+<li><p><strong>glTF import</strong> (row 0): one slot per material whose base color texture could be read, each
+face’s texture index its material’s slot, a material with no base color texture giving its
+faces its base color factor and slot -1. Base color assets sit at their slot’s index, channel
+images after, once each. Every input is read: roughness green and metallic blue of the
+metallic-roughness image, occlusion red, emissive, the factors (tinygltf supplies the
+specification’s defaults), alpha mode and cutoff. A textured material’s base color factor is
+kept in the slot and no longer baked into vertex colors.</p></li>
+<li><p><strong>glTF export</strong> (row 3): one material per slot the faces use, written whole, each image once;
+the metallic-roughness image is the slot’s own when roughness and metallic name it in green and
+blue (or there is no metallic map and the factor is 0), else packed from the two maps;
+a single-channel map in another channel than glTF’s is repacked; factors are written always,
+so a slot with no metallic of its own no longer reads as fully metallic.</p></li>
+<li><p><strong>USD</strong> (row 2): channels from the connected <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> output, both ways; each texture’s
+<code class="docutils literal notranslate"><span class="pre">scale</span></code> carries the factor that multiplies it (base color, roughness, metallic, emissive), the
+normal scale as scale and bias; opacity is the base texture’s alpha (or a value), a threshold
+a mask. The converter makes one texture per connected output, so the base color and its
+alpha are matched by prim, not by texture id. USD has no occlusion strength: a strength other
+than 1 is not written (a save has no channel to the log, so this is said in the code only).
+<code class="docutils literal notranslate"><span class="pre">ior</span></code> and <code class="docutils literal notranslate"><span class="pre">displacement</span></code> are now noted as dropped; <code class="docutils literal notranslate"><span class="pre">metallic</span></code>, <code class="docutils literal notranslate"><span class="pre">emissiveColor</span></code> and an
+opacity read from the base texture no longer are.</p></li>
+<li><p><strong>Drawn</strong> (row 1): the roughness texture’s channel reaches the fill shaders in the roughness
+flag (mode + 4 × channel), so the uniform block’s layout is unchanged; a glTF roughness is
+read from green, no longer from the mean of three channels. Nothing else new is drawn.</p></li>
+<li><p><strong>Row 0b dropped</strong>: with untextured materials kept as colors (question 5), no slot is ever
+without a base color texture, so the GPU cache needs no change for it.</p></li>
+<li><p><strong>Cleanups</strong>: the GPU cache’s two batch-filling blocks are one (<code class="docutils literal notranslate"><span class="pre">takeGroupMaterial</span></code>), and the
+memory accounting no longer walks the material set’s assets, which only travel in from an
+importer (the field’s comment now says so).</p></li>
+</ul>
+<p>Measured: <code class="docutils literal notranslate"><span class="pre">gltfFacesUseTheirOwnMaterial</span></code> (fixture <code class="docutils literal notranslate"><span class="pre">tests/data/gltf/shared_materials.gltf</span></code>);
+<code class="docutils literal notranslate"><span class="pre">materialsRoundTripThroughGltfAndUsd</span></code> (every field through <code class="docutils literal notranslate"><span class="pre">.glb</span></code> and <code class="docutils literal notranslate"><span class="pre">.usda</span></code>, the packed image’s
+channels, a red roughness map repacked to green). Not measured: the draw of the roughness
+channel, which only a render probe sees.</p>
+<p><strong>Left to the rendering proposal</strong>: drawing the base color factor, metallic, emissive and
+alpha; sRGB decoding of base color and emissive (every image is uploaded as plain RGBA8,
+<code class="docutils literal notranslate"><span class="pre">meshgpuresourcecache.cpp:566-568</span></code>); the global PBR values written to the uniform block and
+always overwritten (<code class="docutils literal notranslate"><span class="pre">renderwidget_internal.h:403-448</span></code>). <strong>A separate fix</strong>: six texture filters
+rebuild a layer’s slots from base colors only, dropping its normal, occlusion and roughness maps
+and its factors (<code class="docutils literal notranslate"><span class="pre">replaceTextureAssociations</span></code>, <code class="docutils literal notranslate"><span class="pre">textureassociationutils.cpp:359-375</span></code>).</p>
+</section>
+</section>
+<section id="validation">
+<h2>7. Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Fixtures written by us</strong>, small <code class="docutils literal notranslate"><span class="pre">.usda</span></code> files committed under <code class="docutils literal notranslate"><span class="pre">tests/data/usd/</span></code>: a
+quad and two triangles with faceVarying coordinates and two materials by subsets; a
+<code class="docutils literal notranslate"><span class="pre">leftHanded</span></code> mesh on a Y-up stage with no unit and an invisible prim; a referenced mesh,
+once translated and once as a mirrored instance. Ours, so no licence
+question; public assets only in the local dataset, by <a class="reference internal" href="../test_data.html"><span class="std std-doc">test_data.md</span></a>.</p></li>
+<li><p><strong>Round trips</strong> in <code class="docutils literal notranslate"><span class="pre">tests/test_document.cpp</span></code>, beside the glTF ones: save a layer, load it
+back, compare positions, coordinates, slot indices and the four material channels.</p></li>
+<li><p><strong>OpenUSD as a checker</strong>: when <code class="docutils literal notranslate"><span class="pre">usdchecker</span></code> (pip <code class="docutils literal notranslate"><span class="pre">usd-core</span></code>) is on the path, every file the
+tests write must pass it; skipped otherwise, as the datasets are.</p></li>
+<li><p>By hand, once per stage: the <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> opens in Quick Look and in Blender.</p></li>
+</ul>
+</section>
+<section id="cost">
+<h2>8. Cost<a class="headerlink" href="#cost" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">io_gltf</span></code> is about 2,000 lines; <code class="docutils literal notranslate"><span class="pre">io_usd</span></code> is expected to be similar, plus about 150 for the scene
+interface of stage 2 and the two document operations. Stage 3 is a change across five places
+whose size its mapping table will tell.</p>
+</section>
+<section id="open-questions">
+<h2>9. Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>~~<strong>Up axis.</strong>~~ Settled 2026-11-28: MeshLab keeps a file’s own frame, for every format.
+A rotation is the user’s choice, the <code class="docutils literal notranslate"><span class="pre">rotateYUpToZUp</span></code> load option of USD and glTF, off by
+default and logged (<a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a>, “Frames are kept”).</p></li>
+<li><p><strong>Unit fallback.</strong> A stage that does not author <code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code> is in centimeters by the
+specification. Report centimeters (by definition, as glTF’s meters), or Unknown (as for a
+format that does not say)? Stage 0 showed the importer can tell the two apart
+(<code class="docutils literal notranslate"><span class="pre">metersPerUnit_set</span></code>); Tydra’s own fallback, 1.0, is used by neither choice. <em>Stage 1
+reports centimeters.</em></p></li>
+<li><p>~~<strong>Scene interface</strong> (5.1).~~ Approved 2026-11-28: <code class="docutils literal notranslate"><span class="pre">holdsScenes</span></code>, <code class="docutils literal notranslate"><span class="pre">loadScene</span></code>, <code class="docutils literal notranslate"><span class="pre">saveScene</span></code>.
+Cameras are left to the annotations framework, and imported layers have no file of their
+own for now (5.3).</p></li>
+<li><p><strong>Stage 3 timing</strong>: right after stage 1, or after stage 2?</p></li>
+<li><p><strong>Untextured materials</strong> (stage 3, row 4). Kept as today – face or vertex colors, so that the
+renderer’s grouping by texture is unchanged, and their metallic, emissive and alpha are lost
+on a round trip – or slots of their own carrying only factors, which keeps the material but
+makes every material a draw group?</p></li>
+</ol>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">USD Support</a><ul>
+<li><a class="reference internal" href="#status">Status</a></li>
+<li><a class="reference internal" href="#what-usd-asks-of-meshlab">1. What USD asks of MeshLab</a></li>
+<li><a class="reference internal" href="#the-library-lightusd">2. The library: LightUSD</a></li>
+<li><a class="reference internal" href="#stage-0-measuring-lightusd">3. Stage 0: measuring LightUSD</a><ul>
+<li><a class="reference internal" href="#results-2026-11-27">3.1 Results (2026-11-27)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#stage-1-the-io-usd-plugin">4. Stage 1: the <code class="docutils literal notranslate"><span class="pre">io_usd</span></code> plugin</a><ul>
+<li><a class="reference internal" href="#import-flattened">4.1 Import, flattened</a></li>
+<li><a class="reference internal" href="#materials-stage-1">4.2 Materials, stage 1</a></li>
+<li><a class="reference internal" href="#export-one-layer">4.3 Export, one layer</a></li>
+<li><a class="reference internal" href="#as-implemented-2026-11-27">4.4 As implemented (2026-11-27)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#stage-2-scenes">5. Stage 2: scenes</a><ul>
+<li><a class="reference internal" href="#the-interface">5.1 The interface</a></li>
+<li><a class="reference internal" href="#export-visible-layers-as-usd">5.2 Export Visible Layers as USD</a></li>
+<li><a class="reference internal" href="#import-as-separate-layers">5.3 Import as Separate Layers</a></li>
+<li><a class="reference internal" href="#other-formats-that-would-use-the-same-interface">5.4 Other formats that would use the same interface</a></li>
+<li><a class="reference internal" href="#as-implemented-2026-11-28">5.5 As implemented (2026-11-28)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#stage-3-the-material-model-data-only">6. Stage 3: the material model (data only)</a><ul>
+<li><a class="reference internal" href="#id1">6.1 As implemented (2026-11-28)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#validation">7. Validation</a></li>
+<li><a class="reference internal" href="#cost">8. Cost</a></li>
+<li><a class="reference internal" href="#open-questions">9. Open questions</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

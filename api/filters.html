@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 423 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 430 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -460,7 +460,7 @@
 <dt class="sig sig-object py" id="meshlab.ms.compute_edge_color_by_expression">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_edge_color_by_expression</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_edge_color_by_expression" title="Link to this definition">¶</a></dt>
 <dd><p>Color function using muparser lib to generate a new RGBA color for every edge of a <strong>polyline layer</strong>. Each edge takes one flat color, which is what distinguishes this from interpolating the endpoint vertex colors — pick <em>Per-Edge</em> as the edge color source in the render panel to see it.</p>
-<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
+<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, the position along the edge’s chain <code class="docutils literal notranslate"><span class="pre">es</span> <span class="pre">earc</span> <span class="pre">eidx</span> <span class="pre">ech</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>r</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">255</span></code>) — Expression for red output in range [0, 255].</p></li>
@@ -671,6 +671,21 @@ Red, Green, Blue and Alpha channels may be defined specifying a function in thei
 <ul class="simple">
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the color assignment exactly reproducible.</p></li>
 </ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-set-random-polyline-color">
+<span id="set-random-polyline-color"></span><h2>Set Random Polyline Color<a class="headerlink" href="#filter-set-random-polyline-color" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Color</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.colorproc</p>
+<p>Assign a random color to each connected polyline of an edge layer.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.set_random_polyline_color">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">set_random_polyline_color</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.set_random_polyline_color" title="Link to this definition">¶</a></dt>
+<dd><p>Gives every connected polyline of a <strong>polyline layer</strong> its own edge color, the way <em>Set Random Component Color</em> does for the pieces of a surface. Two edges belong to the same polyline when they share a vertex, so a branching tree is one piece and its separate curves are not.</p>
+<p>The view switches to per-edge color. Up to 100 distinct colors are used; with more polylines than that, colors repeat.</p>
+<p>This filter has no parameters.</p>
 </dd></dl>
 
 <hr class="docutils" />
@@ -1005,6 +1020,50 @@ ApproxMean uses the radius of the fitted sphere as an approximation of the mean 
 <li><p><strong>Scale</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagTenth</span></code>) — Scale for scale-dependent methods.</p></li>
 <li><p><strong>Autoclean</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Remove unreferenced vertices before computing.</p></li>
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the PCA method’s point sampling exactly reproducible.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-define-custom-edge-point-attribute">
+<span id="define-custom-edge-point-attribute"></span><h2>Define Custom Edge Point Attribute<a class="headerlink" href="#filter-define-custom-edge-point-attribute" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Custom</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.expression</p>
+<p>Defines and fills a custom per-edge point attribute.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.define_custom_edge_point_attribute">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">define_custom_edge_point_attribute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.define_custom_edge_point_attribute" title="Link to this definition">¶</a></dt>
+<dd><p>Add a new per-edge custom point attribute to the current <strong>polyline layer</strong> and fill it with the defined functions. A point attribute called <code class="docutils literal notranslate"><span class="pre">dir</span></code> is read in later formulas as <code class="docutils literal notranslate"><span class="pre">dir_x</span></code>, <code class="docutils literal notranslate"><span class="pre">dir_y</span></code> and <code class="docutils literal notranslate"><span class="pre">dir_z</span></code>.</p>
+<p>Attribute names must contain only letters, numbers and underscores. The attribute is read by name in the edge expression filters (<em>Select Edges by Expression</em>, <em>Compute Edge Color by Expression</em>, <em>Compute Edge Scalar by Expression</em>), and survives undo and Duplicate Layer; it is not saved to file.</p>
+<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, the position along the edge’s chain <code class="docutils literal notranslate"><span class="pre">es</span> <span class="pre">earc</span> <span class="pre">eidx</span> <span class="pre">ech</span></code>, other custom edge attributes, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>name</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">CustomAttrName</span></code>) — Name of the new custom attribute.</p></li>
+<li><p><strong>x_expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">emx</span></code>) — Expression for X component.</p></li>
+<li><p><strong>y_expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">emy</span></code>) — Expression for Y component.</p></li>
+<li><p><strong>z_expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">emz</span></code>) — Expression for Z component.</p></li>
+<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-define-custom-edge-scalar-attribute">
+<span id="define-custom-edge-scalar-attribute"></span><h2>Define Custom Edge Scalar Attribute<a class="headerlink" href="#filter-define-custom-edge-scalar-attribute" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Custom</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.expression</p>
+<p>Defines and fills a custom per-edge scalar attribute.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.define_custom_edge_scalar_attribute">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">define_custom_edge_scalar_attribute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.define_custom_edge_scalar_attribute" title="Link to this definition">¶</a></dt>
+<dd><p>Add a new per-edge custom scalar attribute to the current <strong>polyline layer</strong> and fill it with the defined function.</p>
+<p>Attribute names must contain only letters, numbers and underscores. The attribute is read by name in the edge expression filters (<em>Select Edges by Expression</em>, <em>Compute Edge Color by Expression</em>, <em>Compute Edge Scalar by Expression</em>), and survives undo and Duplicate Layer; it is not saved to file.</p>
+<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, the position along the edge’s chain <code class="docutils literal notranslate"><span class="pre">es</span> <span class="pre">earc</span> <span class="pre">eidx</span> <span class="pre">ech</span></code>, other custom edge attributes, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>name</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">CustomAttrName</span></code>) — Name of the new custom attribute.</p></li>
+<li><p><strong>expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">elen</span></code>) — Expression used to compute the scalar attribute.</p></li>
+<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
 </ul>
 </dd></dl>
 
@@ -1467,7 +1526,7 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_edge_scalar_by_expression</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_edge_scalar_by_expression" title="Link to this definition">¶</a></dt>
 <dd><p>Scalar function using muparser lib to write one value per edge of a <strong>polyline layer</strong>. Feed the result to <em>Colorize Edges by Scalar</em>, or tick <em>Map into Color</em> here to do both in one step.</p>
 <p>Edge scalars survive a PLY round trip as a <code class="docutils literal notranslate"><span class="pre">quality</span></code> property on the edge element; tick <em>Edge Scalar</em> in the save dialog to keep them.</p>
-<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
+<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, the position along the edge’s chain <code class="docutils literal notranslate"><span class="pre">es</span> <span class="pre">earc</span> <span class="pre">eidx</span> <span class="pre">ech</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">elen</span></code>) — Expression evaluated per edge; its value becomes the edge scalar.</p></li>
@@ -2020,6 +2079,34 @@ Insert three function each one for quality of the three vertex of a face</p>
 <li><p><strong>weightOrig</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Weight of the original quality signal.</p></li>
 <li><p><strong>iterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">5</span></code>) — Number of Laplacian smoothing iterations used to build the low-pass quality signal.</p></li>
 </ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-smooth-edge-scalar">
+<span id="smooth-edge-scalar"></span><h2>Smooth Edge Scalar<a class="headerlink" href="#filter-smooth-edge-scalar" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.unsharp</p>
+<p>Laplacian smoothing of edge scalar values.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.smooth_edge_scalar">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">smooth_edge_scalar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.smooth_edge_scalar" title="Link to this definition">¶</a></dt>
+<dd><p>Laplacian smooth of the scalar per edge of a <strong>polyline layer</strong>: each edge takes the average of its own value and those of the edges sharing a vertex with it. Apply it several times for a stronger smoothing.</p>
+<p>This filter has no parameters.</p>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-smooth-face-scalar">
+<span id="smooth-face-scalar"></span><h2>Smooth Face Scalar<a class="headerlink" href="#filter-smooth-face-scalar" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.unsharp</p>
+<p>Laplacian smoothing of face scalar values.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.smooth_face_scalar">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">smooth_face_scalar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.smooth_face_scalar" title="Link to this definition">¶</a></dt>
+<dd><p>Laplacian smooth of the scalar per face: each face takes the average of its own value and those of the faces sharing an edge with it. Apply it several times for a stronger smoothing.</p>
+<p>This filter has no parameters.</p>
 </dd></dl>
 
 <hr class="docutils" />
@@ -3544,15 +3631,16 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.sample_surface_by_voronoi_relaxation">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">sample_surface_by_voronoi_relaxation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.sample_surface_by_voronoi_relaxation" title="Link to this definition">¶</a></dt>
-<dd><p>Compute a point sampling over the current mesh and perform Lloyd relaxation on the surface. The selected vertices of the current mesh become the final seeds, and two additional layers are produced: a Voronoi region mesh and a polyline representation of the Voronoi boundaries.</p>
+<dd><p>Compute a point sampling over the current mesh and perform Lloyd relaxation on the surface. The final seeds are added as a point cloud layer. When every Voronoi region is a disk, three more layers are added: the Voronoi cells as polygons, their boundaries as a polyline, and the dual Delaunay triangulation of the seeds, which on an open mesh can be extended to the border. A region that wraps around a thin part of the mesh, such as the tube of a torus sampled sparsely, is not a disk; then only the samples are added. The current mesh keeps its colors: the chosen quantity of the final diagram (seed distance, border distance or region area) is stored as its vertex scalar.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>iterNum</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">10</span></code>) — Number of Lloyd relaxation iterations.</p></li>
 <li><p><strong>sampleNum</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">10</span></code>) — Target number of surface samples.</p></li>
 <li><p><strong>radiusVariance</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — For quality-weighted distance, the metric varies between 1/x and x according to per-vertex quality.</p></li>
-<li><p><strong>colorStrategy</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">seed_distance</span></code>) — How the current mesh should be colored during Voronoi relaxation.</p></li>
+<li><p><strong>scalarField</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">seed_distance</span></code>) — Which quantity of the final Voronoi diagram is stored as the vertex scalar of the current mesh: the geodesic distance from the nearest seed, the geodesic distance from the region borders, or the area of the region the vertex belongs to.</p></li>
 <li><p><strong>distanceType</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">euclidean</span></code>) — Metric used by the Voronoi relaxation.</p></li>
-<li><p><strong>preprocessFlag</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Refine the current mesh before relaxation so the supporting triangulation is dense enough for the requested sample count.</p></li>
+<li><p><strong>preprocessFlag</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Refine the current mesh before relaxation so the supporting triangulation is dense enough for the requested sample count.</p></li>
+<li><p><strong>delaunayToBorder</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — On an open mesh the Delaunay triangulation of the seeds stops at the polygon through the outermost seeds. When checked, the points where the Voronoi boundaries meet the mesh border are added too, and each border cell is joined to its stretch of border by a straight chord, so the triangulation reaches the border.</p></li>
 <li><p><strong>refineFactor</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">10</span></code>) — Controls how much the mesh is refined during preprocessing. Larger values create a denser supporting triangulation.</p></li>
 <li><p><strong>perturbProbability</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Probability that each seed is slightly perturbed during restricted relaxation.</p></li>
 <li><p><strong>perturbAmount</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.001</span></code>) — Perturbation amplitude as a fraction of the bounding-box diagonal.</p></li>
@@ -5379,12 +5467,14 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <dd><p>Rotates the whole mesh so that a plane fitted through the <strong>selected vertices</strong> lies on one of the main planes XY, YZ or ZX — the usual way to put a scanned object flat on the ground, by selecting the part that should become its base.</p>
 <p>The fit uses selected <strong>vertices</strong>. If nothing is selected but some faces are, the vertices of those faces are used instead, boundary vertices shared with unselected faces included; the selection itself is left untouched either way. A vertex selection takes precedence, so a stale one left by an earlier filter is used in preference to the faces — clear it first if that is not what you want.</p>
 <p>Every point counts equally: the fit is purely positional, so face areas do not weight it and a densely tessellated region pulls the plane towards itself.</p>
+<p>A fitted plane has no side of its own: the average normal of the selected faces gives it one (with a vertex selection, the faces whose three vertices are selected; on a point cloud, the vertex normals), and <strong>Plane Normal</strong> says whether that normal ends along the positive axis or against it.</p>
 <p>The average distance from the selected points to the fitted plane is reported in the log, in mesh units, as a measure of how planar the selection actually was.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>targetPlane</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">xy</span></code>) — Target plane.</p></li>
 <li><p><strong>rotAxis</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">any</span></code>) — Rotation axis constraint.</p></li>
-<li><p><strong>ToOrigin</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Also translate the mesh so that the centre of the selection’s bounding box sits at the origin. Note this is the bounding-box centre of the selected points, not their centroid: for an uneven selection the two differ.</p></li>
+<li><p><strong>planeNormal</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">positive</span></code>) — Which way the selection faces after the rotation: with Positive the average normal of the selected faces points along the positive axis normal to the target plane (+Z for the XY plane), with Negative against it.</p></li>
+<li><p><strong>ToOrigin</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Also translate the mesh so that the centroid of the selected points sits at the origin. The fitted plane goes through that centroid, so the selection ends on the target plane itself.</p></li>
 </ul>
 </dd></dl>
 
@@ -6351,6 +6441,22 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <dt class="sig sig-object py" id="meshlab.ms.remove_all_faces">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">remove_all_faces</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.remove_all_faces" title="Link to this definition">¶</a></dt>
 <dd><p>Delete ALL faces, turning the mesh into a pointcloud.</p>
+<p>This filter has no parameters.</p>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-remove-selected-edges">
+<span id="remove-selected-edges"></span><h2>Remove Selected Edges<a class="headerlink" href="#filter-remove-selected-edges" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Deletion</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.select</p>
+<p>Delete the selected edges of a polyline, and the vertices they leave unused.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.remove_selected_edges">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">remove_selected_edges</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.remove_selected_edges" title="Link to this definition">¶</a></dt>
+<dd><p>Delete the selected polyline edges. An end of a removed edge is deleted too when no remaining edge or face uses it, so cutting a piece out of a polyline leaves no stray points; vertices that were already on their own are kept.</p>
+<p>The sides of triangles are not edges here: a triangle mesh stores none.</p>
+<p>Selection tool shortcut, in edge mode: <code class="docutils literal notranslate"><span class="pre">X</span></code>.</p>
 <p>This filter has no parameters.</p>
 </dd></dl>
 
@@ -7612,7 +7718,8 @@ Although fast, it could lead to worst results.</p></li>
 <li><p><strong>texelsPerUnit</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Unit-to-texel scale. Leave <code class="docutils literal notranslate"><span class="pre">0</span></code> to let xatlas estimate a suitable value automatically. Higher values allocate more texture area to the mesh and can make it harder to stay within a single atlas. A practical range is highly model-dependent, but values around <code class="docutils literal notranslate"><span class="pre">1..256</span></code> are much more common than very large values.</p></li>
 <li><p><strong>resolution</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — If <code class="docutils literal notranslate"><span class="pre">0</span></code>, xatlas chooses a single-atlas size automatically. If greater than <code class="docutils literal notranslate"><span class="pre">0</span></code>, xatlas tries to match this atlas resolution. Large requested resolutions, especially with high texels-per-unit or padding, can force xatlas to create multiple atlases. Common values are <code class="docutils literal notranslate"><span class="pre">512</span></code>, <code class="docutils literal notranslate"><span class="pre">1024</span></code>, <code class="docutils literal notranslate"><span class="pre">2048</span></code>, and <code class="docutils literal notranslate"><span class="pre">4096</span></code>.</p></li>
 <li><p><strong>bruteForce</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Use the slower but higher-quality chart packing strategy. This is the main option to try when you want more aggressive packing and better atlas utilization.</p></li>
-<li><p><strong>use_dummy_texture</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views.</p></li>
+<li><p><strong>resampleTextures</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into an atlas of the computed resolution. Texels that only move by a quarter turn and a whole number of texels are copied exactly; the others are sampled. Off, the old textures, which no longer fit the new coordinates, are removed.</p></li>
+<li><p><strong>use_dummy_texture</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views. Used when there are no textures to resample, or <em>Resample textures</em> is off.</p></li>
 <li><p><strong>dummy_img_size</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1024</span></code>) — The side of the generated dummy texture, which is square, in texels. Common values are <code class="docutils literal notranslate"><span class="pre">512</span></code>, <code class="docutils literal notranslate"><span class="pre">1024</span></code>, and <code class="docutils literal notranslate"><span class="pre">2048</span></code>.</p></li>
 <li><p><strong>dummy_check_size</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">32</span></code>) — Size of the check or grid cells in pixels. A practical range is usually <code class="docutils literal notranslate"><span class="pre">8..128</span></code> depending on texture resolution.</p></li>
 <li><p><strong>dummy_type</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">checkerboard</span></code>) — Choose between a checkerboard, a line grid, and a UV grid whose lines along U are red and along V blue, for the generated dummy texture.</p></li>
@@ -7803,6 +7910,7 @@ Leave 0 for automatic calculation.</p></li>
 <li><p><strong>textdim</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1024</span></code>) — Gives an indication on how big the texture is.</p></li>
 <li><p><strong>border</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — Specifies how many pixels to be left between triangles in parametrization domain.</p></li>
 <li><p><strong>method</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">space_optimizing</span></code>) — Choose space optimizing to map smaller faces into smaller triangles in parametrizazion domain.</p></li>
+<li><p><strong>resampleTextures</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into images of <em>Texture Dimension</em>. Off, the old textures, which no longer fit the new coordinates, are removed.</p></li>
 </ul>
 </dd></dl>
 
@@ -7843,6 +7951,7 @@ Leave 0 for automatic calculation.</p></li>
 <p>Requires at least one visible raster with a valid camera and a 2-manifold mesh.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
+<li><p><strong>resampleTextures</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.</p></li>
 <li><p><strong>useDistanceWeight</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Includes a weight accounting for the distance to the camera during the computation of reference images.</p></li>
 <li><p><strong>useImgBorderWeight</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Includes a weight accounting for the distance to the image border during the computation of reference images.</p></li>
 <li><p><strong>useAlphaWeight</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — If true, alpha channel of the image is used as additional weight. Makes it possible to mask-out parts of images that should not be projected on the mesh.</p></li>
@@ -7868,6 +7977,7 @@ Leave 0 for automatic calculation.</p></li>
 <p>Requires at least one visible raster with a valid camera and a 2-manifold mesh.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
+<li><p><strong>resampleTextures</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.</p></li>
 <li><p><strong>textureSize</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1024</span></code>) — The side of the generated texture, which is square, in texels.</p></li>
 <li><p><strong>textureName</strong> (<em>string</em>, default: ``) — Name of the new texture, which is also its file name when the mesh is saved. Leave it empty to name it after the layer.</p></li>
 <li><p><strong>colorCorrection</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true, the final texture is corrected to ensure seamless transitions between adjacent patches.</p></li>
@@ -8446,16 +8556,16 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <span id="dilate-selection"></span><h2>Dilate Selection<a class="headerlink" href="#filter-dilate-selection" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/Set</span> <span class="pre">Operations</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.select</p>
-<p>Grow the selection by one ring of faces or vertices.</p>
+<p>Grow the selection by one ring of faces, edges or vertices.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.dilate_selection">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">dilate_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.dilate_selection" title="Link to this definition">¶</a></dt>
-<dd><p>Grow the selection by one ring: everything that shares a face or a vertex with it joins in.</p>
-<p>On a face selection, the faces touching a selected face are added. On a vertex selection, the vertices sharing a face with a selected one are added. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.</p>
+<dd><p>Grow the selection by one ring: everything that shares a face, an edge or a vertex with it joins in.</p>
+<p>On a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are polyline edges; triangle sides are not reached. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.</p>
 <p>Selection tool shortcut: <code class="docutils literal notranslate"><span class="pre">+</span></code>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
-<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">both</span></code>) — Which selection to grow. <em>Faces (vertices follow)</em> is the classic behavior: it works on the face selection and sets the vertex selection to match. <em>Faces only</em> and <em>Vertices only</em> change just that kind and leave the other exactly as it is. Use <em>Vertices only</em> for a selection made as vertices, which the classic mode would clear.</p></li>
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">both</span></code>) — Which selection to grow. <em>Faces (vertices follow)</em> is the classic behavior: it works on the face selection and sets the vertex selection to match. <em>Faces only</em>, <em>Edges only</em> and <em>Vertices only</em> change just that kind and leave the other exactly as it is. Use <em>Vertices only</em> for a selection made as vertices, which the classic mode would clear.</p></li>
 </ul>
 </dd></dl>
 
@@ -8465,16 +8575,16 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <span id="erode-selection"></span><h2>Erode Selection<a class="headerlink" href="#filter-erode-selection" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/Set</span> <span class="pre">Operations</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.select</p>
-<p>Shrink the selection by one ring of faces or vertices.</p>
+<p>Shrink the selection by one ring of faces, edges or vertices.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.erode_selection">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">erode_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.erode_selection" title="Link to this definition">¶</a></dt>
 <dd><p>Shrink the selection by one ring: only what is completely surrounded by the selection stays.</p>
-<p>On a face selection, a face stays if none of its corners also belongs to an unselected face. On a vertex selection, a vertex stays if every face around it has all three corners selected. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.</p>
+<p>On a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are polyline edges; triangle sides are not reached. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.</p>
 <p>Selection tool shortcut: <code class="docutils literal notranslate"><span class="pre">-</span></code>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
-<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">both</span></code>) — Which selection to shrink. <em>Faces (vertices follow)</em> is the classic behavior: it works on the face selection and sets the vertex selection to match. <em>Faces only</em> and <em>Vertices only</em> change just that kind and leave the other exactly as it is. Use <em>Vertices only</em> for a selection made as vertices, which the classic mode would clear.</p></li>
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">both</span></code>) — Which selection to shrink. <em>Faces (vertices follow)</em> is the classic behavior: it works on the face selection and sets the vertex selection to match. <em>Faces only</em>, <em>Edges only</em> and <em>Vertices only</em> change just that kind and leave the other exactly as it is. Use <em>Vertices only</em> for a selection made as vertices, which the classic mode would clear.</p></li>
 </ul>
 </dd></dl>
 
@@ -8484,14 +8594,16 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <span id="invert-selection"></span><h2>Invert Selection<a class="headerlink" href="#filter-invert-selection" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/Set</span> <span class="pre">Operations</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.select</p>
-<p>Invert the current set of selected faces/vertices.</p>
+<p>Invert the current set of selected faces, vertices and edges.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.invert_selection">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">invert_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.invert_selection" title="Link to this definition">¶</a></dt>
-<dd><p><strong>Parameters:</strong></p>
+<dd><p>Invert the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.</p>
+<p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>InvFaces</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedFaces</span></code>) — If true the filter will invert the set of selected faces.</p></li>
 <li><p><strong>InvVerts</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedVerts</span></code>) — If true the filter will invert the set of selected vertices.</p></li>
+<li><p><strong>InvEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedEdges</span></code>) — If true the filter will invert the set of selected edges of a polyline layer.</p></li>
 </ul>
 </dd></dl>
 
@@ -8501,14 +8613,16 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <span id="select-all"></span><h2>Select All<a class="headerlink" href="#filter-select-all" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/Set</span> <span class="pre">Operations</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.select</p>
-<p>Select all the faces/vertices of the current mesh.</p>
+<p>Select all the faces, vertices and edges of the current mesh.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_all">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_all</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_all" title="Link to this definition">¶</a></dt>
-<dd><p><strong>Parameters:</strong></p>
+<dd><p>Select all the faces, vertices and edges of the current mesh. Edges are the real edges of a polyline layer, not the sides of triangles.</p>
+<p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>allFaces</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will select all the faces.</p></li>
 <li><p><strong>allVerts</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will select all the vertices.</p></li>
+<li><p><strong>allEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will select all the edges of a polyline layer.</p></li>
 </ul>
 </dd></dl>
 
@@ -8518,14 +8632,16 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <span id="select-none"></span><h2>Select None<a class="headerlink" href="#filter-select-none" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/Set</span> <span class="pre">Operations</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.select</p>
-<p>Clear the current set of selected faces/vertices.</p>
+<p>Clear the current set of selected faces, vertices and edges.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_none">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_none</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_none" title="Link to this definition">¶</a></dt>
-<dd><p><strong>Parameters:</strong></p>
+<dd><p>Clear the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.</p>
+<p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>allFaces</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will de-select all the faces.</p></li>
 <li><p><strong>allVerts</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will de-select all the vertices.</p></li>
+<li><p><strong>allEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will de-select all the edges of a polyline layer.</p></li>
 </ul>
 </dd></dl>
 
@@ -8561,7 +8677,7 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <dt class="sig sig-object py" id="meshlab.ms.select_edges_by_expression">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_edges_by_expression</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_edges_by_expression" title="Link to this definition">¶</a></dt>
 <dd><p>Boolean function using muparser lib to select the <strong>real edges of a polyline layer</strong> — the kind produced by the <em>Create Polyline</em> filters — not the sides of triangles.</p>
-<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
+<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, the position along the edge’s chain <code class="docutils literal notranslate"><span class="pre">es</span> <span class="pre">earc</span> <span class="pre">eidx</span> <span class="pre">ech</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>condSelect</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">(elen</span> <span class="pre">&gt;</span> <span class="pre">0)</span></code>) — Boolean expression evaluated per edge.</p></li>
@@ -8930,7 +9046,7 @@ Angle between face normal is considered signed according to convexity/concavity.
 <dt class="sig sig-object py" id="meshlab.ms.select_non_manifold_edges_trueform">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_non_manifold_edges_trueform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_non_manifold_edges_trueform" title="Link to this definition">¶</a></dt>
 <dd><p>Marks every edge with more than two incident faces. Such edges have no well-defined surface either side, which is why they break booleans, offsetting, orientation and most reconstruction — so finding them is usually the first step in diagnosing a mesh that misbehaves for no visible reason.</p>
-<p>The selection lands on the per-face edge flags, so it can be turned into a polyline with <em>Create Polyline from Selected Edges</em> to see exactly where the trouble is.</p>
+<p>The selection lands on the per-face edge flags, which the 3D view draws as selected edges; <em>Create Polyline from Selected Edges</em> turns them into a polyline layer.</p>
 <p>Competing implementation: <em>Select non Manifold Edges</em> does the same with vcglib.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -9084,8 +9200,8 @@ Angle between face normal is considered signed according to convexity/concavity.
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_by_screen_polygon">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_by_screen_polygon</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_by_screen_polygon" title="Link to this definition">¶</a></dt>
-<dd><p>Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices (or face centroids) of the current mesh that project inside it. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool’s polygon mode (<strong>P</strong>), and is equally usable from scripting.</p>
-<p>Everything else – <em>Composition</em>, <em>Visible faces only</em>, <em>Expand to</em> – is as in <em>Select by Screen Rectangle</em>.</p>
+<dd><p>Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool’s polygon mode (<strong>P</strong>), and is equally usable from scripting.</p>
+<p>Everything else – <em>Composition</em>, <em>Touching</em>, <em>Visible faces only</em>, <em>Expand to</em> – is as in <em>Select by Screen Rectangle</em>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>camera_state</strong> (<em>camerastate</em>) — Camera state (MeshLab.CameraState JSON) defining the projection.</p></li>
@@ -9095,9 +9211,10 @@ Angle between face normal is considered signed according to convexity/concavity.
 <li><p><strong>uv_pan_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — UV-view pan (Y), used when space = uv.</p></li>
 <li><p><strong>uv_zoom</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — UV-view zoom, used when space = uv.</p></li>
 <li><p><strong>polygon</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">[[0,0],[1,0],[1,1],[0,1]]</span></code>) — The outline, as a JSON array of [x, y] points in normalized viewport coordinates (origin bottom-left, y up, 0..1): at least three, closed implicitly. The default covers the whole viewport.</p></li>
-<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices or faces (by centroid).</p></li>
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).</p></li>
 <li><p><strong>mode</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">replace</span></code>) — Replace the current selection, add to it, or subtract from it.</p></li>
-<li><p><strong>visible_only</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — When selecting faces in the 3D view, keep only faces not occluded from the current viewpoint (ray-traced visibility).</p></li>
+<li><p><strong>touch</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.</p></li>
+<li><p><strong>visible_only</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With <em>Touching</em>, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.</p></li>
 <li><p><strong>expand_to</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">none</span></code>) — Grow what the polygon touched to the whole piece it belongs to, so grazing one triangle takes all of it. <em>Connected components</em> follow the mesh’s own connectivity. <em>UV islands</em> also stop at UV seams, the edges whose two sides have different UVs, so each island is one piece of the UV layout; the mesh needs UVs for it. The growth starts from what the polygon hit rather than from the finished selection, so it composes with the modes as you would expect: subtract removes the whole piece under the polygon instead of growing whatever was left behind. Vertices are grown through their faces, so a vertex on a seam takes the islands on both sides. Face-face adjacency is built on demand, so this costs more than a plain drag.</p></li>
 </ul>
 </dd></dl>
@@ -9112,7 +9229,7 @@ Angle between face normal is considered signed according to convexity/concavity.
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_by_screen_rectangle">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_by_screen_rectangle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_by_screen_rectangle" title="Link to this definition">¶</a></dt>
-<dd><p>Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices (or face centroids) of the current mesh that project inside the rectangle. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.</p>
+<dd><p>Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With <em>Touching</em>, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.</p>
 <p><em>Expand to</em> is what the rubber-band tool’s <strong>C</strong> (connected components) and <strong>T</strong> (UV islands) modifiers set: the rectangle only has to graze a piece for all of it to be selected.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -9126,9 +9243,10 @@ Angle between face normal is considered signed according to convexity/concavity.
 <li><p><strong>rect_min_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Bottom edge, normalized [0..1], y up.</p></li>
 <li><p><strong>rect_max_x</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Right edge, normalized [0..1].</p></li>
 <li><p><strong>rect_max_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Top edge, normalized [0..1], y up.</p></li>
-<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices or faces (by centroid).</p></li>
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).</p></li>
 <li><p><strong>mode</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">replace</span></code>) — Replace the current selection, add to it, or subtract from it.</p></li>
-<li><p><strong>visible_only</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — When selecting faces in the 3D view, keep only faces not occluded from the current viewpoint (ray-traced visibility).</p></li>
+<li><p><strong>touch</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.</p></li>
+<li><p><strong>visible_only</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With <em>Touching</em>, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.</p></li>
 <li><p><strong>expand_to</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">none</span></code>) — Grow what the rectangle touched to the whole piece it belongs to, so grazing one triangle takes all of it. <em>Connected components</em> follow the mesh’s own connectivity. <em>UV islands</em> also stop at UV seams, the edges whose two sides have different UVs, so each island is one piece of the UV layout; the mesh needs UVs for it. The growth starts from what the rectangle hit rather than from the finished selection, so it composes with the modes as you would expect: subtract removes the whole piece under the rectangle instead of growing whatever was left behind. Vertices are grown through their faces, so a vertex on a seam takes the islands on both sides. Face-face adjacency is built on demand, so this costs more than a plain drag.</p></li>
 </ul>
 </dd></dl>
@@ -9315,9 +9433,11 @@ Angle between face normal is considered signed according to convexity/concavity.
 <dt class="sig sig-object py" id="meshlab.ms.set_texture_from_file">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">set_texture_from_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.set_texture_from_file" title="Link to this definition">¶</a></dt>
 <dd><p>Loads an image file and makes it the only texture of the current mesh, replacing the textures it had. The mesh needs texture coordinates, per wedge or per vertex. To make a test pattern instead, see <em>Set Dummy Texture</em>.</p>
+<p>With one texture chosen in <strong>Replace</strong>, only that texture’s image is replaced, under the new file’s name, and the mesh’s other textures and materials stay as they are.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>textureFile</strong> (<em>fileopen</em>, default: ``) — The image that becomes the only texture of the mesh.</p></li>
+<li><p><strong>texture</strong> (<em>textureref</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — The texture whose image the file replaces, or all of them, leaving the file as the only texture.</p></li>
 </ul>
 </dd></dl>
 
@@ -9339,7 +9459,7 @@ Angle between face normal is considered signed according to convexity/concavity.
 <li><p><strong>targetNormalMap</strong> (<em>textureoutputref</em>, default: ``) — Where the generated tangent-space normal map goes: over the image of an existing texture, whose file is left alone, or into a new texture added to the mesh, named as given here or after the layer when left empty. Saving the mesh writes it.</p></li>
 <li><p><strong>bindAsPbrNormal</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If enabled, the converted texture is added to the mesh associated texture list and assigned to the selected slot’s PBR normal channel.</p></li>
 <li><p><strong>invertX</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Invert the tangent-space X channel in the generated normal map.</p></li>
-<li><p><strong>invertY</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Invert the tangent-space Y channel in the generated normal map.</p></li>
+<li><p><strong>invertY</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Invert the tangent-space Y (green) channel. Off, green points up the texture (increasing V), as glTF and USD define a normal map and as MeshLab renders one (the OpenGL convention); on, it points down, the DirectX convention some tools expect.</p></li>
 <li><p><strong>invertZ</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Invert the tangent-space Z channel in the generated normal map.</p></li>
 <li><p><strong>normalScale</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Normal intensity stored in the selected material slot when binding the converted map as a PBR normal texture.</p></li>
 </ul>
@@ -9816,6 +9936,21 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 
 <hr class="docutils" />
 </section>
+<section id="filter-transfer-color-from-edge-to-vertex">
+<span id="transfer-color-from-edge-to-vertex"></span><h2>Transfer Color from Edge to Vertex<a class="headerlink" href="#filter-transfer-color-from-edge-to-vertex" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Transfer/Within</span> <span class="pre">a</span> <span class="pre">Mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">Attribute/Color</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.colorproc</p>
+<p>Average the colors of the edges around each vertex of a polyline into vertex colors.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.transfer_color_from_edge_to_vertex">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">transfer_color_from_edge_to_vertex</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.transfer_color_from_edge_to_vertex" title="Link to this definition">¶</a></dt>
+<dd><p>Sets each vertex of a <strong>polyline layer</strong> to the plain average of the colors of its incident edges; vertices with no edge keep their color. Use it to keep a per-edge coloring in a format or a rendering mode that only knows vertex colors.</p>
+<p>The opposite direction needs no filter: <em>Compute Edge Color by Expression</em> with <code class="docutils literal notranslate"><span class="pre">(r0+r1)/2</span></code>, <code class="docutils literal notranslate"><span class="pre">(g0+g1)/2</span></code>, <code class="docutils literal notranslate"><span class="pre">(b0+b1)/2</span></code> averages the two endpoints of each edge.</p>
+<p>This filter has no parameters.</p>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-transfer-color-from-face-to-vertex">
 <span id="transfer-color-from-face-to-vertex"></span><h2>Transfer Color from Face to Vertex<a class="headerlink" href="#filter-transfer-color-from-face-to-vertex" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Transfer/Within</span> <span class="pre">a</span> <span class="pre">Mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">Attribute/Color</span></code></p>
@@ -10101,6 +10236,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.set_random_layer_color"><code class="docutils literal notranslate"><span class="pre">ms.set_random_layer_color()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-set-random-polyline-color">Set Random Polyline Color</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.set_random_polyline_color"><code class="docutils literal notranslate"><span class="pre">ms.set_random_polyline_color()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-set-vertex-color">Set Vertex Color</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.set_vertex_color"><code class="docutils literal notranslate"><span class="pre">ms.set_vertex_color()</span></code></a></li>
 </ul>
@@ -10155,6 +10294,14 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-compute-principal-curvature-directions-vcglib">Compute Principal Curvature Directions (vcglib)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.compute_principal_curvature_directions_vcglib"><code class="docutils literal notranslate"><span class="pre">ms.compute_principal_curvature_directions_vcglib()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-define-custom-edge-point-attribute">Define Custom Edge Point Attribute</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.define_custom_edge_point_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_edge_point_attribute()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-define-custom-edge-scalar-attribute">Define Custom Edge Scalar Attribute</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.define_custom_edge_scalar_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_edge_scalar_attribute()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-define-custom-face-point-attribute">Define Custom Face Point Attribute</a><ul>
@@ -10331,6 +10478,14 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-sharpen-vertex-scalar-by-unsharp-mask">Sharpen Vertex Scalar by Unsharp Mask</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.sharpen_vertex_scalar_by_unsharp_mask"><code class="docutils literal notranslate"><span class="pre">ms.sharpen_vertex_scalar_by_unsharp_mask()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-smooth-edge-scalar">Smooth Edge Scalar</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.smooth_edge_scalar"><code class="docutils literal notranslate"><span class="pre">ms.smooth_edge_scalar()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-smooth-face-scalar">Smooth Face Scalar</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.smooth_face_scalar"><code class="docutils literal notranslate"><span class="pre">ms.smooth_face_scalar()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-smooth-vertex-scalar">Smooth Vertex Scalar</a><ul>
@@ -11053,6 +11208,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.remove_all_faces"><code class="docutils literal notranslate"><span class="pre">ms.remove_all_faces()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-remove-selected-edges">Remove Selected Edges</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.remove_selected_edges"><code class="docutils literal notranslate"><span class="pre">ms.remove_selected_edges()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-remove-selected-faces">Remove Selected Faces</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.remove_selected_faces"><code class="docutils literal notranslate"><span class="pre">ms.remove_selected_faces()</span></code></a></li>
 </ul>
@@ -11667,6 +11826,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-transfer-color-from-visible-rasters-to-vertex">Transfer Color from Visible Rasters to Vertex</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.transfer_color_from_visible_rasters_to_vertex"><code class="docutils literal notranslate"><span class="pre">ms.transfer_color_from_visible_rasters_to_vertex()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-transfer-color-from-edge-to-vertex">Transfer Color from Edge to Vertex</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.transfer_color_from_edge_to_vertex"><code class="docutils literal notranslate"><span class="pre">ms.transfer_color_from_edge_to_vertex()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-transfer-color-from-face-to-vertex">Transfer Color from Face to Vertex</a><ul>

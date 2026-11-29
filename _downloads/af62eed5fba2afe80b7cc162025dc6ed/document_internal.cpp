@@ -99,6 +99,7 @@ bool parseMeshLabProjectFile(
     std::vector<MeshLabProjectRasterEntry> &rasters,
     std::vector<MeshLabProjectVisibilitySetEntry> &visibilitySets,
     LengthUnit &unit,
+    std::optional<vcg::Point3d> &origin,
     QString &errorMessage)
 {
     QFile file(filename);
@@ -151,6 +152,14 @@ bool parseMeshLabProjectFile(
                 visibilitySets.push_back(std::move(set));
             } else if (name == QStringLiteral("LengthUnit")) {
                 unit = LengthUnits::fromSymbol(xml.attributes().value(QStringLiteral("name")).toString());
+            } else if (name == QStringLiteral("Origin")) {
+                const QXmlStreamAttributes attributes = xml.attributes();
+                bool ok[3] = {};
+                const vcg::Point3d point(attributes.value(QStringLiteral("x")).toDouble(&ok[0]),
+                    attributes.value(QStringLiteral("y")).toDouble(&ok[1]),
+                    attributes.value(QStringLiteral("z")).toDouble(&ok[2]));
+                if (ok[0] && ok[1] && ok[2])
+                    origin = point;
             } else if (name == QStringLiteral("MLRaster")) {
                 MeshLabProjectRasterEntry raster;
                 raster.label = xml.attributes().value(QStringLiteral("label")).toString().trimmed();
@@ -247,10 +256,9 @@ MeshIOMaterialSet normalizeMaterialSet(
         MeshIOMaterialSlot slot = src.entries[i];
         if (slot.name.trimmed().isEmpty())
             slot.name = QObject::tr("Material %1").arg(i + 1);
-        slot.baseColorTexture = normalizeMaterialTextureRef(meshFilePath, slot.baseColorTexture);
-        slot.normalTexture = normalizeMaterialTextureRef(meshFilePath, slot.normalTexture);
-        slot.occlusionTexture = normalizeMaterialTextureRef(meshFilePath, slot.occlusionTexture);
-        slot.roughnessTexture = normalizeMaterialTextureRef(meshFilePath, slot.roughnessTexture);
+        forEachTextureRef(slot, [&](MeshIOTextureRole, MeshIOMaterialTextureRef &ref) {
+            ref = normalizeMaterialTextureRef(meshFilePath, ref);
+        });
         dst.entries.push_back(std::move(slot));
     }
 
@@ -409,6 +417,7 @@ void copyMeshEntryMetadata(const Document::MeshEntry &src, Document::MeshEntry &
     dst.materialSet = src.materialSet;
     dst.visible = src.visible;
     dst.ioMask = src.ioMask;
+    dst.loadOptions = src.loadOptions;
     dst.polygonFaceCount = src.polygonFaceCount;
     // Shared, not copied: the payloads are immutable, so a duplicate and its original
     // pointing at one instance cannot interfere. The copy is O(entries).

@@ -1,0 +1,581 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Testing Framework - MeshLab 0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/proposals/testing_framework.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="testing-framework">
+<h1>Testing Framework<a class="headerlink" href="#testing-framework" title="Link to this heading">¶</a></h1>
+<p>Proposal, not implemented. Source audit on 2026-11-29; the mapping below awaits
+approval before any test or build definition moves. Counts describe the working
+tree, including existing maintainer edits, rather than only HEAD.</p>
+<section id="recommendation">
+<h2>Recommendation<a class="headerlink" href="#recommendation" title="Link to this heading">¶</a></h2>
+<p>Keep Qt Test, CTest, pytest, and the application’s GPU probes. Organize tests by
+the contracts they protect and select execution by requirements and cost. A new
+framework would not solve the present problems: mixed responsibilities in two
+large suites, coarse process isolation, uneven reporting, and incomplete coverage
+of the boundaries between document, views, and Python.</p>
+<p>Read with <a class="reference internal" href="../architecture.html"><span class="std std-doc">Architecture</span></a>, <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a>,
+<a class="reference internal" href="../rendering.html#verifying-the-render-path"><span class="std std-ref">Rendering</span></a>, and
+<a class="reference internal" href="../test_data.html"><span class="std std-doc">Test Data</span></a>. Keep the descriptor/smoke/behaviour rules and existing
+data locations. Do not reorganize around individual plugin directories: plugins
+such as <code class="docutils literal notranslate"><span class="pre">filter_meshing</span></code> span several user-facing categories, and shared document
+contracts apply across plugins.</p>
+</section>
+<section id="measured-inventory">
+<h2>Measured inventory<a class="headerlink" href="#measured-inventory" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Root <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt:647–1100</span></code> contains the test setup; there is no
+<code class="docutils literal notranslate"><span class="pre">tests/CMakeLists.txt</span></code>. Tests and Qt Test discovery are not gated by
+<code class="docutils literal notranslate"><span class="pre">BUILD_TESTING</span></code>.</p></li>
+<li><p>There are 23 <code class="docutils literal notranslate"><span class="pre">tests/test_*.cpp</span></code> suites. The configured <code class="docutils literal notranslate"><span class="pre">build-release</span></code>
+registers 25 CTest entries: those 23 executables and two script-mode runs.
+<code class="docutils literal notranslate"><span class="pre">ctest</span> <span class="pre">--show-only=json-v1</span></code> reports no labels, explicit test timeouts, or
+processor requirements. This is registration inspection, not a test run.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code> has 20,586 lines and 288 out-of-class test-method
+definitions; <code class="docutils literal notranslate"><span class="pre">test_document.cpp</span></code> has 6,321 lines and 128. These are source
+counts, not executed test-row counts. The latter mixes camera arithmetic,
+document/undo/memory contracts, format I/O, project persistence, helper
+processes, geometry checks, and a <code class="docutils literal notranslate"><span class="pre">QBENCHMARK</span></code> load measurement.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">test_filter_smoke.cpp</span></code> runs SingleMesh filters through eight fixtures,
+including polylines, plus a separate degenerate-triangle check. It already
+checks substantial undo restoration; this should be preserved, not rebuilt.
+<code class="docutils literal notranslate"><span class="pre">test_filter_creation.cpp</span></code> covers None → NewMeshes. Neither is a universal
+runtime sweep of every input domain.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">python/tests</span></code> contains four pytest modules (17 <code class="docutils literal notranslate"><span class="pre">test_*</span></code> functions) and
+<code class="docutils literal notranslate"><span class="pre">wheel_smoke.py</span></code>. The wheel tests already check manifest/registry parity and
+actually run packaged helper programs. Preserve those checks.</p></li>
+<li><p>There are 12 GPU probe scripts under <code class="docutils literal notranslate"><span class="pre">tests/render_probes</span></code>.</p></li>
+<li><p>Linux packaging already runs CTest and an extracted-AppImage smoke check.
+The standalone macOS CTest workflow is manual. macOS/Windows app packaging
+build the tests but do not invoke CTest; wheel validation uses cibuildwheel.
+<code class="docutils literal notranslate"><span class="pre">test_data.md</span></code>’s CI account does not mention the Linux CTest step.</p></li>
+<li><p>Both existing <code class="docutils literal notranslate"><span class="pre">build-release</span></code> and <code class="docutils literal notranslate"><span class="pre">build-wheel</span></code> caches say <code class="docutils literal notranslate"><span class="pre">Release</span></code>.
+No current timings, coverage percentages, or pass counts were measured.</p></li>
+</ul>
+</section>
+<section id="improve-reliability-before-moving-files">
+<h2>Improve reliability before moving files<a class="headerlink" href="#improve-reliability-before-moving-files" title="Link to this heading">¶</a></h2>
+<section id="make-gpu-checks-fail-the-process">
+<h3>Make GPU checks fail the process<a class="headerlink" href="#make-gpu-checks-fail-the-process" title="Link to this heading">¶</a></h3>
+<p>For example, <code class="docutils literal notranslate"><span class="pre">current_layer_outline/generate_api.py</span></code> accumulates failed checks
+in <code class="docutils literal notranslate"><span class="pre">ok</span></code>, prints <code class="docutils literal notranslate"><span class="pre">FAILURES</span> <span class="pre">ABOVE</span></code>, and returns normally. Several other probes use
+the same pattern. <code class="docutils literal notranslate"><span class="pre">src/app/main.cpp</span></code> returns success for a normally completed
+<code class="docutils literal notranslate"><span class="pre">--generate-docs</span></code> script. Add a final assertion/exception when checks fail and
+verify the exit status before treating the probes as automated gates.</p>
+<p>Keep their existing pixel/property comparisons. Avoid one universal golden
+image across graphics backends. Record backend, Qt version, viewport, device
+pixel ratio, and failing images/measurements with each run. Run on actual
+GPU/display hosts, including native backend and OpenGL where supported.</p>
+<p>CTest can launch the existing application as a subprocess: it does not need to
+link RenderWidget. Optional GPU registration is therefore possible without a
+renderer-library extraction. Make it opt-in with an explicit GPU requirement;
+the headless test environment must not leak into these commands. Screen-only
+behaviour and live multi-view interaction still need a separate route.</p>
+</section>
+<section id="give-expensive-algorithms-a-process-boundary">
+<h3>Give expensive algorithms a process boundary<a class="headerlink" href="#give-expensive-algorithms-a-process-boundary" title="Link to this heading">¶</a></h3>
+<p>Qt Test already has a per-function/data-row watchdog, but aborting a smoke
+executable loses the remaining rows. Expose individual smoke rows, initially
+for crash-prone or expensive algorithms, as separate CTest processes using the
+existing <code class="docutils literal notranslate"><span class="pre">function:tag</span></code> invocation. Derive rows from the built registry/Qt Test
+data tags, never a second handwritten filter list. Do not run both the aggregate
+and individual rows in the same default lane.</p>
+<p>Measure process startup and repeated fixture setup before extending this to
+every row. Add explicit CTest timeouts and bounded parallelism; heavy OpenMP
+algorithms need processor budgets rather than unrestricted <code class="docutils literal notranslate"><span class="pre">ctest</span> <span class="pre">-j</span></code>.
+The existing smoke trace should be enabled in CI to identify the attempted
+filter and fixture before an abort.</p>
+</section>
+<section id="make-coverage-and-omissions-visible">
+<h3>Make coverage and omissions visible<a class="headerlink" href="#make-coverage-and-omissions-visible" title="Link to this heading">¶</a></h3>
+<p>Publish structured results on successful runs as well as failures. Use Qt Test
+JUnit output for individual functions/rows and CTest output for process status;
+a green aggregate process does not distinguish passing rows from skipped rows.
+Report enabled plugins, registered filters, exercised input domains, expected
+refusals, missing datasets, and optional plugins omitted by the build.</p>
+<p>Preserve skips for missing optional data. A dedicated full-build job should
+separately require its declared plugin inventory and dataset provisioning, so a
+broken configuration cannot quietly become a smaller green run. Retain the
+wheel’s existing all-manifests parity check. Keep generated reports under the
+build/artifact directory; the committed creation HTML report should be reviewed
+for retirement, not regenerated in source by routine verification.</p>
+</section>
+</section>
+<section id="organization-map-first-a-mechanical-move-only">
+<h2>Organization map: first, a mechanical move only<a class="headerlink" href="#organization-map-first-a-mechanical-move-only" title="Link to this heading">¶</a></h2>
+<p>Each name below is relative to <code class="docutils literal notranslate"><span class="pre">tests/</span></code> unless stated otherwise. All target
+filenames and CTest names stay the same. Group membership comes from the linked
+sources and assertions, not from the filename alone. Directory membership says
+what a test protects; labels separately say how it runs.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Current</p></th>
+<th class="head"><p>Target</p></th>
+<th class="head"><p>Measured evidence</p></th>
+<th class="head"><p>Verdict / count</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Root CMake test block</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/CMakeLists.txt</span></code></p></td>
+<td><p>Root lines 647–1100 register all suites and script cases</p></td>
+<td><p>Move one block; retain root test enablement</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_document.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_preferences.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">core/</span></code></p></td>
+<td><p>Document/plugin integration and preference schema/storage assertions</p></td>
+<td><p>Move 2 suites; document splitting deferred</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_filter_descriptors.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filter_smoke.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filter_creation.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">filters/</span></code></p></td>
+<td><p>Descriptor validation, two registry-driven runtime sweeps, behavioural assertions</p></td>
+<td><p>Move 4 suites; retain tiers</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_mathmarkdown.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_parameterform.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_layerwidget.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_toolstrip.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_undographlayout.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewsplitterlayout.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewgridlayout.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ui/</span></code></p></td>
+<td><p>Help/form/widgets and layout; the two view-layout tests cover splitter/tile layout rather than pixels</p></td>
+<td><p>Move 7 suites</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_colormap.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_clipplane.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_linegeometry.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_rendersettingsjson.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_shader_interfaces.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewaxisgizmo.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewfrustumgizmo.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewgrid.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewtrackball.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">render/</span></code></p></td>
+<td><p>Rendering arithmetic, state, baked shader interfaces, and gizmo interaction; no rendered-pixel checks</p></td>
+<td><p>Move 9 suites; classify headless/widget requirements individually</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_third_party.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">repository/</span></code></p></td>
+<td><p>Reads dependency declarations against About-library metadata</p></td>
+<td><p>Move 1 suite</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">isolatedsettings.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">testdatasets.h</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">support/</span></code></p></td>
+<td><p>Shared settings isolation and optional dataset lookup</p></td>
+<td><p>Move 2 support files</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_script_mode.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">app/</span></code></p></td>
+<td><p>Invoked twice through the real executable, for success/failure</p></td>
+<td><p>Move 1 script, retain 2 registrations</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">python/tests/</span></code></p></td>
+<td><p>Unchanged</p></td>
+<td><p>Four pytest modules and one wheel-specific smoke script</p></td>
+<td><p>Keep 5 files</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">render_probes/*/generate_api.py</span></code></p></td>
+<td><p>Unchanged</p></td>
+<td><p>12 scripts use the application’s existing hook</p></td>
+<td><p>Keep 12 files</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data/</span></code>, <code class="docutils literal notranslate"><span class="pre">sample_mesh/</span></code>, <code class="docutils literal notranslate"><span class="pre">datasets/</span></code>, <code class="docutils literal notranslate"><span class="pre">local/</span></code></p></td>
+<td><p>Unchanged</p></td>
+<td><p>Documented size/provenance policy and existing consumers</p></td>
+<td><p>Keep all 4 locations</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Totals: <strong>23 C++ suites = 2 + 4 + 7 + 9 + 1</strong>; <strong>2 support files</strong>;
+<strong>18 Python entry files = 1 app + 5 wheel/API + 12 GPU</strong>. The initial move changes
+paths for <strong>26 files = 23 + 2 + 1</strong>, plus one CMake block, and preserves the current
+25 CTest registrations in this configuration. No fixtures are moved.</p>
+<p>The implementation must update references in CMake, AGENTS.md, design docs and
+scripts. Moving CMake must preserve absolute fixture paths, the root <code class="docutils literal notranslate"><span class="pre">.qsb</span></code>
+location, report destinations, and settings isolation. Keep one small helper
+for repetitive target/CTest setup, with explicit libraries and dependencies per
+suite; do not make every test link MeshLab2Plugins.</p>
+</section>
+<section id="split-by-responsibilities-only-after-the-mechanical-move">
+<h2>Split by responsibilities only after the mechanical move<a class="headerlink" href="#split-by-responsibilities-only-after-the-mechanical-move" title="Link to this heading">¶</a></h2>
+<p>The next useful split is within the two large suites, rather than more folders:</p>
+<ul class="simple">
+<li><p>Document: layers/signals, undo/revisions/memory, mesh I/O, project/raster
+persistence, camera/lens arithmetic, helper-process lifecycle.</p></li>
+<li><p>Filters: shared execution contracts, then coherent behaviour groups such as
+selection/transforms, reconstruction/remeshing, topology/polylines,
+parametrization/textures, and camera/alignment. Keep distinct algorithms and
+their own numerical contracts, even when they solve similar problems.</p></li>
+<li><p>Put load/performance measurements in an opt-in benchmark lane, recording
+compiler, build type, threads, input size, and machine. Do not infer
+performance from a tiny fixture or enforce machine-specific timing thresholds
+as ordinary correctness assertions.</p></li>
+</ul>
+<p>These are candidate boundaries, not an approved method migration. Before that
+phase, enumerate every test method and shared fixture into a second mapping
+whose totals reconcile with the original suites. Preserve assertions and compare
+test/data-row inventories before and after. Consolidate helpers only where they
+are actually shared; do not build a general mesh-fixture framework.</p>
+</section>
+<section id="coverage-priorities-from-the-application-design">
+<h2>Coverage priorities from the application design<a class="headerlink" href="#coverage-priorities-from-the-application-design" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p><strong>Document transactions.</strong> Expand existing tests around success, refusal,
+exceptions and cancellation; check the promised document state, undo/action
+records, revisions and notifications. A refusal’s permitted side effects
+must come from the documented contract, not an assumed universal rollback.
+Extend runtime smoke coverage deliberately to multi-layer/raster/document
+domains using suitable fixtures and attributable refusal reasons.</p></li>
+<li><p><strong>One document, several views.</strong> Test that edits reach every view, while
+cameras/styles/visibility remain per-view; switching the active view updates
+the document visibility proxy; undo restores the intended view snapshot;
+closing a view does not invalidate another’s resources. Existing splitter
+and grid arithmetic tests do not exercise MainWindow’s wiring. Shared GPU
+cache reuse, invalidation, and QRhi lifetime need actual rendering coverage.</p></li>
+<li><p><strong>Persistence.</strong> Group existing format/project round trips visibly. Test
+preserved materials, attributes, units, origins, transforms and raster
+calibration according to each format’s capabilities. Use independently
+authored fixtures as well as own-writer round trips, so reader and writer
+cannot agree on the same mistake.</p></li>
+<li><p><strong>Python as a second application front end.</strong> Add binding-specific contracts
+for array ownership/copy behaviour, object lifetime after layer removal or
+undo, error propagation and argument conversion. Exercise an exported action
+history through <code class="docutils literal notranslate"><span class="pre">--script</span></code> and compare resulting document properties. Avoid
+repeating every geometry algorithm in Python; keep packaged-helper execution.</p></li>
+<li><p><strong>General geometry.</strong> Keep MeshLab integration regressions here; library-level
+algorithm fixes belong in vcglib under its own rules. Do not turn its samples
+into a second MeshLab testing framework.</p></li>
+</ol>
+</section>
+<section id="execution-and-rollout">
+<h2>Execution and rollout<a class="headerlink" href="#execution-and-rollout" title="Link to this heading">¶</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">include(CTest)</span></code>/<code class="docutils literal notranslate"><span class="pre">BUILD_TESTING</span></code> and find Qt Test only when testing is enabled.
+Start with labels for contracts/components and runtime requirements; introduce a
+<code class="docutils literal notranslate"><span class="pre">fast</span></code> selection only after measuring it. Set the headless environment per
+eligible test, not globally. Add presets for ordinary headless checks, full
+behaviour/data checks, opt-in GPU checks, and benchmarks once their membership
+is concrete. The wheel remains validated against the installed repaired wheel.</p>
+<p>Use the already-built artifacts in packaging jobs: extend automatic headless
+checks to macOS/Windows incrementally rather than adding another complete
+dependency build and cache. Keep the manual dataset job; consider a scheduled
+full-data run. Add a bounded ASan/UBSan configuration for supported dependencies,
+especially malformed-input/I/O and geometry regressions, after basic reporting
+and suite selection work. This is separate from Release performance measurement.</p>
+<p>Recommended order: probe exit status and reporting; CTest metadata/settings;
+approved mechanical map; measured large-suite split; missing cross-layer
+contracts. Extract shared widget/render libraries only if concrete integration
+tests justify the production build change. The existing real Document/plugin
+integration is valuable and should not be replaced wholesale with mocks.</p>
+<p>Qt Test already supports per-row selection, data-tag enumeration, watchdogs and
+JUnit output (<a class="reference external" href="https://doc.qt.io/qt-6/qtest-overview.html">Qt Test overview</a>).
+CTest provides label selection, timeouts, processor-aware scheduling and JUnit
+process results (<a class="reference external" href="https://cmake.org/cmake/help/latest/manual/ctest.1.html">CTest manual</a>).</p>
+</section>
+<section id="audit-limits">
+<h2>Audit limits<a class="headerlink" href="#audit-limits" title="Link to this heading">¶</a></h2>
+<p>This proposal is based on source/build-registration inspection. No tests, GPU
+probes, native UI interactions, benchmarks, or rebuild were run for this review.
+No application/test implementation, CMake file, fixture, or existing maintainer
+edit was changed. The mapping needs approval before implementation.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Testing Framework</a><ul>
+<li><a class="reference internal" href="#recommendation">Recommendation</a></li>
+<li><a class="reference internal" href="#measured-inventory">Measured inventory</a></li>
+<li><a class="reference internal" href="#improve-reliability-before-moving-files">Improve reliability before moving files</a><ul>
+<li><a class="reference internal" href="#make-gpu-checks-fail-the-process">Make GPU checks fail the process</a></li>
+<li><a class="reference internal" href="#give-expensive-algorithms-a-process-boundary">Give expensive algorithms a process boundary</a></li>
+<li><a class="reference internal" href="#make-coverage-and-omissions-visible">Make coverage and omissions visible</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#organization-map-first-a-mechanical-move-only">Organization map: first, a mechanical move only</a></li>
+<li><a class="reference internal" href="#split-by-responsibilities-only-after-the-mechanical-move">Split by responsibilities only after the mechanical move</a></li>
+<li><a class="reference internal" href="#coverage-priorities-from-the-application-design">Coverage priorities from the application design</a></li>
+<li><a class="reference internal" href="#execution-and-rollout">Execution and rollout</a></li>
+<li><a class="reference internal" href="#audit-limits">Audit limits</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

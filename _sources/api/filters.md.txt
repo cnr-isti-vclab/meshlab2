@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 423 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 430 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -276,7 +276,7 @@ Computes per-edge RGBA colors from expressions.
 
 Color function using muparser lib to generate a new RGBA color for every edge of a **polyline layer**. Each edge takes one flat color, which is what distinguishes this from interpolating the endpoint vertex colors — pick *Per-Edge* as the edge color source in the render panel to see it.
 
-**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
+**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, the position along the edge's chain `es earc eidx ech`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
 
 **Parameters:**
 
@@ -549,6 +549,28 @@ Colors differ on every run unless a **Random seed** is given. The usual reason t
 **Parameters:**
 
 - **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the color assignment exactly reproducible.
+```
+
+---
+
+(filter-set-random-polyline-color)=
+
+## Set Random Polyline Color
+
+**Categories:** `Attribute/Color`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Assign a random color to each connected polyline of an edge layer.
+
+```{py:function} ms.set_random_polyline_color(**params)
+:module: _meshlab
+
+Gives every connected polyline of a **polyline layer** its own edge color, the way *Set Random Component Color* does for the pieces of a surface. Two edges belong to the same polyline when they share a vertex, so a branching tree is one piece and its separate curves are not.
+
+The view switches to per-edge color. Up to 100 distinct colors are used; with more polylines than that, colors repeat.
+
+This filter has no parameters.
 ```
 
 ---
@@ -954,6 +976,64 @@ Compute the principal directions of curvature with different algorithms. The sel
 - **Scale** (*absperc*, default: `@bboxDiagTenth`) — Scale for scale-dependent methods.
 - **Autoclean** (*bool*, default: `True`) — Remove unreferenced vertices before computing.
 - **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the PCA method's point sampling exactly reproducible.
+```
+
+---
+
+(filter-define-custom-edge-point-attribute)=
+
+## Define Custom Edge Point Attribute
+
+**Categories:** `Attribute/Custom`
+
+**Plugin:** meshlab2.filter.expression
+
+Defines and fills a custom per-edge point attribute.
+
+```{py:function} ms.define_custom_edge_point_attribute(**params)
+:module: _meshlab
+
+Add a new per-edge custom point attribute to the current **polyline layer** and fill it with the defined functions. A point attribute called `dir` is read in later formulas as `dir_x`, `dir_y` and `dir_z`.
+
+Attribute names must contain only letters, numbers and underscores. The attribute is read by name in the edge expression filters (*Select Edges by Expression*, *Compute Edge Color by Expression*, *Compute Edge Scalar by Expression*), and survives undo and Duplicate Layer; it is not saved to file.
+
+**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, the position along the edge's chain `es earc eidx ech`, other custom edge attributes, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
+
+**Parameters:**
+
+- **name** (*string*, default: `CustomAttrName`) — Name of the new custom attribute.
+- **x_expr** (*string*, default: `emx`) — Expression for X component.
+- **y_expr** (*string*, default: `emy`) — Expression for Y component.
+- **z_expr** (*string*, default: `emz`) — Expression for Z component.
+- **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
+```
+
+---
+
+(filter-define-custom-edge-scalar-attribute)=
+
+## Define Custom Edge Scalar Attribute
+
+**Categories:** `Attribute/Custom`
+
+**Plugin:** meshlab2.filter.expression
+
+Defines and fills a custom per-edge scalar attribute.
+
+```{py:function} ms.define_custom_edge_scalar_attribute(**params)
+:module: _meshlab
+
+Add a new per-edge custom scalar attribute to the current **polyline layer** and fill it with the defined function.
+
+Attribute names must contain only letters, numbers and underscores. The attribute is read by name in the edge expression filters (*Select Edges by Expression*, *Compute Edge Color by Expression*, *Compute Edge Scalar by Expression*), and survives undo and Duplicate Layer; it is not saved to file.
+
+**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, the position along the edge's chain `es earc eidx ech`, other custom edge attributes, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
+
+**Parameters:**
+
+- **name** (*string*, default: `CustomAttrName`) — Name of the new custom attribute.
+- **expr** (*string*, default: `elen`) — Expression used to compute the scalar attribute.
+- **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
 ```
 
 ---
@@ -1554,7 +1634,7 @@ Scalar function using muparser lib to write one value per edge of a **polyline l
 
 Edge scalars survive a PLY round trip as a `quality` property on the edge element; tick *Edge Scalar* in the save dialog to keep them.
 
-**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
+**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, the position along the edge's chain `es earc eidx ech`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
 
 **Parameters:**
 
@@ -2210,6 +2290,46 @@ Unsharp masking exaggerates local variation by adding back the difference betwee
 - **weight** (*double*, default: `0.3`) — Unsharp weight applied to the high-frequency quality component.
 - **weightOrig** (*double*, default: `1.0`) — Weight of the original quality signal.
 - **iterations** (*int*, default: `5`) — Number of Laplacian smoothing iterations used to build the low-pass quality signal.
+```
+
+---
+
+(filter-smooth-edge-scalar)=
+
+## Smooth Edge Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.unsharp
+
+Laplacian smoothing of edge scalar values.
+
+```{py:function} ms.smooth_edge_scalar(**params)
+:module: _meshlab
+
+Laplacian smooth of the scalar per edge of a **polyline layer**: each edge takes the average of its own value and those of the edges sharing a vertex with it. Apply it several times for a stronger smoothing.
+
+This filter has no parameters.
+```
+
+---
+
+(filter-smooth-face-scalar)=
+
+## Smooth Face Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.unsharp
+
+Laplacian smoothing of face scalar values.
+
+```{py:function} ms.smooth_face_scalar(**params)
+:module: _meshlab
+
+Laplacian smooth of the scalar per face: each face takes the average of its own value and those of the faces sharing an edge with it. Apply it several times for a stronger smoothing.
+
+This filter has no parameters.
 ```
 
 ---
@@ -4146,16 +4266,17 @@ Sample a surface and relax the samples with a geodesic Voronoi/Lloyd process.
 ```{py:function} ms.sample_surface_by_voronoi_relaxation(**params)
 :module: _meshlab
 
-Compute a point sampling over the current mesh and perform Lloyd relaxation on the surface. The selected vertices of the current mesh become the final seeds, and two additional layers are produced: a Voronoi region mesh and a polyline representation of the Voronoi boundaries.
+Compute a point sampling over the current mesh and perform Lloyd relaxation on the surface. The final seeds are added as a point cloud layer. When every Voronoi region is a disk, three more layers are added: the Voronoi cells as polygons, their boundaries as a polyline, and the dual Delaunay triangulation of the seeds, which on an open mesh can be extended to the border. A region that wraps around a thin part of the mesh, such as the tube of a torus sampled sparsely, is not a disk; then only the samples are added. The current mesh keeps its colors: the chosen quantity of the final diagram (seed distance, border distance or region area) is stored as its vertex scalar.
 
 **Parameters:**
 
 - **iterNum** (*int*, default: `10`) — Number of Lloyd relaxation iterations.
 - **sampleNum** (*int*, default: `10`) — Target number of surface samples.
 - **radiusVariance** (*double*, default: `1.0`) — For quality-weighted distance, the metric varies between 1/x and x according to per-vertex quality.
-- **colorStrategy** (*enum*, default: `seed_distance`) — How the current mesh should be colored during Voronoi relaxation.
+- **scalarField** (*enum*, default: `seed_distance`) — Which quantity of the final Voronoi diagram is stored as the vertex scalar of the current mesh: the geodesic distance from the nearest seed, the geodesic distance from the region borders, or the area of the region the vertex belongs to.
 - **distanceType** (*enum*, default: `euclidean`) — Metric used by the Voronoi relaxation.
-- **preprocessFlag** (*bool*, default: `False`) — Refine the current mesh before relaxation so the supporting triangulation is dense enough for the requested sample count.
+- **preprocessFlag** (*bool*, default: `True`) — Refine the current mesh before relaxation so the supporting triangulation is dense enough for the requested sample count.
+- **delaunayToBorder** (*bool*, default: `False`) — On an open mesh the Delaunay triangulation of the seeds stops at the polygon through the outermost seeds. When checked, the points where the Voronoi boundaries meet the mesh border are added too, and each border cell is joined to its stretch of border by a straight chord, so the triangulation reaches the border.
 - **refineFactor** (*int*, default: `10`) — Controls how much the mesh is refined during preprocessing. Larger values create a denser supporting triangulation.
 - **perturbProbability** (*double*, default: `0.0`) — Probability that each seed is slightly perturbed during restricted relaxation.
 - **perturbAmount** (*double*, default: `0.001`) — Perturbation amplitude as a fraction of the bounding-box diagonal.
@@ -6474,13 +6595,16 @@ The fit uses selected **vertices**. If nothing is selected but some faces are, t
 
 Every point counts equally: the fit is purely positional, so face areas do not weight it and a densely tessellated region pulls the plane towards itself.
 
+A fitted plane has no side of its own: the average normal of the selected faces gives it one (with a vertex selection, the faces whose three vertices are selected; on a point cloud, the vertex normals), and **Plane Normal** says whether that normal ends along the positive axis or against it.
+
 The average distance from the selected points to the fitted plane is reported in the log, in mesh units, as a measure of how planar the selection actually was.
 
 **Parameters:**
 
 - **targetPlane** (*enum*, default: `xy`) — Target plane.
 - **rotAxis** (*enum*, default: `any`) — Rotation axis constraint.
-- **ToOrigin** (*bool*, default: `True`) — Also translate the mesh so that the centre of the selection's bounding box sits at the origin. Note this is the bounding-box centre of the selected points, not their centroid: for an uneven selection the two differ.
+- **planeNormal** (*enum*, default: `positive`) — Which way the selection faces after the rotation: with Positive the average normal of the selected faces points along the positive axis normal to the target plane (+Z for the XY plane), with Negative against it.
+- **ToOrigin** (*bool*, default: `True`) — Also translate the mesh so that the centroid of the selected points sits at the origin. The fitted plane goes through that centroid, so the selection ends on the target plane itself.
 ```
 
 ---
@@ -7671,6 +7795,30 @@ Delete all faces, turning mesh into point cloud.
 :module: _meshlab
 
 Delete ALL faces, turning the mesh into a pointcloud.
+
+This filter has no parameters.
+```
+
+---
+
+(filter-remove-selected-edges)=
+
+## Remove Selected Edges
+
+**Categories:** `Meshing/Deletion`
+
+**Plugin:** meshlab2.filter.select
+
+Delete the selected edges of a polyline, and the vertices they leave unused.
+
+```{py:function} ms.remove_selected_edges(**params)
+:module: _meshlab
+
+Delete the selected polyline edges. An end of a removed edge is deleted too when no remaining edge or face uses it, so cutting a piece out of a polyline leaves no stray points; vertices that were already on their own are kept.
+
+The sides of triangles are not edges here: a triangle mesh stores none.
+
+Selection tool shortcut, in edge mode: `X`.
 
 This filter has no parameters.
 ```
@@ -9242,7 +9390,8 @@ Practical tuning notes:
 - **texelsPerUnit** (*double*, default: `0.0`) — Unit-to-texel scale. Leave `0` to let xatlas estimate a suitable value automatically. Higher values allocate more texture area to the mesh and can make it harder to stay within a single atlas. A practical range is highly model-dependent, but values around `1..256` are much more common than very large values.
 - **resolution** (*int*, default: `0`) — If `0`, xatlas chooses a single-atlas size automatically. If greater than `0`, xatlas tries to match this atlas resolution. Large requested resolutions, especially with high texels-per-unit or padding, can force xatlas to create multiple atlases. Common values are `512`, `1024`, `2048`, and `4096`.
 - **bruteForce** (*bool*, default: `False`) — Use the slower but higher-quality chart packing strategy. This is the main option to try when you want more aggressive packing and better atlas utilization.
-- **use_dummy_texture** (*bool*, default: `False`) — If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views.
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into an atlas of the computed resolution. Texels that only move by a quarter turn and a whole number of texels are copied exactly; the others are sampled. Off, the old textures, which no longer fit the new coordinates, are removed.
+- **use_dummy_texture** (*bool*, default: `False`) — If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views. Used when there are no textures to resample, or *Resample textures* is off.
 - **dummy_img_size** (*int*, default: `1024`) — The side of the generated dummy texture, which is square, in texels. Common values are `512`, `1024`, and `2048`.
 - **dummy_check_size** (*int*, default: `32`) — Size of the check or grid cells in pixels. A practical range is usually `8..128` depending on texture resolution.
 - **dummy_type** (*enum*, default: `checkerboard`) — Choose between a checkerboard, a line grid, and a UV grid whose lines along U are red and along V blue, for the generated dummy texture.
@@ -9491,6 +9640,7 @@ Leave 0 for automatic calculation.
 - **textdim** (*int*, default: `1024`) — Gives an indication on how big the texture is.
 - **border** (*int*, default: `2`) — Specifies how many pixels to be left between triangles in parametrization domain.
 - **method** (*enum*, default: `space_optimizing`) — Choose space optimizing to map smaller faces into smaller triangles in parametrizazion domain.
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into images of *Texture Dimension*. Off, the old textures, which no longer fit the new coordinates, are removed.
 ```
 
 ---
@@ -9542,6 +9692,7 @@ Requires at least one visible raster with a valid camera and a 2-manifold mesh.
 
 **Parameters:**
 
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.
 - **useDistanceWeight** (*bool*, default: `True`) — Includes a weight accounting for the distance to the camera during the computation of reference images.
 - **useImgBorderWeight** (*bool*, default: `True`) — Includes a weight accounting for the distance to the image border during the computation of reference images.
 - **useAlphaWeight** (*bool*, default: `False`) — If true, alpha channel of the image is used as additional weight. Makes it possible to mask-out parts of images that should not be projected on the mesh.
@@ -9573,6 +9724,7 @@ Requires at least one visible raster with a valid camera and a 2-manifold mesh.
 
 **Parameters:**
 
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.
 - **textureSize** (*int*, default: `1024`) — The side of the generated texture, which is square, in texels.
 - **textureName** (*string*, default: ``) — Name of the new texture, which is also its file name when the mesh is saved. Leave it empty to name it after the layer.
 - **colorCorrection** (*bool*, default: `True`) — If true, the final texture is corrected to ensure seamless transitions between adjacent patches.
@@ -10349,20 +10501,20 @@ This filter has no parameters.
 
 **Plugin:** meshlab2.filter.select
 
-Grow the selection by one ring of faces or vertices.
+Grow the selection by one ring of faces, edges or vertices.
 
 ```{py:function} ms.dilate_selection(**params)
 :module: _meshlab
 
-Grow the selection by one ring: everything that shares a face or a vertex with it joins in.
+Grow the selection by one ring: everything that shares a face, an edge or a vertex with it joins in.
 
-On a face selection, the faces touching a selected face are added. On a vertex selection, the vertices sharing a face with a selected one are added. Choose which with **Elements**; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.
+On a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are polyline edges; triangle sides are not reached. Choose which with **Elements**; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.
 
 Selection tool shortcut: `+`.
 
 **Parameters:**
 
-- **element** (*enum*, default: `both`) — Which selection to grow. *Faces (vertices follow)* is the classic behavior: it works on the face selection and sets the vertex selection to match. *Faces only* and *Vertices only* change just that kind and leave the other exactly as it is. Use *Vertices only* for a selection made as vertices, which the classic mode would clear.
+- **element** (*enum*, default: `both`) — Which selection to grow. *Faces (vertices follow)* is the classic behavior: it works on the face selection and sets the vertex selection to match. *Faces only*, *Edges only* and *Vertices only* change just that kind and leave the other exactly as it is. Use *Vertices only* for a selection made as vertices, which the classic mode would clear.
 ```
 
 ---
@@ -10375,20 +10527,20 @@ Selection tool shortcut: `+`.
 
 **Plugin:** meshlab2.filter.select
 
-Shrink the selection by one ring of faces or vertices.
+Shrink the selection by one ring of faces, edges or vertices.
 
 ```{py:function} ms.erode_selection(**params)
 :module: _meshlab
 
 Shrink the selection by one ring: only what is completely surrounded by the selection stays.
 
-On a face selection, a face stays if none of its corners also belongs to an unselected face. On a vertex selection, a vertex stays if every face around it has all three corners selected. Choose which with **Elements**; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.
+On a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are polyline edges; triangle sides are not reached. Choose which with **Elements**; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.
 
 Selection tool shortcut: `-`.
 
 **Parameters:**
 
-- **element** (*enum*, default: `both`) — Which selection to shrink. *Faces (vertices follow)* is the classic behavior: it works on the face selection and sets the vertex selection to match. *Faces only* and *Vertices only* change just that kind and leave the other exactly as it is. Use *Vertices only* for a selection made as vertices, which the classic mode would clear.
+- **element** (*enum*, default: `both`) — Which selection to shrink. *Faces (vertices follow)* is the classic behavior: it works on the face selection and sets the vertex selection to match. *Faces only*, *Edges only* and *Vertices only* change just that kind and leave the other exactly as it is. Use *Vertices only* for a selection made as vertices, which the classic mode would clear.
 ```
 
 ---
@@ -10401,15 +10553,18 @@ Selection tool shortcut: `-`.
 
 **Plugin:** meshlab2.filter.select
 
-Invert the current set of selected faces/vertices.
+Invert the current set of selected faces, vertices and edges.
 
 ```{py:function} ms.invert_selection(**params)
 :module: _meshlab
+
+Invert the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.
 
 **Parameters:**
 
 - **InvFaces** (*bool*, default: `@hasSelectedFaces`) — If true the filter will invert the set of selected faces.
 - **InvVerts** (*bool*, default: `@hasSelectedVerts`) — If true the filter will invert the set of selected vertices.
+- **InvEdges** (*bool*, default: `@hasSelectedEdges`) — If true the filter will invert the set of selected edges of a polyline layer.
 ```
 
 ---
@@ -10422,15 +10577,18 @@ Invert the current set of selected faces/vertices.
 
 **Plugin:** meshlab2.filter.select
 
-Select all the faces/vertices of the current mesh.
+Select all the faces, vertices and edges of the current mesh.
 
 ```{py:function} ms.select_all(**params)
 :module: _meshlab
+
+Select all the faces, vertices and edges of the current mesh. Edges are the real edges of a polyline layer, not the sides of triangles.
 
 **Parameters:**
 
 - **allFaces** (*bool*, default: `True`) — If true the filter will select all the faces.
 - **allVerts** (*bool*, default: `True`) — If true the filter will select all the vertices.
+- **allEdges** (*bool*, default: `True`) — If true the filter will select all the edges of a polyline layer.
 ```
 
 ---
@@ -10443,15 +10601,18 @@ Select all the faces/vertices of the current mesh.
 
 **Plugin:** meshlab2.filter.select
 
-Clear the current set of selected faces/vertices.
+Clear the current set of selected faces, vertices and edges.
 
 ```{py:function} ms.select_none(**params)
 :module: _meshlab
+
+Clear the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.
 
 **Parameters:**
 
 - **allFaces** (*bool*, default: `True`) — If true the filter will de-select all the faces.
 - **allVerts** (*bool*, default: `True`) — If true the filter will de-select all the vertices.
+- **allEdges** (*bool*, default: `True`) — If true the filter will de-select all the edges of a polyline layer.
 ```
 
 ---
@@ -10500,7 +10661,7 @@ Selects polyline edges for which a boolean expression evaluates true.
 
 Boolean function using muparser lib to select the **real edges of a polyline layer** — the kind produced by the *Create Polyline* filters — not the sides of triangles.
 
-**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
+**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, the position along the edge's chain `es earc eidx ech`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
 
 **Parameters:**
 
@@ -10983,7 +11144,7 @@ Select edges shared by more than two faces.
 
 Marks every edge with more than two incident faces. Such edges have no well-defined surface either side, which is why they break booleans, offsetting, orientation and most reconstruction — so finding them is usually the first step in diagnosing a mesh that misbehaves for no visible reason.
 
-The selection lands on the per-face edge flags, so it can be turned into a polyline with *Create Polyline from Selected Edges* to see exactly where the trouble is.
+The selection lands on the per-face edge flags, which the 3D view draws as selected edges; *Create Polyline from Selected Edges* turns them into a polyline layer.
 
 Competing implementation: *Select non Manifold Edges* does the same with vcglib.
 
@@ -11188,9 +11349,9 @@ Select vertices or faces whose screen projection falls inside a polygon.
 ```{py:function} ms.select_by_screen_polygon(**params)
 :module: _meshlab
 
-Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices (or face centroids) of the current mesh that project inside it. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool's polygon mode (**P**), and is equally usable from scripting.
+Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool's polygon mode (**P**), and is equally usable from scripting.
 
-Everything else -- *Composition*, *Visible faces only*, *Expand to* -- is as in *Select by Screen Rectangle*.
+Everything else -- *Composition*, *Touching*, *Visible faces only*, *Expand to* -- is as in *Select by Screen Rectangle*.
 
 **Parameters:**
 
@@ -11201,9 +11362,10 @@ Everything else -- *Composition*, *Visible faces only*, *Expand to* -- is as in 
 - **uv_pan_y** (*double*, default: `0.5`) — UV-view pan (Y), used when space = uv.
 - **uv_zoom** (*double*, default: `1.0`) — UV-view zoom, used when space = uv.
 - **polygon** (*string*, default: `[[0,0],[1,0],[1,1],[0,1]]`) — The outline, as a JSON array of [x, y] points in normalized viewport coordinates (origin bottom-left, y up, 0..1): at least three, closed implicitly. The default covers the whole viewport.
-- **element** (*enum*, default: `face`) — Whether to select vertices or faces (by centroid).
+- **element** (*enum*, default: `face`) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).
 - **mode** (*enum*, default: `replace`) — Replace the current selection, add to it, or subtract from it.
-- **visible_only** (*bool*, default: `False`) — When selecting faces in the 3D view, keep only faces not occluded from the current viewpoint (ray-traced visibility).
+- **touch** (*bool*, default: `False`) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.
+- **visible_only** (*bool*, default: `False`) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With *Touching*, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.
 - **expand_to** (*enum*, default: `none`) — Grow what the polygon touched to the whole piece it belongs to, so grazing one triangle takes all of it. *Connected components* follow the mesh's own connectivity. *UV islands* also stop at UV seams, the edges whose two sides have different UVs, so each island is one piece of the UV layout; the mesh needs UVs for it. The growth starts from what the polygon hit rather than from the finished selection, so it composes with the modes as you would expect: subtract removes the whole piece under the polygon instead of growing whatever was left behind. Vertices are grown through their faces, so a vertex on a seam takes the islands on both sides. Face-face adjacency is built on demand, so this costs more than a plain drag.
 ```
 
@@ -11222,7 +11384,7 @@ Select vertices or faces whose screen projection falls inside a rectangle.
 ```{py:function} ms.select_by_screen_rectangle(**params)
 :module: _meshlab
 
-Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices (or face centroids) of the current mesh that project inside the rectangle. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.
+Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With *Touching*, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.
 
 *Expand to* is what the rubber-band tool's **C** (connected components) and **T** (UV islands) modifiers set: the rectangle only has to graze a piece for all of it to be selected.
 
@@ -11238,9 +11400,10 @@ Screen-space rubber-band selection. Given a camera and a rectangle in normalized
 - **rect_min_y** (*double*, default: `0.0`) — Bottom edge, normalized [0..1], y up.
 - **rect_max_x** (*double*, default: `1.0`) — Right edge, normalized [0..1].
 - **rect_max_y** (*double*, default: `1.0`) — Top edge, normalized [0..1], y up.
-- **element** (*enum*, default: `face`) — Whether to select vertices or faces (by centroid).
+- **element** (*enum*, default: `face`) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).
 - **mode** (*enum*, default: `replace`) — Replace the current selection, add to it, or subtract from it.
-- **visible_only** (*bool*, default: `False`) — When selecting faces in the 3D view, keep only faces not occluded from the current viewpoint (ray-traced visibility).
+- **touch** (*bool*, default: `False`) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.
+- **visible_only** (*bool*, default: `False`) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With *Touching*, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.
 - **expand_to** (*enum*, default: `none`) — Grow what the rectangle touched to the whole piece it belongs to, so grazing one triangle takes all of it. *Connected components* follow the mesh's own connectivity. *UV islands* also stop at UV seams, the edges whose two sides have different UVs, so each island is one piece of the UV layout; the mesh needs UVs for it. The growth starts from what the rectangle hit rather than from the finished selection, so it composes with the modes as you would expect: subtract removes the whole piece under the rectangle instead of growing whatever was left behind. Vertices are grown through their faces, so a vertex on a seam takes the islands on both sides. Face-face adjacency is built on demand, so this costs more than a plain drag.
 ```
 
@@ -11486,9 +11649,12 @@ Make an image file the texture of the current mesh, mapped by its UV coordinates
 
 Loads an image file and makes it the only texture of the current mesh, replacing the textures it had. The mesh needs texture coordinates, per wedge or per vertex. To make a test pattern instead, see *Set Dummy Texture*.
 
+With one texture chosen in **Replace**, only that texture's image is replaced, under the new file's name, and the mesh's other textures and materials stay as they are.
+
 **Parameters:**
 
 - **textureFile** (*fileopen*, default: ``) — The image that becomes the only texture of the mesh.
+- **texture** (*textureref*, default: `0`) — The texture whose image the file replaces, or all of them, leaving the file as the only texture.
 ```
 
 ---
@@ -11515,7 +11681,7 @@ Converts an object-space normal map into a tangent-space normal map using the cu
 - **targetNormalMap** (*textureoutputref*, default: ``) — Where the generated tangent-space normal map goes: over the image of an existing texture, whose file is left alone, or into a new texture added to the mesh, named as given here or after the layer when left empty. Saving the mesh writes it.
 - **bindAsPbrNormal** (*bool*, default: `True`) — If enabled, the converted texture is added to the mesh associated texture list and assigned to the selected slot's PBR normal channel.
 - **invertX** (*bool*, default: `False`) — Invert the tangent-space X channel in the generated normal map.
-- **invertY** (*bool*, default: `False`) — Invert the tangent-space Y channel in the generated normal map.
+- **invertY** (*bool*, default: `False`) — Invert the tangent-space Y (green) channel. Off, green points up the texture (increasing V), as glTF and USD define a normal map and as MeshLab renders one (the OpenGL convention); on, it points down, the DirectX convention some tools expect.
 - **invertZ** (*bool*, default: `False`) — Invert the tangent-space Z channel in the generated normal map.
 - **normalScale** (*double*, default: `1.0`) — Normal intensity stored in the selected material slot when binding the converted map as a PBR normal texture.
 ```
@@ -12115,6 +12281,28 @@ Projects color information from all visible and valid rasters onto the mesh vert
 - **usealpha** (*bool*, default: `False`) — If true, the alpha channel of the raster image is used as an additional weight.
 - **blankColor** (*color*, default: `#00000000`) — Areas with no valid projection will be filled with this color. If all channels are 0, the original color is preserved.
 - **preserveoccluded** (*bool*, default: `False`) — If true, depth-occluded vertices keep their original color instead of being assigned the blank color.
+```
+
+---
+
+(filter-transfer-color-from-edge-to-vertex)=
+
+## Transfer Color from Edge to Vertex
+
+**Categories:** `Transfer/Within a Mesh`, `Attribute/Color`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Average the colors of the edges around each vertex of a polyline into vertex colors.
+
+```{py:function} ms.transfer_color_from_edge_to_vertex(**params)
+:module: _meshlab
+
+Sets each vertex of a **polyline layer** to the plain average of the colors of its incident edges; vertices with no edge keep their color. Use it to keep a per-edge coloring in a format or a rendering mode that only knows vertex colors.
+
+The opposite direction needs no filter: *Compute Edge Color by Expression* with `(r0+r1)/2`, `(g0+g1)/2`, `(b0+b1)/2` averages the two endpoints of each edge.
+
+This filter has no parameters.
 ```
 
 ---

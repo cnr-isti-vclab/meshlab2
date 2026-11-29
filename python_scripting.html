@@ -334,6 +334,26 @@ undo path into the script editor.</p></li>
 exact replay, while compact scripts omit parameters that matched the descriptor
 defaults at the time each action was recorded.</p>
 </section>
+<section id="running-scripts-from-the-command-line">
+<h2>Running Scripts from the Command Line<a class="headerlink" href="#running-scripts-from-the-command-line" title="Link to this heading">¶</a></h2>
+<p>The application runs a script with no window and exits:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>MeshLab<span class="w"> </span>--script<span class="w"> </span>clean.py<span class="w"> </span>input.ply<span class="w"> </span>output.ply
+</pre></div>
+</div>
+<p>On macOS the executable is <code class="docutils literal notranslate"><span class="pre">MeshLab.app/Contents/MacOS/MeshLab</span></code>. The script runs as
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">clean.py</span></code> would run it: as <code class="docutils literal notranslate"><span class="pre">__main__</span></code>, with its arguments in <code class="docutils literal notranslate"><span class="pre">sys.argv</span></code> and
+its own directory first on <code class="docutils literal notranslate"><span class="pre">sys.path</span></code>. As in the console, <code class="docutils literal notranslate"><span class="pre">ms</span></code> is a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> on a
+fresh, empty document, with the per-filter methods attached, and <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">pymeshlab2</span></code>
+works, so a script exported from the undo graph runs unchanged, and so does one
+written for the <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> wheel. Output goes to the terminal; the exit status is
+<code class="docutils literal notranslate"><span class="pre">sys.exit()</span></code>’s, or 1 when the script raises. There is no <code class="docutils literal notranslate"><span class="pre">mlgui</span></code>, since there is no
+view.</p>
+<p>It uses the application’s own interpreter and plugins, so it needs no Python install,
+and filters read the preferences saved by the application. On Linux with no display
+it runs offscreen; <code class="docutils literal notranslate"><span class="pre">render_snapshot()</span></code> still needs a GPU and a window server there.
+On Windows the console prompt returns before the script finishes, since <code class="docutils literal notranslate"><span class="pre">MeshLab.exe</span></code>
+is a GUI program; <code class="docutils literal notranslate"><span class="pre">start</span> <span class="pre">/wait</span> <span class="pre">MeshLab.exe</span> <span class="pre">--script</span> <span class="pre">...</span></code> waits for it.</p>
+</section>
 <section id="available-module-objects">
 <h2>Available Module Objects<a class="headerlink" href="#available-module-objects" title="Link to this heading">¶</a></h2>
 <p>The public <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> facade exposes:</p>
@@ -433,6 +453,21 @@ is why <code class="docutils literal notranslate"><span class="pre">set_mesh_vis
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">ms</span><span class="o">.</span><span class="n">list_filters</span><span class="p">():</span>
     <span class="k">if</span> <span class="s2">"texture"</span> <span class="ow">in</span> <span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">python_name</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ms.filter_descriptor(name)</span></code> returns everything else the filter declares, as a dict
+keyed as in its <code class="docutils literal notranslate"><span class="pre">filters.json</span></code>: <code class="docutils literal notranslate"><span class="pre">shortDescription</span></code>, <code class="docutils literal notranslate"><span class="pre">longDescriptionMarkdown</span></code>,
+<code class="docutils literal notranslate"><span class="pre">categories</span></code>, <code class="docutils literal notranslate"><span class="pre">tags</span></code>, <code class="docutils literal notranslate"><span class="pre">inputDomain</span></code>, <code class="docutils literal notranslate"><span class="pre">outputDomain</span></code>, <code class="docutils literal notranslate"><span class="pre">inputRequirements</span></code>,
+<code class="docutils literal notranslate"><span class="pre">outputModifies</span></code>, <code class="docutils literal notranslate"><span class="pre">references</span></code>, and <code class="docutils literal notranslate"><span class="pre">parameters</span></code>, each with <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>,
+<code class="docutils literal notranslate"><span class="pre">help</span></code>, <code class="docutils literal notranslate"><span class="pre">group</span></code>, <code class="docutils literal notranslate"><span class="pre">default</span></code> and, where declared, <code class="docutils literal notranslate"><span class="pre">min</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code>, <code class="docutils literal notranslate"><span class="pre">enumOptions</span></code>,
+<code class="docutils literal notranslate"><span class="pre">enabledWhen</span></code> and <code class="docutils literal notranslate"><span class="pre">meshRequirements</span></code>. It also lists the parameters the framework adds
+to some filters, such as <code class="docutils literal notranslate"><span class="pre">selectedOnly</span></code>, and gives defaults and ranges resolved against
+the current mesh: a size declared as 1% of the bounding box diagonal arrives in model
+units.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">d</span> <span class="o">=</span> <span class="n">ms</span><span class="o">.</span><span class="n">filter_descriptor</span><span class="p">(</span><span class="s2">"remesh_isotropically_vcglib"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"shortDescription"</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">d</span><span class="p">[</span><span class="s2">"parameters"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="s2">"type"</span><span class="p">],</span> <span class="n">p</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default"</span><span class="p">),</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">p</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span>
 </pre></div>
 </div>
 </section>
@@ -635,6 +670,7 @@ when you need exact parameter names.</p></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#console-and-script-editor">Console and Script Editor</a></li>
+<li><a class="reference internal" href="#running-scripts-from-the-command-line">Running Scripts from the Command Line</a></li>
 <li><a class="reference internal" href="#available-module-objects">Available Module Objects</a></li>
 <li><a class="reference internal" href="#meshset-basics">MeshSet Basics</a><ul>
 <li><a class="reference internal" href="#mesh-index-vs-mesh-id">Mesh index vs mesh id</a></li>

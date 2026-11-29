@@ -322,6 +322,10 @@
         <li><a href="api/types.html#meshlab.FilterRunResult.document_modified">document_modified (_meshlab.FilterRunResult attribute)</a>
 </li>
     </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="api/meshset.html#meshlab.MeshSet.document_origin">document_origin() (_meshlab.MeshSet method)</a>
+</li>
+    </ul></td>
   </tr></table>
 </section>
 
@@ -332,6 +336,10 @@
         <li><a href="api/types.html#meshlab.FilterRunResult.error_message">error_message (_meshlab.FilterRunResult attribute)</a>
 </li>
     </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="api/meshset.html#meshlab.MeshSet.export_visible_layers">export_visible_layers() (_meshlab.MeshSet method)</a>
+</li>
+    </ul></td>
   </tr></table>
 </section>
 
@@ -339,6 +347,8 @@
   <h2>F</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="api/meshset.html#meshlab.MeshSet.filter_descriptor">filter_descriptor() (_meshlab.MeshSet method)</a>
+</li>
         <li><a href="api/meshset.html#meshlab.MeshSet.filter_list">filter_list() (_meshlab.MeshSet method)</a>
 </li>
     </ul></td>
@@ -357,10 +367,12 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="api/types.html#meshlab.FilterInfo.id">id (_meshlab.FilterInfo attribute)</a>
 </li>
-        <li><a href="api/types.html#meshlab.FilterRunResult.info_messages">info_messages (_meshlab.FilterRunResult attribute)</a>
+        <li><a href="api/meshset.html#meshlab.MeshSet.import_layers">import_layers() (_meshlab.MeshSet method)</a>
 </li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="api/types.html#meshlab.FilterRunResult.info_messages">info_messages (_meshlab.FilterRunResult attribute)</a>
+</li>
         <li><a href="api/meshset.html#meshlab.MeshSet.is_current_mesh_visible">is_current_mesh_visible() (_meshlab.MeshSet method)</a>
 </li>
         <li><a href="api/meshset.html#meshlab.MeshSet.is_mesh_visible">is_mesh_visible() (_meshlab.MeshSet method)</a>
@@ -667,6 +679,10 @@
 </li>
         <li><a href="api/filters.html#meshlab.ms.cut_along_selected_edges">ms.cut_along_selected_edges() (in module _meshlab)</a>
 </li>
+        <li><a href="api/filters.html#meshlab.ms.define_custom_edge_point_attribute">ms.define_custom_edge_point_attribute() (in module _meshlab)</a>
+</li>
+        <li><a href="api/filters.html#meshlab.ms.define_custom_edge_scalar_attribute">ms.define_custom_edge_scalar_attribute() (in module _meshlab)</a>
+</li>
         <li><a href="api/filters.html#meshlab.ms.define_custom_face_point_attribute">ms.define_custom_face_point_attribute() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.define_custom_face_scalar_attribute">ms.define_custom_face_scalar_attribute() (in module _meshlab)</a>
@@ -827,12 +843,12 @@
 </li>
         <li><a href="api/filters.html#meshlab.ms.pack_uv_charts_geogram">ms.pack_uv_charts_geogram() (in module _meshlab)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="api/filters.html#meshlab.ms.pack_uv_charts_vcglib">ms.pack_uv_charts_vcglib() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.parametrize_by_abstract_domain">ms.parametrize_by_abstract_domain() (in module _meshlab)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="api/filters.html#meshlab.ms.parametrize_by_angle_based_flattening_geogram">ms.parametrize_by_angle_based_flattening_geogram() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.parametrize_by_as_rigid_as_possible_libigl">ms.parametrize_by_as_rigid_as_possible_libigl() (in module _meshlab)</a>
@@ -944,6 +960,8 @@
         <li><a href="api/filters.html#meshlab.ms.remove_isolated_components_by_face_count">ms.remove_isolated_components_by_face_count() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.remove_isolated_folded_faces_by_edge_flip">ms.remove_isolated_folded_faces_by_edge_flip() (in module _meshlab)</a>
+</li>
+        <li><a href="api/filters.html#meshlab.ms.remove_selected_edges">ms.remove_selected_edges() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.remove_selected_faces">ms.remove_selected_faces() (in module _meshlab)</a>
 </li>
@@ -1109,6 +1127,8 @@
 </li>
         <li><a href="api/filters.html#meshlab.ms.set_random_layer_color">ms.set_random_layer_color() (in module _meshlab)</a>
 </li>
+        <li><a href="api/filters.html#meshlab.ms.set_random_polyline_color">ms.set_random_polyline_color() (in module _meshlab)</a>
+</li>
         <li><a href="api/filters.html#meshlab.ms.set_raster_camera">ms.set_raster_camera() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.set_texture_from_file">ms.set_texture_from_file() (in module _meshlab)</a>
@@ -1145,9 +1165,13 @@
 </li>
         <li><a href="api/filters.html#meshlab.ms.simplify_point_cloud">ms.simplify_point_cloud() (in module _meshlab)</a>
 </li>
+        <li><a href="api/filters.html#meshlab.ms.smooth_edge_scalar">ms.smooth_edge_scalar() (in module _meshlab)</a>
+</li>
         <li><a href="api/filters.html#meshlab.ms.smooth_face_color">ms.smooth_face_color() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.smooth_face_normals">ms.smooth_face_normals() (in module _meshlab)</a>
+</li>
+        <li><a href="api/filters.html#meshlab.ms.smooth_face_scalar">ms.smooth_face_scalar() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.smooth_point_cloud_normals">ms.smooth_point_cloud_normals() (in module _meshlab)</a>
 </li>
@@ -1208,6 +1232,8 @@
         <li><a href="api/filters.html#meshlab.ms.transfer_abstract_domain_from_another_layer">ms.transfer_abstract_domain_from_another_layer() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.transfer_color_from_current_raster_to_vertex">ms.transfer_color_from_current_raster_to_vertex() (in module _meshlab)</a>
+</li>
+        <li><a href="api/filters.html#meshlab.ms.transfer_color_from_edge_to_vertex">ms.transfer_color_from_edge_to_vertex() (in module _meshlab)</a>
 </li>
         <li><a href="api/filters.html#meshlab.ms.transfer_color_from_face_to_vertex">ms.transfer_color_from_face_to_vertex() (in module _meshlab)</a>
 </li>
