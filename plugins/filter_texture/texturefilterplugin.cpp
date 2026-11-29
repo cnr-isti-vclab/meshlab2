@@ -337,11 +337,11 @@ public:
             shadingNormal = vcg::NormalizedTriangleNormal(f);
         shadingNormal.Normalize();
 
-        // The face's tangent frame, from the shared code (vcg::tri::TextureResampling). This filter
-        // measures v downwards, as image rows run, so its bitangent points along decreasing v.
-        const vcg::Point2f uv[3] = { vcg::Point2f(f.cWT(0).U(), 1.0f - f.cWT(0).V()),
-                                     vcg::Point2f(f.cWT(1).U(), 1.0f - f.cWT(1).V()),
-                                     vcg::Point2f(f.cWT(2).U(), 1.0f - f.cWT(2).V()) };
+        // The face's tangent frame, from the shared code (vcg::tri::TextureResampling): tangent
+        // along increasing u, bitangent along increasing v, so green is +Y up the texture, as
+        // glTF and USD's UsdPreviewSurface define a normal map and as the renderer reads one.
+        // Invert Y gives the other (DirectX) convention.
+        const vcg::Point2f uv[3] = { f.cWT(0).P(), f.cWT(1).P(), f.cWT(2).P() };
         vcg::Point3f tangent, bitangent;
         if (!vcg::tri::TextureResampling<VCGMesh>::TangentFrame(f, uv, shadingNormal, tangent, bitangent)) {
             tangent = fallbackTangentForNormal(shadingNormal);

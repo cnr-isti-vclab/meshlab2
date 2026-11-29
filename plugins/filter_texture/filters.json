@@ -996,7 +996,7 @@
         {
           "id": "invertY",
           "label": "Invert Y",
-          "help": "Invert the tangent-space Y channel in the generated normal map.",
+          "help": "Invert the tangent-space Y (green) channel. Off, green points up the texture (increasing V), as glTF and USD define a normal map and as MeshLab renders one (the OpenGL convention); on, it points down, the DirectX convention some tools expect.",
           "group": "advanced",
           "type": "bool",
           "default": false

@@ -19299,10 +19299,10 @@ void FilterTests::transferBySameFacesCarriesEveryMap()
     }
 }
 
-// Convert Object-Space Normal Map to Tangent Space measures v downwards, as image rows run: on a
-// flat grid with u along x and v along y, a normal leaning towards +y comes out with a green
-// below the middle. The renderer and glTF read green along increasing v, so this is the opposite
-// (DirectX) convention -- pinned here so that changing it is a decision, not an accident.
+// Convert Object-Space Normal Map to Tangent Space writes the convention glTF and USD define and
+// the renderer reads: green along increasing v. On a flat grid with u along x and v along y, a
+// normal leaning towards +y comes out with a green above the middle; Invert Y gives the other
+// (DirectX) convention, below it.
 void FilterTests::tangentNormalConversionKeepsItsConvention()
 {
     Document doc;
@@ -19326,8 +19326,16 @@ void FilterTests::tangentNormalConversionKeepsItsConvention()
     QVERIFY(!tangentSpace.isNull());
     const QRgb middle = tangentSpace.pixel(tangentSpace.width() / 2, tangentSpace.height() / 2);
     QVERIFY2(std::abs(qRed(middle) - 128) <= 2, qPrintable(QString::number(qRed(middle))));
-    QVERIFY2(qGreen(middle) < 64, qPrintable(QString::number(qGreen(middle))));
+    QVERIFY2(qGreen(middle) > 192, qPrintable(QString::number(qGreen(middle))));
     QVERIFY2(qBlue(middle) > 192, qPrintable(QString::number(qBlue(middle))));
+
+    params.insert(QStringLiteral("invertY"), true);
+    params.insert(QStringLiteral("targetNormalMap"),
+                  QVariantMap{ { QStringLiteral("mode"), QStringLiteral("new") }, { QStringLiteral("name"), QStringLiteral("directx.png") } });
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("convert_object_space_normal_map_to_tangent_space")), params).success);
+    for (const MeshIOTextureAsset &asset : doc.mesh(index).textureAssets)
+        if (asset.name == QStringLiteral("directx.png"))
+            QVERIFY(qGreen(asset.image.pixel(asset.image.width() / 2, asset.image.height() / 2)) < 64);
 }
 
 void FilterTests::packUvChartsWorksWithoutATexture()
