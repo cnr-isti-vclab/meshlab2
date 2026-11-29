@@ -1902,6 +1902,7 @@ void MainWindow::syncCameraViewsFrom(RenderWidget *sourceView)
         if (targetView->viewMode() != RenderWidget::ViewMode::Scene3D)
             continue;
         targetView->applySynchronizedTrackballState(sourceState);
+        targetView->setLightRotation(sourceView->lightRotation());
     }
     m_syncingCameraViews = false;
 }
@@ -1990,6 +1991,8 @@ void MainWindow::splitCurrentView(Qt::Orientation orientation)
         m_doc->writeLog(tr("Split view: could not carry over the camera: %1").arg(cameraError),
                         Document::LogSource::Application, Document::LogLevel::Warning);
     }
+
+    newView->setLightRotation(sourceView->lightRotation());
 
     setCurrentRenderWidget(newView);
     statusBar()->showMessage(tr("Created new view"), 1500);

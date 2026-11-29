@@ -1057,6 +1057,15 @@ void RenderWidget::applySynchronizedTrackballState(const ViewTrackball::State &s
     update();
 }
 
+void RenderWidget::setLightRotation(const QQuaternion &rotation)
+{
+    if (qFuzzyCompare(m_lightRotation, rotation))
+        return;
+    m_lightRotation = rotation;
+    m_lastBroadcastLightRotation = rotation; // taken from a peer: nothing to send back
+    update();
+}
+
 void RenderWidget::restoreViewState(const ViewState &vs, bool restoreCamera)
 {
     if (restoreCamera) {
@@ -2614,10 +2623,12 @@ void RenderWidget::emitCameraStateChangedIfNeeded()
         return;
     const ViewTrackball::State current = m_trackball.state();
     if (m_lastBroadcastTrackballStateValid
-        && fuzzyStateEqual(current, m_lastBroadcastTrackballState)) {
+        && fuzzyStateEqual(current, m_lastBroadcastTrackballState)
+        && qFuzzyCompare(m_lightRotation, m_lastBroadcastLightRotation)) {
         return;
     }
     m_lastBroadcastTrackballState = current;
+    m_lastBroadcastLightRotation = m_lightRotation;
     m_lastBroadcastTrackballStateValid = true;
     emit cameraStateChanged(this);
 }

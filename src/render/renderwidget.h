@@ -157,6 +157,10 @@ public:
     void resetToDefaults();
     ViewTrackball::State trackballState() const { return m_trackball.state(); }
     void applySynchronizedTrackballState(const ViewTrackball::State &state);
+    // The light is set in view space and turns with the camera, so views that share a camera
+    // share it too: camera sync and split views carry it along.
+    QQuaternion lightRotation() const { return m_lightRotation; }
+    void setLightRotation(const QQuaternion &rotation);
     QVector3D trackballCenter() const { return m_trackball.center(); }
     QVector3D cameraEyePosition() const { return m_trackball.cameraEyePosition(); }
     QVector3D cameraViewDirection() const { return m_trackball.cameraViewDirection(); }
@@ -1151,6 +1155,7 @@ struct SceneRasterProjectedDrawItem {
     bool m_helpOverlayVisible = false;
     bool m_lastBroadcastTrackballStateValid = false;
     ViewTrackball::State m_lastBroadcastTrackballState;
+    QQuaternion m_lastBroadcastLightRotation; // the light goes with the camera to synchronized views
     QElapsedTimer m_frameTimer;
     bool m_currentMaskFromPoints = false;
     ViewTrackball m_trackball;
