@@ -189,10 +189,11 @@ everyday meshes. Only a load sets it, and only a georeferenced format uses it
 float and its exporter adds it back (`MeshIOLoadContext::origin`, `MeshIOSaveOptions::origin`, which
 `loadMesh`, `reloadMesh` and `saveMesh` fill in); every other format holds coordinates relative to it both
 ways, and a save in one logs the origin to add. Given no origin, such an importer chooses one when the file
-is far from zero (`isFarFromZero`: the float step at the box centre is coarser than a millionth of its
-diagonal; `GeoreferencedPlacement` is the one implementation), and `adoptFileOrigin` makes it the document's when the layer is the only one (no raster, not
-inside a project); otherwise the layer is moved back to the file's coordinates and the log says how
-precise it is. A layer loaded far from an existing origin is reported the same way. It is in the undo state
+is far from zero (`isFarFromZero`: the float step at the box centre is coarser than 1e-5 of its
+diagonal, `kFarFromZeroTolerance`; `GeoreferencedPlacement` is the one implementation), and `adoptFileOrigin` makes it the document's, with a log
+warning, when the layer is the only one (no raster, not inside a project). A layer the document could not
+hold precisely is refused before anything is added (`originRefusal`): one far from zero relative to the
+origin, as a file in true coordinates is, or a far file whose origin the document cannot adopt. It is in the undo state
 (`UndoState::origin`), so undoing the load that set it unsets it; `clearAllLayers()` forgets it and
 `originChanged()` tells the interface (the status bar shows it). In the project it is
 `<Origin x= y= z=/>` after `<LengthUnit>`, applied before the layers and only into an empty document.

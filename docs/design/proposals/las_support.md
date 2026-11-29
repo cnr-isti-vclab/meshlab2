@@ -75,15 +75,24 @@ relative to it.
   out through `MeshIOLoadContext` (`src/plugins/meshioplugin.h`), which replaced the
   `LengthUnit *outUnit` of the last `load` overload and is where load options will go. The
   photos' cameras (`loadRasters`) are relative to the same origin.
-- **Which origin.** If the document has one, every new layer uses it, so layers still align;
-  one that is still far from zero relative to it is reported with the precision it keeps.
+- **Which origin.** If the document has one, every new layer uses it, so layers still align.
   If it has none and the file is far from zero, the file proposes one, and the document adopts
-  it when the layer is its only one (no other layer or raster, not inside a project). Otherwise
-  the layer is moved back to the file's coordinates, as precise as float allows there, and the
-  log says so: open it in a document of its own. **Far** (`isFarFromZero`) means the float step
-  at the bounding box's centre is coarser than a millionth of its diagonal, about 16 diagonals
-  from zero. The first rule written here, "the centre farther from zero than the diagonal is
-  long", gave an origin to a 2 m scan 5 m from zero, which loses nothing to float. E57
+  it when the layer is its only one (no other layer or raster, not inside a project), with a
+  warning in the log that positions are now relative to it.
+- **Refused** (2026-11-29): a layer the document could not hold precisely is not loaded, and
+  the error says why and to open it in a new document. That is a layer still far from zero
+  relative to the document's origin, which is also how a PLY or OBJ in true coordinates shows
+  itself (read as relative, it would land the origin away from where it belongs), and a far
+  file whose origin the document cannot adopt because it already holds layers. The check
+  (`Document::originRefusal`) runs before anything is added, so a refused load, reload or
+  import of layers leaves the document as it was. Until then such layers loaded anyway with a
+  log warning, which was easy to miss.
+- **Far** (`isFarFromZero`) means the float step at the bounding box's centre is coarser than
+  1e-5 of its diagonal (`kFarFromZeroTolerance`), beyond about 84 diagonals from zero. Chosen
+  2026-11-29 for the refusal: the earlier millionth (16 diagonals) would have refused a crop
+  of a survey spanning 1 m, saved 100 m from the origin, which float holds to 4 micrometers. The
+  first rule written here, "the centre farther from zero than the diagonal is long", gave an
+  origin to a 2 m scan 5 m from zero, which loses nothing to float. E57
   proposes the corner of its bounding box rounded down to whole units; it reads the points
   relative to the first one, rounded, so it needs no second pass over the file.
 - **Shown**: the status bar shows the origin when one is set, and the measuring tool's printed
@@ -101,8 +110,10 @@ multi-layer algorithm, the renderer and the trackball rely on: a layer's world p
 matrix times its vertex. Each would have to reconcile origins, and folding their difference
 into the float layer matrix only works when it is small, which is when one origin suffices.
 CloudCompare's per-entity "global shift" offers to reuse the previous shift for the same
-reason. Layers far from the document origin are reported instead; a per-layer origin would be
-a proposal of its own, and nothing here prevents it.
+reason. Layers far from the document origin are refused instead, which keeps the common case,
+tiles of one survey around the first one's origin, working: 100 tiles of 1 km over 10 km all
+load. A per-layer origin would be a proposal of its own, and nothing here prevents it; it would
+not help a file in true coordinates in a float format, whose precision is lost on reading.
 
 The regression test is the grid above (`e57FarFromZeroKeepsItsPrecision`): 10,000 distinct
 points, each within 0.01 mm, in the coordinates and placed by the pose, its camera too, and

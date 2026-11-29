@@ -155,17 +155,19 @@ struct MeshIOLoadContext
 };
 
 // Whether a box lies too far from zero for float coordinates: the float step at its centre is
-// coarser than a millionth of its size (about 16 diagonals away, since float keeps 24 bits).
-// A UTM survey is far by any measure -- at 5,000,000 m the step is 0.5 m -- while a scan in
-// its scanner's frame, or an object a few sizes from zero, is not. A box with no size is
-// never far: a single point loses nothing to rounding. The rule by which a georeferenced
-// importer chooses an origin, and by which a layer is reported imprecise.
+// coarser than kFarFromZeroTolerance of its size: beyond about 84 diagonals from zero, since
+// float keeps 24 bits. A UTM survey is far by any measure -- at 5,000,000 m the step is 0.5 m
+// -- while a scan in its scanner's frame, or a crop of a survey spanning 1 m in each axis saved
+// 100 m from the document origin (held to 4 micrometers), is not. A box with no size is never far: a single point loses
+// nothing to rounding. The rule by which a georeferenced importer chooses an origin, and by
+// which the Document refuses a layer it could not hold precisely (Document::originRefusal).
+inline constexpr double kFarFromZeroTolerance = 1e-5;
 inline bool isFarFromZero(const vcg::Box3d &box)
 {
     if (box.IsNull() || box.Diag() == 0)
         return false;
     const float centre = float(box.Center().Norm());
-    return std::nextafter(centre, std::numeric_limits<float>::infinity()) - centre > 1e-6 * box.Diag();
+    return std::nextafter(centre, std::numeric_limits<float>::infinity()) - centre > kFarFromZeroTolerance * box.Diag();
 }
 
 // How a georeferenced importer turns the double positions it reads into float vertices, in one

@@ -606,8 +606,9 @@ MainWindow::MainWindow(QWidget *parent)
             return;
         originLabel->setText(tr("Origin: %1").arg(Document::originText(*origin)));
         originLabel->setToolTip(tr("Positions are relative to this point, in true coordinates. "
-                                   "Georeferenced formats (E57) add it back on save, measurements "
-                                   "include it; other formats write positions relative to it."));
+                                   "Georeferenced formats (E57, LAS) add it back on save, measurements "
+                                   "include it; other formats write positions relative to it. "
+                                   "A file float could not hold precisely relative to it is refused."));
     };
     showOrigin();
     connect(m_doc, &Document::originChanged, this, showOrigin);

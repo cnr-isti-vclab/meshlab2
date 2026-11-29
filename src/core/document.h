@@ -699,13 +699,19 @@ private:
     // only one (onlyLayers: the file's layers are the only ones) and the unit is not set. Otherwise it is reported when it differs from the
     // unit the user chose, and nothing is converted.
     void adoptFileUnit(LengthUnit fileUnit, const QString &filename, bool onlyLayers);
-    // The origin a georeferenced file has just been loaded relative to (context.origin after
-    // load()), into mesh, the layer it gave. When the document gave it, the layer is reported
-    // if it is still far from zero, and so imprecise. When the file chose it, the document
-    // adopts it if the layer is its only one (onlyLayer, no rasters, not inside a project,
-    // whose layers are relative to the origin the project says); otherwise the layer is moved
-    // back to the file's coordinates, as precise as float allows there, and that is reported.
-    void adoptFileOrigin(const MeshIOLoadContext &context, VCGMesh &mesh, const QString &filename, bool onlyLayer);
+    // Why the layer a file has just given (mesh, relative to context.origin after load())
+    // cannot join the document, or empty when it can. It cannot when float could not hold it
+    // precisely (isFarFromZero): it lies far from the origin the document gave the load --
+    // which is also how a file in true coordinates shows itself in a document that has an
+    // origin -- or the file chose an origin of its own that the document cannot adopt
+    // (adoptFileOrigin). Checked before anything is added, so a refused load changes nothing.
+    QString originRefusal(const MeshIOLoadContext &context, const VCGMesh &mesh, const QString &filename,
+        bool onlyLayer) const;
+    // The origin a georeferenced file has just chosen (context.origin after load()), once
+    // originRefusal allowed the layer: the document adopts it when the layer is its only one
+    // (onlyLayer, no rasters, not inside a project, whose layers are relative to the origin
+    // the project says), and warns that positions are now relative to it.
+    void adoptFileOrigin(const MeshIOLoadContext &context, const QString &filename);
     void setOrigin(const std::optional<vcg::Point3d> &origin);
     // A load context carrying the document origin.
     MeshIOLoadContext loadContext() const;

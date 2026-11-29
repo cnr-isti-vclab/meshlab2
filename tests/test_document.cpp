@@ -181,6 +181,7 @@ private slots:
     void e57FarFromZeroKeepsItsPrecision();
     void lasFarFromZeroKeepsItsPrecision();
     void lasLoadOptions();
+    void layersFloatCannotHoldAreRefused();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -5198,16 +5199,16 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
         QVERIFY(!doc.origin().has_value());
         QVERIFY(std::abs(doc.mesh(0).mesh.vert[1].cP()[0] - 2.0f) < 1e-6);
 
-        // Nor does a far one joining it: its layer is in the file's coordinates, as the
-        // other's, and the log says what that costs.
+        // Nor does a far one joining it: the document, whose layer is in the file's
+        // coordinates, could hold it only to a quarter of a meter, so it is refused, saying
+        // why, and the document is as it was.
         const QString far = dir.filePath(QStringLiteral("far.e57"));
         writeSurveyGrid(far, false);
-        QCOMPARE(doc.loadMesh(far), 0);
+        QString why;
+        QVERIFY(doc.loadMesh(far, &why) != 0);
+        QVERIFY2(why.contains(QStringLiteral("File > New")), qPrintable(why));
+        QCOMPARE(doc.meshCount(), 1);
         QVERIFY(!doc.origin().has_value());
-        QVERIFY(std::abs(doc.mesh(1).mesh.vert[0].cP()[1] - 5000000.75f) < 1.0f);
-        QVERIFY(std::any_of(doc.logMessages().begin(), doc.logMessages().end(), [](const Document::LogEntry &e) {
-            return e.message.contains(QStringLiteral("already has layers"));
-        }));
     }
 #endif
 }
@@ -5450,6 +5451,54 @@ void DocumentTests::lasLoadOptions()
     QVERIFY(!Alloc::IsValidHandle(bare.mesh, Alloc::FindPerVertexAttribute<int>(bare.mesh, "classification")));
     QVERIFY(bare.mesh.vert[123].cQ() == 0.0f);
     QVERIFY(bare.mesh.vert[123].cC() == vcg::Color4b(vcg::Color4b::White));
+#endif
+}
+
+// A document with an origin refuses a layer that float could not hold precisely there, as a
+// file in true coordinates: it would land the origin away from where it belongs, and be
+// rounded to a quarter of a meter. A layer saved relative to the origin, even a small one
+// some distance from it, loads.
+void DocumentTests::layersFloatCannotHoldAreRefused()
+{
+#if !__has_include(<laszip/laszip_api.h>)
+    QSKIP("This build has no LAS support.");
+#else
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString las = dir.filePath(QStringLiteral("grid.las"));
+    QVERIFY(writeLasGrid(las, false));
+    // A triangle spanning 1 m in each axis, in true coordinates or 100 m from the origin,
+    // saved from a document of its own, which has no origin. The limit is about 84 diagonals
+    // from zero (kFarFromZeroTolerance): this crop is 58 diagonals out.
+    const auto writeTriangle = [&dir](const QString &name, const vcg::Point3f &corner) {
+        Document scratch;
+        VCGMesh m;
+        vcg::tri::Allocator<VCGMesh>::AddVertices(m, 3);
+        m.vert[0].P() = corner;
+        m.vert[1].P() = corner + vcg::Point3f(1, 0, 0);
+        m.vert[2].P() = corner + vcg::Point3f(0, 1, 1);
+        vcg::tri::Allocator<VCGMesh>::AddFace(m, 0, 1, 2);
+        scratch.addMesh(m, name, vcg::tri::io::Mask::IOM_VERTCOORD);
+        const QString path = dir.filePath(name);
+        return scratch.saveMesh(0, path) == 0 ? path : QString();
+    };
+    const QString trueCoordinates = writeTriangle(QStringLiteral("true.ply"), vcg::Point3f::Construct(kSurveyPlace));
+    const QString relative = writeTriangle(QStringLiteral("crop.ply"), vcg::Point3f(100, 0, 0));
+    QVERIFY(!trueCoordinates.isEmpty() && !relative.isEmpty());
+
+    Document doc;
+    QCOMPARE(doc.loadMesh(las), 0);
+    QVERIFY(doc.origin().has_value());
+    QVERIFY(std::any_of(doc.logMessages().begin(), doc.logMessages().end(), [](const Document::LogEntry &e) {
+        return e.level == Document::LogLevel::Warning && e.message.contains(QStringLiteral("document origin is now"));
+    }));
+
+    QString why;
+    QVERIFY(doc.loadMesh(trueCoordinates, &why) != 0);
+    QVERIFY2(why.contains(QStringLiteral("true coordinates")), qPrintable(why));
+    QCOMPARE(doc.meshCount(), 1);
+    QCOMPARE(doc.loadMesh(relative, &why), 0);
+    QCOMPARE(doc.meshCount(), 2);
 #endif
 }
 

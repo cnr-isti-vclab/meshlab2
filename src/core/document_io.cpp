@@ -8,6 +8,11 @@
 #include <limits>
 #include <optional>
 
+namespace {
+// A load refused because the document could not hold the layer precisely (originRefusal).
+constexpr int kErrLoadImprecise = -5;
+}
+
 using namespace DocumentInternal;
 
 QString Document::openDialogFilter() const
@@ -428,7 +433,15 @@ int Document::loadMesh(const QString &filename, QString *errorMessage, const QSt
     if (err != 0)
         writeLog(tr("Load warning: %1").arg(plugin->errorString(err)), LogSource::Application, LogLevel::Warning);
 
-    adoptFileOrigin(loadContext, entry->mesh, filename, meshCount() == 0);
+    if (const QString refusal = originRefusal(loadContext, entry->mesh, filename, meshCount() == 0); !refusal.isEmpty()) {
+        emit loadProgressFinished(false, refusal);
+        writeLog(tr("Not loaded: %1").arg(refusal), LogSource::Application, LogLevel::Warning);
+        reportError(refusal);
+        if (ownUndoStep)
+            endUndoStep(false);
+        return kErrLoadImprecise;
+    }
+    adoptFileOrigin(loadContext, filename);
     entry->loadOptions = loadOptions;
     entry->meshId = m_nextMeshId++;
     entry->geometryRevision = m_nextGeometryRevision++;
@@ -612,7 +625,16 @@ int Document::reloadMesh(int index, const MeshFilterParameterValues *options, QS
     if (err != 0)
         writeLog(tr("Reload warning: %1").arg(plugin->errorString(err)), LogSource::Application, LogLevel::Warning);
 
-    adoptFileOrigin(loadContext, reloadedMesh, sourcePath, meshCount() == 1);
+    if (const QString refusal = originRefusal(loadContext, reloadedMesh, sourcePath, meshCount() == 1); !refusal.isEmpty()) {
+        emit loadProgressFinished(false, refusal);
+        writeLog(tr("Not reloaded: %1").arg(refusal), LogSource::Application, LogLevel::Warning);
+        if (errorMessage)
+            *errorMessage = refusal;
+        if (ownUndoStep)
+            endUndoStep(false);
+        return kErrLoadImprecise;
+    }
+    adoptFileOrigin(loadContext, sourcePath);
     const ImportedTextureInfo textureInfo = prepareImportedMesh(staged, sourcePath, loadMask, loadedMaterialSet);
 
     deepCopyMesh(reloadedMesh, entry.mesh);
@@ -695,43 +717,46 @@ MeshIOLoadContext Document::loadContext() const
     return context;
 }
 
-void Document::adoptFileOrigin(const MeshIOLoadContext &context, VCGMesh &mesh, const QString &filename, bool onlyLayer)
+QString Document::originRefusal(const MeshIOLoadContext &context, const VCGMesh &mesh, const QString &filename,
+    bool onlyLayer) const
 {
     if (!context.origin)
-        return;
-    const QString fileName = QFileInfo(filename).fileName();
+        return {};
+    const bool chosenByFile = context.origin != m_origin;
+    const bool adoptable = chosenByFile && !m_origin && onlyLayer && rasterCount() == 0 && !m_bulkLoading;
+    const bool unadoptable = chosenByFile && !adoptable;
+    // Where the layer would lie in the document: relative to the origin, or, for an origin the
+    // document cannot adopt, back in the file's coordinates, which its layers share.
     vcg::Box3d box;
     for (const auto &v : mesh.vert)
         box.Add(vcg::Point3d::Construct(v.cP()));
+    if (unadoptable)
+        box.Translate(*context.origin);
+    if (!isFarFromZero(box))
+        return {};
     // Half the float step at the largest coordinate: how far a position may be from the file's.
-    const auto precision = [&box] {
-        const double m = std::max({ std::abs(box.min[0]), std::abs(box.min[1]), std::abs(box.min[2]),
-            std::abs(box.max[0]), std::abs(box.max[1]), std::abs(box.max[2]) });
-        const float f = float(m);
-        return QString::number((std::nextafter(f, std::numeric_limits<float>::infinity()) - f) / 2, 'g', 2);
-    };
-    if (context.origin == m_origin) {
-        if (isFarFromZero(box))
-            writeLog(tr("'%1' lies far from the document origin %2: its positions are kept only to %3. "
-                        "Open it in a document of its own to keep its precision.")
-                         .arg(fileName, originText(*m_origin), precision()),
-                LogSource::Application, LogLevel::Warning);
+    const double m = std::max({ std::abs(box.min[0]), std::abs(box.min[1]), std::abs(box.min[2]),
+        std::abs(box.max[0]), std::abs(box.max[1]), std::abs(box.max[2]) });
+    const float f = float(m);
+    const QString precision = QString::number((std::nextafter(f, std::numeric_limits<float>::infinity()) - f) / 2, 'g', 2);
+    const QString fileName = QFileInfo(filename).fileName();
+    if (unadoptable)
+        return tr("'%1' lies far from zero, and this document already holds layers in coordinates of their own: "
+                  "its positions would be kept only to %2. Open it in a new document (File > New).")
+            .arg(fileName, precision);
+    return tr("'%1' lies far from the document origin %2: its positions would be kept only to %3. If they are "
+              "true coordinates rather than relative to the origin, open it in a new document (File > New).")
+        .arg(fileName, originText(*context.origin), precision);
+}
+
+void Document::adoptFileOrigin(const MeshIOLoadContext &context, const QString &filename)
+{
+    if (!context.origin || context.origin == m_origin)
         return;
-    }
-    if (!m_origin && onlyLayer && rasterCount() == 0 && !m_bulkLoading) {
-        setOrigin(context.origin);
-        writeLog(tr("The document origin is %1, as '%2' lies far from zero: positions are relative to it.")
-                     .arg(originText(*m_origin), fileName),
-            LogSource::Application);
-        return;
-    }
-    // Back to the file's coordinates, which the other layers share.
-    for (auto &v : mesh.vert)
-        v.P() = vcg::Point3f::Construct(vcg::Point3d::Construct(v.cP()) + *context.origin);
-    box.Translate(*context.origin);
-    writeLog(tr("'%1' lies far from zero, and the document already has layers: its positions are kept only to %2. "
-                "Open it in a document of its own to keep its precision.")
-                 .arg(fileName, precision()),
+    setOrigin(context.origin);
+    writeLog(tr("The document origin is now %1, as '%2' lies far from zero: positions in the document are "
+                "relative to it. E57 and LAS add it back on save; other formats are written relative to it.")
+                 .arg(originText(*m_origin), QFileInfo(filename).fileName()),
         LogSource::Application, LogLevel::Warning);
 }
 
@@ -840,7 +865,7 @@ int Document::saveMesh(int index, const QString &filename, const MeshIOSaveOptio
     if (m_origin && !plugin->isGeoreferenced(normalizedFilename))
         writeLog(tr("'%1' holds coordinates relative to the document origin %2: add it to get true ones.")
                      .arg(QFileInfo(normalizedFilename).fileName(), originText(*m_origin)),
-            LogSource::Application);
+            LogSource::Application, LogLevel::Warning);
 
     // Saving names the layer's file, as in any document application, and a label that was
     // still the old file's name follows it. Not an undo step: it is a fact about the disk.
@@ -1113,6 +1138,17 @@ int Document::importLayers(const QString &filename, QString *errorMessage, const
     }
 
     const bool documentWasEmpty = meshCount() == 0;
+    // Every layer is checked before any is added, so a refused import adds none.
+    for (size_t i = 0; i < layers.size(); ++i) {
+        // The scene's layers share one load context: an origin it chose comes with all of them.
+        if (const QString refusal = originRefusal(context, *layers[i].mesh, filename, documentWasEmpty);
+            !refusal.isEmpty()) {
+            emit loadProgressFinished(false, refusal);
+            if (ownUndoStep)
+                endUndoStep(false);
+            return fail(refusal, kErrLoadImprecise);
+        }
+    }
     int firstIndex = -1;
     for (MeshIOSceneLayer &layer : layers) {
         auto entry = std::make_unique<MeshEntry>();
@@ -1122,7 +1158,7 @@ int Document::importLayers(const QString &filename, QString *errorMessage, const
             entry->mesh.vert.DisableTexCoord();
         if (!(layer.loadMask & vcg::tri::io::Mask::IOM_WEDGTEXCOORD))
             entry->mesh.face.DisableWedgeTexCoord();
-        adoptFileOrigin(context, entry->mesh, filename, documentWasEmpty && firstIndex < 0);
+        adoptFileOrigin(context, filename);
         entry->loadOptions = loadOptions;
         entry->meshId = m_nextMeshId++;
         entry->geometryRevision = m_nextGeometryRevision++;
