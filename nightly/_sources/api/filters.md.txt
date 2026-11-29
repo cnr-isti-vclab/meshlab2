@@ -9387,7 +9387,8 @@ Practical tuning notes:
 - **texelsPerUnit** (*double*, default: `0.0`) — Unit-to-texel scale. Leave `0` to let xatlas estimate a suitable value automatically. Higher values allocate more texture area to the mesh and can make it harder to stay within a single atlas. A practical range is highly model-dependent, but values around `1..256` are much more common than very large values.
 - **resolution** (*int*, default: `0`) — If `0`, xatlas chooses a single-atlas size automatically. If greater than `0`, xatlas tries to match this atlas resolution. Large requested resolutions, especially with high texels-per-unit or padding, can force xatlas to create multiple atlases. Common values are `512`, `1024`, `2048`, and `4096`.
 - **bruteForce** (*bool*, default: `False`) — Use the slower but higher-quality chart packing strategy. This is the main option to try when you want more aggressive packing and better atlas utilization.
-- **use_dummy_texture** (*bool*, default: `False`) — If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views.
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into an atlas of the computed resolution. Texels that only move by a quarter turn and a whole number of texels are copied exactly; the others are sampled. Off, the old textures, which no longer fit the new coordinates, are removed.
+- **use_dummy_texture** (*bool*, default: `False`) — If enabled, also attach a generated dummy base-color texture to the mesh after the xatlas UVs are created, so the result is immediately visible in textured and UV views. Used when there are no textures to resample, or *Resample textures* is off.
 - **dummy_img_size** (*int*, default: `1024`) — The side of the generated dummy texture, which is square, in texels. Common values are `512`, `1024`, and `2048`.
 - **dummy_check_size** (*int*, default: `32`) — Size of the check or grid cells in pixels. A practical range is usually `8..128` depending on texture resolution.
 - **dummy_type** (*enum*, default: `checkerboard`) — Choose between a checkerboard, a line grid, and a UV grid whose lines along U are red and along V blue, for the generated dummy texture.
@@ -9636,6 +9637,7 @@ Leave 0 for automatic calculation.
 - **textdim** (*int*, default: `1024`) — Gives an indication on how big the texture is.
 - **border** (*int*, default: `2`) — Specifies how many pixels to be left between triangles in parametrization domain.
 - **method** (*enum*, default: `space_optimizing`) — Choose space optimizing to map smaller faces into smaller triangles in parametrizazion domain.
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into images of *Texture Dimension*. Off, the old textures, which no longer fit the new coordinates, are removed.
 ```
 
 ---
@@ -9687,6 +9689,7 @@ Requires at least one visible raster with a valid camera and a 2-manifold mesh.
 
 **Parameters:**
 
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.
 - **useDistanceWeight** (*bool*, default: `True`) — Includes a weight accounting for the distance to the camera during the computation of reference images.
 - **useImgBorderWeight** (*bool*, default: `True`) — Includes a weight accounting for the distance to the image border during the computation of reference images.
 - **useAlphaWeight** (*bool*, default: `False`) — If true, alpha channel of the image is used as additional weight. Makes it possible to mask-out parts of images that should not be projected on the mesh.
@@ -9718,6 +9721,7 @@ Requires at least one visible raster with a valid camera and a 2-manifold mesh.
 
 **Parameters:**
 
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates. With the texture painted from the rasters, it replaces the base color and the other maps are carried. Off, the old textures, which no longer fit the new coordinates, are removed.
 - **textureSize** (*int*, default: `1024`) — The side of the generated texture, which is square, in texels.
 - **textureName** (*string*, default: ``) — Name of the new texture, which is also its file name when the mesh is saved. Leave it empty to name it after the layer.
 - **colorCorrection** (*bool*, default: `True`) — If true, the final texture is corrected to ensure seamless transitions between adjacent patches.
