@@ -17,7 +17,7 @@ See also: [Load Options](load_options.md) (how the user chooses what to read),
 |---|---|---|
 | 1 | Document origin: offset subtracted in double precision on load, added back on save; E57 first | done for E57, 2026-11-28 |
 | 2 | `io_las`: LAS and LAZ through LASzip, read and write, fields as in §4 and §5 | done, 2026-11-29, less §10 |
-| 3 | Load options for LAS: point budget, Keep GPS time ([Load Options](load_options.md)) | done with stage 2; no per-field choice |
+| 3 | Load options for LAS: point budget, Keep GPS time, one option per field ([Load Options](load_options.md)) | done, 2026-11-29 |
 | 4 | COPC: load a chosen level of detail or region of a cloud-optimized file | not started; optional |
 
 ## 1. What LAS is
@@ -141,7 +141,16 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 | waveform packets | dropped, with a log line |
 | coordinate system VLR | the length unit through `MeshIOLoadContext::unit`: GeoTIFF's `ProjLinearUnitsGeoKey`, or the last `UNIT` of the WKT (meter, foot, US survey foot as foot, with a log line); unknown otherwise. The WKT is not kept yet (§10) |
 
-A field that is zero on every point read makes no attribute. Expression filters read named
+A field that is zero on every point read makes no attribute. **Each field has a load option**
+that reads it or leaves it out: *Keep intensity* (`keepIntensity`), *Keep color*, *Keep
+classification*, *Keep returns* (both return attributes), *Keep scan angle*, *Keep user data*,
+*Keep point source ID*, *Keep near-infrared* and *Keep flags*, all on by default, and *Keep GPS
+time*, off. A named attribute costs 4 bytes a point, 400 MB on 100 million points, so leaving
+out what a task does not need is worth a reload; the scalar and the color are in every vertex
+anyway, and their options only leave them unset. Every option is declared for every file, whether or not its
+point format has the field: a script passing one set of options to a batch of tiles in
+different formats is then not refused (§2 of [Load Options](load_options.md) refuses unknown
+names). Expression filters read named
 per-vertex `int`, `float` and `Point3f` attributes
 (`plugins/filter_expression/expressionfilterplugin.cpp`), and those three types survive undo,
 *Duplicate Layer* and `addMesh` (`copyVertexAttribute`, `src/core/document_internal.cpp`).
@@ -189,8 +198,10 @@ a few hundred lines of hierarchy parsing, worth doing once stage 2 is in use.
   (format 3, a GeoTIFF unit) and as LAZ 1.4 (format 7, a WKT unit, classifications above 31),
   every hundredth point withheld, and checks the origin, 9,900 distinct points within 1e-6 m,
   classification, intensity, color and unit, then saves as LAZ and checks the file's integers,
-  version and format and reads it back to the same floats. `lasPointBudgetAndGpsTime` checks
-  the stride, `gps_time` and that a save with it writes format 3. The E57 grid
+  version and format and reads it back to the same floats. `lasLoadOptions` checks
+  the stride, `gps_time`, that a save with it writes format 3, and that the per-field options
+  leave out the scalar, the color and `classification`, and accept near-infrared on a format
+  without it. The E57 grid
   (`e57FarFromZeroKeepsItsPrecision`) is the regression test of stage 1.
 - Still wanted: one real airborne tile in the dataset manifest ([Test Data](../test_data.md)),
   and a file with RGB stored in 8 bits.

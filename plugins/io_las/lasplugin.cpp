@@ -58,6 +58,46 @@ constexpr int kIntFieldCount = 7;
 constexpr const char *kIntFields[kIntFieldCount] = { kClassification, kReturnNumber, kNumberOfReturns,
     kUserData, kPointSourceId, kNearInfrared, kFlags };
 
+// One load option per field, which reads it or leaves it out: on by default, but for GPS time
+// (kKeepGpsTime, declared on its own). Every option is declared for every file, whether or not
+// its point format has the field, so that a script passing the same options to a batch of
+// tiles in different formats is not refused.
+struct FieldOption
+{
+    const char *id;
+    const char *label;
+    const char *help;
+};
+constexpr auto kKeepIntensity = "keepIntensity";
+constexpr auto kKeepColor = "keepColor";
+constexpr auto kKeepClassification = "keepClassification";
+constexpr auto kKeepReturns = "keepReturns";
+constexpr auto kKeepScanAngle = "keepScanAngle";
+constexpr auto kKeepUserData = "keepUserData";
+constexpr auto kKeepPointSourceId = "keepPointSourceId";
+constexpr auto kKeepNearInfrared = "keepNearInfrared";
+constexpr auto kKeepFlags = "keepFlags";
+constexpr FieldOption kFieldOptions[] = {
+    { kKeepIntensity, QT_TR_NOOP("Keep intensity"), QT_TR_NOOP("Each point's intensity, as the vertex scalar.") },
+    { kKeepColor, QT_TR_NOOP("Keep color"), QT_TR_NOOP("Each point's RGB, as the vertex color.") },
+    { kKeepClassification, QT_TR_NOOP("Keep classification"),
+        QT_TR_NOOP("Each point's class (2 ground, 6 building...), as the attribute `classification`.") },
+    { kKeepReturns, QT_TR_NOOP("Keep returns"),
+        QT_TR_NOOP("Which return of its pulse each point is, and of how many, as the attributes "
+                   "`return_number` and `number_of_returns`.") },
+    { kKeepScanAngle, QT_TR_NOOP("Keep scan angle"), QT_TR_NOOP("The scan angle, in degrees, as the attribute `scan_angle`.") },
+    { kKeepUserData, QT_TR_NOOP("Keep user data"), QT_TR_NOOP("The user data byte, as the attribute `user_data`.") },
+    { kKeepPointSourceId, QT_TR_NOOP("Keep point source ID"),
+        QT_TR_NOOP("The flight line or scan each point came from, as the attribute `point_source_id`.") },
+    { kKeepNearInfrared, QT_TR_NOOP("Keep near-infrared"),
+        QT_TR_NOOP("The near-infrared channel (point formats 8 and 10), as the attribute `near_infrared`.") },
+    { kKeepFlags, QT_TR_NOOP("Keep flags"),
+        QT_TR_NOOP("The synthetic, key-point and overlap bits, as the attribute `flags` (1, 2 and 8).") },
+};
+// The option each integer field is read under.
+constexpr const char *kIntFieldOption[kIntFieldCount] = { kKeepClassification, kKeepReturns, kKeepReturns,
+    kKeepUserData, kKeepPointSourceId, kKeepNearInfrared, kKeepFlags };
+
 // LAS 1.4's scan angle counts 0.006 degrees.
 constexpr double kExtendedScanAngleStep = 0.006;
 
@@ -183,6 +223,19 @@ public:
         maxPoints.defaultValue = kDefaultMaxPoints;
         maxPoints.minValue = 0;
         maxPoints.maxValue = std::numeric_limits<int>::max();
+        std::vector<MeshFilterParameterDescriptor> parameters { maxPoints };
+
+        for (const FieldOption &field : kFieldOptions) {
+            MeshFilterParameterDescriptor keep;
+            keep.id = QString::fromLatin1(field.id);
+            keep.label = QObject::tr(field.label);
+            keep.helpMarkdown = QObject::tr(field.help) + QLatin1Char(' ')
+                + QObject::tr("Off leaves it out: a named attribute costs 4 bytes a point, 400 MB on "
+                              "100 million. A file whose point format has no such field gives nothing either way.");
+            keep.type = MeshFilterParameterType::Bool;
+            keep.defaultValue = true;
+            parameters.push_back(keep);
+        }
 
         MeshFilterParameterDescriptor gps;
         gps.id = QString::fromLatin1(kKeepGpsTime);
@@ -194,7 +247,8 @@ public:
             "is, relative to that time.");
         gps.type = MeshFilterParameterType::Bool;
         gps.defaultValue = false;
-        return { maxPoints, gps };
+        parameters.push_back(gps);
+        return parameters;
     }
 
     int load(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask) const override
@@ -207,7 +261,7 @@ public:
     // document origin in double precision (GeoreferencedPlacement). Intensity becomes the
     // vertex scalar; RGB the vertex color, read as 8-bit values when no channel of any point
     // read exceeds 255, as some writers store them, and as 16-bit otherwise; the other fields
-    // named attributes.
+    // named attributes. Each field is read only when its load option (kFieldOptions) asks.
     int load(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask,
         MeshIOMaterialSet *outMaterialSet, MeshIOLoadContext &context) const override
     {
@@ -230,8 +284,16 @@ public:
 
         const int format = header->point_data_format & 0x3f;
         const bool extended = format >= 6;
-        const bool rgb = hasRgb(format);
-        const bool keepGps = hasGpsTime(format) && context.options.value(QString::fromLatin1(kKeepGpsTime), false).toBool();
+        auto keep = [&](const char *option, bool byDefault = true) {
+            return context.options.value(QString::fromLatin1(option), byDefault).toBool();
+        };
+        const bool intensity = keep(kKeepIntensity);
+        const bool rgb = hasRgb(format) && keep(kKeepColor);
+        const bool keepGps = hasGpsTime(format) && keep(kKeepGpsTime, false);
+        const bool keepScanAngle = keep(kKeepScanAngle);
+        std::array<bool, kIntFieldCount> intKept;
+        for (int f = 0; f < kIntFieldCount; ++f)
+            intKept[f] = keep(kIntFieldOption[f]);
         const qint64 budget = context.options.value(QString::fromLatin1(kMaxPoints), kDefaultMaxPoints).toLongLong();
         const qint64 stride = budget > 0 ? (count + budget - 1) / budget : 1;
         const qint64 capacity = (count + stride - 1) / stride;
@@ -240,8 +302,11 @@ public:
         Alloc::AddVertices(mesh, size_t(capacity));
         std::array<VCGMesh::PerVertexAttributeHandle<int>, kIntFieldCount> ints;
         for (int f = 0; f < kIntFieldCount; ++f)
-            ints[f] = Alloc::GetPerVertexAttribute<int>(mesh, kIntFields[f]);
-        auto scanAngle = Alloc::GetPerVertexAttribute<float>(mesh, kScanAngle);
+            if (intKept[f])
+                ints[f] = Alloc::GetPerVertexAttribute<int>(mesh, kIntFields[f]);
+        VCGMesh::PerVertexAttributeHandle<float> scanAngle;
+        if (keepScanAngle)
+            scanAngle = Alloc::GetPerVertexAttribute<float>(mesh, kScanAngle);
         VCGMesh::PerVertexAttributeHandle<float> gpsTime;
         if (keepGps)
             gpsTime = Alloc::GetPerVertexAttribute<float>(mesh, kGpsTime);
@@ -277,7 +342,7 @@ public:
             v.P() = placement.place(vcg::Point3d(point->X * header->x_scale_factor + header->x_offset,
                 point->Y * header->y_scale_factor + header->y_offset,
                 point->Z * header->z_scale_factor + header->z_offset));
-            v.Q() = float(point->intensity);
+            v.Q() = intensity ? float(point->intensity) : 0.0f;
             v.C() = vcg::Color4b::White;
             v.N() = vcg::Point3f(0, 0, 0);
             const int values[kIntFieldCount] = {
@@ -291,13 +356,17 @@ public:
                          : int(point->synthetic_flag) | int(point->keypoint_flag) << 1,
             };
             for (int f = 0; f < kIntFieldCount; ++f) {
+                if (!intKept[f])
+                    continue;
                 ints[f][kept] = values[f];
                 intUsed[f] = intUsed[f] || values[f] != 0;
             }
-            const float angle = extended ? float(point->extended_scan_angle * kExtendedScanAngleStep)
-                                         : float(point->scan_angle_rank);
-            scanAngle[kept] = angle;
-            scanAngleUsed = scanAngleUsed || angle != 0;
+            if (keepScanAngle) {
+                const float angle = extended ? float(point->extended_scan_angle * kExtendedScanAngleStep)
+                                             : float(point->scan_angle_rank);
+                scanAngle[kept] = angle;
+                scanAngleUsed = scanAngleUsed || angle != 0;
+            }
             if (keepGps)
                 gps.push_back(point->gps_time);
             if (rgb) {
@@ -315,7 +384,7 @@ public:
             return kErrNoPoints;
         placement.finish(mesh, context.origin);
 
-        int loadMask = Mask::IOM_VERTCOORD | Mask::IOM_VERTQUALITY;
+        int loadMask = Mask::IOM_VERTCOORD | (intensity ? Mask::IOM_VERTQUALITY : 0);
         if (rgb) {
             loadMask |= Mask::IOM_VERTCOLOR;
             const int shift = largestColor > 255 ? 8 : 0;
@@ -325,9 +394,9 @@ public:
                 context.messages << QObject::tr("The colors are stored as 8-bit values in the 16-bit fields.");
         }
         for (int f = 0; f < kIntFieldCount; ++f)
-            if (!intUsed[f])
+            if (intKept[f] && !intUsed[f])
                 Alloc::DeletePerVertexAttribute(mesh, kIntFields[f]);
-        if (!scanAngleUsed)
+        if (keepScanAngle && !scanAngleUsed)
             Alloc::DeletePerVertexAttribute(mesh, kScanAngle);
         if (keepGps) {
             const double first = *std::min_element(gps.begin(), gps.end());

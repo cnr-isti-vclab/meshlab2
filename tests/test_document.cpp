@@ -180,7 +180,7 @@ private slots:
     void e57PanoramasBecomePinholeViews();
     void e57FarFromZeroKeepsItsPrecision();
     void lasFarFromZeroKeepsItsPrecision();
-    void lasPointBudgetAndGpsTime();
+    void lasLoadOptions();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -5394,8 +5394,9 @@ void DocumentTests::lasFarFromZeroKeepsItsPrecision()
 
 // The load options: a point budget reads an even stride of the file, and Keep GPS time keeps
 // each point's time, relative to the earliest one read, which then makes the save point format
-// 3 (GPS time and color).
-void DocumentTests::lasPointBudgetAndGpsTime()
+// 3 (GPS time and color). The per-field options leave fields out: the scalar, the color and a
+// named attribute.
+void DocumentTests::lasLoadOptions()
 {
 #if !__has_include(<laszip/laszip_api.h>)
     QSKIP("This build has no LAS support.");
@@ -5407,7 +5408,8 @@ void DocumentTests::lasPointBudgetAndGpsTime()
     QVERIFY(writeLasGrid(path, false));
 
     Document doc;
-    QCOMPARE(doc.loadParameters(path).size(), size_t(2));
+    // The budget, nine fields and GPS time.
+    QCOMPARE(doc.loadParameters(path).size(), size_t(11));
     const MeshFilterParameterValues options { { QStringLiteral("maxPoints"), 1000 },
         { QStringLiteral("keepGpsTime"), true } };
     QCOMPARE(doc.loadMesh(path, nullptr, QString(), nullptr, options), 0);
@@ -5436,6 +5438,18 @@ void DocumentTests::lasPointBudgetAndGpsTime()
     QCOMPARE(int(header->point_data_format), 3);
     laszip_close_reader(reader);
     laszip_destroy(reader);
+
+    const MeshFilterParameterValues without { { QStringLiteral("keepIntensity"), false },
+        { QStringLiteral("keepColor"), false }, { QStringLiteral("keepClassification"), false },
+        { QStringLiteral("keepNearInfrared"), false } };   // the format has none: not refused
+    QCOMPARE(doc.loadMesh(path, nullptr, QString(), nullptr, without), 0);
+    const Document::MeshEntry &bare = doc.mesh(1);
+    QCOMPARE(bare.mesh.VN(), 9900);
+    QVERIFY(!(bare.ioMask & vcg::tri::io::Mask::IOM_VERTCOLOR));
+    QVERIFY(!(bare.ioMask & vcg::tri::io::Mask::IOM_VERTQUALITY));
+    QVERIFY(!Alloc::IsValidHandle(bare.mesh, Alloc::FindPerVertexAttribute<int>(bare.mesh, "classification")));
+    QVERIFY(bare.mesh.vert[123].cQ() == 0.0f);
+    QVERIFY(bare.mesh.vert[123].cC() == vcg::Color4b(vcg::Color4b::White));
 #endif
 }
 
