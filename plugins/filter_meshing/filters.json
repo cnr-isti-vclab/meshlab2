@@ -1162,7 +1162,7 @@
       "name": "Rotate to Fitted Plane",
       "pythonName": "rotate_to_fitted_plane",
       "shortDescription": "Rotate selection to fit a reference plane.",
-      "longDescriptionMarkdown": "Rotates the whole mesh so that a plane fitted through the **selected vertices** lies on one of the main planes XY, YZ or ZX \u2014 the usual way to put a scanned object flat on the ground, by selecting the part that should become its base.\n\nThe fit uses selected **vertices**. If nothing is selected but some faces are, the vertices of those faces are used instead, boundary vertices shared with unselected faces included; the selection itself is left untouched either way. A vertex selection takes precedence, so a stale one left by an earlier filter is used in preference to the faces \u2014 clear it first if that is not what you want.\n\nEvery point counts equally: the fit is purely positional, so face areas do not weight it and a densely tessellated region pulls the plane towards itself.\n\nThe average distance from the selected points to the fitted plane is reported in the log, in mesh units, as a measure of how planar the selection actually was.",
+      "longDescriptionMarkdown": "Rotates the whole mesh so that a plane fitted through the **selected vertices** lies on one of the main planes XY, YZ or ZX \u2014 the usual way to put a scanned object flat on the ground, by selecting the part that should become its base.\n\nThe fit uses selected **vertices**. If nothing is selected but some faces are, the vertices of those faces are used instead, boundary vertices shared with unselected faces included; the selection itself is left untouched either way. A vertex selection takes precedence, so a stale one left by an earlier filter is used in preference to the faces \u2014 clear it first if that is not what you want.\n\nEvery point counts equally: the fit is purely positional, so face areas do not weight it and a densely tessellated region pulls the plane towards itself.\n\nA fitted plane has no side of its own: the average normal of the selected faces gives it one (with a vertex selection, the faces whose three vertices are selected; on a point cloud, the vertex normals), and **Plane Normal** says whether that normal ends along the positive axis or against it.\n\nThe average distance from the selected points to the fitted plane is reported in the log, in mesh units, as a measure of how planar the selection actually was.",
       "tags": [
         "meshing"
       ],
@@ -1222,9 +1222,27 @@
           ]
         },
         {
+          "id": "planeNormal",
+          "label": "Plane Normal",
+          "help": "Which way the selection faces after the rotation: with Positive the average normal of the selected faces points along the positive axis normal to the target plane (+Z for the XY plane), with Negative against it.",
+          "group": "main",
+          "type": "enum",
+          "default": "positive",
+          "enumOptions": [
+            {
+              "id": "positive",
+              "label": "Positive"
+            },
+            {
+              "id": "negative",
+              "label": "Negative"
+            }
+          ]
+        },
+        {
           "id": "ToOrigin",
           "label": "Move to Origin",
-          "help": "Also translate the mesh so that the centre of the selection's bounding box sits at the origin. Note this is the bounding-box centre of the selected points, not their centroid: for an uneven selection the two differ.",
+          "help": "Also translate the mesh so that the centroid of the selected points sits at the origin. The fitted plane goes through that centroid, so the selection ends on the target plane itself.",
           "group": "main",
           "type": "bool",
           "default": true

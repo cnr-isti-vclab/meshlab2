@@ -666,6 +666,8 @@ private slots:
     void selectionToolShortcutsActOnTheKindOfElementBeingPicked();
     void colorAndScalarFiltersUndo();
     void rotateToFittedPlaneUsesSelectionWithoutChangingIt();
+    void rotateToFittedPlaneOrientsTheAverageNormal();
+    void rotateToFittedPlaneMovesTheSelectionToTheOrigin();
     void triOptimizeLeavesTheSelectionAsItFoundIt();
     void expressionsReadIntegerAttributes();
     void preparedAdjacencyIsReleasedAfterTheFilter();
@@ -15332,6 +15334,106 @@ void FilterTests::rotateToFittedPlaneUsesSelectionWithoutChangingIt()
         doc.markMeshSelectionChanged(index);
         QVERIFY(!doc.runFilter(key, params).success);
     }
+}
+
+namespace {
+// A 2x2 grid in z = 0, facing +z, turned by `ax` radians about X and then `ay` about Y.
+void makeTurnedGrid(VCGMesh &m, float ax, float ay)
+{
+    vcg::tri::Grid<VCGMesh>(m, 8, 8, 2.0f, 2.0f);
+    vcg::Matrix44f rx, ry;
+    rx.SetRotateRad(ax, vcg::Point3f(1, 0, 0));
+    ry.SetRotateRad(ay, vcg::Point3f(0, 1, 0));
+    const vcg::Matrix44f r = ry * rx;
+    for (auto &v : m.vert)
+        v.P() = r * v.P();
+    vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+    vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(m);
+}
+
+vcg::Point3f averageFaceNormal(const VCGMesh &m)
+{
+    vcg::Point3f sum(0, 0, 0);
+    for (const auto &f : m.face)
+        if (!f.IsD())
+            sum += vcg::TriangleNormal(f);
+    return sum.Normalize();
+}
+} // namespace
+
+// The fitted plane has no side of its own: the average normal of the selected faces picks it,
+// and Plane Normal says whether it ends along the target axis or against it. A grid already
+// in the target plane is no special case: it stays, or turns over.
+void FilterTests::rotateToFittedPlaneOrientsTheAverageNormal()
+{
+    struct Case { float ax, ay; const char *sign; float expectedZ; };
+    const Case cases[] = {
+        { 0.5f, 0.3f, "positive", 1.0f },  { 0.5f, 0.3f, "negative", -1.0f },
+        { 2.6f, 0.3f, "positive", 1.0f },  { 2.6f, 0.3f, "negative", -1.0f }, // facing down at start
+        { 0.0f, 0.0f, "positive", 1.0f },  { 0.0f, 0.0f, "negative", -1.0f }, // already in XY
+    };
+    for (const Case &c : cases) {
+        Document doc;
+        VCGMesh grid;
+        makeTurnedGrid(grid, c.ax, c.ay);
+        const int index = doc.addMesh(grid, QStringLiteral("Grid"));
+        vcg::tri::UpdateSelection<VCGMesh>::FaceAll(doc.mesh(index).mesh);
+        doc.markMeshSelectionChanged(index);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("targetPlane"), QStringLiteral("xy"));
+        params.insert(QStringLiteral("planeNormal"), QString::fromLatin1(c.sign));
+        const MeshFilterRunResult r =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("rotate_to_fitted_plane")), params);
+        const QString what = QStringLiteral("turned %1,%2, %3").arg(c.ax).arg(c.ay).arg(c.sign);
+        QVERIFY2(r.success, qPrintable(what + ": " + r.errorMessage));
+        const vcg::Point3f n = averageFaceNormal(doc.mesh(index).mesh);
+        QVERIFY2(std::abs(n.Z() - c.expectedZ) < 1e-4f,
+                 qPrintable(what + QStringLiteral(": normal z %1").arg(n.Z())));
+    }
+}
+
+// Move to Origin puts the selection on the target plane itself, centred on the origin. Half a
+// grid turned about two axes has the centre of its bounding box off its own plane, which is
+// where moving the box centre, rather than the centroid the plane goes through, would show.
+void FilterTests::rotateToFittedPlaneMovesTheSelectionToTheOrigin()
+{
+    Document doc;
+    VCGMesh grid;
+    makeTurnedGrid(grid, 0.5f, 0.3f);
+    const int index = doc.addMesh(grid, QStringLiteral("Grid"));
+    VCGMesh &m = doc.mesh(index).mesh;
+    vcg::Point3f u(1, 0, 0), w(0, 1, 0); // the grid's own axes, turned with it
+    vcg::Matrix44f rx, ry;
+    rx.SetRotateRad(0.5f, vcg::Point3f(1, 0, 0));
+    ry.SetRotateRad(0.3f, vcg::Point3f(0, 1, 0));
+    u = (ry * rx) * u;
+    w = (ry * rx) * w;
+    for (auto &v : m.vert)
+        if (v.cP() * u + v.cP() * w <= 2.0f) // a triangle of the 2x2 grid
+            v.SetS();
+    doc.markMeshSelectionChanged(index);
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("targetPlane"), QStringLiteral("xy"));
+    params.insert(QStringLiteral("ToOrigin"), true);
+    const MeshFilterRunResult r =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("rotate_to_fitted_plane")), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+
+    vcg::Point3f centroid(0, 0, 0);
+    int n = 0;
+    float maxAbsZ = 0.0f;
+    for (const auto &v : doc.mesh(index).mesh.vert)
+        if (!v.IsD() && v.IsS()) {
+            centroid += v.cP();
+            ++n;
+            maxAbsZ = std::max(maxAbsZ, std::abs(v.cP().Z()));
+        }
+    QVERIFY(n > 3);
+    centroid /= float(n);
+    QVERIFY2(maxAbsZ < 1e-4f, qPrintable(QStringLiteral("selection off z = 0 by %1").arg(maxAbsZ)));
+    QVERIFY2(centroid.Norm() < 1e-4f,
+             qPrintable(QStringLiteral("centroid at %1 %2 %3").arg(centroid.X()).arg(centroid.Y()).arg(centroid.Z())));
 }
 
 void FilterTests::colorAndScalarFiltersUndo()

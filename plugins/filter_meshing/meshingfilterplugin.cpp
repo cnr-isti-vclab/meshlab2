@@ -1326,15 +1326,12 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             // built here without writing to the mesh. This filter does not declare VS,
             // so overwriting the user's vertex selection would be an undeclared edit
             // that undo could not restore.
-            vcg::Box3f selBox;
-            selBox.SetNull();
             std::vector<vcg::Point3f> selectedPts;
             if (selectedVertCount(mesh) > 0) {
                 selectedPts.reserve(static_cast<size_t>(selectedVertCount(mesh)));
                 for (const VCGVertex &v : mesh.vert) {
                     if (v.IsD() || !v.IsS())
                         continue;
-                    selBox.Add(v.cP());
                     selectedPts.push_back(v.cP());
                 }
             } else {
@@ -1350,7 +1347,6 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
                         if (vi >= taken.size() || taken[vi])
                             continue;
                         taken[vi] = true;
-                        selBox.Add(v->cP());
                         selectedPts.push_back(v->cP());
                     }
                 }
@@ -1361,6 +1357,26 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             vcg::Plane3f plane;
             vcg::FitPlaneToPointSet(selectedPts, plane);
 
+            // A fitted plane has no side: the average normal of the selected faces gives it one.
+            // With a vertex selection those are the faces whose three vertices are selected, and
+            // with none of those (a point cloud) the selected vertices' own normals.
+            vcg::Point3f selectionNormal(0, 0, 0);
+            const bool faceSelection = selectedVertCount(mesh) == 0;
+            for (const VCGFace &f : mesh.face)
+                if (!f.IsD() && (faceSelection ? f.IsS() : (f.cV(0)->IsS() && f.cV(1)->IsS() && f.cV(2)->IsS())))
+                    selectionNormal += vcg::TriangleNormal(f);
+            if (selectionNormal.SquaredNorm() == 0)
+                for (const VCGVertex &v : mesh.vert)
+                    if (!v.IsD() && v.IsS())
+                        selectionNormal += v.cN();
+            if (selectionNormal.SquaredNorm() == 0)
+                return fail(QObject::tr("Cannot orient the fitted plane: the selection has no faces and no vertex normals."));
+            vcg::Point3f planeNormal = plane.Direction();
+            if (planeNormal * selectionNormal < 0)
+                planeNormal = -planeNormal;
+            if (params.getEnum(QStringLiteral("planeNormal")) == QStringLiteral("negative"))
+                planeNormal = -planeNormal;
+
             vcg::Point3f targetPlane(0, 0, 1);
             const QString tplane = params.getEnum(QStringLiteral("targetPlane"));
             if (tplane == QStringLiteral("yz"))
@@ -1368,21 +1384,21 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             else if (tplane == QStringLiteral("zx"))
                 targetPlane = { 0, 1, 0 };
 
-            vcg::Point3f rotAxis = targetPlane ^ plane.Direction();
-            float angleRad = vcg::Angle(targetPlane, plane.Direction());
+            vcg::Point3f rotAxis = targetPlane ^ planeNormal;
+            float angleRad = vcg::Angle(targetPlane, planeNormal);
 
             const QString raxis = params.getEnum(QStringLiteral("rotAxis"));
             if (raxis != QStringLiteral("any")) {
                 vcg::Point3f projDir;
                 if (raxis == QStringLiteral("x")) {
                     rotAxis = -vcg::Point3f(1, 0, 0);
-                    projDir = { 0, plane.Direction().Y(), plane.Direction().Z() };
+                    projDir = { 0, planeNormal.Y(), planeNormal.Z() };
                 } else if (raxis == QStringLiteral("y")) {
                     rotAxis = -vcg::Point3f(0, 1, 0);
-                    projDir = { plane.Direction().X(), 0, plane.Direction().Z() };
+                    projDir = { planeNormal.X(), 0, planeNormal.Z() };
                 } else {
                     rotAxis = -vcg::Point3f(0, 0, 1);
-                    projDir = { plane.Direction().X(), plane.Direction().Y(), 0 };
+                    projDir = { planeNormal.X(), planeNormal.Y(), 0 };
                 }
                 angleRad = vcg::Angle(targetPlane, projDir);
                 const float angleSign = (targetPlane ^ projDir) * rotAxis;
@@ -1392,17 +1408,25 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
                     angleRad = 0;
             }
 
+            // A normal already along the target axis has no axis to turn about: it needs no turn
+            // or, against the axis, half a turn about any axis lying in the target plane.
             const float rn2 = rotAxis.SquaredNorm();
             if (rn2 <= 1e-20f)
-                return fail(QObject::tr("Cannot compute fitting rotation axis."));
-            rotAxis /= std::sqrt(rn2);
+                rotAxis = vcg::Point3f(targetPlane.Z(), targetPlane.X(), targetPlane.Y());
+            else
+                rotAxis /= std::sqrt(rn2);
 
             vcg::Matrix44f rt;
             rt.SetRotateRad(-angleRad, rotAxis);
             vcg::Matrix44f tr = rt;
+            // The fitted plane goes through the centroid of the points: moving it, rather than the
+            // centre of their bounding box, puts the plane on the target plane itself.
             if (params.getBool(QStringLiteral("ToOrigin"))) {
+                vcg::Point3f centroid(0, 0, 0);
+                for (const vcg::Point3f &p : selectedPts)
+                    centroid += p;
                 vcg::Matrix44f t;
-                t.SetTranslate(-selBox.Center());
+                t.SetTranslate(-centroid / float(selectedPts.size()));
                 tr = rt * t;
             }
             return applyTransformAndReport(tr, QObject::tr("Rotate to fit"));
