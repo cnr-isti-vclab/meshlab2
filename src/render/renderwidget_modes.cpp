@@ -636,6 +636,33 @@ QRhiTexture *RenderWidget::resolveSelectedPbrTexture(
     if (textureIndex >= Document::meshImageCount(meshEntry))
         return nullptr;
 
+    // Through the material slots first: each of their texture references names the image it
+    // uses, and the fill batches of slot s (textureGroupIndex s) carry the textures uploaded
+    // for it. This finds an image whether or not it has a path, which images packed in a
+    // .usdz or a .glb do not.
+    using BatchTexture = QRhiTexture *MeshGpuResourceCache::FillBatchView::*;
+    const auto &materialSlots = meshEntry.materialSet.entries;
+    for (int s = 0; s < int(materialSlots.size()); ++s) {
+        const MeshIOMaterialSlot &slot = materialSlots[size_t(s)];
+        const std::pair<const MeshIOMaterialTextureRef *, BatchTexture> channels[] = {
+            { &slot.baseColorTexture, &MeshGpuResourceCache::FillBatchView::baseColorTexture },
+            { &slot.normalTexture, &MeshGpuResourceCache::FillBatchView::normalTexture },
+            { &slot.occlusionTexture, &MeshGpuResourceCache::FillBatchView::occlusionTexture },
+            { &slot.roughnessTexture, &MeshGpuResourceCache::FillBatchView::roughnessTexture },
+        };
+        for (const auto &[ref, texture] : channels) {
+            if (ref->assetIndex != textureIndex)
+                continue;
+            for (int bi = 0; bi < fillView.batchCount; ++bi) {
+                const auto &batch = fillView.batches[bi];
+                if (batch.textureGroupIndex == s && batch.*texture)
+                    return batch.*texture;
+            }
+        }
+    }
+
+    // Meshes whose slots do not name their images (one texture per material, as OBJ):
+    // match by path.
     const QString wantedPath = normalizeTexturePath(Document::meshTextureSourcePath(meshEntry, textureIndex));
 
     for (int bi = 0; bi < fillView.batchCount; ++bi) {
