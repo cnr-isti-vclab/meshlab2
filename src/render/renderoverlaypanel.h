@@ -214,6 +214,8 @@ private:
     QComboBox *m_fillNormalSpaceCombo = nullptr;
     QComboBox *m_fillPbrOcclusionCombo = nullptr;
     QComboBox *m_fillPbrRoughnessCombo = nullptr;
+    QComboBox *m_fillPbrMetallicCombo = nullptr;
+    QDoubleSpinBox *m_fillMetallicFactorSpin = nullptr;
     QCheckBox *m_selectionShowVerticesCheck = nullptr;
     QCheckBox *m_selectionShowFacesCheck = nullptr;
     QCheckBox *m_selectionShowEdgesCheck = nullptr;

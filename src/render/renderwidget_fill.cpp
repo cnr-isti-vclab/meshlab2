@@ -201,8 +201,10 @@ public:
                 pbr.occlusionStrength * batch.occlusionStrength,
                 pbr.roughnessFactor * batch.roughnessFactor,
                 batch.roughnessChannel,
-                batch.metallicFactor,
-                batch.metallicChannel },
+                pbr.metallicSource == FillPbrTextureSource::Texture ? pbr.metallicFactor * batch.metallicFactor
+                    : pbr.metallicSource == FillPbrTextureSource::Constant ? pbr.metallicFactor
+                    : 0.0f,
+                pbr.metallicSource == FillPbrTextureSource::Texture ? batch.metallicChannel : -1 },
             ubufOffset);
         frame.services.setShaderResourcesWithOffset(
             frame.cb,

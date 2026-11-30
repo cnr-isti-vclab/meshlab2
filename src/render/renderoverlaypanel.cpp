@@ -1043,6 +1043,23 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     m_fillRoughnessFactorSpin->setSingleStep(0.05);
     m_fillRoughnessFactorSpin->setDecimals(2);
     m_fillRoughnessFactorSpin->setValue(m_meshSettings.fillPbr.roughnessFactor);
+    m_fillPbrMetallicCombo = new QComboBox(fillPage);
+    m_fillPbrMetallicCombo->addItem(tr("None"), static_cast<int>(FillPbrTextureSource::None));
+    m_fillPbrMetallicCombo->addItem(tr("Constant"), static_cast<int>(FillPbrTextureSource::Constant));
+    m_fillPbrMetallicCombo->addItem(tr("Material"), static_cast<int>(FillPbrTextureSource::Texture));
+    m_fillPbrMetallicCombo->setCurrentIndex(m_fillPbrMetallicCombo->findData(
+        static_cast<int>(m_meshSettings.fillPbr.metallicSource)));
+    m_fillPbrMetallicCombo->setToolTip(
+        tr("Where the metallic comes from. Constant: the Metallic value below, for a mesh with "
+           "no material of its own. Material: the file's metallic (its factor, or the blue of a "
+           "glTF metallic-roughness image), times the Metallic value."));
+    m_fillMetallicFactorSpin = new QDoubleSpinBox(fillPage);
+    m_fillMetallicFactorSpin->setRange(0.0, 1.0);
+    m_fillMetallicFactorSpin->setSingleStep(0.05);
+    m_fillMetallicFactorSpin->setDecimals(2);
+    m_fillMetallicFactorSpin->setValue(m_meshSettings.fillPbr.metallicFactor);
+    m_fillMetallicFactorSpin->setToolTip(
+        tr("0 a dielectric (plastic, stone), 1 a metal, whose reflections take the albedo's color."));
 
     m_fillMaterialStack = new CurrentPageStackedWidget(fillPage);
     auto *fillPlainPage = new QWidget(m_fillMaterialStack);
@@ -1093,12 +1110,14 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     fillPbrForm->addRow(tr("Normal space"), m_fillNormalSpaceCombo);
     fillPbrForm->addRow(tr("AO Map"), m_fillPbrOcclusionCombo);
     fillPbrForm->addRow(tr("Roughness Map"), m_fillPbrRoughnessCombo);
+    fillPbrForm->addRow(tr("Metallic Map"), m_fillPbrMetallicCombo);
     fillPbrForm->addRow(
         tr("Fill color"),
         makeCenteredFieldContainer(m_fillPbrColorButton, fillPage));
     fillPbrForm->addRow(tr("Normal scale"), m_fillNormalScaleSpin);
     fillPbrForm->addRow(tr("AO strength"), m_fillOcclusionStrengthSpin);
     fillPbrForm->addRow(tr("Rough fac"), m_fillRoughnessFactorSpin);
+    fillPbrForm->addRow(tr("Metallic"), m_fillMetallicFactorSpin);
     applyUniformFormRowHeights(fillPbrForm);
     fillPbrLayout->addLayout(fillPbrForm);
     m_fillMaterialStack->addWidget(fillPbrPage);
@@ -1877,6 +1896,19 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
         m_meshSettings.fillPbr.roughnessFactor = fv;
         emit meshSettingsChanged(m_meshSettings);
     });
+    connect(m_fillMetallicFactorSpin, &QDoubleSpinBox::valueChanged, this, [this](double v) {
+        const float fv = static_cast<float>(v);
+        if (m_meshSettings.fillPbr.metallicFactor == fv) return;
+        m_meshSettings.fillPbr.metallicFactor = fv;
+        emit meshSettingsChanged(m_meshSettings);
+    });
+    connect(m_fillPbrMetallicCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int idx) {
+        const auto source = static_cast<FillPbrTextureSource>(m_fillPbrMetallicCombo->itemData(idx).toInt());
+        if (m_meshSettings.fillPbr.metallicSource == source) return;
+        m_meshSettings.fillPbr.metallicSource = source;
+        syncFillPbrUiState();
+        emit meshSettingsChanged(m_meshSettings);
+    });
     connect(
         m_fillMaterialCombo,
         qOverload<int>(&QComboBox::currentIndexChanged),
@@ -2402,6 +2434,15 @@ void RenderOverlayPanel::setMeshSettings(const PerMeshRenderSettings &settings)
         QSignalBlocker blocker(m_fillOcclusionStrengthSpin);
         m_fillOcclusionStrengthSpin->setValue(m_meshSettings.fillPbr.occlusionStrength);
     }
+    if (m_fillMetallicFactorSpin) {
+        QSignalBlocker blocker(m_fillMetallicFactorSpin);
+        m_fillMetallicFactorSpin->setValue(m_meshSettings.fillPbr.metallicFactor);
+    }
+    if (m_fillPbrMetallicCombo) {
+        QSignalBlocker blocker(m_fillPbrMetallicCombo);
+        m_fillPbrMetallicCombo->setCurrentIndex(m_fillPbrMetallicCombo->findData(
+            static_cast<int>(m_meshSettings.fillPbr.metallicSource)));
+    }
     if (m_fillRoughnessFactorSpin) {
         QSignalBlocker blocker(m_fillRoughnessFactorSpin);
         m_fillRoughnessFactorSpin->setValue(m_meshSettings.fillPbr.roughnessFactor);
@@ -2798,6 +2839,11 @@ void RenderOverlayPanel::syncFillPbrUiState()
         m_fillPbrOcclusionCombo->setEnabled(usePbr);
     if (m_fillPbrRoughnessCombo)
         m_fillPbrRoughnessCombo->setEnabled(usePbr);
+    if (m_fillPbrMetallicCombo)
+        m_fillPbrMetallicCombo->setEnabled(usePbr);
+    if (m_fillMetallicFactorSpin)
+        m_fillMetallicFactorSpin->setEnabled(
+            usePbr && m_meshSettings.fillPbr.metallicSource != FillPbrTextureSource::None);
     if (m_fillPbrColorButton)
         m_fillPbrColorButton->setEnabled(usePbr && constantAlbedo);
 

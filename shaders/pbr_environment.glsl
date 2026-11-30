@@ -77,7 +77,16 @@ vec3 shadePbr(vec3 baseColorDisplay, vec3 N, vec3 V, vec3 L, float roughness, fl
     vec3 prefiltered = textureLod(environmentCube, toEnvironment(reflect(-V, N)),
                                   roughness * envUb.params.z).rgb;
     vec2 ab = environmentBrdf(roughness, nDotV);
-    vec3 color = (diffuseColor * irradiance + prefiltered * (f0 * ab.x + ab.y)) * (ao * envUb.params.x);
+    // Single-scattering GGX loses the light that bounces more than once between microfacets,
+    // which darkens rough metals: a white rough metal under a uniform sky came out at about
+    // half the sky. Fdez-Aguera's compensation ("A Multiple-Scattering Microfacet Model for
+    // Real-Time Image-based Lighting", JCGT 2019) adds it back from the same scale and bias.
+    vec3 singleScatter = f0 * ab.x + ab.y;
+    float energy = ab.x + ab.y;
+    vec3 fAverage = f0 + (1.0 - f0) / 21.0;
+    vec3 multiScatter = singleScatter * fAverage / (1.0 - (1.0 - energy) * fAverage) * (1.0 - energy);
+    vec3 color = (diffuseColor * irradiance + prefiltered * (singleScatter + multiScatter))
+        * (ao * envUb.params.x);
 
     // The headlight, a white directional light of radiance params.y * pi: at 1 it lights a
     // white diffuse surface facing it to 1, as a uniform environment of 1 does.

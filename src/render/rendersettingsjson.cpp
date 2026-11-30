@@ -320,7 +320,9 @@ bool fieldsEqual(const S &a, const S &b, T S::*member)
     F("roughness_index", roughnessIndex) \
     F("normal_scale", normalScale) \
     F("occlusion_strength", occlusionStrength) \
-    F("roughness_factor", roughnessFactor)
+    F("roughness_factor", roughnessFactor) \
+    F("metallic_source", metallicSource) \
+    F("metallic_factor", metallicFactor)
 
 // Each nested fill material is the same pattern one level down.
 #define MESHLAB2_DEFINE_NESTED(Type, FieldList, jsonName) \

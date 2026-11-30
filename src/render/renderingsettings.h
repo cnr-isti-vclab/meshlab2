@@ -102,6 +102,11 @@ struct PbrFillParams {
     float                normalScale       = 1.0f;
     float                occlusionStrength = 1.0f;
     float                roughnessFactor   = 1.0f;
+    // None: not metallic. Constant: metallicFactor itself, for a mesh with no material of its
+    // own. Texture: the material's metallic (its factor, times the metallic channel of its
+    // metallic-roughness image), times metallicFactor.
+    FillPbrTextureSource metallicSource    = FillPbrTextureSource::Texture;
+    float                metallicFactor    = 1.0f;
 
     // Defined in rendersettingsjson.cpp, generated from the same field list as the
     // JSON conversions so the two cannot drift apart.
