@@ -661,17 +661,36 @@ void RenderWidget::renderParametrization(QRhiCommandBuffer *cb)
 
     MeshGpuResourceCache::FillPassView textureFillView {};
     const int activeGroup = activeUvTextureGroup();
-    auto displayedTexture = [this](const auto &batch) -> QRhiTexture * {
+    // The image the Channel combo names, as the 3D view's material picks it: the image chosen
+    // in the material's picker when there is one, the material slot's own otherwise. The
+    // pickers matter for a mesh whose file names a single texture (a PLY's TextureFile): its
+    // normal map exists only as the PBR normal picker's choice, never in a slot.
+    const auto &pbr = meshSettings.fillPbr;
+    const bool pbrMaterial = meshSettings.fillMaterial == FillMaterial::Pbr;
+    auto displayedTexture = [&](const auto &batch) -> QRhiTexture * {
+        auto picked = [&](bool chosen, int index, QRhiTexture *own) {
+            QRhiTexture *t = chosen ? resolveSelectedPbrTexture(meshIndex, index, textureFillView) : nullptr;
+            return t ? t : own;
+        };
+        const bool fromTexture = pbrMaterial ? pbr.albedoSource == FillPbrTextureSource::Texture
+                                             : meshSettings.fillPlain.colorSource == FillColorSource::Texture;
         switch (std::clamp(m_renderSettings.uvTextureChannel, 0, 3)) {
-        case 1: return batch.normalTexture;
-        case 2: return batch.occlusionTexture;
-        case 3: return batch.roughnessTexture;
-        default: return batch.baseColorTexture;
+        case 1: return picked(pbr.normalSource == FillPbrTextureSource::Texture, pbr.normalIndex, batch.normalTexture);
+        case 2: return picked(pbr.occlusionSource == FillPbrTextureSource::Texture, pbr.occlusionIndex, batch.occlusionTexture);
+        case 3: return picked(pbr.roughnessSource == FillPbrTextureSource::Texture, pbr.roughnessIndex, batch.roughnessTexture);
+        default: return picked(fromTexture, pbrMaterial ? pbr.albedoIndex : meshSettings.fillPlain.textureIndex,
+                               batch.baseColorTexture);
         }
     };
+    // The image is shown as it is, whatever the 3D material: plain, unlit, sampled as color.
+    PerMeshRenderSettings textureSettings = meshSettings;
+    textureSettings.fillMaterial = FillMaterial::Plain;
+    textureSettings.fillPlain.colorSource = FillColorSource::Texture;
+    textureSettings.fillPlain.radianceScaling = false;
+    textureSettings.fillLighting = false;
     const bool useTextureDrivenFill =
         hasMeshTextures
-        && (meshSettings.fillPlain.colorSource == FillColorSource::Texture);
+        && (pbrMaterial || meshSettings.fillPlain.colorSource == FillColorSource::Texture);
     const bool needTextureGeometry = hasMeshTextures
         && (m_renderSettings.uvShowFullTexture
             || (meshSettings.showFill && useTextureDrivenFill));
@@ -781,9 +800,7 @@ void RenderWidget::renderParametrization(QRhiCommandBuffer *cb)
             }
         }
         if (fullTexture) {
-            PerMeshRenderSettings textureBgSettings = meshSettings;
-            textureBgSettings.fillLighting = false;
-            updateStyleUbuf(textureBgSettings);
+            updateStyleUbuf(textureSettings);
             cb->setGraphicsPipeline(m_uvTextureFillPipeline.get());
             setShaderResourcesWithOffset(
                 cb,
@@ -913,7 +930,7 @@ void RenderWidget::renderParametrization(QRhiCommandBuffer *cb)
             const MeshGpuResourceCache::FillPassView fillView = textureFillView;
             if (fillView.valid) {
                 cb->setGraphicsPipeline(m_uvTextureFillPipeline.get());
-                updateStyleUbuf(meshSettings);
+                updateStyleUbuf(textureSettings);
                 for (int bi = 0; bi < fillView.batchCount; ++bi) {
                     const auto &batch = fillView.batches[bi];
                     if (batch.textureGroupIndex != activeGroup
