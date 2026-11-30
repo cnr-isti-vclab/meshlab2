@@ -47,8 +47,24 @@ vec3 applyTangentSpaceNormalMap(vec3 baseNormal, vec2 uv)
     vec3 N = normalize(baseNormal);
     vec3 dp1 = dFdx(v_viewPos);
     vec3 dp2 = dFdy(v_viewPos);
-    vec2 duv1 = dFdx(uv);
-    vec2 duv2 = dFdy(uv);
+    // The frame follows the mesh's own texture coordinates, whose v grows upwards (USD, glTF,
+    // OBJ, and the MikkTSpace frame normal maps are baked in). `uv` is the sampling one,
+    // with v flipped for the image rows, so its v derivatives change sign: without this
+    // the bitangent points down, the green channel reads upside down, and the error turns
+    // with each UV island, showing as steps along the seams.
+    vec2 duv1 = dFdx(uv) * vec2(1.0, -1.0);
+    vec2 duv2 = dFdy(uv) * vec2(1.0, -1.0);
+    // Brought to unit size first: they shrink with the distance to the eye, the frame with
+    // its square, and an absolute floor on it turned the map off in a close view (a 30 cm
+    // rock, 1 mm away). The frame is normalized below, so this changes only the test.
+    float dpMax2 = max(dot(dp1, dp1), dot(dp2, dp2));
+    float duvMax2 = max(dot(duv1, duv1), dot(duv2, duv2));
+    if (dpMax2 <= 0.0 || duvMax2 <= 0.0)
+        return N;
+    dp1 *= inversesqrt(dpMax2);
+    dp2 *= inversesqrt(dpMax2);
+    duv1 *= inversesqrt(duvMax2);
+    duv2 *= inversesqrt(duvMax2);
 
     vec3 dp2perp = cross(dp2, N);
     vec3 dp1perp = cross(N, dp1);
@@ -58,7 +74,7 @@ vec3 applyTangentSpaceNormalMap(vec3 baseNormal, vec2 uv)
     float t2 = dot(T, T);
     float b2 = dot(B, B);
     float scale2 = max(t2, b2);
-    if (scale2 <= 1e-20)
+    if (scale2 <= 1e-12)
         return N;
     float invScale = inversesqrt(scale2);
     T *= invScale;
