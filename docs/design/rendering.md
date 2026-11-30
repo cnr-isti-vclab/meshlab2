@@ -118,7 +118,7 @@ One instance per mesh id in `RenderWidget::m_meshRenderModes`. Holds:
 One instance per view in `m_renderSettings`. Holds:
 
 - scene overlay: `highlightCurrentMesh`, `currentMeshOutlineColor`/`Width`, `currentMeshDilateRadius`/`ErodeRadius`, `currentMeshDebugView`, `showTrackballGizmo`, `showViewCameras`, `showRasterCameras`, `showBoundingBoxCorners`, `showBoundingBoxDimensions`, `showDecoratorInfo`
-- scene background: `sceneBackgroundTopColor`, `sceneBackgroundBottomColor`
+- scene background: `sceneBackground` (`Gradient` / `Environment` / `EnvironmentBlurred`), the gradient's `sceneBackgroundTopColor` and `sceneBackgroundBottomColor`, and the environment's `environmentId`, `environmentRotation` (degrees about +Y) and `environmentExposure` (stops)
 - UV viewer: `uvShowReferenceFrame`, `uvShowFullTexture`, `uvTextureChannel`, `uvTextureNearestSampling`; the active texture group is view-local per-mesh state selected from viewport thumbnails
 - quality histogram/range: `showQualityHistogram`, `qualityHistogramBins`, `qualityHistogramSource`, `qualityHistogramFixedRange`, `qualityHistogramMin`/`Max`, `qualityHistogramCenterOnZero`, `qualityHistogramPercentileCrop` (default `0.01`, cropping both tails of automatic ranges so a few outliers do not flatten the color map), `qualityHistogramColorMapId`, `qualityHistogramInvertColorMap`, `qualityIsolinesEnabled`, `qualityIsolineCount`
 - overlay panel state: `settingsPanelVisible`, `currentPass`
@@ -309,7 +309,7 @@ near plane pushed in front of an object cuts the object on Metal.
 1. Advance animation/camera state, sync per-mesh render modes, and update the camera frame when needed.
 2. Collect `RenderFramePassRequests` once for visible meshes and raster-layer requests.
 3. Prepare shared mesh GPU resources from those requests.
-4. Upload per-frame textures/UBOs such as the quality LUT, gizmo buffers, and background gradient.
+4. Upload per-frame textures/UBOs such as the quality LUT, gizmo buffers, the backdrop records and, when first needed, the environment map.
 5. Execute depth pick (if scheduled).
 6. Build current-mesh highlight masks (if `highlightCurrentMesh`).
 7. Build a concrete `RenderFramePlan` from a `RenderFrameRequest`.
@@ -329,7 +329,13 @@ Main pass draw order: scene background · opaque fill · solid cut · transparen
 
 ## `Scene3D` Pass Details
 
-**Scene background**: full-screen gradient triangle, `sceneBackgroundBottomColor`/`TopColor`, drawn first.
+**Scene background**: a full-screen triangle drawn first (`scene_background.frag`), either the gradient `sceneBackgroundBottomColor`/`TopColor` or the environment map seen from the eye.
+
+**Environment maps** (`environmentmap.h`): Radiance `.hdr` files, read by stb_image, equirectangular (2:1) or angular light probes (1:1, Debevec's mapping, converted to equirectangular on load); any other shape is refused. `EnvironmentRegistry` lists the shipped maps (`AssetFolders::shippedDir("environments")`: the bundle's `Resources/environments` on macOS, `environments/` beside the executable elsewhere; named and credited by `environments.json` there) and then the user's (`AssetFolders::userDir("environments")`, under `QStandardPaths::AppDataLocation`, or `MESHLAB2_ASSET_DIR`), which replace a shipped map of the same id. Scanning reads only headers; invalid files are queued as issues that `MainWindow` writes to the log. The settings name a map by id, its file name without the extension; an id not installed resolves to the default `studio_small_09`, or to the first map. The panel's *Add...* copies a file into the user folder, *Folder* opens it.
+
+The map is uploaded once, RGBA16F with generated mips, when an environment background is first drawn, and dropped when the background goes back to the gradient. The shader turns each pixel into a ray: the inverse of the backend projection at the far plane, then the transpose of the view's rotation (normalized, so scale and translation do not count), then the environment's turn about +Y; all three are one matrix per backdrop record. The environment is therefore fixed to the scene: turning the trackball 60° about Y gives the same background as an environment rotation of +60° (measured equal to the byte). An orthographic view would have one ray direction for every pixel, so its backdrop is drawn as a perspective view with the trackball's field of view. The radiance is multiplied by 2^exposure, tone mapped with Narkowicz's ACES fit and encoded with a 1/2.2 power, since the rest of the frame is in display values. *Blurred* samples the mip about 32 texels around the horizon; every lookup has an explicit level, since implicit derivatives jump where `atan` wraps.
+
+The backdrop's uniform buffer holds one record per draw at dynamic offsets: the view's (its tiles share one camera), then up to `kBackdropLoupeRecords` loupes'. A record also maps the NDC of the viewport it is drawn over to the NDC of its plan's viewport, because the single tile's backdrop covers the whole target, histogram strip included. The snapshot dialog's White and Black backgrounds switch the capture to the gradient.
 
 **Fill**: Fill planning and execution are isolated in `renderwidget_fill.cpp`. `SceneFillFramePlan` contains fill draw items, each with a material renderer selected from `PlainFillRenderer` or `PbrFillRenderer`. Shared behavior such as UBO upload, texture SRB resolution, selected PBR texture lookup, and radiance-scaling gradient resource access goes through `FillRenderServices`.
 

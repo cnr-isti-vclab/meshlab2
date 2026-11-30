@@ -752,6 +752,19 @@ struct SceneRasterProjectedDrawItem {
     void processCurrentMeshMask(QRhiCommandBuffer *cb, const QSize &pixelSize);
     void drawCurrentMeshDebugView(QRhiCommandBuffer *cb, const QSize &pixelSize);
     void drawCurrentMeshOutline(QRhiCommandBuffer *cb, const QSize &pixelSize);
+    // Loads the selected environment map into m_environmentTexture if it is not there already;
+    // false when there is no usable map, and the background falls back to the gradient.
+    bool ensureEnvironmentTexture(QRhiResourceUpdateBatch *updates);
+    void releaseEnvironmentTexture();
+    // Points the backdrop's bindings at the environment texture, or at a placeholder.
+    bool updateSceneBackgroundBindings();
+    // Fills one backdrop record: the gradient's colours, and for an environment background
+    // the ray mapping of `plan` drawn over `drawnRect` (target pixels, y down).
+    void writeBackdropRecord(
+        float *record,
+        const RenderFramePlan *plan,
+        const QRect &drawnRect,
+        bool environment) const;
     void prepareToolDepthCuedLines(
         QRhiResourceUpdateBatch *&updates,
         const QMatrix4x4 &mvp,
@@ -888,9 +901,19 @@ struct SceneRasterProjectedDrawItem {
     int m_qualityColorMapTextureIsolineCount = 0;
     DynamicUbufAllocator m_mainUbufAllocator;
     std::unique_ptr<QRhiShaderResourceBindings> m_srb;
+    // One record per backdrop draw, at dynamic offsets: the view's (shared by its tiles), then
+    // each loupe's, up to kBackdropLoupeRecords; see writeBackdropRecord().
     std::unique_ptr<QRhiBuffer> m_sceneBackgroundUbuf;
     std::unique_ptr<QRhiShaderResourceBindings> m_sceneBackgroundSrb;
     std::unique_ptr<QRhiGraphicsPipeline> m_sceneBackgroundPipeline;
+    // The environment map behind the scene, equirectangular, mipmapped for the blurred
+    // background. Loaded when an environment background is first drawn, dropped when the
+    // background goes back to the gradient.
+    std::unique_ptr<QRhiTexture> m_environmentTexture;
+    std::unique_ptr<QRhiSampler> m_environmentSampler;
+    QString m_environmentTexturePath;
+    // A map that failed to load is not retried every frame.
+    QString m_environmentFailedPath;
     std::unique_ptr<QRhiBuffer> m_rasterBackplateUbuf;
     std::unique_ptr<QRhiShaderResourceBindings> m_rasterBackplateFallbackSrb;
     std::unique_ptr<QRhiGraphicsPipeline> m_rasterBackplatePipeline;

@@ -259,6 +259,11 @@ jobs:
             }
           }
 
+          # The shipped environment maps, beside the executable where the build put them
+          $environments = Join-Path (Split-Path $exePath -Parent) "environments"
+          if (!(Test-Path $environments)) { throw "environments not found beside MeshLab.exe" }
+          Copy-Item $environments $portableDir -Recurse
+
           & windeployqt --release --compiler-runtime (Join-Path $portableDir "MeshLab.exe")
 
           $vcpkgBin = Join-Path $env:GITHUB_WORKSPACE "$env:BUILD_DIR\vcpkg_installed\$env:VCPKG_TARGET_TRIPLET\bin"

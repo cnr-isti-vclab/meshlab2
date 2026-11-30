@@ -1,17 +1,24 @@
 #include "renderoverlaypanel.h"
 #include "preferences.h"
 #include "colormap.h"
+#include "environmentmap.h"
+#include "assetfolders.h"
+#include "filedialogdirectory.h"
 #include <QApplication>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QDir>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
 #include <QEvent>
 #include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -20,6 +27,7 @@
 #include <QStackedWidget>
 #include <QStyle>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
@@ -545,12 +553,96 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     currentMeshForm->addRow(tr("Dilate"), m_currentMeshDilateRadiusSpin);
     currentMeshForm->addRow(tr("Erode"), m_currentMeshErodeRadiusSpin);
     currentMeshForm->addRow(tr("Debug view"), m_currentMeshDebugViewCombo);
+    m_sceneBackgroundCombo = new QComboBox(viewer3dPage);
+    m_sceneBackgroundCombo->addItem(tr("Gradient"), static_cast<int>(SceneBackground::Gradient));
+    m_sceneBackgroundCombo->addItem(tr("Environment"), static_cast<int>(SceneBackground::Environment));
+    m_sceneBackgroundCombo->addItem(
+        tr("Environment, blurred"), static_cast<int>(SceneBackground::EnvironmentBlurred));
+    m_sceneBackgroundCombo->setToolTip(
+        tr("What is drawn behind the scene: a two-color gradient, or an environment map "
+           "as seen from the camera, sharp or blurred."));
+    currentMeshForm->addRow(tr("Background"), m_sceneBackgroundCombo);
     currentMeshForm->addRow(
         tr("Bg top"),
         makeCenteredFieldContainer(m_sceneBackgroundTopColorButton, viewer3dPage));
     currentMeshForm->addRow(
         tr("Bg bottom"),
         makeCenteredFieldContainer(m_sceneBackgroundBottomColorButton, viewer3dPage));
+    m_environmentCombo = new QComboBox(viewer3dPage);
+    m_environmentCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_environmentCombo->setMinimumContentsLength(8);
+    auto *addEnvironmentButton = new QToolButton(viewer3dPage);
+    addEnvironmentButton->setText(tr("Add..."));
+    addEnvironmentButton->setToolTip(
+        tr("Add an environment map: a Radiance .hdr file, equirectangular or an angular light "
+           "probe. It is copied into your environments folder."));
+    auto *showEnvironmentFolderButton = new QToolButton(viewer3dPage);
+    showEnvironmentFolderButton->setText(tr("Folder"));
+    showEnvironmentFolderButton->setToolTip(
+        tr("Show the folder of your environment maps. Maps put there by hand are listed the "
+           "next time MeshLab starts."));
+    m_environmentRow = new QWidget(viewer3dPage);
+    auto *environmentRowLayout = new QHBoxLayout(m_environmentRow);
+    environmentRowLayout->setContentsMargins(0, 0, 0, 0);
+    environmentRowLayout->setSpacing(2);
+    environmentRowLayout->addWidget(m_environmentCombo, 1);
+    environmentRowLayout->addWidget(addEnvironmentButton);
+    environmentRowLayout->addWidget(showEnvironmentFolderButton);
+    currentMeshForm->addRow(tr("Environment"), m_environmentRow);
+    m_environmentRotationSpin = new QDoubleSpinBox(viewer3dPage);
+    m_environmentRotationSpin->setRange(-180.0, 180.0);
+    m_environmentRotationSpin->setWrapping(true);
+    m_environmentRotationSpin->setSingleStep(5.0);
+    m_environmentRotationSpin->setDecimals(0);
+    m_environmentRotationSpin->setSuffix(QStringLiteral("\u00b0"));
+    m_environmentRotationSpin->setValue(m_globalSettings.environmentRotation);
+    m_environmentRotationSpin->setToolTip(
+        tr("Turns the environment about the scene's up axis. It is fixed to the scene, so it "
+           "also turns with the trackball."));
+    currentMeshForm->addRow(tr("Rotation"), m_environmentRotationSpin);
+    m_environmentExposureSpin = new QDoubleSpinBox(viewer3dPage);
+    m_environmentExposureSpin->setRange(-10.0, 10.0);
+    m_environmentExposureSpin->setSingleStep(0.25);
+    m_environmentExposureSpin->setDecimals(2);
+    m_environmentExposureSpin->setSuffix(tr(" EV"));
+    m_environmentExposureSpin->setValue(m_globalSettings.environmentExposure);
+    m_environmentExposureSpin->setToolTip(
+        tr("Brightens or darkens the environment, in stops: +1 doubles it."));
+    currentMeshForm->addRow(tr("Exposure"), m_environmentExposureSpin);
+    m_viewer3dForm = currentMeshForm;
+    refillEnvironmentCombo();
+    connect(addEnvironmentButton, &QToolButton::clicked, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(
+            this, tr("Add Environment Map"), FileDialogDirectory::startingDirectory(QStringLiteral("environment")),
+            tr("Radiance HDR images (*.hdr)"));
+        if (path.isEmpty())
+            return;
+        FileDialogDirectory::remember(QStringLiteral("environment"), path);
+        QString error;
+        const QString id = EnvironmentRegistry::instance().addFile(path, &error);
+        if (id.isEmpty()) {
+            QMessageBox::warning(this, tr("Add Environment Map"), error);
+            return;
+        }
+        m_globalSettings.environmentId = id;
+        if (m_globalSettings.sceneBackground == SceneBackground::Gradient)
+            m_globalSettings.sceneBackground = SceneBackground::Environment;
+        setGlobalSettings(m_globalSettings);
+        emit globalSettingsChanged(m_globalSettings);
+    });
+    connect(showEnvironmentFolderButton, &QToolButton::clicked, this, [] {
+        const QString dir = AssetFolders::userDir(QStringLiteral("environments"));
+        QDir().mkpath(dir);
+        QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+    });
+    connect(m_environmentCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int idx) {
+        const QString id = m_environmentCombo->itemData(idx).toString();
+        if (id.isEmpty() || id == m_globalSettings.environmentId)
+            return;
+        m_globalSettings.environmentId = id;
+        emit globalSettingsChanged(m_globalSettings);
+    });
+    syncSceneBackgroundRows();
 
     applyUniformFormRowHeights(currentMeshForm);
     // The outline's tuning rows are for developing it, so they appear only when asked for
@@ -1513,6 +1605,16 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
         m_sceneBackgroundBottomColorButton,
         &GlobalRenderSettings::sceneBackgroundBottomColor,
         tr("Scene Background Bottom Color"));
+    bindGlobalEnumCombo(m_sceneBackgroundCombo, &GlobalRenderSettings::sceneBackground);
+    // After the binding, so that the rows follow the value it has just stored
+    connect(m_sceneBackgroundCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this] { syncSceneBackgroundRows(); });
+    bindGlobalFloatSpin(m_environmentRotationSpin, &GlobalRenderSettings::environmentRotation);
+    bindGlobalFloatSpin(m_environmentExposureSpin, &GlobalRenderSettings::environmentExposure);
+    m_globalSyncers.push_back([this] {
+        refillEnvironmentCombo();
+        syncSceneBackgroundRows();
+    });
     bindGlobalFloatSpin(m_currentMeshOutlineWidthSpin, &GlobalRenderSettings::currentMeshOutlineWidth);
     bindGlobalFloatSpin(m_currentMeshDilateRadiusSpin, &GlobalRenderSettings::currentMeshDilateRadius);
     bindGlobalFloatSpin(m_currentMeshErodeRadiusSpin, &GlobalRenderSettings::currentMeshErodeRadius);
@@ -2787,4 +2889,38 @@ void RenderOverlayPanel::syncRenderPassUiState()
                     .arg(passName(pass)));
         }
     }
+}
+
+void RenderOverlayPanel::refillEnvironmentCombo()
+{
+    if (!m_environmentCombo)
+        return;
+    QSignalBlocker blocker(m_environmentCombo);
+    m_environmentCombo->clear();
+    EnvironmentRegistry &registry = EnvironmentRegistry::instance();
+    for (const QString &id : registry.ids()) {
+        const EnvironmentMapInfo *map = registry.info(id);
+        m_environmentCombo->addItem(map->name, id);
+        const QString tip = map->attribution.isEmpty()
+            ? map->path
+            : tr("%1\n%2").arg(map->attribution, map->path);
+        m_environmentCombo->setItemData(m_environmentCombo->count() - 1, tip, Qt::ToolTipRole);
+    }
+    // A stored id that is not installed shows the map that is drawn in its place.
+    const int index = m_environmentCombo->findData(registry.resolve(m_globalSettings.environmentId));
+    if (index >= 0)
+        m_environmentCombo->setCurrentIndex(index);
+    m_environmentCombo->setEnabled(m_environmentCombo->count() > 0);
+}
+
+void RenderOverlayPanel::syncSceneBackgroundRows()
+{
+    if (!m_viewer3dForm)
+        return;
+    const bool gradient = m_globalSettings.sceneBackground == SceneBackground::Gradient;
+    m_viewer3dForm->setRowVisible(m_sceneBackgroundTopColorButton->parentWidget(), gradient);
+    m_viewer3dForm->setRowVisible(m_sceneBackgroundBottomColorButton->parentWidget(), gradient);
+    m_viewer3dForm->setRowVisible(m_environmentRow, !gradient);
+    m_viewer3dForm->setRowVisible(m_environmentRotationSpin, !gradient);
+    m_viewer3dForm->setRowVisible(m_environmentExposureSpin, !gradient);
 }

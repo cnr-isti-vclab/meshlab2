@@ -1,0 +1,60 @@
+{
+  "_comment": "The environment maps that ship with MeshLab (and, from stage 3 of docs/design/proposals/environment_lighting.md, those it can download). Read by EnvironmentRegistry for display names and credits. Poly Haven's 1k .hdr files, 1024 x 512, unmodified.",
+  "environments": [
+    {
+      "id": "studio_small_09",
+      "name": "Studio",
+      "source": "https://polyhaven.com/a/studio_small_09",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr",
+      "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45",
+      "bytes": 1615248,
+      "licence": "CC0 1.0",
+      "attribution": "Sergej Majboroda, Poly Haven",
+      "shipped": true
+    },
+    {
+      "id": "kloofendal_overcast_puresky",
+      "name": "Overcast sky",
+      "source": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_overcast_puresky_1k.hdr",
+      "sha256": "5f98aa01d43a49cd899299751a978b3e5559a76300198b5dd2d9c68ecc4ad130",
+      "bytes": 1174053,
+      "licence": "CC0 1.0",
+      "attribution": "Greg Zaal, Poly Haven",
+      "shipped": true
+    },
+    {
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "name": "Partly cloudy sky",
+      "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
+      "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798",
+      "bytes": 1435119,
+      "licence": "CC0 1.0",
+      "attribution": "Greg Zaal, Jarod Guest, Poly Haven",
+      "shipped": true
+    },
+    {
+      "id": "lebombo",
+      "name": "Interior with windows",
+      "source": "https://polyhaven.com/a/lebombo",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/lebombo_1k.hdr",
+      "sha256": "a02c9615adeba91a753c3e4737c3ce7a719273df822eeaa85d24982bd43c9ecb",
+      "bytes": 1476953,
+      "licence": "CC0 1.0",
+      "attribution": "Greg Zaal, Poly Haven",
+      "shipped": true
+    },
+    {
+      "id": "brown_photostudio_02",
+      "name": "Photo studio, high contrast",
+      "source": "https://polyhaven.com/a/brown_photostudio_02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/brown_photostudio_02_1k.hdr",
+      "sha256": "469abc5e6035b6c450bae8adbb448f8d1fa7c51d9e384e501516c28352c91b58",
+      "bytes": 1648130,
+      "licence": "CC0 1.0",
+      "attribution": "Sergej Majboroda, Poly Haven",
+      "shipped": true
+    }
+  ]
+}

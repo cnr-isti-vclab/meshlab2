@@ -185,7 +185,7 @@ bool fieldsEqual(const S &a, const S &b, T S::*member)
     if (!fieldsEqual(*this, o, &SettingsType::member)) \
         return false;
 
-// 49 fields
+// 53 fields
 #define MESHLAB2_GLOBAL_SETTINGS_FIELDS(F) \
     F("reference_grid", referenceGrid) \
     F("layer_arrangement", layerArrangement) \
@@ -214,6 +214,10 @@ bool fieldsEqual(const S &a, const S &b, T S::*member)
     F("uv_texture_nearest_sampling", uvTextureNearestSampling) \
     F("scene_background_top_color", sceneBackgroundTopColor) \
     F("scene_background_bottom_color", sceneBackgroundBottomColor) \
+    F("scene_background", sceneBackground) \
+    F("environment", environmentId) \
+    F("environment_rotation", environmentRotation) \
+    F("environment_exposure", environmentExposure) \
     F("quality_histogram_bins", qualityHistogramBins) \
     F("quality_histogram_source", qualityHistogramSource) \
     F("quality_histogram_fixed_range", qualityHistogramFixedRange) \

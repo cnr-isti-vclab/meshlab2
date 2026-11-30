@@ -3,18 +3,16 @@
 #include "meshgpuresourcecache.h"
 #include "linerenderer.h"
 #include "renderwidget_internal.h"
+#include "environmentmap.h"
 #include "preferences.h"
 #include <QElapsedTimer>
 #include <QImage>
+#include <QtCore/qfloat16.h>
 #include <QVector4D>
 #include <algorithm>
 #include <cmath>
 
 using namespace RenderWidgetInternal;
-
-namespace {
-constexpr int kSceneBackgroundUbufSize = 32;
-}
 
 bool RenderWidget::computeWorldSceneBBox(
     QVector3D &minCorner, QVector3D &maxCorner, bool shownBoxesOnly) const
@@ -704,6 +702,10 @@ void RenderWidget::ensureRenderResources()
         m_sceneBackgroundUbuf.reset();
         m_sceneBackgroundSrb.reset();
         m_sceneBackgroundPipeline.reset();
+        m_environmentTexture.reset();
+        m_environmentSampler.reset();
+        m_environmentTexturePath.clear();
+        m_environmentFailedPath.clear();
         m_rasterBackplateUbuf.reset();
         m_rasterBackplateFallbackSrb.reset();
         m_rasterBackplatePipeline.reset();
@@ -969,21 +971,25 @@ void RenderWidget::ensureRenderResources()
     }
 
     if (!m_sceneBackgroundUbuf) {
-        m_sceneBackgroundUbuf.reset(
-            m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, kSceneBackgroundUbufSize));
+        const quint32 stride = m_rhi->ubufAligned(kBackdropRecordFloats * sizeof(float));
+        m_sceneBackgroundUbuf.reset(m_rhi->newBuffer(
+            QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, stride * (1 + kBackdropLoupeRecords)));
         if (!m_sceneBackgroundUbuf || !m_sceneBackgroundUbuf->create())
             m_sceneBackgroundUbuf.reset();
     }
 
-    if (!m_sceneBackgroundSrb && m_sceneBackgroundUbuf) {
+    if (!m_environmentSampler) {
+        // Around the horizon the map wraps; at the poles it does not.
+        m_environmentSampler.reset(
+            m_rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::Linear,
+                              QRhiSampler::Repeat, QRhiSampler::ClampToEdge));
+        if (!m_environmentSampler || !m_environmentSampler->create())
+            m_environmentSampler.reset();
+    }
+
+    if (!m_sceneBackgroundSrb && m_sceneBackgroundUbuf && m_environmentSampler && m_fallbackTexture) {
         m_sceneBackgroundSrb.reset(m_rhi->newShaderResourceBindings());
-        m_sceneBackgroundSrb->setBindings({
-            QRhiShaderResourceBinding::uniformBuffer(
-                0,
-                QRhiShaderResourceBinding::FragmentStage,
-                m_sceneBackgroundUbuf.get())
-        });
-        if (!m_sceneBackgroundSrb->create())
+        if (!updateSceneBackgroundBindings())
             m_sceneBackgroundSrb.reset();
     }
 
@@ -2511,4 +2517,83 @@ void RenderWidget::ensureRenderResources()
             }
         }
     }
+}
+
+bool RenderWidget::updateSceneBackgroundBindings()
+{
+    if (!m_sceneBackgroundSrb)
+        return false;
+    QRhiTexture *texture = m_environmentTexture ? m_environmentTexture.get() : m_fallbackTexture.get();
+    m_sceneBackgroundSrb->setBindings({
+        QRhiShaderResourceBinding::uniformBufferWithDynamicOffset(
+            0,
+            QRhiShaderResourceBinding::FragmentStage,
+            m_sceneBackgroundUbuf.get(),
+            kBackdropRecordFloats * sizeof(float)),
+        QRhiShaderResourceBinding::sampledTexture(
+            1,
+            QRhiShaderResourceBinding::FragmentStage,
+            texture,
+            m_environmentSampler.get())
+    });
+    if (m_sceneBackgroundSrb->create())
+        return true;
+    qWarning("Failed to create the scene background bindings");
+    return false;
+}
+
+bool RenderWidget::ensureEnvironmentTexture(QRhiResourceUpdateBatch *updates)
+{
+    EnvironmentRegistry &registry = EnvironmentRegistry::instance();
+    const EnvironmentMapInfo *map = registry.info(registry.resolve(m_renderSettings.environmentId));
+    if (!map || !m_rhi || !updates || !m_sceneBackgroundSrb)
+        return false;
+    if (m_environmentTexture && map->path == m_environmentTexturePath)
+        return true;
+    if (map->path == m_environmentFailedPath)
+        return false;
+
+    const auto fail = [&](const QString &why) {
+        qWarning("Environment map '%s' %s; the background stays a gradient.",
+                 qPrintable(map->path), qPrintable(why));
+        m_environmentFailedPath = map->path;
+        return false;
+    };
+    EnvironmentImage image;
+    QString error;
+    if (!loadEnvironmentImage(map->path, image, &error))
+        return fail(error);
+    if (!m_rhi->isTextureFormatSupported(QRhiTexture::RGBA16F))
+        return fail(QStringLiteral("needs half-float textures, which this GPU backend lacks"));
+    const int maxSize = m_rhi->resourceLimit(QRhi::TextureSizeMax);
+    if (image.width > maxSize)
+        return fail(QStringLiteral("is %1 pixels wide, more than this GPU's %2").arg(image.width).arg(maxSize));
+
+    std::unique_ptr<QRhiTexture> texture(m_rhi->newTexture(
+        QRhiTexture::RGBA16F, QSize(image.width, image.height), 1,
+        QRhiTexture::MipMapped | QRhiTexture::UsedWithGenerateMips));
+    if (!texture || !texture->create())
+        return fail(QStringLiteral("could not be given a texture"));
+    QByteArray halves(qsizetype(image.rgba.size() * sizeof(qfloat16)), Qt::Uninitialized);
+    qFloatToFloat16(reinterpret_cast<qfloat16 *>(halves.data()), image.rgba.data(),
+                    qsizetype(image.rgba.size()));
+    updates->uploadTexture(texture.get(),
+                           QRhiTextureUploadDescription(QRhiTextureUploadEntry(
+                               0, 0, QRhiTextureSubresourceUploadDescription(halves))));
+    updates->generateMips(texture.get());
+
+    m_environmentTexture = std::move(texture);
+    m_environmentTexturePath = map->path;
+    m_environmentFailedPath.clear();
+    updateSceneBackgroundBindings();
+    return true;
+}
+
+void RenderWidget::releaseEnvironmentTexture()
+{
+    if (!m_environmentTexture)
+        return;
+    m_environmentTexture.reset();
+    m_environmentTexturePath.clear();
+    updateSceneBackgroundBindings();
 }

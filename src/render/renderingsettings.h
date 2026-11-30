@@ -48,6 +48,14 @@ enum class FillTransparency {
     Additive
 };
 
+// What is drawn behind the scene: the two-color gradient, or the environment map
+// (EnvironmentRegistry) as seen from the eye, sharp or blurred.
+enum class SceneBackground {
+    Gradient = 0,
+    Environment,
+    EnvironmentBlurred
+};
+
 enum class FillColorSource {
     Constant = 0,
     PerVertex,
@@ -343,6 +351,15 @@ struct GlobalRenderSettings {
     bool uvTextureNearestSampling = false;
     QColor sceneBackgroundTopColor = QColor(0, 0, 0);
     QColor sceneBackgroundBottomColor = QColor(128, 128, 255);
+    SceneBackground sceneBackground = SceneBackground::Gradient;
+    // The environment map, by id (its file name without the extension). An id that is not
+    // installed falls back to this default, the neutral studio, or to whatever map there is.
+    QString environmentId = QStringLiteral("studio_small_09");
+    // Degrees about the scene's up axis (+Y). The environment is fixed to the scene, so it
+    // turns with the trackball; this turns it relative to the scene.
+    float environmentRotation = 0.0f;
+    // In stops: the radiance is multiplied by 2^exposure before tone mapping.
+    float environmentExposure = 0.0f;
     int qualityHistogramBins = 32;
     QualityHistogramSource qualityHistogramSource = QualityHistogramSource::Auto;
     bool qualityHistogramFixedRange = false;

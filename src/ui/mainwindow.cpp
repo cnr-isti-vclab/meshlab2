@@ -78,6 +78,7 @@
 #include <QDateTime>
 
 #include "colormap.h"
+#include "environmentmap.h"
 #include "preferences.h"
 #include "systeminfo.h"
 #include "preferencesdialog.h"
@@ -925,6 +926,12 @@ MainWindow::MainWindow(QWidget *parent)
             issue.message,
             Document::LogSource::Application,
             issue.bundled ? Document::LogLevel::Error : Document::LogLevel::Warning);
+    }
+    for (const EnvironmentLoadIssue &issue : EnvironmentRegistry::instance().takeLoadIssues()) {
+        m_doc->writeLog(
+            issue.message,
+            Document::LogSource::Application,
+            issue.shipped ? Document::LogLevel::Error : Document::LogLevel::Warning);
     }
 
     refreshUndoHistoryPanel();

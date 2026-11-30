@@ -361,6 +361,9 @@ QImage SnapshotDialog::capture(const QSize &size, QString *errorMessage, CameraS
     const RenderSettings saved = m_view->renderSettings();
     RenderSettings capture = saved;
     const Background mode = background();
+    // White and black are flat gradients, so they replace an environment background too.
+    if (mode == Background::White || mode == Background::Black)
+        capture.sceneBackground = SceneBackground::Gradient;
     if (mode == Background::White) {
         capture.sceneBackgroundTopColor = Qt::white;
         capture.sceneBackgroundBottomColor = Qt::white;

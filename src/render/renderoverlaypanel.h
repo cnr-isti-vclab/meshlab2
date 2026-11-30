@@ -65,6 +65,10 @@ private:
     void updateSettingsPanelGeometry();
     int renderPassPageIndex(RenderPass pass) const;
     void syncViewerSettingsModeUi();
+    // Lists the installed environment maps, selecting the one the settings name.
+    void refillEnvironmentCombo();
+    // Shows the gradient's rows or the environment's, whichever the background uses.
+    void syncSceneBackgroundRows();
     void syncRenderPassUiState();
     void syncFillPbrUiState();
     void syncRadianceScalingRows();
@@ -100,6 +104,12 @@ private:
     QPushButton *m_currentMeshOutlineColorButton = nullptr;
     QPushButton *m_sceneBackgroundTopColorButton = nullptr;
     QPushButton *m_sceneBackgroundBottomColorButton = nullptr;
+    QFormLayout *m_viewer3dForm = nullptr;
+    QComboBox *m_sceneBackgroundCombo = nullptr;
+    QComboBox *m_environmentCombo = nullptr;
+    QWidget *m_environmentRow = nullptr;
+    QDoubleSpinBox *m_environmentRotationSpin = nullptr;
+    QDoubleSpinBox *m_environmentExposureSpin = nullptr;
     QPushButton *m_decoratorVertexNormalColorButton = nullptr;
     QPushButton *m_decoratorFaceNormalColorButton = nullptr;
     QPushButton *m_decoratorCurvatureDirPD1ColorButton = nullptr;

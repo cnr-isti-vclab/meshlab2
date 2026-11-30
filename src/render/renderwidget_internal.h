@@ -306,6 +306,11 @@ inline bool isOrthographicProjection(const QMatrix4x4 &proj)
     return std::abs(proj(3, 3)) > 0.5f;
 }
 
+// A backdrop record (shaders/scene_background.frag): two colours, a matrix and two vectors.
+constexpr int kBackdropRecordFloats = 32;
+// Loupes beyond these draw their backdrop with the view's record.
+constexpr int kBackdropLoupeRecords = 4;
+
 // A fill below full opacity is drawn after the opaque ones, blended, see FillTransparency.
 inline bool fillIsTransparent(const PerMeshRenderSettings &settings)
 {

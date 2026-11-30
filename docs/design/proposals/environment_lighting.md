@@ -3,7 +3,10 @@
 Image-based lighting for the PBR fill material: a high-dynamic-range environment map lights
 the surface and can be shown behind it, and the PBR material becomes a real
 metallic-roughness model. It also adds a per-user asset folder and a download catalogue,
-which other proposals that need downloaded files can share. **Not implemented.** Today the
+which other proposals that need downloaded files can share. **Stage 1 implemented
+(2026-11-30)**: the asset folders, the registry, the five shipped maps and the environment
+background, as described in [Rendering](../rendering.md); its departures from this plan are
+listed in §7. Stages 2 and 3 are not implemented. Today the
 PBR material is Blinn-Phong: roughness only sets the highlight's size, and there is no
 Fresnel, no metallic and only a constant ambient (`shaders/fill_smooth.frag`, the
 `lightingParams.w` branch). MeshLab has no network code (`find_package(Qt6 ...)` at
@@ -49,7 +52,7 @@ reported and skipped, never fatal.
 
 ### 3.1 Shipped, CC0
 
-About five Poly Haven maps at 1k (2048×1024), roughly 1.5 MB each, so 7–8 MB in total:
+Five Poly Haven maps at 1k (1024×512), 1.2–1.7 MB each, 7.3 MB in total:
 
 | Kind | Use |
 |---|---|
@@ -98,9 +101,11 @@ downloaded or added by the user, rather than a folder per feature:
 
 | Platform | Path |
 |---|---|
-| macOS | `~/Library/Application Support/MeshLab/` |
-| Linux | `~/.local/share/MeshLab/` |
-| Windows | `%APPDATA%\MeshLab\` |
+| macOS | `~/Library/Application Support/MeshLab/MeshLab/` |
+| Linux | `~/.local/share/MeshLab/MeshLab/` |
+| Windows | `%APPDATA%\MeshLab\MeshLab\` |
+
+(Qt appends the organization and the application name, both `MeshLab`.)
 
 This is the platform-correct equivalent of a `~/.meshlab`. Inside it, one subfolder per
 kind of asset: `environments/` now, others (sample models, for instance) as their proposals
@@ -110,12 +115,11 @@ overrides the root, for tests and portable installs.
 
 **Adding a map**: *Add environment…* copies the chosen file into
 `<asset dir>/environments/`, so it stays available after the original moves.
-Dropping a file into the folder by hand works too; the registry rescans when the panel
-opens.
+Dropping a file into the folder by hand works too; it is listed from the next start.
 
 ### 3.4 The asset catalogue
 
-A JSON file per kind of asset, shipped with the application (`<app>/assets/environments.json`),
+A JSON file per kind of asset, shipped with the application beside the files it lists (`environments/environments.json`),
 listing what MeshLab knows about. Both the shipped and the downloadable maps are in it:
 
 ```json
@@ -150,15 +154,15 @@ scene, like the background.
 
 | Field | JSON key | Default |
 |---|---|---|
-| `environmentId` | `environment` | the neutral studio map's id |
-| `environmentRotation` | `environment_rotation` | 0 (degrees, about the scene's up axis) |
-| `environmentIntensity` | `environment_intensity` | 1 |
-| `exposure` | `exposure` | 0 (EV) |
-| `backgroundMode` | `background_mode` | `Gradient` / `EnvironmentBlurred` / `Environment` |
-| `headlightIntensity` | `headlight_intensity` | 0 under PBR (§6) |
+| `sceneBackground` | `scene_background` | `Gradient` / `Environment` / `EnvironmentBlurred` (stage 1) |
+| `environmentId` | `environment` | `studio_small_09` (stage 1) |
+| `environmentRotation` | `environment_rotation` | 0 (degrees, about the scene's up axis; stage 1) |
+| `environmentExposure` | `environment_exposure` | 0 (stops; stage 1) |
+| `environmentIntensity` | `environment_intensity` | 1 (stage 2) |
+| `headlightIntensity` | `headlight_intensity` | 0 under PBR (§6; stage 2) |
 
 The JSON field-count constants move with them, as the tests pin. A stored id that is not
-present on load falls back to the default map, and the log says which id was missing. The
+present on load falls back to the default map, and the panel shows the map drawn. The
 `render_snapshot` JSON accepts the same keys, so a script can name a map.
 
 ## 5. Preprocessing
@@ -237,6 +241,22 @@ blends the tone-mapped values, which is acceptable for its purpose.
    entries, TLS packaging.
 
 Each stage ships on its own. Stage 3 is independent of stage 2.
+
+**Stage 1 as built (2026-11-30)**, where it differs from the plan above:
+- The catalogue sits beside the maps it lists (`environments/environments.json`), and for now
+  only names and credits the shipped maps; downloads (stage 3) will add entries to it.
+- The blurred background samples a mip of the equirectangular texture, about 32 texels around
+  the horizon, not the pre-filtered cubemap, which does not exist until stage 2.
+- An orthographic view draws its backdrop as a perspective view with the trackball's field
+  of view: parallel rays would show one color of the environment.
+- A missing id is not logged; the panel shows the map drawn in its place.
+- Maps dropped into the user folder by hand are listed from the next start, not on the fly.
+- The Python wheel ships no maps (the shipped folder is beside the MeshLab executable), so
+  `render_snapshot` there draws the gradient unless the user folder has a map.
+- Packaging: the macOS bundle carries the maps in `Contents/Resources/environments`
+  (CMake `MACOSX_PACKAGE_LOCATION`); elsewhere a post-build step copies them beside the
+  executable, and the AppImage script and the Windows portable workflow copy that folder.
+  Neither of the last two has been run with the change.
 
 ## 8. Verification
 

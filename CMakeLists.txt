@@ -207,6 +207,7 @@ if(MESHLAB2_PYTHON_CONSOLE OR MESHLAB2_PYTHON_WHEEL)
 endif()
 
 add_library(MeshLab2Core STATIC
+    src/core/assetfolders.h src/core/assetfolders.cpp
     src/core/camerashot.h src/core/camerashot.cpp
     src/core/document.h src/core/document.cpp
     src/core/document_internal.h src/core/document_internal.cpp
@@ -245,6 +246,7 @@ add_library(MeshLab2Core STATIC
     src/plugins/meshioplugin.h src/plugins/meshioplugin.cpp
     src/plugins/meshiopluginmanager.h src/plugins/meshiopluginmanager.cpp
     src/render/colormap.h src/render/colormap.cpp
+    src/render/environmentmap.h src/render/environmentmap.cpp
     src/render/linerenderer.h src/render/linerenderer.cpp
     src/render/meshgpuresourcecache.h src/render/meshgpuresourcecache.cpp
     src/render/renderingsettings.h
@@ -384,6 +386,25 @@ set_target_properties(MeshLab2 PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${MESHLAB2_VERSION}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${MESHLAB2_VERSION}"
 )
+
+# The shipped environment maps and their catalogue, where AssetFolders::shippedDir looks:
+# the bundle's Resources on macOS, beside the executable elsewhere (the packaging scripts copy
+# that folder along). Files, not Qt resources, so that the executable stays small and the
+# user's own maps are handled the same way.
+file(GLOB MESHLAB2_ENVIRONMENT_FILES CONFIGURE_DEPENDS
+    "${MESHLAB2_SOURCE_DIR}/environments/*.hdr"
+    "${MESHLAB2_SOURCE_DIR}/environments/environments.json")
+if (APPLE)
+    target_sources(MeshLab2 PRIVATE ${MESHLAB2_ENVIRONMENT_FILES})
+    set_source_files_properties(${MESHLAB2_ENVIRONMENT_FILES} PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources/environments")
+else()
+    add_custom_command(TARGET MeshLab2 POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:MeshLab2>/environments"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${MESHLAB2_ENVIRONMENT_FILES}
+            "$<TARGET_FILE_DIR:MeshLab2>/environments"
+        VERBATIM)
+endif()
 
 # Windows version resource. VERSIONINFO wants four numeric fields, so the YYYY.MM
 # scheme is padded; the copyright sign is replaced because the .rc is read in the
@@ -1078,6 +1099,22 @@ target_link_libraries(MeshLab2RenderSettingsJsonTests PRIVATE
 )
 
 add_test(NAME MeshLab2RenderSettingsJsonTests COMMAND MeshLab2RenderSettingsJsonTests)
+
+qt_add_executable(MeshLab2EnvironmentMapTests
+    tests/test_environmentmap.cpp
+)
+
+target_include_directories(MeshLab2EnvironmentMapTests PRIVATE
+    ${MESHLAB2_SOURCE_DIR}
+    ${MESHLAB2_SOURCE_DIR}/src/render
+)
+
+target_link_libraries(MeshLab2EnvironmentMapTests PRIVATE
+    MeshLab2Core
+    Qt6::Test
+)
+
+add_test(NAME MeshLab2EnvironmentMapTests COMMAND MeshLab2EnvironmentMapTests)
 
 # Keep every test binary out of the developer's MeshLab settings (see the file). Each test
 # above is named after its target.
