@@ -132,7 +132,7 @@ out of saved render states.
 `using RenderSettings = GlobalRenderSettings` and `using MeshRenderMode = PerMeshRenderSettings` (widget-local alias) are provided.
 
 Default mode for a new mesh, read from the preferences as each mesh arrives:
-- surfaces (`FN > 0`): fill on; wire on below `render.wireframeOnLoadMaxFaces` faces, and flat shading below `render.flatShadingMaxFaces`
+- surfaces (`FN > 0`): fill on; wire on below `render.wireframeOnLoadMaxFaces` faces, and flat shading below `render.flatShadingMaxFaces` — for the PBR material only when the mesh has neither normals from its file nor a normal map, since a normal map is baked against the interpolated vertex normals
 - edge-only meshes: edges on, `render.edgeLayerWidth` wide
 - point-only: points on
 
@@ -332,7 +332,7 @@ Main pass draw order: scene background · fill · solid cut · wire · edges · 
 
 **Fill**: Fill planning and execution are isolated in `renderwidget_fill.cpp`. `SceneFillFramePlan` contains fill draw items, each with a material renderer selected from `PlainFillRenderer` or `PbrFillRenderer`. Shared behavior such as UBO upload, texture SRB resolution, selected PBR texture lookup, and radiance-scaling gradient resource access goes through `FillRenderServices`.
 
-Smooth/Flat shading use distinct shader pairs. Depth test+write on; `fillBackfaceCulling` controls culling. Quality variants LUT-sample from the per-view colormap texture, including optional isoline stripes. Quality normalization happens in the shader, through the `qualityMap` uniform. PBR binds base/normal/occlusion/roughness per batch. Tangent-space normal maps derive TBN from screen-space derivatives of view position and UV; object-space normal maps are transformed by the normal matrix and blended with the base normal using `normalScale`. Radiance scaling has [its own section](#radiance-scaling).
+Smooth/Flat shading use distinct shader pairs. Depth test+write on; `fillBackfaceCulling` controls culling. Quality variants LUT-sample from the per-view colormap texture, including optional isoline stripes. Quality normalization happens in the shader, through the `qualityMap` uniform. PBR binds base/normal/occlusion/roughness per batch. Tangent-space normal maps derive TBN from screen-space derivatives of view position and UV — of the file's v, not the flipped sampling one, so the bitangent follows +v as MikkTSpace bakers expect, and with both derivative pairs brought to unit size so the degeneracy test does not depend on the distance to the eye; object-space normal maps are transformed by the normal matrix and blended with the base normal using `normalScale`. Radiance scaling has [its own section](#radiance-scaling).
 
 **Wireframe**: barycentric triangles + fragment edge test; depth `LessOrEqual`, no depth write; alpha blending; `wireBackfaceCulling`; optional `wireRespectFaux` controls faux polygon edge handling in the cached wire data.
 

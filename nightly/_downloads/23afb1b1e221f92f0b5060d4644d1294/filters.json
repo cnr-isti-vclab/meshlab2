@@ -1,0 +1,1032 @@
+{
+  "pluginId": "meshlab2.filter.camera",
+  "references": [
+    {
+      "id": "corsini2009mutual",
+      "type": "article-journal",
+      "title": "Image-to-geometry registration: a mutual information method exploiting illumination-related geometric properties",
+      "author": [
+        { "family": "Corsini", "given": "M." },
+        { "family": "Dellepiane", "given": "M." },
+        { "family": "Ponchio", "given": "F." },
+        { "family": "Scopigno", "given": "R." }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "28",
+      "issue": "7",
+      "page": "1755-1764",
+      "issued": { "date-parts": [[2009]] }
+    },
+    {
+      "id": "dellepiane2013global",
+      "type": "paper-conference",
+      "title": "Global refinement of image-to-geometry registration for color projection",
+      "author": [
+        { "family": "Dellepiane", "given": "M." },
+        { "family": "Scopigno", "given": "R." }
+      ],
+      "issued": { "date-parts": [[2013]] }
+    }
+  ],
+  "filters": [
+    {
+      "id": "set_mesh_camera",
+      "categories": ["Document/Camera"],
+      "name": "Set Mesh Camera",
+      "pythonName": "set_mesh_camera",
+      "shortDescription": "Set the camera parameters for the current mesh.",
+      "longDescriptionMarkdown": "Set camera parameters for the current mesh. The camera is stored and used by other filters such as 'Vertex Quality from Camera'.",
+      "tags": ["camera", "mesh"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": [],
+      "parameters": [
+        {
+          "id": "viewpoint",
+          "label": "Viewpoint",
+          "help": "Camera position in world space.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [0.0, 0.0, 0.0]
+        },
+        {
+          "id": "direction",
+          "label": "View direction",
+          "help": "Camera viewing direction.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 0.0, -1.0]
+        },
+        {
+          "id": "focalMm",
+          "label": "Focal length (mm)",
+          "help": "Camera focal length in millimeters.",
+          "group": "main",
+          "type": "double",
+          "default": 50.0,
+          "min": 1.0,
+          "max": 1000.0,
+          "decimals": 1
+        },
+        {
+          "id": "cameraType",
+          "label": "Camera type",
+          "help": "Type of camera projection.",
+          "group": "main",
+          "type": "enum",
+          "default": "perspective",
+          "enumOptions": [
+            { "id": "perspective", "label": "Perspective" },
+            { "id": "orthographic", "label": "Orthographic" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_raster_camera",
+      "categories": ["Document/Camera"],
+      "name": "Set Raster Camera",
+      "pythonName": "set_raster_camera",
+      "shortDescription": "Set the camera parameters for the current raster.",
+      "longDescriptionMarkdown": "Set camera parameters for the current raster, from a viewpoint, a direction and a focal length, or from a view: the camera of a 3D view, by default the current one, with its projection, field of view and roll. Either way the camera is made for the raster's own image size, centred on it.\n\nThe camera from a view is a starting point for aligning a photo to a mesh: navigate a 3D view until the model looks as it does in the photo, and give that camera to the raster.",
+      "tags": ["camera", "raster", "view", "get shot"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": [],
+      "parameters": [
+        {
+          "id": "fromView",
+          "label": "From a view",
+          "help": "Take the camera of a view instead of the viewpoint, direction and focal length below.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "camera",
+          "label": "View camera",
+          "help": "The view whose camera the raster gets (MeshLab.CameraState JSON).",
+          "group": "main",
+          "type": "camerastate",
+          "enabledWhen": "fromView"
+        },
+        {
+          "id": "viewpoint",
+          "enabledWhen": "!fromView",
+          "label": "Viewpoint",
+          "help": "Camera position in world space.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [0.0, 0.0, 0.0]
+        },
+        {
+          "id": "direction",
+          "enabledWhen": "!fromView",
+          "label": "View direction",
+          "help": "Camera viewing direction.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 0.0, -1.0]
+        },
+        {
+          "id": "focalMm",
+          "enabledWhen": "!fromView",
+          "label": "Focal length (mm)",
+          "help": "Camera focal length in millimeters.",
+          "group": "main",
+          "type": "double",
+          "default": 50.0,
+          "min": 1.0,
+          "max": 1000.0,
+          "decimals": 1
+        },
+        {
+          "id": "sensorWidthMm",
+          "enabledWhen": "!fromView",
+          "label": "Sensor width (mm)",
+          "help": "Camera sensor width in millimeters. For an orthographic camera, the width of the view volume in world units, and the focal length plays no part.",
+          "group": "main",
+          "type": "double",
+          "default": 36.0,
+          "min": 1.0,
+          "max": 1000.0,
+          "decimals": 1
+        },
+        {
+          "id": "projection",
+          "enabledWhen": "!fromView",
+          "label": "Projection",
+          "help": "Perspective or orthographic camera. 'Keep current' uses the projection of the raster's present camera, and perspective when it has none.",
+          "group": "main",
+          "type": "enum",
+          "default": "current",
+          "enumOptions": [
+            { "id": "current", "label": "Keep current" },
+            { "id": "perspective", "label": "Perspective" },
+            { "id": "orthographic", "label": "Orthographic" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compute_vertex_scalar_from_camera",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute Vertex Scalar from Camera",
+      "pythonName": "compute_vertex_scalar_from_camera",
+      "shortDescription": "Compute vertex quality using the camera definition, according to viewing angle or distance.",
+      "longDescriptionMarkdown": "Compute vertex quality using the camera definition, according to viewing angle or distance. Uses the current raster camera if available.",
+      "tags": ["camera", "quality"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "inputPrepare": ["VNorm"],
+      "outputModifies": ["VQ", "VC"],
+      "parameters": [
+        {
+          "id": "depth",
+          "label": "Use depth",
+          "help": "Use depth from camera as a factor (quality proportional to distance).",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "facing",
+          "label": "Use facing angle",
+          "help": "Use cosine of viewing angle as a factor.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "clip",
+          "label": "Clip outside viewport",
+          "help": "Clip quality values to zero for vertices outside the camera viewport.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "normalize",
+          "label": "Normalize",
+          "help": "If checked normalize all quality values in range [0..1].",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "map",
+          "label": "Map to color",
+          "help": "If checked map quality generated values into per-vertex color.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "rotate_cameras",
+      "categories": ["Document/Camera"],
+      "name": "Rotate Cameras",
+      "pythonName": "rotate_cameras",
+      "shortDescription": "Rotate the camera, or all the cameras of the project.",
+      "longDescriptionMarkdown": "Rotate the camera, or all the cameras of the project. The selected raster is the reference if viewpoint rotation is selected.",
+      "tags": ["camera", "transform", "rotation"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": ["VG", "VN", "FN"],
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Target camera",
+          "help": "Choose the camera to rotate.",
+          "group": "main",
+          "type": "enum",
+          "default": "raster",
+          "enumOptions": [
+            { "id": "raster", "label": "Raster Camera" },
+            { "id": "mesh", "label": "Mesh Camera" }
+          ]
+        },
+        {
+          "id": "rotAxis",
+          "label": "Rotation axis",
+          "help": "Axis of rotation.",
+          "group": "main",
+          "type": "enum",
+          "default": "x",
+          "enumOptions": [
+            { "id": "x", "label": "X axis" },
+            { "id": "y", "label": "Y axis" },
+            { "id": "z", "label": "Z axis" },
+            { "id": "custom", "label": "Custom axis" }
+          ]
+        },
+        {
+          "id": "rotCenter",
+          "label": "Rotation center",
+          "help": "Center of rotation.",
+          "group": "main",
+          "type": "enum",
+          "default": "origin",
+          "enumOptions": [
+            { "id": "origin", "label": "Origin" },
+            { "id": "viewpoint", "label": "Camera viewpoint" },
+            { "id": "custom", "label": "Custom point" }
+          ]
+        },
+        {
+          "id": "angle",
+          "label": "Rotation angle",
+          "help": "Angle of rotation in degrees.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -360.0,
+          "max": 360.0,
+          "decimals": 2
+        },
+        {
+          "id": "customAxis",
+          "label": "Custom axis",
+          "help": "Rotation axis used only if 'custom axis' option is chosen.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [1.0, 0.0, 0.0]
+        },
+        {
+          "id": "customCenter",
+          "label": "Custom center",
+          "help": "Rotation center used only if 'custom point' option is chosen.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [0.0, 0.0, 0.0]
+        },
+        {
+          "id": "toallRaster",
+          "label": "Apply to all active rasters",
+          "help": "Apply the same rotation to all active raster layers. Used only if 'Raster Camera' is selected.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "toall",
+          "label": "Apply to all visible cameras",
+          "help": "Apply the same rotation to all visible raster and mesh layers.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "scale_cameras",
+      "categories": ["Document/Camera"],
+      "name": "Scale Cameras",
+      "pythonName": "scale_cameras",
+      "shortDescription": "Scale the camera, or all the cameras of the project.",
+      "longDescriptionMarkdown": "Scale the camera, or all the cameras of the project.",
+      "tags": ["camera", "transform", "scale"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": ["VG", "VN", "FN"],
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Target camera",
+          "help": "Choose the camera to scale.",
+          "group": "main",
+          "type": "enum",
+          "default": "raster",
+          "enumOptions": [
+            { "id": "raster", "label": "Raster Camera" },
+            { "id": "mesh", "label": "Mesh Camera" }
+          ]
+        },
+        {
+          "id": "scaleCenter",
+          "label": "Scaling center",
+          "help": "Center of scaling.",
+          "group": "main",
+          "type": "enum",
+          "default": "origin",
+          "enumOptions": [
+            { "id": "origin", "label": "Origin" },
+            { "id": "viewpoint", "label": "Camera viewpoint" },
+            { "id": "custom", "label": "Custom point" }
+          ]
+        },
+        {
+          "id": "customCenter",
+          "label": "Custom center",
+          "help": "Scaling center used only if 'custom point' option is chosen.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [0.0, 0.0, 0.0]
+        },
+        {
+          "id": "scale",
+          "label": "Scale factor",
+          "help": "The scale factor to apply to the camera.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.001,
+          "max": 1000.0,
+          "decimals": 4
+        },
+        {
+          "id": "toallRaster",
+          "label": "Apply to all active rasters",
+          "help": "Apply the same scaling to all active raster layers.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "toall",
+          "label": "Apply to all visible cameras",
+          "help": "Apply the same scaling to all visible raster and mesh layers.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "translate_cameras",
+      "categories": ["Document/Camera"],
+      "name": "Translate Cameras",
+      "pythonName": "translate_cameras",
+      "shortDescription": "Translate the camera, or all the cameras of the project.",
+      "longDescriptionMarkdown": "Translate the camera, or all the cameras of the project.",
+      "tags": ["camera", "transform", "translation"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": ["VG", "VN", "FN"],
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Target camera",
+          "help": "Choose the camera to translate.",
+          "group": "main",
+          "type": "enum",
+          "default": "raster",
+          "enumOptions": [
+            { "id": "raster", "label": "Raster Camera" },
+            { "id": "mesh", "label": "Mesh Camera" }
+          ]
+        },
+        {
+          "id": "tx",
+          "label": "X translation",
+          "help": "Absolute translation amount along the X axis.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -10000.0,
+          "max": 10000.0,
+          "decimals": 3
+        },
+        {
+          "id": "ty",
+          "label": "Y translation",
+          "help": "Absolute translation amount along the Y axis.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -10000.0,
+          "max": 10000.0,
+          "decimals": 3
+        },
+        {
+          "id": "tz",
+          "label": "Z translation",
+          "help": "Absolute translation amount along the Z axis.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -10000.0,
+          "max": 10000.0,
+          "decimals": 3
+        },
+        {
+          "id": "centerFlag",
+          "label": "Translate viewpoint to origin",
+          "help": "If selected, the camera viewpoint is translated to the origin.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "toallRaster",
+          "label": "Apply to all active rasters",
+          "help": "Apply the same translation to all active raster layers.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "toall",
+          "label": "Apply to all visible cameras",
+          "help": "Apply the same translation to all visible raster and mesh layers.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "transform_camera_extrinsics",
+      "categories": ["Document/Camera"],
+      "name": "Transform Camera Extrinsics",
+      "pythonName": "transform_camera_extrinsics",
+      "shortDescription": "Apply a similarity transformation to the camera extrinsics.",
+      "longDescriptionMarkdown": "Apply a similarity transformation to the camera extrinsics, or all the cameras of the project.",
+      "tags": ["camera", "transform"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": ["VG", "VN", "FN"],
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Target camera",
+          "help": "Choose the camera to transform.",
+          "group": "main",
+          "type": "enum",
+          "default": "raster",
+          "enumOptions": [
+            { "id": "raster", "label": "Raster Camera" },
+            { "id": "mesh", "label": "Mesh Camera" }
+          ]
+        },
+        {
+          "id": "behaviour",
+          "label": "Matrix semantic",
+          "help": "How the transformation matrix is interpreted.",
+          "group": "main",
+          "type": "enum",
+          "default": "apply",
+          "enumOptions": [
+            { "id": "apply", "label": "Apply transformation to extrinsics" },
+            { "id": "replace", "label": "Matrix represents the new extrinsics" }
+          ]
+        },
+        {
+          "id": "rotationDeg",
+          "label": "Rotation (degrees)",
+          "help": "Rotation angles around X, Y, Z axes in degrees.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 0.0, 0.0]
+        },
+        {
+          "id": "translation",
+          "label": "Translation",
+          "help": "Translation vector.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [0.0, 0.0, 0.0]
+        },
+        {
+          "id": "uniformScale",
+          "label": "Uniform scale",
+          "help": "Uniform scale factor.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.001,
+          "max": 1000.0,
+          "decimals": 4
+        },
+        {
+          "id": "toallRaster",
+          "label": "Apply to all active rasters",
+          "help": "Apply the same transformation to all active raster layers.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "toall",
+          "label": "Apply to all visible cameras",
+          "help": "Apply the same transformation to all visible raster and mesh layers.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "orient_vertex_normals_by_cameras",
+      "categories": ["Attribute/Normal"],
+      "name": "Orient Vertex Normals by Cameras",
+      "pythonName": "orient_vertex_normals_by_cameras",
+      "shortDescription": "Reorient vertex normals to point toward the cameras that see them best.",
+      "longDescriptionMarkdown": "Reorient vertex normals using visible rasters. For each vertex, the best camera is chosen among all visible rasters and the normal is oriented to face toward that camera. If the per-vertex attribute 'correspondences' exists (from Bundler .out imports), the original Bundler camera indices are used instead.",
+      "tags": ["camera", "normal", "orientation"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireFaces": true },
+      "inputPrepare": ["VNorm", "FF"],
+      "outputModifies": ["VN"],
+      "parameters": []
+    },
+    {
+      "id": "set_camera_to_view_selection",
+      "categories": ["Document/Camera"],
+      "name": "Set Camera to View Selection",
+      "pythonName": "set_camera_to_view_selection",
+      "shortDescription": "Position the camera in front of the current selection, facing it, so that the selection fills the view.",
+      "longDescriptionMarkdown": "Compute a camera that frames the current selection. The camera stands in front of the selection, on the side its normals point to, and looks back at it along the average of the face (or vertex) normals; it is as far as a sphere around the selected vertices needs to fill the field of view. The 3D view moves to the camera, the camera state JSON is written to the log and returned as `cameraState`, and the current raster, if there is one, gets the camera for its own image size.",
+      "tags": ["camera", "selection"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "Information",
+      "parameters": [
+        {
+          "id": "marginFactor",
+          "label": "Margin factor",
+          "help": "Viewport margin multiplier. 1.0 = tight fit, 1.5 = some padding.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.5,
+          "max": 10.0,
+          "decimals": 1
+        },
+        {
+          "id": "fovYDeg",
+          "label": "FOV (degrees)",
+          "help": "Vertical field of view in degrees.",
+          "group": "main",
+          "type": "double",
+          "default": 45.0,
+          "min": 5.0,
+          "max": 120.0,
+          "decimals": 1
+        },
+        {
+          "id": "projection",
+          "label": "Projection",
+          "help": "Perspective or orthographic camera. 'Keep current' uses the projection of the current raster's camera, and perspective when there is none. The framing is the same either way: the camera sees the same height at the target.",
+          "group": "main",
+          "type": "enum",
+          "default": "current",
+          "enumOptions": [
+            { "id": "current", "label": "Keep current" },
+            { "id": "perspective", "label": "Perspective" },
+            { "id": "orthographic", "label": "Orthographic" }
+          ]
+        },
+        {
+          "id": "useFaceNormals",
+          "label": "Use face normals",
+          "help": "Average face normals to determine the view direction. If no faces are selected, falls back to vertex normals.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "set_camera_from_direction",
+      "categories": ["Document/Camera"],
+      "name": "Set Camera from Direction",
+      "pythonName": "set_camera_from_direction",
+      "shortDescription": "Position the camera looking toward a target from an explicit direction.",
+      "longDescriptionMarkdown": "Compute a camera that looks toward a target (mesh bounding box center or current raster) from an explicit world-space direction. The camera is as far as a sphere around the target needs to fill the field of view. The 3D view moves to the camera, the camera state JSON is written to the log and returned as `cameraState`, and the current raster, if there is one, gets the camera for its own image size.",
+      "tags": ["camera"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "Information",
+      "parameters": [
+        {
+          "id": "direction",
+          "label": "View direction",
+          "help": "World-space direction from camera to target.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 0.0, -1.0]
+        },
+        {
+          "id": "target",
+          "label": "Target",
+          "help": "What the camera should look at.",
+          "group": "main",
+          "type": "enum",
+          "default": "mesh_bbox",
+          "enumOptions": [
+            { "id": "mesh_bbox", "label": "Mesh bounding box center" },
+            { "id": "raster", "label": "Current raster" }
+          ]
+        },
+        {
+          "id": "marginFactor",
+          "label": "Margin factor",
+          "help": "Viewport margin multiplier. 1.0 = tight fit, 2.0 = zoom out.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.5,
+          "max": 10.0,
+          "decimals": 1
+        },
+        {
+          "id": "fovYDeg",
+          "label": "FOV (degrees)",
+          "help": "Vertical field of view in degrees.",
+          "group": "main",
+          "type": "double",
+          "default": 45.0,
+          "min": 5.0,
+          "max": 120.0,
+          "decimals": 1
+        },
+        {
+          "id": "projection",
+          "label": "Projection",
+          "help": "Perspective or orthographic camera. 'Keep current' uses the projection of the current raster's camera, and perspective when there is none. The framing is the same either way: the camera sees the same height at the target.",
+          "group": "main",
+          "type": "enum",
+          "default": "current",
+          "enumOptions": [
+            { "id": "current", "label": "Keep current" },
+            { "id": "perspective", "label": "Perspective" },
+            { "id": "orthographic", "label": "Orthographic" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_camera_to_frame_from_viewpoint",
+      "categories": ["Document/Camera"],
+      "name": "Set Camera to Frame from Viewpoint",
+      "pythonName": "set_camera_to_frame_from_viewpoint",
+      "shortDescription": "Turn and zoom a camera, without moving it, so that the scene, a layer or the selection fills its image exactly.",
+      "longDescriptionMarkdown": "Keeps the viewpoint of a camera -- by default the current 3D view's -- and changes only where it looks and its field of view, so that the target fills the image exactly: centred, and touching its top and bottom or its sides, whichever is the tighter. This is View > Frame Scene from Here as a filter. The camera keeps its up direction, so it does not roll.\n\n**Image shape** *Camera's own* frames for the image the camera was for, the width over height that the camera state records (`viewport_px`, which the 3D view writes). *Fit to the target* lets the target choose it too, so that it touches all four sides: the image a snapshot of exactly the target's shape would have, which is returned as `aspect`.\n\nThe 3D view moves to the camera, which is also returned as `cameraState`, a MeshLab.CameraState document, with the field of view as `fovYDeg`. Nothing is changed when the target cannot be framed from the viewpoint: a perspective camera is needed, no part of the target may be behind the viewpoint or nearer than the near plane would be, and the field of view has to stay between 10 and 120 degrees.",
+      "tags": ["camera", "frame", "fit", "viewpoint", "zoom"],
+      "inputDomain": "None",
+      "outputDomain": "Information",
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Camera",
+          "help": "The camera whose viewpoint is kept (MeshLab.CameraState JSON).",
+          "group": "main",
+          "type": "camerastate"
+        },
+        {
+          "id": "target",
+          "label": "Target",
+          "help": "What fills the image: the vertices of the visible layers, of the current layer, or of its selection.",
+          "group": "main",
+          "type": "enum",
+          "default": "visible",
+          "enumOptions": [
+            { "id": "visible", "label": "Visible layers" },
+            { "id": "current", "label": "Current layer" },
+            { "id": "selection", "label": "Selection of the current layer" }
+          ]
+        },
+        {
+          "id": "imageShape",
+          "label": "Image shape",
+          "help": "Frame for the camera's own image, or let the target choose the image's width over height too.",
+          "group": "main",
+          "type": "enum",
+          "default": "camera",
+          "enumOptions": [
+            { "id": "camera", "label": "Camera's own" },
+            { "id": "fit", "label": "Fit to the target" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "align_current_raster_to_mesh_by_point_correspondences",
+      "categories": ["Document/Camera"],
+      "name": "Align Current Raster to Mesh by Point Correspondences",
+      "pythonName": "align_current_raster_to_mesh_by_point_correspondences",
+      "shortDescription": "Correct the current raster's camera from points on the mesh and the pixels where the photo shows them.",
+      "longDescriptionMarkdown": "Refines where the current raster's camera stands and looks, and optionally its focal length, so that it projects each point onto its pixel: the camera that minimizes the root mean square distance between them, in pixels. The raster's camera has to be roughly right to start with; *Set Raster Camera* from a view gives one.\n\nThe principal point, the pixel size and the lens are left as they are: they are the calibration's. Three pairs are needed, four with the focal length; more are averaged.\n\n**Correspondences** is a JSON array of pairs, each a world-space point and a pixel of the image the raster's camera is made for (its viewport, the size of the photo as MeshLab shows it, undistorted when the raster has a lens): `[{\"point\": [x, y, z], \"pixel\": [u, v]}, ...]`, with the pixel's origin at the top-left corner of the image, y down, and pixel centres at k + 0.5.\n\nThe error before and after, root mean square and maximum, and each pair's, are logged and returned as `rmsBefore`, `rmsAfter`, `maxAfter` and `pairErrors`.",
+      "tags": ["camera", "raster", "align", "register", "resection", "correspondences", "photo"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": [],
+      "parameters": [
+        {
+          "id": "correspondences",
+          "label": "Correspondences",
+          "help": "Pairs of a world-space point and the image pixel that shows it, as a JSON array of {\"point\": [x, y, z], \"pixel\": [u, v]}; pixels from the top-left corner, y down.",
+          "group": "main",
+          "type": "string",
+          "default": "[]"
+        },
+        {
+          "id": "estimateFocal",
+          "label": "Estimate focal length",
+          "help": "Fit the focal length too; it needs four pairs.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "align_current_raster_to_mesh_by_mutual_information",
+      "categories": ["Document/Camera"],
+      "name": "Align Current Raster to Mesh by Mutual Information",
+      "pythonName": "align_current_raster_to_mesh_by_mutual_information",
+      "shortDescription": "Refine the current raster's camera so that a rendering of the visible layers matches its photo.",
+      "longDescriptionMarkdown": "Refines where the current raster's camera stands and looks, and optionally its focal length, by maximizing the mutual information between the photo, in grey levels, and a rendering of the visible layers through the camera: the method of Corsini et al. 2009. It is a refinement: the camera has to be close already, within a few pixels, as *Align Current Raster to Mesh by Point Correspondences* leaves it. The principal point, the pixel size and the lens are left as they are.\n\nThe rendering is made on the CPU, at a working resolution whose longest side is **Resolution**, and shows one of: the surface normal's component up the image (*Normal Map*, which needs nothing but normals); the vertex color blended into that by the square of its red, meant to hold ambient occlusion (*Combined*, which is the normal map where the vertex color is white); or the vertex color's red (*Vertex Color*). Rendered background counts 1 / **Background weight** as much as the rest, and pixels the photo does not cover, as an undistorted photo's corners, not at all.\n\nThe camera's parameters are scaled so that a unit step moves the mesh's projection by about a pixel of the working resolution: **Expected error** is how far the optimizer first looks, and it stops when its steps fall below **Tolerance**, or after **Max evaluations** renderings. The mutual information before and after, in bits, the number of renderings, and how far the camera moved the mesh's projection in the raster's pixels are logged and returned as `informationBefore`, `informationAfter`, `evaluations` and `displacement`.",
+      "tags": ["camera", "raster", "align", "register", "mutual information", "photo", "refine"],
+      "referenceIds": ["corsini2009mutual"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": [],
+      "parameters": [
+        {
+          "id": "rendering",
+          "label": "Rendering",
+          "help": "What the rendering of the layers shows, to compare with the photo.",
+          "group": "main",
+          "type": "enum",
+          "default": "combined",
+          "enumOptions": [
+            { "id": "combined", "label": "Combined" },
+            { "id": "normalMap", "label": "Normal Map" },
+            { "id": "vertexColor", "label": "Vertex Color" },
+            { "id": "silhouette", "label": "Silhouette" }
+          ]
+        },
+        {
+          "id": "estimateFocal",
+          "label": "Estimate focal length",
+          "help": "Let the focal length change too.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "correspondences",
+          "label": "Point pairs",
+          "help": "Optional pairs of a world-space point and the image pixel that shows it, as Align Current Raster to Mesh by Point Correspondences reads them, to keep the camera close to them as it refines.",
+          "group": "main",
+          "type": "string",
+          "default": "[]"
+        },
+        {
+          "id": "pairsWeight",
+          "label": "Point pairs weight",
+          "help": "How much the pairs count against the mutual information, from 0 (not at all) to 1 (only the pairs). The score is (1 - weight) (2 - information) + weight distance, in bits and in pixels of the working resolution, as old MeshLab mixed them: a pixel of distance weighs much more than the hundredths of a bit near the optimum, so useful weights are small. At 0.01 a few pairs keep the camera in the basin of the right optimum and leave the rest to the information.",
+          "group": "main",
+          "type": "double",
+          "default": 0.01,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution",
+          "help": "The longest side, in pixels, of the photo and the rendering as they are compared; a larger photo is scaled down.",
+          "group": "main",
+          "type": "int",
+          "default": 800,
+          "min": 64,
+          "max": 8192
+        },
+        {
+          "id": "maxEvaluations",
+          "label": "Max evaluations",
+          "help": "The most renderings the optimizer may make.",
+          "group": "advanced",
+          "type": "int",
+          "default": 300,
+          "min": 10,
+          "max": 100000
+        },
+        {
+          "id": "expectedError",
+          "label": "Expected error (px)",
+          "help": "How far, in pixels of the working resolution, the optimizer first looks.",
+          "group": "advanced",
+          "type": "double",
+          "default": 2.0,
+          "min": 0.01,
+          "max": 1000.0,
+          "decimals": 2
+        },
+        {
+          "id": "tolerance",
+          "label": "Tolerance (px)",
+          "help": "The optimizer stops when its steps move the projection by less than this, in pixels of the working resolution.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.1,
+          "min": 0.0001,
+          "max": 100.0,
+          "decimals": 4
+        },
+        {
+          "id": "backgroundWeight",
+          "label": "Background weight",
+          "help": "Rendered background counts 1 / this as much as the rest; 0 leaves it out.",
+          "group": "advanced",
+          "type": "double",
+          "default": 2.0,
+          "min": 0.0,
+          "max": 100.0,
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "id": "align_visible_rasters_globally_by_mutual_information",
+      "categories": [
+        "Document/Camera"
+      ],
+      "name": "Align Visible Rasters Globally by Mutual Information",
+      "pythonName": "align_visible_rasters_globally_by_mutual_information",
+      "shortDescription": "Refine the visible rasters' cameras together, so that their photos project the same detail onto the same place of the mesh.",
+      "longDescriptionMarkdown": "Refines the cameras of a set of rasters already aligned to the mesh, so that they agree with each other as well as with the geometry: the global refinement of Dellepiane and Scopigno 2013, for sharper color projection. The visible rasters are refined; hidden rasters with a camera are **anchors**, taken as right, which guide the others and never move.\n\nThe rasters form a graph. The arc from raster *j* into raster *i* weighs how well *j*'s photo, projected onto the mesh and seen from *i*, matches *i*'s photo: the mutual information of the two, times the share of the mesh seen from *i* that *j* paints. Only pairs that share more than 20% get an arc. A pass refines one raster at a time, the one with the most arcs from rasters already refined first: its camera is moved, as by *Align Current Raster to Mesh by Mutual Information*, to maximize the mutual information between its photo and the mesh painted with the photos of all its arcs, weighted by them, and drawn as **Rendering** where none of them sees it. Then its arcs are weighed again. Passes repeat until one moves the mesh's projections by less than **Convergence threshold** on average, or **Max iterations** have run.\n\nThe principal points, pixel sizes and lenses are left as they are. The number of passes, the average movement of each, the number of arcs and of renderings are logged and returned as `iterations`, `variations`, `arcs` and `evaluations`.",
+      "tags": [
+        "camera",
+        "raster",
+        "align",
+        "register",
+        "mutual information",
+        "global",
+        "refine",
+        "color projection"
+      ],
+      "referenceIds": [
+        "dellepiane2013global",
+        "corsini2009mutual"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "outputModifies": [],
+      "parameters": [
+        {
+          "id": "rendering",
+          "label": "Rendering",
+          "help": "What the rendering of the layers shows, to compare with the photo.",
+          "group": "main",
+          "type": "enum",
+          "default": "combined",
+          "enumOptions": [
+            {
+              "id": "combined",
+              "label": "Combined"
+            },
+            {
+              "id": "normalMap",
+              "label": "Normal Map"
+            },
+            {
+              "id": "vertexColor",
+              "label": "Vertex Color"
+            },
+            {
+              "id": "silhouette",
+              "label": "Silhouette"
+            }
+          ]
+        },
+        {
+          "id": "estimateFocal",
+          "label": "Estimate focal length",
+          "help": "Let the focal lengths change too.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution",
+          "help": "The longest side, in pixels, of the photo and the rendering as they are compared; a larger photo is scaled down.",
+          "group": "main",
+          "type": "int",
+          "default": 800,
+          "min": 64,
+          "max": 8192
+        },
+        {
+          "id": "maxIterations",
+          "label": "Max iterations",
+          "help": "The most passes over all the rasters.",
+          "group": "main",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "threshold",
+          "label": "Convergence threshold (px)",
+          "help": "Stop when a pass moves the mesh's projections by less than this on average, in each raster's own pixels.",
+          "group": "main",
+          "type": "double",
+          "default": 1.2,
+          "min": 0.0,
+          "max": 1000.0,
+          "decimals": 2
+        },
+        {
+          "id": "maxEvaluations",
+          "label": "Max evaluations",
+          "help": "The most renderings for one raster in one pass.",
+          "group": "advanced",
+          "type": "int",
+          "default": 300,
+          "min": 10,
+          "max": 100000
+        },
+        {
+          "id": "expectedError",
+          "label": "Expected error (px)",
+          "help": "How far, in pixels of the working resolution, the optimizer first looks.",
+          "group": "advanced",
+          "type": "double",
+          "default": 2.0,
+          "min": 0.01,
+          "max": 1000.0,
+          "decimals": 2
+        },
+        {
+          "id": "tolerance",
+          "label": "Tolerance (px)",
+          "help": "The optimizer stops when its steps move the projection by less than this, in pixels of the working resolution.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.1,
+          "min": 0.0001,
+          "max": 100.0,
+          "decimals": 4
+        },
+        {
+          "id": "backgroundWeight",
+          "label": "Background weight",
+          "help": "Rendered background counts 1 / this as much as the rest; 0 leaves it out.",
+          "group": "advanced",
+          "type": "double",
+          "default": 2.0,
+          "min": 0.0,
+          "max": 100.0,
+          "decimals": 2
+        }
+      ]
+    }
+  ]
+}

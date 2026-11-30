@@ -1,0 +1,1075 @@
+{
+  "pluginId": "meshlab2.filter.texture",
+  "references": [
+    {
+      "id": "pinkall1993minimal",
+      "type": "article-journal",
+      "title": "Computing Discrete Minimal Surfaces and Their Conjugates",
+      "author": [
+        { "family": "Pinkall", "given": "Ulrich" },
+        { "family": "Polthier", "given": "Konrad" }
+      ],
+      "container-title": "Experimental Mathematics",
+      "volume": "2",
+      "issue": "1",
+      "page": "15-36",
+      "issued": { "date-parts": [[1993]] },
+      "DOI": "10.1080/10586458.1993.10504266"
+    },
+    {
+      "id": "tarini2003detailrecovery",
+      "type": "paper-conference",
+      "title": "Visibility Based Methods and Assessment for Detail-Recovery",
+      "author": [
+        { "family": "Tarini", "given": "Marco" },
+        { "family": "Cignoni", "given": "Paolo" },
+        { "family": "Scopigno", "given": "Roberto" }
+      ],
+      "container-title": "IEEE Visualization 2003",
+      "page": "457-464",
+      "issued": { "date-parts": [[2003]] }
+    },
+    {
+      "id": "pietroni2011localflattening",
+      "type": "article-journal",
+      "title": "An Interactive Local Flattening Operator to Support Digital Investigations on Artwork Surfaces",
+      "author": [
+        { "family": "Pietroni", "given": "Nico" },
+        { "family": "Corsini", "given": "Massimiliano" },
+        { "family": "Cignoni", "given": "Paolo" },
+        { "family": "Scopigno", "given": "Roberto" }
+      ],
+      "container-title": "IEEE Transactions on Visualization and Computer Graphics",
+      "volume": "17",
+      "issue": "12",
+      "issued": { "date-parts": [[2011]] }
+    }
+  ],
+  "filters": [
+    {
+      "id": "parametrize_by_voronoi_atlas_vcglib",
+      "categories": ["Parametrization/UV Creation"],
+      "referenceIds": ["pinkall1993minimal"],
+      "name": "Parametrize by Voronoi Atlas (vcglib)",
+      "pythonName": "parametrize_by_voronoi_atlas_vcglib",
+      "shortDescription": "Build an atlased parametrization using a geodesic Voronoi partition of the surface.",
+      "longDescriptionMarkdown": "Build an atlased parametrization based on a geodesic voronoi partitioning of the surface and parametrizing each region using Harmonic Mapping. The harmonic map of each disk-like region is that of Pinkall and Polthier.",
+      "tags": [
+        "texture",
+        "uv",
+        "atlas",
+        "parametrization"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "voronoi atlas",
+      "parameters": [
+        {
+          "id": "regionNum",
+          "label": "Approx. Region Num",
+          "help": "An estimation of the number of regions that must be generated. Smaller regions could lead to parametrizations with smaller distortion.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "overlapFlag",
+          "label": "Overlap",
+          "help": "If checked the resulting parametrization will be composed by overlapping regions, e.g. the resulting mesh will have duplicated faces: each region will have a ring of ovelapping duplicate faces that will ensure that border regions will be parametrized in the atlas twice. This is quite useful for building mipmap robust atlases.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the atlas regions exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "parametrize_surface_along_polyline_local_flattening",
+      "categories": ["Parametrization/UV Creation"],
+      "referenceIds": ["pietroni2011localflattening"],
+      "name": "Parametrize Surface along Polyline (Local Flattening)",
+      "pythonName": "parametrize_surface_along_polyline_local_flattening",
+      "shortDescription": "Create a rectangular patch of the surface around a polyline, flattened with proportional UVs in the unit square.",
+      "longDescriptionMarkdown": "Flatten a strip of the current surface that runs along a polyline drawn on it, into a rectangle: the local flattening operator of Pietroni et al., which turns a portion of a scanned artwork into an image in which lengths can be measured, carved marks compared and photographs laid side by side.\n\nThe faces within a geodesic distance of the polyline a little over the half-width are taken, and must form a disk. A conformal map that pulls the polyline onto a straight line gives a cross field that follows it, and the strip is then parametrized aligned to that field. The result is cropped exactly to the rectangle $2w \\times L$, the polyline running along its middle in the $V$ direction from its end with the lower index, where $w$ is the half-width and $L$ the polyline's straightened length.\n\nThe patch is a **new layer** with per-vertex and per-wedge texture coordinates scaled uniformly into the unit square, its longer side spanning 0 to 1, so texture tools can use it at once: lengths in UV are lengths on the surface divided by `uv_scale`, an output value. The current mesh is left unchanged. *Remesh as a grid* replaces the surface's own triangles with a regular grid over the rectangle, meshed in parametric space; *Smoothing* keeps only the patch's overall shape, moving each point along the normal, as the paper does with its geometry image. To make a height map of the residual marks, smooth the patch, then bake the original surface onto it with *Transfer Vertex Attributes from Another Layer to Texture*, *Signed Distance* and *Along the normal*; photographs go onto it with *Transfer Color from Visible Rasters to Texture*. The log and the output values report the distortion as the paper does: the smallest and largest ratio between an edge's length on the surface and in UV, and their average deviation from 1. They also count the faces folded in UV (`folded_faces`), which should be none: a fold marks a triangle turned back onto its neighbour in the surface, which no flat map can lay out (*Select Ill-Shaped Faces* finds them), or a region too curved for the half-width.\n\nThe paper's equation 1 pulls only the U coordinate of the polyline to a constant. Here V is also pulled to the arc length along the polyline, which on a developable surface cuts the length distortion by an order of magnitude; the polyline need not be a geodesic, and is straightened. The polyline must be a single open curve lying on the surface, and is assumed to be smooth: its points are pulled onto a straight line and its arc length becomes length in the patch, so a zigzag would be straightened into a distorted patch. The edge paths *Create Polyline from Geodesic Path* makes zigzag along mesh edges; smooth them first with *Smooth Polyline on Surface*.",
+      "tags": [
+        "parametrization",
+        "uv",
+        "flattening",
+        "polyline",
+        "unfolding",
+        "cultural heritage"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "flattened",
+      "parameters": [
+        {
+          "id": "polyline",
+          "label": "Polyline",
+          "help": "The polyline layer the patch runs along: a single open curve lying on the current mesh. It is left unchanged.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {"requireVertices": true, "requireEdges": true}
+        },
+        {
+          "id": "halfWidth",
+          "label": "Half-width",
+          "help": "Half the width of the patch, measured on the surface from the polyline to each long side of the rectangle.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag005",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "gridStep",
+          "label": "Remesh as a grid",
+          "help": "If above zero, the patch is remeshed in parametric space as a regular grid of this step, laid exactly on the rectangle, instead of keeping the surface's own triangles. Nodes take the color, scalar and normal of the surface under them; holes stay holes.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiagTenth",
+          "decimals": 6
+        },
+        {
+          "id": "smoothSigma",
+          "label": "Smoothing (sigma)",
+          "help": "If above zero, the patch's shape is smoothed by a Gaussian of this standard deviation, moving each point only along the normal: the smooth base whose normals the detail can then be projected along. Features much narrower than sigma are removed.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiagTenth",
+          "decimals": 6
+        },
+        {
+          "id": "stiffness",
+          "label": "Alignment stiffness",
+          "help": "How strongly the polyline is pulled onto the straight V axis when the cross field is computed (k_st in the paper). Higher values follow the polyline more closely.",
+          "group": "advanced",
+          "type": "double",
+          "default": 10.0,
+          "min": 0.01,
+          "max": 10000.0,
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "id": "convert_per_wedge_uv_to_per_vertex_uv",
+      "categories": ["Parametrization/UV Conversion"],
+      "name": "Convert Per-Wedge UV to Per-Vertex UV",
+      "pythonName": "convert_per_wedge_uv_to_per_vertex_uv",
+      "shortDescription": "Convert per-wedge texture coordinates into per-vertex texture coordinates, splitting vertices when needed.",
+      "longDescriptionMarkdown": "Converts per Wedge Texture Coordinates to per Vertex Texture Coordinates splitting vertices with not coherent Wedge coordinates.",
+      "tags": [
+        "texture",
+        "uv",
+        "conversion"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requirePerWedgeTexCoords": true
+      },
+      "parameters": [],
+      "outputModifies": [
+        "VT",
+        "FV",
+        "VG",
+        "VN"
+      ],
+      "inputPrepare": [
+        "VTex"
+      ]
+    },
+    {
+      "id": "convert_per_vertex_uv_to_per_wedge_uv",
+      "categories": ["Parametrization/UV Conversion"],
+      "name": "Convert Per-Vertex UV to Per-Wedge UV",
+      "pythonName": "convert_per_vertex_uv_to_per_wedge_uv",
+      "shortDescription": "Convert per-vertex texture coordinates into per-wedge texture coordinates.",
+      "longDescriptionMarkdown": "Converts per Vertex Texture Coordinates to per Wedge Texture Coordinates. It does not merge superfluous vertices...",
+      "tags": [
+        "texture",
+        "uv",
+        "conversion"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requirePerVertexTexCoords": true
+      },
+      "parameters": [],
+      "outputModifies": [
+        "WT"
+      ],
+      "inputPrepare": [
+        "WTex"
+      ]
+    },
+    {
+      "id": "parametrize_by_flat_plane",
+      "categories": ["Parametrization/UV Creation"],
+      "name": "Parametrize by Flat Plane",
+      "pythonName": "parametrize_by_flat_plane",
+      "shortDescription": "Generate a trivial flat-plane parametrization.",
+      "longDescriptionMarkdown": "Builds a trivial flat-plane parametrization.",
+      "tags": [
+        "texture",
+        "uv",
+        "parametrization"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "projectionPlane",
+          "label": "Projection plane",
+          "help": "Choose the projection plane.",
+          "group": "main",
+          "type": "enum",
+          "default": "xy",
+          "enumOptions": [
+            {
+              "id": "xy",
+              "label": "XY"
+            },
+            {
+              "id": "xz",
+              "label": "XZ"
+            },
+            {
+              "id": "yz",
+              "label": "YZ"
+            }
+          ]
+        },
+        {
+          "id": "aspectRatio",
+          "label": "Preserve Ratio",
+          "help": "If checked the resulting parametrization will preserve the original apsect ratio of the model otherwise it will fill up the whole 0..1 uv space.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "sideGutter",
+          "label": "Side Gutter",
+          "help": "Leave an empty space around the parametrization area of the specified size (in texture space); accepted range [0.0 - 0.5].",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 0.5,
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "WT"
+      ],
+      "inputPrepare": [
+        "WTex"
+      ]
+    },
+    {
+      "id": "parametrize_by_trivial_per_triangle_layout",
+      "categories": ["Parametrization/UV Creation"],
+      "name": "Parametrize by Trivial Per-Triangle Layout",
+      "pythonName": "parametrize_by_trivial_per_triangle_layout",
+      "shortDescription": "Generate a triangle-by-triangle parametrization using either equal-size or space-optimizing layout.",
+      "longDescriptionMarkdown": "Builds a trivial triangle-by-triangle parametrization.\\\nTwo methods are provided, the first maps all triangles into equal sized triangles, while the second one adapt the size of the triangles in texture space to their original size.",
+      "tags": [
+        "texture",
+        "uv",
+        "parametrization"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "sidedim",
+          "label": "Quads per line",
+          "help": "Indicates how many triangles have to be put on each line (every quad contains two triangles)\nLeave 0 for automatic calculation.",
+          "group": "main",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 1000000
+        },
+        {
+          "id": "textdim",
+          "label": "Texture Dimension (px)",
+          "help": "Gives an indication on how big the texture is.",
+          "group": "main",
+          "type": "int",
+          "default": 1024,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "border",
+          "label": "Inter-Triangle border (px)",
+          "help": "Specifies how many pixels to be left between triangles in parametrization domain.",
+          "group": "main",
+          "type": "int",
+          "default": 2,
+          "min": 0,
+          "max": 1000000
+        },
+        {
+          "id": "method",
+          "label": "Method",
+          "help": "Choose space optimizing to map smaller faces into smaller triangles in parametrizazion domain.",
+          "group": "main",
+          "type": "enum",
+          "default": "space_optimizing",
+          "enumOptions": [
+            {
+              "id": "basic",
+              "label": "Basic"
+            },
+            {
+              "id": "space_optimizing",
+              "label": "Space-optimizing"
+            }
+          ]
+        },
+        {
+          "id": "resampleTextures",
+          "label": "Resample textures",
+          "help": "If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into images of *Texture Dimension*. Off, the old textures, which no longer fit the new coordinates, are removed.",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "WT",
+        "TX"
+      ],
+      "inputPrepare": [
+        "WTex"
+      ]
+    },
+    {
+      "id": "set_dummy_texture",
+      "categories": ["Texture/Assignment"],
+      "name": "Set Dummy Texture",
+      "pythonName": "set_dummy_texture",
+      "shortDescription": "Give the current mesh a generated checkerboard or grid texture, to show its UV parametrization.",
+      "longDescriptionMarkdown": "Generates a square test image and makes it the only texture of the current mesh, replacing the textures it had. A checkerboard or a grid makes the scale and distortion of the UV parametrization visible at a glance; the UV grid draws the lines along U in red and those along V in blue, so the two directions can be told apart. The mesh needs texture coordinates, per wedge or per vertex. To use an image of your own, see *Set Texture from File*.",
+      "tags": [
+        "texture",
+        "uv",
+        "material",
+        "checkerboard",
+        "grid"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireTextureCoordinates": true
+      },
+      "parameters": [
+        {
+          "id": "dummy_img_size",
+          "label": "Dummy Texture Size",
+          "help": "The side of the dummy texture, which is square, in texels.",
+          "group": "main",
+          "type": "int",
+          "default": 512,
+          "min": 1,
+          "max": 32768
+        },
+        {
+          "id": "dummy_check_size",
+          "label": "Cell Size",
+          "help": "Size in pixel of the checkerboard or grid cell of the dummy texture.",
+          "group": "main",
+          "type": "int",
+          "default": 64,
+          "min": 1,
+          "max": 32768
+        },
+        {
+          "id": "dummy_type",
+          "label": "Dummy Texture Type",
+          "help": "Choose between a checkerboard, a line grid, and a UV grid whose lines along U are red and along V blue.",
+          "group": "main",
+          "type": "enum",
+          "default": "checkerboard",
+          "enumOptions": [
+            {
+              "id": "checkerboard",
+              "label": "Checkerboard"
+            },
+            {
+              "id": "grid",
+              "label": "Grid"
+            },
+            {
+              "id": "uv_grid",
+              "label": "UV Grid",
+              "help": "Grid lines along U in red and along V in blue, so the two directions can be told apart on the mesh."
+            }
+          ]
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ]
+    },
+    {
+      "id": "set_texture_from_file",
+      "categories": ["Texture/Assignment"],
+      "name": "Set Texture from File",
+      "pythonName": "set_texture_from_file",
+      "shortDescription": "Make an image file the texture of the current mesh, mapped by its UV coordinates.",
+      "longDescriptionMarkdown": "Loads an image file and makes it the only texture of the current mesh, replacing the textures it had. The mesh needs texture coordinates, per wedge or per vertex. To make a test pattern instead, see *Set Dummy Texture*.\n\nWith one texture chosen in **Replace**, only that texture's image is replaced, under the new file's name, and the mesh's other textures and materials stay as they are.",
+      "tags": [
+        "texture",
+        "uv",
+        "material",
+        "image"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireTextureCoordinates": true
+      },
+      "parameters": [
+        {
+          "id": "textureFile",
+          "label": "Texture File",
+          "help": "The image that becomes the only texture of the mesh.",
+          "group": "main",
+          "type": "fileopen",
+          "default": "",
+          "fileDialogTitle": "Choose Texture Image",
+          "fileNameFilters": [
+            "Images (*.png *.jpg *.jpeg *.dds *.bmp *.tif *.tiff)"
+          ]
+        },
+        {
+          "id": "texture",
+          "label": "Replace",
+          "help": "The texture whose image the file replaces, or all of them, leaving the file as the only texture.",
+          "group": "main",
+          "type": "textureref",
+          "default": 0,
+          "allowAutomatic": true,
+          "automaticLabel": "All textures"
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ]
+    },
+    {
+      "id": "remove_textures",
+      "categories": ["Texture/Assignment"],
+      "name": "Remove Textures",
+      "pythonName": "remove_textures",
+      "shortDescription": "Detach one texture, or every texture, from the current mesh, keeping its texture coordinates unless asked not to.",
+      "longDescriptionMarkdown": "Detaches textures from the current mesh -- all of them, or the one chosen in **Texture**. The image files on disk are left alone.\n\nRemoving **all** the textures takes the images and the materials that refer to them, so that the mesh is drawn and saved untextured. The texture coordinates stay, so that *Set Dummy Texture* or *Set Texture from File* can give it another texture; **Remove texture coordinates** drops them as well, per wedge and per vertex, when the parametrization itself is not wanted any more.\n\nRemoving **one** texture takes that image, and the materials stop using it. A material left with no image at all goes too: the faces that used it become untextured, and every other face keeps the texture it had. A material that keeps another image -- a glTF one losing its normal map, say -- stays, and so do its faces.",
+      "tags": [
+        "texture",
+        "uv",
+        "material"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Texture",
+          "help": "The texture to remove, or all of them.",
+          "group": "main",
+          "type": "textureref",
+          "default": 0,
+          "allowAutomatic": true,
+          "automaticLabel": "All textures"
+        },
+        {
+          "id": "removeTexCoords",
+          "label": "Remove texture coordinates",
+          "help": "Also drop the per-wedge and per-vertex texture coordinates. Only with all the textures, since the others would still use them.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TX",
+        "WT",
+        "VT"
+      ]
+    },
+    {
+      "id": "rename_texture",
+      "categories": ["Texture/Assignment"],
+      "name": "Rename Texture",
+      "pythonName": "rename_texture",
+      "shortDescription": "Give one texture of the current mesh a new name, which is the file name it is saved under.",
+      "longDescriptionMarkdown": "Renames the texture chosen in **Texture**. A texture's name is the file name that saving the mesh writes it under, so this is how a texture made by a filter gets a better file name than the one it was given.\n\nA texture that already has a file is not renamed on disk: that file is left alone, the texture shows as changed in the layer panel, and the next save of the mesh writes it next to the mesh under the new name.",
+      "tags": [
+        "texture",
+        "name",
+        "file"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Texture",
+          "help": "The texture to rename.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "textureName",
+          "label": "New name",
+          "help": "The texture's new name. Without a suffix it is saved as PNG.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ]
+    },
+    {
+      "id": "transfer_color_from_vertex_to_texture",
+      "categories": ["Transfer/Within a Mesh", "Texture"],
+      "name": "Transfer Color from Vertex to Texture",
+      "pythonName": "transfer_color_from_vertex_to_texture",
+      "shortDescription": "Bake per-vertex color into texture image(s) using the current UV parametrization.",
+      "longDescriptionMarkdown": "Fills the specified texture using per-vertex color data of the mesh.",
+      "tags": [
+        "texture",
+        "vertex color",
+        "bake",
+        "uv"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireVertexColor": true,
+        "requirePerWedgeTexCoords": true
+      },
+      "parameters": [
+        {
+          "id": "textureName",
+          "label": "Texture name",
+          "help": "Name of the new texture, which is also its file name when the mesh is saved. Leave it empty to name it after the layer. When the mesh uses more than one texture slot, numeric suffixes are added.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "textureSize",
+          "label": "Texture Size",
+          "help": "The side of each new texture, which is square, in texels.",
+          "group": "main",
+          "type": "int",
+          "default": 1024,
+          "min": 1,
+          "max": 32768
+        },
+        {
+          "id": "overwrite",
+          "label": "Overwrite texture",
+          "help": "If current mesh has associated textures, overwrite them instead of creating new files.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "pullpush",
+          "label": "Fill texture",
+          "help": "If enabled the unmapped texture space is colored using a pull-push filling algorithm, otherwise it is left black.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ]
+    },
+    {
+      "id": "transfer_texture_color_from_another_layer_to_vertex",
+      "categories": ["Transfer/Between Layers", "Attribute/Color"],
+      "referenceIds": ["tarini2003detailrecovery"],
+      "name": "Transfer Texture Color from Another Layer to Vertex",
+      "pythonName": "transfer_texture_color_from_another_layer_to_vertex",
+      "shortDescription": "Color the vertices of the current mesh by sampling the texture of a source mesh, at the closest point or along the normal.",
+      "longDescriptionMarkdown": "Gives each vertex of the current mesh the texture color of the closest point of the **Source Mesh**. The source may be the current mesh itself, to turn its own texture into vertex colors.",
+      "tags": [
+        "texture",
+        "vertex color",
+        "transfer",
+        "uv"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Source Mesh",
+          "help": "The textured mesh to sample from; it can be the current mesh itself.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireFaces": true,
+            "requirePerWedgeTexCoords": true,
+            "requireTextures": true
+          }
+        },
+        {
+          "id": "correspondence",
+          "label": "Correspondence",
+          "help": "How each vertex finds its point on the source.",
+          "group": "main",
+          "type": "enum",
+          "default": "closest_point",
+          "enumOptions": [
+            {"id": "closest_point", "label": "Closest point", "help": "The point of the source closest to the vertex. Robust, never misses, but bunches samples where the source bends towards the current mesh."},
+            {"id": "along_normal", "label": "Along the normal", "help": "Where a ray along the vertex normal, either way, meets the source, the outward hit first; the closest point where both rays miss. Samples the source more evenly (Tarini et al. 2003); needs a source with faces."}
+          ]
+        },
+        {
+          "id": "upperBound",
+          "label": "Max Dist Search",
+          "help": "Sample points for which we do not find anything within this distance are rejected and not considered for recovering color.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag002",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "sourceTexture",
+          "label": "Source Texture",
+          "help": "Choose which associated source texture to sample. Automatic uses the source mesh per-face texture slot assignment.",
+          "group": "main",
+          "type": "textureref",
+          "default": 0,
+          "sourceMeshParameter": "sourceMesh",
+          "allowAutomatic": true
+        }
+      ],
+      "outputModifies": [
+        "VC"
+      ]
+    },
+    {
+      "id": "transfer_vertex_attributes_from_another_layer_to_texture",
+      "categories": ["Transfer/Between Layers", "Texture"],
+      "referenceIds": ["tarini2003detailrecovery", "pietroni2011localflattening"],
+      "name": "Transfer Vertex Attributes from Another Layer to Texture",
+      "pythonName": "transfer_vertex_attributes_from_another_layer_to_texture",
+      "shortDescription": "Bake vertex color, normals, scalar or the signed distance of a source mesh into a texture of the current mesh, by closest point or along the normal.",
+      "longDescriptionMarkdown": "For each texel of the current mesh, finds its point on the surface and the closest point of the **Source Mesh**, and writes there the interpolated vertex attribute chosen in **Data Source**. This may be useful to restore detail lost in simplification. To resample a texture onto another parametrization, use *Transfer Texture from Another Layer*.\n\n*Signed Distance* bakes a displacement map: the distance from each texel's point to the closest point of the source, positive on the side the current mesh's normals point to, into a **16-bit grayscale** texture. 0 marks the texels that found nothing within the search distance, and 1 to 65535 span the distances linearly, from `distance_min` to `distance_max` in the output values, so they can be read back; the texture is not filled around the charts. With a smoothed or simplified copy as the current mesh and the full model as the source, it is the height map of the residual marks of Pietroni et al.: the small relief of the surface, without its shape.",
+      "tags": [
+        "texture",
+        "transfer",
+        "bake",
+        "uv"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requirePerWedgeTexCoords": true },
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Source Mesh",
+          "help": "The mesh whose vertex attributes are transferred.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "AttributeEnum",
+          "label": "Data Source",
+          "help": "The vertex attribute of the source mesh to write into the texture.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex_color",
+          "enumOptions": [
+            {
+              "id": "vertex_color",
+              "label": "Vertex Color"
+            },
+            {
+              "id": "vertex_normal",
+              "label": "Vertex Normal"
+            },
+            {
+              "id": "vertex_quality",
+              "label": "Vertex Scalar"
+            },
+            {"id": "signed_distance", "label": "Signed Distance", "help": "The distance to the closest point of the source, signed by the current mesh's normals, as a 16-bit grayscale texture (a displacement map)."}
+          ]
+        },
+        {
+          "id": "correspondence",
+          "label": "Correspondence",
+          "help": "How each texel finds its point on the source.",
+          "group": "main",
+          "type": "enum",
+          "default": "closest_point",
+          "enumOptions": [
+            {"id": "closest_point", "label": "Closest point", "help": "The point of the source closest to the texel's point. Robust, never misses, but bunches samples where the source bends towards the current mesh."},
+            {"id": "along_normal", "label": "Along the normal", "help": "Where a ray along the current mesh's normal, either way, meets the source, the outward hit first; the closest point where both rays miss. Samples the source more evenly (Tarini et al. 2003), and makes Signed Distance a height along the normal."}
+          ]
+        },
+        {
+          "id": "upperBound",
+          "label": "Max Dist Search",
+          "help": "Sample points for which we do not find anything within this distance are rejected and not considered for recovering data.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag002",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "textureName",
+          "label": "Texture name",
+          "help": "Name of the new texture, which is also its file name when the mesh is saved. Leave it empty to name it after the layer. When the mesh uses more than one texture slot, numeric suffixes are added.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "textureSize",
+          "label": "Texture Size",
+          "help": "The side of each new texture, which is square, in texels.",
+          "group": "main",
+          "type": "int",
+          "default": 1024,
+          "min": 1,
+          "max": 32768
+        },
+        {
+          "id": "overwrite",
+          "label": "Overwrite Current Texture",
+          "help": "If the current mesh has textures, replace their images instead of adding new textures. Their files are left alone.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "pullpush",
+          "label": "Fill texture",
+          "help": "If enabled the unmapped texture space is colored using a pull-push filling algorithm, otherwise it is left black.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ]
+    },
+    {
+      "id": "transfer_texture_from_another_layer",
+      "categories": ["Transfer/Between Layers", "Texture"],
+      "referenceIds": ["tarini2003detailrecovery"],
+      "name": "Transfer Texture from Another Layer",
+      "pythonName": "transfer_texture_from_another_layer",
+      "shortDescription": "Resample the texture of a source mesh into a texture of the current mesh, by closest point or along the normal.",
+      "longDescriptionMarkdown": "For each texel of the current mesh, finds its point on the surface and the closest point of the **Source Mesh**, and writes there the source's texture color. This re-textures a mesh after remeshing, simplification or a new parametrization: give the new mesh its UVs, make it current, and pick the textured original as the source.",
+      "tags": [
+        "texture",
+        "transfer",
+        "resample",
+        "uv"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requirePerWedgeTexCoords": true },
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Source Mesh",
+          "help": "The textured mesh to sample from.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireFaces": true,
+            "requirePerWedgeTexCoords": true,
+            "requireTextures": true
+          }
+        },
+        {
+          "id": "sourceTexture",
+          "label": "Source Texture",
+          "help": "Which texture of the source mesh to sample. Automatic follows the source's per-face texture assignment.",
+          "group": "main",
+          "type": "textureref",
+          "default": 0,
+          "sourceMeshParameter": "sourceMesh",
+          "allowAutomatic": true
+        },
+        {
+          "id": "correspondence",
+          "label": "Correspondence",
+          "help": "How each texel finds its point on the source.",
+          "group": "main",
+          "type": "enum",
+          "default": "closest_point",
+          "enumOptions": [
+            {"id": "closest_point", "label": "Closest point", "help": "The point of the source closest to the texel's point. Robust, never misses, but bunches samples where the source bends towards the current mesh."},
+            {"id": "along_normal", "label": "Along the normal", "help": "Where a ray along the current mesh's normal, either way, meets the source, the outward hit first; the closest point where both rays miss. Samples the source more evenly (Tarini et al. 2003), and makes Signed Distance a height along the normal."},
+            {"id": "same_faces", "label": "Same faces", "help": "For two layers with the same faces, one copied from the other before its texture coordinates changed: each texel takes what its face had in the source's coordinates, with no search, copied exactly where the face only moved by quarter turns and whole texels. Every map of every material of the source comes across (base color, normal, occlusion, roughness, metallic, emissive) and replaces the current layer's materials; Source Texture, Max Dist Search, Overwrite and Fill texture do not apply."}
+          ]
+        },
+        {
+          "id": "upperBound",
+          "label": "Max Dist Search",
+          "help": "Sample points for which we do not find anything within this distance are rejected and not considered for recovering data.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag002",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "textureName",
+          "label": "Texture name",
+          "help": "Name of the new texture, which is also its file name when the mesh is saved. Leave it empty to name it after the layer. When the mesh uses more than one texture slot, numeric suffixes are added.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "textureSize",
+          "label": "Texture Size",
+          "help": "The side of each new texture, which is square, in texels.",
+          "group": "main",
+          "type": "int",
+          "default": 1024,
+          "min": 1,
+          "max": 32768
+        },
+        {
+          "id": "overwrite",
+          "label": "Overwrite Current Texture",
+          "help": "If the current mesh has textures, replace their images instead of adding new textures. Their files are left alone.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "pullpush",
+          "label": "Fill texture",
+          "help": "If enabled the unmapped texture space is colored using a pull-push filling algorithm, otherwise it is left black.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ]
+    },
+    {
+      "id": "convert_object_space_normal_map_to_tangent_space",
+      "categories": ["Texture/Conversion"],
+      "name": "Convert Object-Space Normal Map to Tangent Space",
+      "pythonName": "convert_object_space_normal_map_to_tangent_space",
+      "shortDescription": "Convert an object-space normal map into a tangent-space normal map for the current mesh UV slot.",
+      "longDescriptionMarkdown": "Converts an object-space normal map into a tangent-space normal map using the current mesh geometry, normals, and UV parametrization. The result is suitable for direct use in MeshLab's PBR normal-texture channel.",
+      "tags": [
+        "texture",
+        "normal map",
+        "pbr",
+        "conversion",
+        "uv"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requirePerWedgeTexCoords": true,
+        "requireTextures": true
+      },
+      "parameters": [
+        {
+          "id": "targetTexture",
+          "label": "UV / Material Slot",
+          "help": "Choose the mesh texture slot that owns the UV layout to process. Only faces whose per-wedge texture index uses this slot are converted, and this is also the material slot whose PBR normal channel can be updated. This is separate from the source image because the object-space normal map may be stored as another associated texture.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "sourceNormalMap",
+          "label": "Source Object-Space Normal Map",
+          "help": "Choose the associated texture image to interpret as the object-space normal map. Its pixels are sampled through the selected UV / Material Slot.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "targetNormalMap",
+          "label": "Target Tangent-Space Normal Map",
+          "help": "Where the generated tangent-space normal map goes: over the image of an existing texture, whose file is left alone, or into a new texture added to the mesh, named as given here or after the layer when left empty. Saving the mesh writes it.",
+          "group": "main",
+          "type": "textureoutputref",
+          "default": ""
+        },
+        {
+          "id": "bindAsPbrNormal",
+          "label": "Bind As PBR Normal Map",
+          "help": "If enabled, the converted texture is added to the mesh associated texture list and assigned to the selected slot's PBR normal channel.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "invertX",
+          "label": "Invert X",
+          "help": "Invert the tangent-space X channel in the generated normal map.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "invertY",
+          "label": "Invert Y",
+          "help": "Invert the tangent-space Y (green) channel. Off, green points up the texture (increasing V), as glTF and USD define a normal map and as MeshLab renders one (the OpenGL convention); on, it points down, the DirectX convention some tools expect.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "invertZ",
+          "label": "Invert Z",
+          "help": "Invert the tangent-space Z channel in the generated normal map.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "normalScale",
+          "label": "PBR Normal Scale",
+          "help": "Normal intensity stored in the selected material slot when binding the converted map as a PBR normal texture.",
+          "group": "advanced",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 10.0,
+          "decimals": 3
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ]
+    },
+    {
+      "id": "pack_texture_images",
+      "categories": ["Texture/Packing", "Parametrization/Atlas Packing"],
+      "name": "Pack Texture Images",
+      "pythonName": "pack_texture_images",
+      "shortDescription": "Combines complete texture images into fewer atlas images and remaps the mesh UVs.",
+      "longDescriptionMarkdown": "Combines the complete texture images used by the current mesh into a smaller number of atlas images and creates a new mesh layer referencing the result. Each source image is kept intact, placed as a rectangular region in one output image, and copied without rescaling. The mesh's per-wedge texture indices and UV coordinates are then remapped so every triangle continues to sample the same source pixels from their new atlas location. The original mesh and its textures are left unchanged.\n\nThis operation packs whole images, not individual UV islands or charts. Use **Defragment Texture Atlas** when the goal is to rearrange or optimize the UV charts themselves. Output image dimensions are determined automatically from the source image sizes and their packed arrangement, so they are not necessarily square or powers of two.\n\n**Target textures** specifies the desired number of output atlas images and must be smaller than the number of texture groups actually used by mesh faces. Source images are distributed between those outputs before rectangular packing.\n\n**Gutter** reserves the requested number of pixels around every source image. Border pixels are extruded into this area, reducing color bleeding when the atlas is displayed with bilinear filtering.\n\nEvery face must reference one valid texture consistently across its three wedges, and all UV coordinates must lie inside `[0,1]`. Repeated or tiled texture coordinates cannot be represented safely after whole-image atlas packing, so such meshes are rejected rather than producing altered texture mapping.",
+      "tags": [
+        "texture",
+        "uv",
+        "atlas",
+        "parameterization",
+        "pack"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requirePerWedgeTexCoords": true,
+        "requireTextures": true
+      },
+      "outputTag": "packed textures",
+      "parameters": [
+        {
+          "id": "containerNum",
+          "label": "Target textures",
+          "help": "Number of output images. It must be smaller than the number of texture groups actually used by the mesh.",
+          "group": "main",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 10000
+        },
+        {
+          "id": "gutter",
+          "label": "Gutter (pixels)",
+          "help": "Border pixels reserved around every source image. The source image edges are extruded into this area to prevent bilinear-filtering bleed.",
+          "group": "main",
+          "type": "int",
+          "default": 4,
+          "min": 0,
+          "max": 256
+        }
+      ]
+    }
+  ]
+}

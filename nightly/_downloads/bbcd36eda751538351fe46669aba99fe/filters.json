@@ -1,0 +1,3423 @@
+{
+  "pluginId": "meshlab2.filter.meshing",
+  "references": [
+    {
+      "id": "macedo2011hrbf",
+      "type": "article-journal",
+      "title": "Hermite radial basis functions implicits",
+      "author": [
+        { "family": "Macedo", "given": "Ives" },
+        { "family": "Gois", "given": "João Paulo" },
+        { "family": "Velho", "given": "Luiz" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "30",
+      "issue": "1",
+      "page": "27-42",
+      "issued": { "date-parts": [ [ 2011 ] ] },
+      "DOI": "10.1111/j.1467-8659.2010.01785.x"
+    },
+    {
+      "id": "sloan1993cdt",
+      "type": "article-journal",
+      "title": "A fast algorithm for generating constrained Delaunay triangulations",
+      "author": [
+        {
+          "family": "Sloan",
+          "given": "S. W."
+        }
+      ],
+      "container-title": "Computers & Structures",
+      "volume": "47",
+      "issue": "3",
+      "page": "441-450",
+      "issued": {
+        "date-parts": [
+          [
+            1993
+          ]
+        ]
+      },
+      "DOI": "10.1016/0045-7949(93)90239-A"
+    },
+    {
+      "id": "pascucci2007reeb",
+      "type": "article-journal",
+      "title": "Robust on-line computation of Reeb graphs: simplicity and speed",
+      "author": [
+        {
+          "family": "Pascucci",
+          "given": "Valerio"
+        },
+        {
+          "family": "Scorzelli",
+          "given": "Giorgio"
+        },
+        {
+          "family": "Bremer",
+          "given": "Peer-Timo"
+        },
+        {
+          "family": "Mascarenhas",
+          "given": "Ajith"
+        }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "26",
+      "issue": "3",
+      "issued": {
+        "date-parts": [
+          [
+            2007
+          ]
+        ]
+      },
+      "DOI": "10.1145/1276377.1276449"
+    },
+    {
+      "id": "dey2013handle",
+      "type": "article-journal",
+      "title": "An efficient computation of handle and tunnel loops via Reeb graphs",
+      "author": [
+        {
+          "family": "Dey",
+          "given": "Tamal K."
+        },
+        {
+          "family": "Fan",
+          "given": "Fengtao"
+        },
+        {
+          "family": "Wang",
+          "given": "Yusu"
+        }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "32",
+      "issue": "4",
+      "issued": {
+        "date-parts": [
+          [
+            2013
+          ]
+        ]
+      },
+      "DOI": "10.1145/2461912.2462017"
+    },
+    {
+      "id": "garland1997qem",
+      "type": "paper-conference",
+      "title": "Surface Simplification Using Quadric Error Metrics",
+      "author": [
+        {
+          "family": "Garland",
+          "given": "Michael"
+        },
+        {
+          "family": "Heckbert",
+          "given": "Paul S."
+        }
+      ],
+      "container-title": "Proceedings of the 24th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '97)",
+      "page": "209-216",
+      "publisher": "ACM Press/Addison-Wesley",
+      "issued": {
+        "date-parts": [
+          [
+            1997
+          ]
+        ]
+      },
+      "DOI": "10.1145/258734.258849",
+      "URL": "https://github.com/alecjacobson/qslim"
+    },
+    {
+      "id": "garland1998texture",
+      "type": "paper-conference",
+      "title": "Simplifying Surfaces with Color and Texture using Quadric Error Metrics",
+      "author": [
+        {
+          "family": "Garland",
+          "given": "Michael"
+        },
+        {
+          "family": "Heckbert",
+          "given": "Paul S."
+        }
+      ],
+      "container-title": "Proceedings of IEEE Visualization '98",
+      "page": "263-269",
+      "publisher": "IEEE Computer Society Press",
+      "issued": {
+        "date-parts": [
+          [
+            1998
+          ]
+        ]
+      },
+      "DOI": "10.1109/VISUAL.1998.745312",
+      "URL": "https://mgarland.org/papers/quadric2.pdf"
+    },
+    {
+      "id": "boye2010ls3",
+      "type": "article-journal",
+      "title": "Least Squares Subdivision Surfaces",
+      "author": [
+        { "family": "Boyé", "given": "S." },
+        { "family": "Guennebaud", "given": "G." },
+        { "family": "Schlick", "given": "C." }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "29",
+      "issue": "7",
+      "page": "2021-2028",
+      "issued": { "date-parts": [[2010]] },
+      "DOI": "10.1111/j.1467-8659.2010.01788.x"
+    },
+    {
+      "id": "barthe2004tuning",
+      "type": "article-journal",
+      "title": "Subdivision scheme tuning around extraordinary vertices",
+      "author": [
+        { "family": "Barthe", "given": "Loïc" },
+        { "family": "Kobbelt", "given": "Leif" }
+      ],
+      "container-title": "Computer Aided Geometric Design",
+      "volume": "21",
+      "issue": "6",
+      "page": "561-583",
+      "issued": { "date-parts": [[2004]] },
+      "DOI": "10.1016/j.cagd.2004.04.003"
+    },
+    {
+      "id": "rossignac1993clustering",
+      "type": "chapter",
+      "title": "Multi-resolution 3D approximations for rendering complex scenes",
+      "author": [
+        { "family": "Rossignac", "given": "Jarek" },
+        { "family": "Borrel", "given": "Paul" }
+      ],
+      "container-title": "Modeling in Computer Graphics",
+      "publisher": "Springer Berlin Heidelberg",
+      "page": "455-465",
+      "issued": { "date-parts": [[1993]] },
+      "DOI": "10.1007/978-3-642-78114-8_29"
+    },
+    {
+      "id": "hoppe1993optimization",
+      "type": "paper-conference",
+      "title": "Mesh optimization",
+      "author": [
+        { "family": "Hoppe", "given": "Hugues" },
+        { "family": "DeRose", "given": "Tony" },
+        { "family": "Duchamp", "given": "Tom" },
+        { "family": "McDonald", "given": "John" },
+        { "family": "Stuetzle", "given": "Werner" }
+      ],
+      "container-title": "Proceedings of the 20th annual conference on Computer graphics and interactive techniques",
+      "page": "19-26",
+      "issued": { "date-parts": [[1993]] },
+      "DOI": "10.1145/166117.166119"
+    },
+    {
+      "id": "velho2001quads",
+      "type": "article-journal",
+      "title": "4–8 Subdivision",
+      "author": [
+        { "family": "Velho", "given": "Luiz" },
+        { "family": "Zorin", "given": "Denis" }
+      ],
+      "container-title": "Computer Aided Geometric Design",
+      "volume": "18",
+      "issue": "5",
+      "page": "397-427",
+      "issued": { "date-parts": [[2001]] },
+      "DOI": "10.1016/S0167-8396(01)00039-5"
+    }
+  ],
+  "filters": [
+    {
+      "id": "subdivide_by_loop",
+      "categories": ["Meshing/Subdivision"],
+      "name": "Subdivide by Loop",
+      "pythonName": "subdivide_by_loop",
+      "shortDescription": "Apply Loop subdivision.",
+      "longDescriptionMarkdown": "Apply Loop's Subdivision Surface algorithm. It is an approximant refinement method and it works for every triangle and has rules for extraordinary vertices.\n\nDefined on triangle meshes: a polygonal mesh (one with faux edges) is subdivided as the triangles it is made of, and comes out as a triangle mesh, its polygon structure dropped first. To subdivide the polygons themselves use *Subdivide by Catmull-Clark*.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "LoopWeight",
+          "label": "Weighting Scheme",
+          "help": "Change the weights used. Allows one to optimize some behaviors over others.",
+          "group": "main",
+          "type": "enum",
+          "default": "loop",
+          "enumOptions": [
+            {
+              "id": "loop",
+              "label": "Loop"
+            },
+            {
+              "id": "regularity",
+              "label": "Enhance regularity"
+            },
+            {
+              "id": "continuity",
+              "label": "Enhance continuity"
+            }
+          ]
+        },
+        {
+          "id": "Iterations",
+          "label": "Iterations",
+          "help": "Number of times the model is subdivided.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 64
+        },
+        {
+          "id": "Threshold",
+          "label": "Edge Threshold",
+          "help": "All edges longer than this threshold are refined. Zero means uniform refinement.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN",
+        "FP"
+      ],
+      "inputPrepare": [
+        "BorderFF"
+      ]
+    },
+    {
+      "id": "subdivide_by_butterfly",
+      "categories": ["Meshing/Subdivision"],
+      "name": "Subdivide by Butterfly",
+      "pythonName": "subdivide_by_butterfly",
+      "shortDescription": "Apply Butterfly subdivision.",
+      "longDescriptionMarkdown": "Apply Butterfly Subdivision Surface algorithm. It is an interpolated refinement method, defined on arbitrary triangular meshes. The scheme is known to be C1 but not C2 on regular meshes.\n\nDefined on triangle meshes: a polygonal mesh (one with faux edges) is subdivided as the triangles it is made of, and comes out as a triangle mesh, its polygon structure dropped first. To subdivide the polygons themselves use *Subdivide by Catmull-Clark*.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "Iterations",
+          "label": "Iterations",
+          "help": "Number of times the model is subdivided.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 64
+        },
+        {
+          "id": "Threshold",
+          "label": "Edge Threshold",
+          "help": "All edges longer than this threshold are refined.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN",
+        "FP"
+      ],
+      "inputPrepare": [
+        "BorderFF"
+      ]
+    },
+    {
+      "id": "subdivide_by_midpoint",
+      "categories": ["Meshing/Subdivision"],
+      "name": "Subdivide by Midpoint",
+      "pythonName": "subdivide_by_midpoint",
+      "shortDescription": "Apply midpoint subdivision.",
+      "longDescriptionMarkdown": "Apply a plain subdivision scheme where every edge is split on its midpoint. Useful to uniformly refine a mesh substituting each triangle with four smaller triangles.\n\nDefined on triangle meshes: a polygonal mesh (one with faux edges) is subdivided as the triangles it is made of, and comes out as a triangle mesh, its polygon structure dropped first. To subdivide the polygons themselves use *Subdivide by Catmull-Clark*.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "Iterations",
+          "label": "Iterations",
+          "help": "Number of times the model is subdivided.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 64
+        },
+        {
+          "id": "Threshold",
+          "label": "Edge Threshold",
+          "help": "All edges longer than this threshold are refined.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN",
+        "FP"
+      ],
+      "inputPrepare": [
+        "BorderFF"
+      ]
+    },
+    {
+      "id": "subdivide_by_ls3_loop",
+      "categories": ["Meshing/Subdivision"],
+      "referenceIds": ["boye2010ls3", "barthe2004tuning"],
+      "name": "Subdivide by LS3 Loop",
+      "pythonName": "subdivide_by_ls3_loop",
+      "shortDescription": "Apply LS3 Loop subdivision.",
+      "longDescriptionMarkdown": "Apply LS3 Subdivision Surface algorithm using Loop's weights. This refinement method take normals into account.\n\nThe alternative weighting schemes are Barthe and Kobbelt's. The current implementation of these schemes don't handle vertices of valence > 12\n\nDefined on triangle meshes: a polygonal mesh (one with faux edges) is subdivided as the triangles it is made of, and comes out as a triangle mesh, its polygon structure dropped first. To subdivide the polygons themselves use *Subdivide by Catmull-Clark*.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "LoopWeight",
+          "label": "Weighting Scheme",
+          "help": "Change the weights used.",
+          "group": "main",
+          "type": "enum",
+          "default": "loop",
+          "enumOptions": [
+            {
+              "id": "loop",
+              "label": "Loop"
+            },
+            {
+              "id": "regularity",
+              "label": "Enhance regularity"
+            },
+            {
+              "id": "continuity",
+              "label": "Enhance continuity"
+            }
+          ]
+        },
+        {
+          "id": "Iterations",
+          "label": "Iterations",
+          "help": "Number of times the model is subdivided.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 64
+        },
+        {
+          "id": "Threshold",
+          "label": "Edge Threshold",
+          "help": "All edges longer than this threshold are refined.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN",
+        "FP"
+      ],
+      "inputPrepare": [
+        "BorderFF"
+      ]
+    },
+    {
+      "id": "simplify_by_vertex_clustering",
+      "categories": ["Meshing/Simplification"],
+      "referenceIds": ["rossignac1993clustering"],
+      "name": "Simplify by Vertex Clustering",
+      "pythonName": "simplify_by_vertex_clustering",
+      "shortDescription": "Simplify mesh by clustering vertices on a grid.",
+      "longDescriptionMarkdown": "Simplify the mesh by clustering vertices; by using a uniform grid over the mesh, the algorithm merges all the vertices in a grid cell into a single vertex. By design this approach removes all small triangles, but also create a number of non-manifold situation.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "clustered",
+      "parameters": [
+        {
+          "id": "Threshold",
+          "label": "Cell Size",
+          "help": "Cell size of clustering grid.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ]
+    },
+    {
+      "id": "simplify_by_quadric_edge_collapse_vcglib",
+      "categories": ["Meshing/Simplification"],
+      "name": "Simplify by Quadric Edge Collapse (vcglib)",
+      "pythonName": "simplify_by_quadric_edge_collapse_vcglib",
+      "referenceIds": [
+        "garland1997qem"
+      ],
+      "shortDescription": "Simplify using quadric-based edge-collapse.",
+      "longDescriptionMarkdown": "Simplifies a mesh with VCGLib's quadric edge-collapse implementation, a variant of the Garland–Heckbert algorithm with additional weighting schemes for poorly shaped faces and planar or degenerate regions.\n\nThis filter uses VCGLib and remains distinct from the separately available **Original QSlim Quadric Edge Collapse** filter, which compiles Garland's original `MxEdgeQSlim` implementation.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "TargetFaceNum",
+          "label": "Target number of faces",
+          "help": "Desired final number of faces.",
+          "group": "main",
+          "type": "int",
+          "default": "@selOrFaceCountHalf",
+          "min": 1,
+          "max": "@faceCount"
+        },
+        {
+          "id": "TargetPerc",
+          "label": "Percentage reduction (0..1)",
+          "help": "Desired final size as percentage of initial size.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "QualityThr",
+          "label": "Quality threshold",
+          "help": "Quality threshold for penalizing bad shaped faces.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.3,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 4
+        },
+        {
+          "id": "PreserveBoundary",
+          "label": "Preserve Boundary",
+          "help": "Try to preserve mesh boundaries.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "BoundaryWeight",
+          "label": "Boundary Preserving Weight",
+          "help": "Boundary importance during simplification.",
+          "group": "advanced",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "PreserveNormal",
+          "label": "Preserve Normal",
+          "help": "Try to avoid face flipping effects.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "PreserveTopology",
+          "label": "Preserve Topology",
+          "help": "Avoid collapses causing topology changes.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "OptimalPlacement",
+          "label": "Optimal placement",
+          "help": "Place collapsed vertices minimizing quadric error.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "PlanarQuadric",
+          "label": "Planar Simplification",
+          "help": "Additional constraints preserving planar areas.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "PlanarWeight",
+          "label": "Planar Simp. Weight",
+          "help": "Weight for preserving planar regions.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.001,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "QualityWeight",
+          "label": "Weighted Simplification",
+          "help": "Use per-vertex quality as weighting factor.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "AutoClean",
+          "label": "Post-simplification cleaning",
+          "help": "Run cleaning after simplification.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN"
+      ],
+      "inputPrepare": [
+        "BorderVF",
+        "VMark"
+      ]
+    },
+    {
+      "id": "simplify_by_quadric_edge_collapse_with_texture_vcglib",
+      "categories": ["Meshing/Simplification", "Texture"],
+      "name": "Simplify by Quadric Edge Collapse with Texture (vcglib)",
+      "pythonName": "simplify_by_quadric_edge_collapse_with_texture_vcglib",
+      "referenceIds": [
+        "garland1998texture"
+      ],
+      "shortDescription": "Simplify textured meshes preserving UVs.",
+      "longDescriptionMarkdown": "Simplifies a textured mesh with VCGLib's attribute-aware quadric edge-collapse implementation while preserving its UV parameterization. This follows the Garland–Heckbert extension of quadric error metrics to material attributes.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requirePerWedgeTexCoords": true
+      },
+      "parameters": [
+        {
+          "id": "TargetFaceNum",
+          "label": "Target number of faces",
+          "help": "Desired final number of faces.",
+          "group": "main",
+          "type": "int",
+          "default": "@selOrFaceCountHalf",
+          "min": 1,
+          "max": "@faceCount"
+        },
+        {
+          "id": "TargetPerc",
+          "label": "Percentage reduction (0..1)",
+          "help": "Desired final size as percentage of initial size.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "QualityThr",
+          "label": "Quality threshold",
+          "help": "Quality threshold for penalizing bad shaped faces.",
+          "group": "main",
+          "type": "double",
+          "default": 0.3,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 4
+        },
+        {
+          "id": "Extratcoordw",
+          "label": "Texture Weight",
+          "help": "Additional weight for extra texture coordinates.",
+          "group": "advanced",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "PreserveBoundary",
+          "label": "Preserve Boundary",
+          "help": "Try to preserve mesh boundaries.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "BoundaryWeight",
+          "label": "Boundary Preserving Weight",
+          "help": "Boundary importance during simplification.",
+          "group": "advanced",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "OptimalPlacement",
+          "label": "Optimal placement",
+          "help": "Place collapsed vertices minimizing quadric error.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "PreserveNormal",
+          "label": "Preserve Normal",
+          "help": "Try to avoid face flipping effects.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "PlanarQuadric",
+          "label": "Planar Simplification",
+          "help": "Additional constraints preserving planar areas.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN",
+        "WT"
+      ],
+      "inputPrepare": [
+        "BorderVF",
+        "VMark",
+        "WTex"
+      ]
+    },
+    {
+      "id": "remesh_isotropically_vcglib",
+      "categories": ["Meshing/Remeshing"],
+      "referenceIds": ["hoppe1993optimization"],
+      "name": "Remesh Isotropically (vcglib)",
+      "pythonName": "remesh_isotropically_vcglib",
+      "shortDescription": "Explicit isotropic remeshing by local operations.",
+      "longDescriptionMarkdown": "Perform a explicit remeshing of a triangular mesh, by repeatedly applying edge flip, collapse, relax and refine operations to regularize size and aspect ration of the triangular meshing. Loosely inspired by the mesh optimization of Hoppe et al.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "Iterations",
+          "label": "Iterations",
+          "help": "Number of remeshing iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "id": "Adaptive",
+          "label": "Adaptive remeshing",
+          "help": "Toggle adaptive isotropic remeshing.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "TargetLen",
+          "label": "Target Length",
+          "help": "Target length for remeshed edges.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "FeatureDeg",
+          "label": "Crease Angle",
+          "help": "Minimum angle to treat an edge as feature.",
+          "group": "main",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 3
+        },
+        {
+          "id": "CheckSurfDist",
+          "label": "Check Surface Distance",
+          "help": "Each operation must satisfy max surface distance.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "MaxSurfDist",
+          "label": "Max. Surface Distance",
+          "help": "Maximum allowed local surface deviation.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "ReferenceMesh",
+          "label": "Reference Surface Mesh",
+          "help": "Mesh used for surface-distance checks and reprojection. The current mesh preserves the original behavior; choosing another layer checks/remeshes against that layer, respecting both mesh transforms.",
+          "group": "advanced",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "SplitFlag",
+          "label": "Refine Step",
+          "help": "Include refine step.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "CollapseFlag",
+          "label": "Collapse Step",
+          "help": "Include collapse step.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "SwapFlag",
+          "label": "Edge-Swap Step",
+          "help": "Include edge-swap step.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "SmoothFlag",
+          "label": "Smooth Step",
+          "help": "Include smoothing step.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "ReprojectFlag",
+          "label": "Reproject Step",
+          "help": "Include projection step.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN"
+      ]
+    },
+    {
+      "id": "orient_faces_consistently_vcglib",
+      "categories": ["Repair/Topology"],
+      "name": "Orient Faces Consistently (vcglib)",
+      "pythonName": "orient_faces_consistently_vcglib",
+      "shortDescription": "Orient faces consistently.",
+      "longDescriptionMarkdown": "Re-orient in a consistent way all the faces of the mesh.\\\nThe filter visits a mesh face to face, reorienting any unvisited face so that it is coherent to the already visited faces. If the surface is orientable it will end with a consistent orientation of all the faces. If the surface is not orientable (e.g. it is non manifold or non orientable like a moebius",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [],
+      "outputModifies": [
+        "FV",
+        "FN",
+        "VN"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "invert_face_orientation",
+      "categories": ["Repair/Topology"],
+      "name": "Invert Face Orientation",
+      "pythonName": "invert_face_orientation",
+      "shortDescription": "Flip mesh face orientation.",
+      "longDescriptionMarkdown": "Invert faces orientation, flipping the normals of the mesh.\\\nIf requested, it tries to guess the right orientation; mainly it decide to flip all the faces if the minimum/maximum vertices have not outward point normals for a few directions.\\\nWorks well for single component watertight objects.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "forceFlip",
+          "label": "Force Flip",
+          "help": "Always flip normals; otherwise try to set normals outside.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "FN",
+        "VN"
+      ]
+    },
+    {
+      "id": "mirror_or_swap_axes",
+      "categories": ["Geometry/Transform"],
+      "name": "Mirror or Swap Axes",
+      "pythonName": "mirror_or_swap_axes",
+      "shortDescription": "Flip or swap axes.",
+      "longDescriptionMarkdown": "Generate a matrix transformation that flips each one of the axis or swaps a couple of axis. The listed transformations are applied in that order. This kind of transformation cannot be applied to set of Raster!",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "parameters": [
+        {
+          "id": "flipX",
+          "label": "Flip X axis",
+          "help": "Mirror along YZ plane.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "flipY",
+          "label": "Flip Y axis",
+          "help": "Mirror along XZ plane.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "flipZ",
+          "label": "Flip Z axis",
+          "help": "Mirror along XY plane.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "swapXY",
+          "label": "Swap X-Y axis",
+          "help": "Swap X and Y.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "swapXZ",
+          "label": "Swap X-Z axis",
+          "help": "Swap X and Z.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "swapYZ",
+          "label": "Swap Y-Z axis",
+          "help": "Swap Y and Z.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "rotate",
+      "categories": ["Geometry/Transform"],
+      "name": "Rotate",
+      "pythonName": "rotate",
+      "shortDescription": "Rotate mesh.",
+      "longDescriptionMarkdown": "Generate a matrix transformation that rotates the mesh. The mesh can be rotated around one of the axis or a given axis and w.r.t. to the origin or the baricenter, or a given point.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "parameters": [
+        {
+          "id": "rotAxis",
+          "label": "Rotation on",
+          "help": "Choose rotation axis.",
+          "group": "main",
+          "type": "enum",
+          "default": "x",
+          "enumOptions": [
+            {
+              "id": "x",
+              "label": "X axis"
+            },
+            {
+              "id": "y",
+              "label": "Y axis"
+            },
+            {
+              "id": "z",
+              "label": "Z axis"
+            },
+            {
+              "id": "custom",
+              "label": "Custom axis"
+            }
+          ]
+        },
+        {
+          "id": "rotCenter",
+          "label": "Center of rotation",
+          "help": "Choose center of rotation.",
+          "group": "main",
+          "type": "enum",
+          "default": "origin",
+          "enumOptions": [
+            {
+              "id": "origin",
+              "label": "origin"
+            },
+            {
+              "id": "bbox_center",
+              "label": "Bounding Box Center"
+            },
+            {
+              "id": "custom",
+              "label": "custom point"
+            }
+          ]
+        },
+        {
+          "id": "angle",
+          "label": "Rotation Angle",
+          "help": "Angle in degrees.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -360.0,
+          "max": 360.0,
+          "decimals": 3
+        },
+        {
+          "id": "customAxis",
+          "label": "Custom Axis",
+          "help": "Custom rotation axis direction.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "id": "customCenter",
+          "label": "Custom Center",
+          "help": "Custom rotation center point.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "snapFlag",
+          "label": "Snap angle",
+          "help": "Snap angle according to snap value.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "snapAngle",
+          "label": "Snapping Value",
+          "help": "Snap step in degrees.",
+          "group": "advanced",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.0001,
+          "max": 360.0,
+          "decimals": 4
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "rotate_to_fitted_plane",
+      "categories": ["Geometry/Transform"],
+      "name": "Rotate to Fitted Plane",
+      "pythonName": "rotate_to_fitted_plane",
+      "shortDescription": "Rotate selection to fit a reference plane.",
+      "longDescriptionMarkdown": "Rotates the whole mesh so that a plane fitted through the **selected vertices** lies on one of the main planes XY, YZ or ZX \u2014 the usual way to put a scanned object flat on the ground, by selecting the part that should become its base.\n\nThe fit uses selected **vertices**. If nothing is selected but some faces are, the vertices of those faces are used instead, boundary vertices shared with unselected faces included; the selection itself is left untouched either way. A vertex selection takes precedence, so a stale one left by an earlier filter is used in preference to the faces \u2014 clear it first if that is not what you want.\n\nEvery point counts equally: the fit is purely positional, so face areas do not weight it and a densely tessellated region pulls the plane towards itself.\n\nA fitted plane has no side of its own: the average normal of the selected faces gives it one (with a vertex selection, the faces whose three vertices are selected; on a point cloud, the vertex normals), and **Plane Normal** says whether that normal ends along the positive axis or against it.\n\nThe average distance from the selected points to the fitted plane is reported in the log, in mesh units, as a measure of how planar the selection actually was.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "targetPlane",
+          "label": "Rotate to fit",
+          "help": "Target plane.",
+          "group": "main",
+          "type": "enum",
+          "default": "xy",
+          "enumOptions": [
+            {
+              "id": "xy",
+              "label": "XY plane"
+            },
+            {
+              "id": "yz",
+              "label": "YZ plane"
+            },
+            {
+              "id": "zx",
+              "label": "ZX plane"
+            }
+          ]
+        },
+        {
+          "id": "rotAxis",
+          "label": "Rotate on",
+          "help": "Rotation axis constraint.",
+          "group": "main",
+          "type": "enum",
+          "default": "any",
+          "enumOptions": [
+            {
+              "id": "any",
+              "label": "any axis"
+            },
+            {
+              "id": "x",
+              "label": "X axis"
+            },
+            {
+              "id": "y",
+              "label": "Y axis"
+            },
+            {
+              "id": "z",
+              "label": "Z axis"
+            }
+          ]
+        },
+        {
+          "id": "planeNormal",
+          "label": "Plane Normal",
+          "help": "Which way the selection faces after the rotation: with Positive the average normal of the selected faces points along the positive axis normal to the target plane (+Z for the XY plane), with Negative against it.",
+          "group": "main",
+          "type": "enum",
+          "default": "positive",
+          "enumOptions": [
+            {
+              "id": "positive",
+              "label": "Positive"
+            },
+            {
+              "id": "negative",
+              "label": "Negative"
+            }
+          ]
+        },
+        {
+          "id": "ToOrigin",
+          "label": "Move to Origin",
+          "help": "Also translate the mesh so that the centroid of the selected points sits at the origin. The fitted plane goes through that centroid, so the selection ends on the target plane itself.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "normalize_reference_frame",
+      "categories": [
+        "Geometry/Transform"
+      ],
+      "name": "Normalize Reference Frame",
+      "pythonName": "normalize_reference_frame",
+      "shortDescription": "Bring the mesh into a canonical position, orientation and scale.",
+      "longDescriptionMarkdown": "Places the mesh in a canonical reference frame, so that two copies of the same shape end up superimposed however they were positioned, oriented or scaled beforehand. Each of the three controls can be left at **Unchanged**, so a partial canonicalization is fine.\n\nThe three are independent by construction. A centre $C$ is derived from **Position**, the rotation and the scale are both taken about that centre, and the result is composed in a fixed order:\n\n$$M = T_{\\mathrm{target}}\\cdot S\\cdot R\\cdot T_{-C}.$$\n\nWhen **Position** is *Unchanged*, $C$ is still used as the pivot and the object is put back where it started, so changing **Scale** or **Rotation** never moves it.\n\n**Position** picks the point that lands on the origin. *Bounding Box Center* is cheap but follows the extremes, so a single stray vertex moves it. *Vertex Average* is biased by tessellation density. *Shell Barycenter* weights by triangle area and is the robust choice for a surface. *Mesh Barycenter* is the centre of mass of the enclosed solid and needs a watertight mesh.\n\n**Rotation** is *Unchanged* by default, since turning a mesh is rarely what someone normalizing it expects. The other two choices align the principal axes with X, Y and Z, most spread first. *On Vertices* is biased wherever the tessellation is dense; *Area Weighted* integrates over the surface and is usually what you want. Principal axes are only defined up to sign, so the axis directions are fixed by the sign of the third moment along each one, and the third axis is set to the cross product of the first two. Without that step the same shape canonicalizes to any of four different frames depending on how it happened to be oriented on input.\n\n**Minimum Axis Separation** guards the ill-conditioned cases. A sphere has three equal eigenvalues and a cylinder two, so their principal axes are arbitrary; when the relative gap between consecutive eigenvalues falls below this value the rotation is skipped and the reason is logged. Zero always rotates.\n\n**Scale** is always uniform, and is measured *after* rotation, in the canonical frame.\n\nNote that applying this to several layers at once gives each layer its own frame, which will pull apart layers that were registered to each other.",
+      "tags": [
+        "transform",
+        "canonical",
+        "normalize",
+        "pca",
+        "barycenter"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "position",
+          "label": "Position",
+          "help": "Which point of the mesh is moved onto the origin.",
+          "group": "main",
+          "type": "enum",
+          "default": "bbox_center",
+          "enumOptions": [
+            { "id": "unchanged", "label": "Unchanged" },
+            { "id": "bbox_center", "label": "Bounding Box Center" },
+            { "id": "vertex_average", "label": "Vertex Average" },
+            { "id": "shell_barycenter", "label": "Shell Barycenter (area weighted)" },
+            { "id": "mesh_barycenter", "label": "Mesh Barycenter (watertight only)" }
+          ]
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation",
+          "help": "Align the principal axes to X, Y and Z, widest spread first.",
+          "group": "main",
+          "type": "enum",
+          "default": "unchanged",
+          "enumOptions": [
+            { "id": "unchanged", "label": "Unchanged" },
+            { "id": "pca_vertices", "label": "Principal Axes on Vertices" },
+            { "id": "pca_area_weighted", "label": "Principal Axes, Area Weighted" }
+          ]
+        },
+        {
+          "id": "scale",
+          "label": "Scale",
+          "help": "Uniform scale, measured after rotation.",
+          "group": "main",
+          "type": "enum",
+          "default": "unit_longest_side",
+          "enumOptions": [
+            { "id": "unchanged", "label": "Unchanged" },
+            { "id": "unit_longest_side", "label": "Unit Bounding Box (longest side)" },
+            { "id": "unit_diagonal", "label": "Unit Bounding Box Diagonal" },
+            { "id": "unit_radius", "label": "Unit Radius" }
+          ]
+        },
+        {
+          "id": "minAxisSeparation",
+          "label": "Minimum Axis Separation",
+          "help": "Skip the rotation when consecutive principal eigenvalues are closer than this relative gap, as they are for a sphere or a cylinder. Zero always rotates.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "scale",
+      "categories": ["Geometry/Transform"],
+      "name": "Scale",
+      "pythonName": "scale",
+      "shortDescription": "Scale mesh.",
+      "longDescriptionMarkdown": "Generate a matrix transformation that scale the mesh. The mesh can be also automatically scaled to a unit side box.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "parameters": [
+        {
+          "id": "axisX",
+          "label": "X Axis",
+          "help": "Scale X.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "axisY",
+          "label": "Y Axis",
+          "help": "Scale Y.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "axisZ",
+          "label": "Z Axis",
+          "help": "Scale Z.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "uniformFlag",
+          "label": "Uniform Scaling",
+          "help": "Use same scale for all axes (axisX value).",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "scaleCenter",
+          "label": "Center of scaling",
+          "help": "Scaling center.",
+          "group": "main",
+          "type": "enum",
+          "default": "origin",
+          "enumOptions": [
+            {
+              "id": "origin",
+              "label": "origin"
+            },
+            {
+              "id": "bbox_center",
+              "label": "Bounding Box Center"
+            },
+            {
+              "id": "custom",
+              "label": "custom point"
+            }
+          ]
+        },
+        {
+          "id": "customCenter",
+          "label": "Custom Center",
+          "help": "Custom scaling center point.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "scale_to_known_length",
+      "categories": ["Geometry/Transform"],
+      "name": "Scale to Known Length",
+      "pythonName": "scale_to_known_length",
+      "shortDescription": "Scale the layer so that a segment on it has the real length you know.",
+      "longDescriptionMarkdown": "Scales the current layer uniformly, so that the segment between the two points becomes as long as the length you give: the way to bring a scan or a photogrammetric model, whose size is arbitrary, to its real size from one distance known on the object. The measuring tool runs it on its last measurement.\n\nThe points are in world coordinates, the layer's matrix applied, as the measuring tool picks them. The length is converted into the document's unit when the two differ; when the document has no unit yet, the unit of the length becomes the document's.\n\nBy default the scale is left in the layer's matrix, so that it can be copied to other layers or undone by itself; choose *Bake positions* to write it into the vertices.\n\nScaling every layer about the same center keeps layers aligned with each other aligned. The cameras of the rasters can be moved with them: a camera moved by a uniform scale sees the same image, so only where it stands changes, not its intrinsics.",
+      "tags": [
+        "scale",
+        "measure",
+        "unit",
+        "real size",
+        "photogrammetry"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "assign_matrix",
+      "parameters": [
+        {
+          "id": "pointA",
+          "label": "First point",
+          "help": "One end of the segment whose real length is known, in world coordinates.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [0.0, 0.0, 0.0]
+        },
+        {
+          "id": "pointB",
+          "label": "Second point",
+          "help": "The other end of the segment, in world coordinates.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [1.0, 0.0, 0.0]
+        },
+        {
+          "id": "length",
+          "label": "Known length",
+          "help": "The real length of the segment, in the unit below.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "unit",
+          "label": "Unit",
+          "help": "The unit the known length is in. When the document has a different one, the length is converted into it; when the document has none, this becomes the document's unit. Not Set takes the length as a plain number in the coordinates of the document, and leaves its unit as it is.",
+          "group": "main",
+          "type": "enum",
+          "default": "@documentUnit",
+          "enumOptions": [
+            { "id": "not_set", "label": "Not Set" },
+            { "id": "um", "label": "Micrometers (\u00b5m)" },
+            { "id": "mm", "label": "Millimeters (mm)" },
+            { "id": "cm", "label": "Centimeters (cm)" },
+            { "id": "m", "label": "Meters (m)" },
+            { "id": "km", "label": "Kilometers (km)" },
+            { "id": "in", "label": "Inches (in)" },
+            { "id": "ft", "label": "Feet (ft)" }
+          ]
+        },
+        {
+          "id": "scaleCenter",
+          "label": "Center of scaling",
+          "help": "The point that stays where it is: the midpoint of the segment, which keeps the layer in place on screen, or the origin, which keeps the coordinates measured from it in proportion.",
+          "group": "main",
+          "type": "enum",
+          "default": "midpoint",
+          "enumOptions": [
+            { "id": "midpoint", "label": "Segment midpoint" },
+            { "id": "origin", "label": "Origin" }
+          ]
+        },
+        {
+          "id": "allLayers",
+          "label": "Scale all layers",
+          "help": "Scale every mesh layer, not only the current one, about the same center, so that layers aligned with each other stay aligned.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "scaleRasters",
+          "label": "Move the raster cameras too",
+          "help": "Move the camera of every raster with the scaling, so that photos registered to the scene stay registered. The images and the cameras' intrinsics are not changed.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "translate",
+      "categories": ["Geometry/Transform"],
+      "name": "Translate",
+      "pythonName": "translate",
+      "shortDescription": "Translate mesh.",
+      "longDescriptionMarkdown": "Generate a matrix transformation that translate the mesh. The mesh can be translated around one of the axis or a given axis and w.r.t. to the origin or the baricenter, or a given point.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "parameters": [
+        {
+          "id": "traslMethod",
+          "label": "Transformation",
+          "help": "Translation strategy.",
+          "group": "main",
+          "type": "enum",
+          "default": "xyz",
+          "enumOptions": [
+            {
+              "id": "xyz",
+              "label": "XYZ translation"
+            },
+            {
+              "id": "scene_bbox",
+              "label": "Center on Scene BBox"
+            },
+            {
+              "id": "new_origin",
+              "label": "Set new Origin"
+            }
+          ]
+        },
+        {
+          "id": "axis",
+          "label": "Translation",
+          "help": "Custom translation vector.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "newOrigin",
+          "label": "New Origin",
+          "help": "Custom new origin point.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "set_matrix_to_identity",
+      "categories": ["Geometry/Transform"],
+      "name": "Set Matrix to Identity",
+      "pythonName": "set_matrix_to_identity",
+      "shortDescription": "Reset transform matrix to identity.",
+      "longDescriptionMarkdown": "Set the current transformation matrix to the Identity.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [],
+      "outputModifies": [
+        "TM"
+      ]
+    },
+    {
+      "id": "freeze_matrix",
+      "categories": ["Geometry/Transform"],
+      "name": "Freeze Matrix",
+      "pythonName": "freeze_matrix",
+      "shortDescription": "Bake the layer matrix into the vertex coordinates.",
+      "longDescriptionMarkdown": "Freeze the current transformation matrix into the coordinates of the vertices of the mesh (and set this matrix to the identity). In other words it applies in a definetive way the current matrix to the vertex coordinates.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "invert_matrix",
+      "categories": ["Geometry/Transform"],
+      "name": "Invert Matrix",
+      "pythonName": "invert_matrix",
+      "shortDescription": "Invert current transformation matrix.",
+      "longDescriptionMarkdown": "Invert the current transformation matrix. The current transformation is reversed, becoming its opposite.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "parameters": [],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "set_matrix_from_translation_rotation_scale",
+      "categories": ["Geometry/Transform"],
+      "name": "Set Matrix from Translation/Rotation/Scale",
+      "pythonName": "set_matrix_from_translation_rotation_scale",
+      "shortDescription": "Build transformation from T/R/S parameters.",
+      "longDescriptionMarkdown": "Set the current transformation matrix starting from parameters: [XYZ] translation, [XYZ] Euler angles rotation and [XYZ] scaling.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "parameters": [
+        {
+          "id": "translationX",
+          "label": "X Translation",
+          "help": "Translation X.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "translationY",
+          "label": "Y Translation",
+          "help": "Translation Y.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "translationZ",
+          "label": "Z Translation",
+          "help": "Translation Z.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "rotationX",
+          "label": "X Rotation",
+          "help": "Euler rotation X (deg).",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -360.0,
+          "max": 360.0,
+          "decimals": 4
+        },
+        {
+          "id": "rotationY",
+          "label": "Y Rotation",
+          "help": "Euler rotation Y (deg).",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -360.0,
+          "max": 360.0,
+          "decimals": 4
+        },
+        {
+          "id": "rotationZ",
+          "label": "Z Rotation",
+          "help": "Euler rotation Z (deg).",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -360.0,
+          "max": 360.0,
+          "decimals": 4
+        },
+        {
+          "id": "scaleX",
+          "label": "X Scale",
+          "help": "Scale X.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "scaleY",
+          "label": "Y Scale",
+          "help": "Scale Y.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "scaleZ",
+          "label": "Z Scale",
+          "help": "Scale Z.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "compose",
+          "label": "Compose with current",
+          "help": "Compose with current matrix.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "set_matrix_from_values_or_layer",
+      "categories": ["Geometry/Transform"],
+      "name": "Set Matrix from Values or Layer",
+      "pythonName": "set_matrix_from_values_or_layer",
+      "shortDescription": "Set transformation matrix values.",
+      "longDescriptionMarkdown": "Set the current transformation matrix by filling it, or copying from another layer.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "bake_positions",
+      "parameters": [
+        {
+          "id": "m00",
+          "label": "m00",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m01",
+          "label": "m01",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m02",
+          "label": "m02",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m03",
+          "label": "m03",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m10",
+          "label": "m10",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m11",
+          "label": "m11",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m12",
+          "label": "m12",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m13",
+          "label": "m13",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m20",
+          "label": "m20",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m21",
+          "label": "m21",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m22",
+          "label": "m22",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m23",
+          "label": "m23",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m30",
+          "label": "m30",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m31",
+          "label": "m31",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m32",
+          "label": "m32",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "m33",
+          "label": "m33",
+          "help": "Matrix coefficient.",
+          "group": "advanced.matrix",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000000000.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "compose",
+          "label": "Compose with current",
+          "help": "Compose with current matrix.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "compute_point_cloud_normals_vcglib",
+      "categories": ["Attribute/Normal"],
+      "name": "Compute Point Cloud Normals (vcglib)",
+      "pythonName": "compute_point_cloud_normals_vcglib",
+      "shortDescription": "Estimate normals for point clouds.",
+      "longDescriptionMarkdown": "Compute the normals of the vertices of a mesh without exploiting the triangle connectivity, useful for dataset with no faces",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "K",
+          "label": "Neighbour num",
+          "help": "Number of neighbors used to estimate normals.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 100000
+        },
+        {
+          "id": "smoothIter",
+          "label": "Smooth Iteration",
+          "help": "Number of smoothing iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "id": "flipFlag",
+          "label": "Flip normals w.r.t viewpoint",
+          "help": "Use viewpoint to orient normals consistently.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "viewPos",
+          "label": "Viewpoint",
+          "help": "Viewpoint position for normal orientation.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "smooth_point_cloud_normals",
+      "categories": ["Attribute/Normal"],
+      "name": "Smooth Point Cloud Normals",
+      "pythonName": "smooth_point_cloud_normals",
+      "shortDescription": "Smooth point-cloud normals.",
+      "longDescriptionMarkdown": "Smooth the normals of the vertices of a mesh without exploiting the triangle connectivity, useful for dataset with no faces",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "K",
+          "label": "Number of neighbors",
+          "help": "Number of neighbors used to smooth normals.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 100000
+        },
+        {
+          "id": "useDist",
+          "label": "Weight using neighbour distance",
+          "help": "Weight neighbor normals according to distance.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_principal_curvature_directions_vcglib",
+      "categories": ["Attribute/Curvature"],
+      "name": "Compute Principal Curvature Directions (vcglib)",
+      "pythonName": "compute_principal_curvature_directions_vcglib",
+      "shortDescription": "Compute principal curvature directions.",
+      "longDescriptionMarkdown": "Compute the principal directions of curvature with different algorithms. The selected curvature scalar is stored in vertex quality; the filter does not bake colors, and MeshLab switches the view to vertex-quality color visualization after it runs.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "Method",
+          "label": "Method",
+          "help": "Choose method.",
+          "group": "main",
+          "type": "enum",
+          "default": "quadric_fitting",
+          "enumOptions": [
+            {
+              "id": "taubin",
+              "label": "Taubin approximation"
+            },
+            {
+              "id": "pca",
+              "label": "Principal Component Analysis"
+            },
+            {
+              "id": "normal_cycle",
+              "label": "Normal Cycles"
+            },
+            {
+              "id": "quadric_fitting",
+              "label": "Quadric Fitting"
+            },
+            {
+              "id": "sd_quadric",
+              "label": "Scale Dependent Quadric Fitting"
+            }
+          ]
+        },
+        {
+          "id": "CurvColorMethod",
+          "label": "Quality Mapping",
+          "help": "Choose the curvature value stored in vertex quality and shown through automatic quality visualization.",
+          "group": "main",
+          "type": "enum",
+          "default": "mean",
+          "enumOptions": [
+            {
+              "id": "mean",
+              "label": "Mean Curvature"
+            },
+            {
+              "id": "gaussian",
+              "label": "Gaussian Curvature"
+            },
+            {
+              "id": "min",
+              "label": "Min Curvature"
+            },
+            {
+              "id": "max",
+              "label": "Max Curvature"
+            },
+            {
+              "id": "shape",
+              "label": "Shape Index"
+            },
+            {
+              "id": "curvedness",
+              "label": "Curvedness"
+            },
+            {
+              "id": "none",
+              "label": "None"
+            }
+          ]
+        },
+        {
+          "id": "Scale",
+          "label": "Curvature Scale",
+          "help": "Scale for scale-dependent methods.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiagTenth",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "Autoclean",
+          "label": "Remove Unreferenced Vertices",
+          "help": "Remove unreferenced vertices before computing.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the PCA method's point sampling exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": [
+        "VA",
+        "VQ"
+      ],
+      "inputPrepare": [
+        "CurvDir"
+      ],
+      "preRunCleanup": [
+        {
+          "kind": "removeUnreferencedVertices",
+          "whenBoolParam": "Autoclean"
+        }
+      ]
+    },
+    {
+      "id": "close_holes",
+      "categories": ["Repair/Holes and Borders"],
+      "name": "Close Holes",
+      "pythonName": "close_holes",
+      "shortDescription": "Close holes under a size threshold.",
+      "longDescriptionMarkdown": "Close holes whose boundary is composed by a number of edges smaller than a given threshold",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "MaxHoleSize",
+          "label": "Max size to be closed",
+          "help": "Hole size threshold in boundary-edge count.",
+          "group": "main",
+          "type": "int",
+          "default": 30,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "Selected",
+          "label": "Close holes with selected faces",
+          "help": "Only holes with selected boundary faces are closed.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "NewFaceSelected",
+          "label": "Select newly created faces",
+          "help": "Leave newly created faces selected.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "SelfIntersection",
+          "label": "Prevent self intersecting faces",
+          "help": "Try to avoid creating self-intersecting faces.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "RefineHole",
+          "label": "Refine Filled Hole",
+          "help": "Refine newly created hole triangles.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "RefineHoleEdgeLen",
+          "label": "Hole Refinement Edge Len",
+          "help": "Target edge length for hole refinement.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@bboxDiag003",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "parametrize_by_cylindrical_projection",
+      "categories": ["Parametrization/UV Creation"],
+      "name": "Parametrize by Cylindrical Projection",
+      "pythonName": "parametrize_by_cylindrical_projection",
+      "shortDescription": "Unwrap geometry along cylindrical projection.",
+      "longDescriptionMarkdown": "Unwrap the geometry of current mesh along a clylindrical equatorial projection. The cylindrical projection axis is centered on the origin and directed along the vertical <b>Y</b> axis.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputTag": "unrolled",
+      "parameters": [
+        {
+          "id": "startAngle",
+          "label": "Start angle (deg)",
+          "help": "Starting angle of unrolling.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "endAngle",
+          "label": "End angle (deg)",
+          "help": "Ending angle of unrolling.",
+          "group": "main",
+          "type": "double",
+          "default": 360.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "radius",
+          "label": "Projection Radius",
+          "help": "Reference cylinder radius. 0 = auto.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1000000000.0,
+          "decimals": 6
+        }
+      ]
+    },
+    {
+      "id": "subdivide_by_catmull_clark",
+      "categories": ["Meshing/Subdivision"],
+      "name": "Subdivide by Catmull-Clark",
+      "pythonName": "subdivide_by_catmull_clark",
+      "shortDescription": "Apply Catmull-Clark subdivision.",
+      "longDescriptionMarkdown": "Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "Iterations",
+          "label": "Iterations",
+          "help": "Number of times model is subdivided.",
+          "group": "main",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 16
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "FP",
+        "VG",
+        "VN"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "convert_to_quads_by_4_8_subdivision",
+      "categories": ["Meshing/Quad"],
+      "referenceIds": ["velho2001quads"],
+      "name": "Convert to Quads by 4-8 Subdivision",
+      "pythonName": "convert_to_quads_by_4_8_subdivision",
+      "shortDescription": "Convert tri mesh into quad mesh by 4-8 subdivision.",
+      "longDescriptionMarkdown": "Convert a tri mesh into a quad mesh by applying a 4-8 subdivision scheme.It introduces less overhead than the plain Catmull-Clark Subdivision Surfaces, and applying two step of this procedure generates the same connectivity of the Catmull-Clark subdivision approach.(it adds only a single vertex for each triangle instead of four).",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [],
+      "outputModifies": [
+        "FV",
+        "FP",
+        "VG",
+        "VN"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "subdivide_by_doo_sabin",
+      "categories": ["Meshing/Subdivision"],
+      "name": "Subdivide by Doo-Sabin",
+      "pythonName": "subdivide_by_doo_sabin",
+      "shortDescription": "Apply Doo-Sabin subdivision.",
+      "longDescriptionMarkdown": "Apply the DooSabin Subdivision Surfaces. It is a Dual approximating refinement scheme that creates a new face for each vertex, edge and face. On a pure quad mesh it will add non quad face for each extraordinarhy vertex in the mesh (e.g. in a cube it will add a triangular face for each corner. On the other hand after a refinement step all the vertices will have degree 4.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "Iterations",
+          "label": "Iterations",
+          "help": "Number of times model is subdivided.",
+          "group": "main",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 16
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "FP",
+        "VG",
+        "VN"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "convert_to_quad_dominant_mesh",
+      "categories": ["Meshing/Quad"],
+      "name": "Convert to Quad-Dominant Mesh",
+      "pythonName": "convert_to_quad_dominant_mesh",
+      "shortDescription": "Convert tri mesh to quad-dominant mesh.",
+      "longDescriptionMarkdown": "Convert a tri-mesh into a quad-dominant mesh by pairing suitable triangles.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "level",
+          "label": "Optimize For",
+          "help": "Greedy strategy.",
+          "group": "main",
+          "type": "enum",
+          "default": "fewest",
+          "enumOptions": [
+            {
+              "id": "fewest",
+              "label": "Fewest triangles"
+            },
+            {
+              "id": "mid",
+              "label": "(in between)"
+            },
+            {
+              "id": "shape",
+              "label": "Better quad shape"
+            }
+          ]
+        }
+      ],
+      "outputModifies": [
+        "FP"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "convert_to_pure_triangles",
+      "categories": ["Meshing/Quad"],
+      "name": "Convert to Pure Triangles",
+      "pythonName": "convert_to_pure_triangles",
+      "shortDescription": "Split any polygonal face into triangles.",
+      "longDescriptionMarkdown": "Convert into a tri-mesh by splitting any polygonal face.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [],
+      "outputModifies": [
+        "FV",
+        "FP"
+      ]
+    },
+    {
+      "id": "convert_to_quads_by_triangle_pairing",
+      "categories": ["Meshing/Quad"],
+      "name": "Convert to Quads by Triangle Pairing",
+      "pythonName": "convert_to_quads_by_triangle_pairing",
+      "shortDescription": "Pair triangles into quads.",
+      "longDescriptionMarkdown": "Converts a triangle mesh into a quad mesh by merging pairs of adjacent triangles.\n\nPairs are chosen by **quad quality** -- how close to a square the merged pair would be -- so the diagonals that were introduced when a quad mesh was triangulated are the ones removed again. Triangles that no good partner leaves over are then resolved by edge flipping, which can reach a pure quad mesh at the cost of some quality; if any remain unpaired the result is quad dominant and the filter says so.\n\nAn odd triangle count cannot become pure quads, so one triangle is split first to make the count even.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [],
+      "outputModifies": [
+        "FP"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "select_crease_edges_vcglib",
+      "categories": ["Selection/by Topology"],
+      "name": "Select Crease Edges (vcglib)",
+      "pythonName": "select_crease_edges_vcglib",
+      "shortDescription": "Select crease edges from dihedral angles.",
+      "longDescriptionMarkdown": "It select the crease edges of a mesh according to edge dihedral angle.\\\nAngle between face normal is considered signed according to convexity/concavity.Convex angles are positive and concave are negative.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "incrementalSelection": true,
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "AngleDegNeg",
+          "label": "Concave Angle Thr. (deg)",
+          "help": "Concave dihedral threshold.",
+          "group": "main",
+          "type": "double",
+          "default": -45.0,
+          "min": -180.0,
+          "max": 180.0,
+          "decimals": 4
+        },
+        {
+          "id": "AngleDegPos",
+          "label": "Convex Angle Thr. (deg)",
+          "help": "Convex dihedral threshold.",
+          "group": "main",
+          "type": "double",
+          "default": 45.0,
+          "min": -180.0,
+          "max": 180.0,
+          "decimals": 4
+        }
+      ],
+      "outputModifies": [
+        "FES"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "create_polyline_from_selected_edges",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Polyline from Selected Edges",
+      "pythonName": "create_polyline_from_selected_edges",
+      "shortDescription": "Create edge mesh from selected edges.",
+      "longDescriptionMarkdown": "Create a new Layer with an edge mesh composed only by the selected edges of the current mesh",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputTag": "edges",
+      "parameters": []
+    },
+    {
+      "id": "create_polyline_from_cut_graph",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Polyline from Cut Graph",
+      "pythonName": "create_polyline_from_cut_graph",
+      "shortDescription": "Create a polyline along mesh edges that, once cut, opens the mesh into a topological disk.",
+      "longDescriptionMarkdown": "Compute a cut graph: a set of mesh edges such that cutting the surface along them leaves a single topological disk. A closed surface of genus $g$ needs a graph with $2g$ independent cycles, so a sphere is opened by a short cut and a torus by two loops around the tube and the hole. The graph becomes a new polyline layer lying exactly on mesh edges; *Embed Polyline in Surface* then selects those edges (after an optional *Smooth Polyline on Surface*), and *Cut Along Selected Edges* opens the mesh. It is the first step towards a parametrization that needs disk topology.\n\nThe graph is found by visiting the faces in a random order and keeping only the edges where different fronts of the visit meet, so different seeds give different, equally valid cuts. The mesh must be connected and manifold, without duplicate vertices; one that is already a disk needs no cut, and the filter says so.",
+      "tags": ["polyline", "cut", "seam", "topology", "disk", "parametrization"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": ["BorderFF", "VF"],
+      "outputTag": "cut graph",
+      "parameters": [
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Seeds the starting face and the order of the visit. Zero draws a fresh seed on every run, so repeated applications give different cuts; any other value makes the cut exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "smooth_polyline_on_surface",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Smooth Polyline on Surface",
+      "pythonName": "smooth_polyline_on_surface",
+      "shortDescription": "Smooth the current polyline while keeping it on a surface layer, so each strand tends to a geodesic.",
+      "longDescriptionMarkdown": "Smooth a polyline lying on a surface without letting it leave the surface: at every iteration each free vertex moves towards the average of its neighbours and is then pulled back onto the surface. The polyline is resampled as it goes, adding vertices where it strays from the surface and removing them where it is flat. At the end it is traced on the surface: straight inside every face, its only vertices are the control points and the points where it crosses the surface edges, exactly on them.\n\nThe curve is read as **control points** joined by **strands**. Control points are only projected; each strand between them shortens towards a geodesic of the surface, staying in its own homotopy class: a helix around a cylinder with fixed ends stays a helix. By default the control points are the ends of the polyline and its junctions; *Selected vertices* uses the vertex selection of the polyline. Afterwards the control points are the selected vertices of the polyline.\n\nWith *None* no vertex is fixed. A closed polyline then shortens towards a closed geodesic: a loop around the tube of a torus becomes the circle around it. An open polyline also shortens from its ends at every iteration, and a loop that can be contracted on the surface keeps contracting; if nothing is left, the filter says so.\n\nThe surface layer is not changed. The polyline must lie close to it and must not cross a hole of it; it can then be embedded with *Embed Polyline in Surface*.",
+      "tags": ["polyline", "curve", "geodesic", "smoothing", "projection"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireEdges": true
+      },
+      "inputPrepare": ["VE"],
+      "outputModifies": ["VG", "VN", "VS"],
+      "parameters": [
+        {
+          "id": "surface",
+          "label": "Surface",
+          "help": "The surface layer the polyline lies on. It is left unchanged.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {"requireVertices": true, "requireFaces": true},
+          "meshPrepare": ["FF", "FMark", "FNorm"]
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "Number of smoothing iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "id": "smoothWeight",
+          "label": "Smoothing",
+          "help": "How far each iteration moves a vertex towards the average of its neighbours, from 0 (not at all) to 1 (all the way).",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3
+        },
+        {
+          "id": "projectWeight",
+          "label": "Projection",
+          "help": "How far each iteration pulls a vertex back onto the surface, from 0 to 1. The last iteration always projects fully.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3
+        },
+        {
+          "id": "controlPoints",
+          "label": "Control points",
+          "help": "Which polyline vertices stay fixed (only projected).",
+          "group": "main",
+          "type": "enum",
+          "default": "ends_and_nodes",
+          "enumOptions": [
+            {"id": "ends_and_nodes", "label": "Ends and junctions", "help": "The polyline's ends and the vertices where three or more of its edges meet."},
+            {"id": "selected", "label": "Selected vertices", "help": "The selected vertices of the polyline."},
+            {"id": "none", "label": "None", "help": "No vertex is fixed, ends and junctions included: an open polyline shortens from its ends at every iteration, and a closed one contracts."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "embed_polyline_in_surface",
+      "categories": ["Meshing/Remeshing"],
+      "name": "Embed Polyline in Surface",
+      "pythonName": "embed_polyline_in_surface",
+      "shortDescription": "Retriangulate the current mesh so that a polyline layer runs along its edges, and select those edges.",
+      "longDescriptionMarkdown": "Project a polyline layer onto the current surface and make it part of the tessellation: the faces it crosses are split so that every polyline segment becomes a mesh edge, and those edges are selected. Follow it with *Cut Along Selected Edges* to open the surface along the curve, or with *Create Polyline from Selected Edges* to get the curve back exactly on the mesh. The polyline layer itself is not changed.\n\nThe curve is read as **control points** joined by **strands**. Control points are only projected; between them each strand is traced across the mesh face by face, crossing every edge at its exact intersection point, and only those crossing points are kept, so the strand runs straight inside each face. By default the control points are the ends of the polyline and its junctions; *All vertices* keeps every input vertex, *Selected vertices* uses the vertex selection of the polyline layer.\n\nCurves may cross and touch: the mesh gets a vertex at every crossing, and coinciding curves share their vertices and edges. New vertices take the color, scalar, normal and texture coordinate of the surface where they lie, and split faces keep their attributes, so the mesh looks unchanged. The surface must be manifold and free of zero-area faces, and the polyline must lie close to it.",
+      "tags": ["polyline", "curve", "cut", "seam", "edge selection", "remeshing"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": ["FF", "FMark"],
+      "outputModifies": ["VG", "FV", "FES"],
+      "referenceIds": ["sloan1993cdt"],
+      "parameters": [
+        {
+          "id": "polyline",
+          "label": "Polyline",
+          "help": "The polyline layer to embed. It is projected onto the current mesh, and left unchanged.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {"requireVertices": true, "requireEdges": true}
+        },
+        {
+          "id": "controlPoints",
+          "label": "Control points",
+          "help": "Which polyline vertices are kept exactly (only projected). Between them the curve follows the surface and keeps only its crossings with mesh edges.",
+          "group": "main",
+          "type": "enum",
+          "default": "ends_and_nodes",
+          "enumOptions": [
+            {"id": "ends_and_nodes", "label": "Ends and junctions", "help": "The polyline's ends and the vertices where three or more of its edges meet."},
+            {"id": "all_vertices", "label": "All vertices", "help": "Every polyline vertex is kept."},
+            {"id": "selected", "label": "Selected vertices", "help": "The selected vertices of the polyline layer."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cut_along_selected_edges",
+      "categories": ["Meshing/Remeshing"],
+      "name": "Cut Along Selected Edges",
+      "pythonName": "cut_along_selected_edges",
+      "shortDescription": "Open the mesh along the selected edges, duplicating the vertices on them.",
+      "longDescriptionMarkdown": "Cut the surface along every selected edge: the vertices on the cut are duplicated so that each selected edge becomes a border edge on both sides. Faces and positions are unchanged; only the connectivity is, so a closed cut line separates the mesh into pieces and an open one leaves a slit. A vertex where a cut ends inside the surface is not duplicated.\n\nThe edges can come from any filter that selects them, such as *Select Crease Edges* (which with this filter gives the same result as *Cut Along Crease Edges*), or from an embedded polyline. The mesh must be manifold.",
+      "tags": ["cut", "seam", "edge selection", "topology"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": ["FF"],
+      "outputModifies": ["VG", "FV"],
+      "parameters": []
+    },
+    {
+      "id": "create_reeb_graph_from_vertex_scalar",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Reeb Graph from Vertex Scalar",
+      "pythonName": "create_reeb_graph_from_vertex_scalar",
+      "shortDescription": "Create a polyline layer with the Reeb graph of the vertex scalar field.",
+      "longDescriptionMarkdown": "The Reeb graph of a scalar field on a surface collapses every connected component of every level set to a point. Its nodes are the critical points of the field (minima, maxima, and the saddles where a contour splits or two contours merge) and its arcs are the families of contours swept between them. It is a compact description of the shape along the field, used for shape matching, skeletons and topology repair.\n\nThe graph becomes a new polyline layer: a vertex per node, placed at its mesh vertex and carrying the field value there as its scalar, and an edge per arc. Whatever the field, the graph of a closed orientable surface of genus $g$ has exactly $g$ independent cycles, and the log reports how many it found. With boundaries that count no longer equals the genus.\n\nThe field is the current vertex scalar, which must be finite everywhere; ties are broken consistently, so it need not be free of flat regions. To use a height function, compute it first with *Compute Vertex Scalar by Expression* (for instance `y`). The surface must be edge-manifold.",
+      "tags": ["topology", "reeb graph", "critical points", "genus", "polyline"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireVertexQuality": true
+      },
+      "inputPrepare": ["FF"],
+      "outputTag": "reeb graph",
+      "referenceIds": ["pascucci2007reeb"],
+      "parameters": []
+    },
+    {
+      "id": "create_handle_and_tunnel_loops",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Handle and Tunnel Loops",
+      "pythonName": "create_handle_and_tunnel_loops",
+      "shortDescription": "Create two polyline layers with short handle loops and tunnel loops of a surface of nonzero genus.",
+      "longDescriptionMarkdown": "A closed surface of genus $g$ bounds an inside and an outside. A **handle loop** bounds a disk inside but not outside: it circles a handle, like a meridian going around the tube of a torus. A **tunnel loop** bounds a disk outside but not inside: it circles a tunnel, like the inner equator going around the hole of a torus. The filter finds $g$ short handle loops and $g$ short tunnel loops, closed paths along mesh edges, and puts each family in a new polyline layer. They are what to cut to remove a spurious handle, or to fill to close a spurious tunnel, as when repairing the topology of a scanned or reconstructed surface. Each edge carries the number of its loop as its scalar, so *Colorize Edges by Scalar* tells the loops apart; the log reports the genus and the length of every loop.\n\nThe loops come from the Reeb graph of a random height function, classified as handles or tunnels and then shortened. Shortening is a heuristic: the loops are short, not the shortest. It dominates the running time, which grows with the size and genus of the mesh, from seconds to minutes; zero tightening rounds keeps the loops as found, which is fast but gives long loops, and may split one basis element into several loops.\n\nWith **Local minima** the filter does not stop at a basis: it reports every place where a loop is locally short, which is what to look at when deciding where to cut a complex object. Starting from points spread over the surface, it finds the shortest loops of each kind through each of them, tightens them, merges those that share most of their vertices, and keeps the local minima of length: the two necks of a long handle come out as two loops, where a basis keeps one, and loops around several handles at once are reported too. A tube of constant section gives one loop, not one per cross-section. The loops are sorted shortest first, and each edge carries the rank of its loop as its scalar.\n\nThe surface must be connected, orientable and edge-manifold. Small holes are allowed and are closed internally; large ones make the classification depend on how they would be closed. A surface of genus zero has no such loops, and the filter says so instead of creating empty layers.",
+      "tags": ["topology", "handle", "tunnel", "genus", "repair", "reeb graph", "polyline"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputTag": ["handle loops", "tunnel loops"],
+      "referenceIds": ["dey2013handle", "pascucci2007reeb"],
+      "parameters": [
+        {
+          "id": "tighteningRounds",
+          "label": "Tightening rounds",
+          "help": "Maximum number of rounds spent shortening the loops. Zero keeps the loops found on the Reeb graph, which is fast but gives long loops. With Local minima, the most rounds spent shortening each loop.",
+          "group": "main",
+          "type": "int",
+          "default": 100,
+          "min": 0,
+          "max": 10000
+        },
+        {
+          "id": "patience",
+          "label": "Patience",
+          "help": "Stop shortening after this many consecutive rounds without a shorter set of loops; with Local minima, without a shorter loop.",
+          "group": "advanced",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "id": "localMinima",
+          "label": "Local minima",
+          "help": "Instead of a basis (one short loop per handle and per tunnel), report every locally shortest loop: several necks of the same handle, and loops around several handles at once. Slower: it starts from many points over the surface.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "samples",
+          "label": "Starting points",
+          "help": "How many points, spread evenly over the surface, the search for local minima starts from. A neck farther than about the spacing between them from all of them can be missed; more points find more, and take longer.",
+          "group": "advanced",
+          "type": "int",
+          "default": 100,
+          "min": 1,
+          "max": 100000,
+          "enabledWhen": "localMinima"
+        },
+        {
+          "id": "persistence",
+          "label": "Minimum depth",
+          "help": "A loop is reported only if any loop of its kind connecting it to a shorter one is at least this fraction longer: how clearly a neck must stand out from the shape around it. Lower values report shallower necks, and noise along tubes of nearly constant section.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.05,
+          "min": 0.0,
+          "max": 10.0,
+          "decimals": 3,
+          "enabledWhen": "localMinima"
+        },
+        {
+          "id": "maxLoops",
+          "label": "Most loops per kind",
+          "help": "Keep at most this many handle loops and this many tunnel loops, the shortest. Zero keeps them all.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 100000,
+          "enabledWhen": "localMinima"
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Seeds the random height direction and the projection directions. Zero draws a fresh seed on every run, so repeated applications may find different loops; any other value makes the run exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "create_surface_from_polyline_loop_hrbf",
+      "categories": ["Creation/Reconstruction"],
+      "name": "Create Surface from Polyline Loop (HRBF)",
+      "pythonName": "create_surface_from_polyline_loop_hrbf",
+      "shortDescription": "Create a smooth surface spanning a closed polyline that lies on a surface layer, from a Hermite RBF implicit fitted along it.",
+      "referenceIds": ["macedo2011hrbf"],
+      "longDescriptionMarkdown": "Fill a closed polyline lying on a surface with a smooth surface spanning it, as a new layer. The loop is sampled at equal arc length, each sample is given a gradient, and a Hermite radial basis function implicit (HRBF) is fitted to them: a function that is zero at every sample with the given gradient there. Its zero set, extracted with marching cubes, is a smooth surface through the loop; the loop is embedded in it and cut out, and the piece it encloses is the result.\n\nThe **gradient** decides what kind of surface that is:\n\n- *Across the loop* (the default) gives a surface that meets the original one at right angles, spanning the loop transversally: for a loop around a handle, the disc that closes the cut through it. The gradient is the cross product of the surface normal and the direction of the loop.\n- *Surface normal* gives a surface tangent to the original one along the loop, continuing it across: for the boundary of a hole, a patch that closes it smoothly.\n\nThe polyline must be a single closed loop lying on the surface layer (adapt it first with *Smooth Polyline on Surface* or *Embed Polyline in Surface*, or take one from *Create Handle and Tunnel Loops*); the surface layer gives the normals and is not changed. The patch is a separate layer: its boundary follows the loop but is not welded to the surface.\n\nThe fit costs grow with the cube of the number of samples, so a few hundred are usually enough. The function is sampled on a grid around the loop with cells about the sample spacing, and the surface is remeshed into triangles about a cell long. The filter refuses when the zero set through the loop does not close a piece off within that region, as can happen with the gradient that does not suit the loop.",
+      "tags": ["polyline", "curve", "loop", "fill", "implicit", "hrbf", "reconstruction"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireEdges": true
+      },
+      "outputTag": "loop surface",
+      "parameters": [
+        {
+          "id": "surface",
+          "label": "Surface",
+          "help": "The surface layer the loop lies on, which gives the normals. It is left unchanged.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {"requireVertices": true, "requireFaces": true},
+          "meshPrepare": ["FMark", "VNorm"]
+        },
+        {
+          "id": "gradient",
+          "label": "Gradient",
+          "help": "The gradient given to the implicit function along the loop, which decides how the new surface meets the old one.",
+          "group": "main",
+          "type": "enum",
+          "default": "across",
+          "enumOptions": [
+            {"id": "across", "label": "Across the loop", "help": "Perpendicular to the surface: a surface spanning the loop transversally, such as the disc closing a cut through a handle."},
+            {"id": "surface_normal", "label": "Surface normal", "help": "Tangent to the surface: a surface continuing it across the loop, such as a patch closing a hole."}
+          ]
+        },
+        {
+          "id": "samples",
+          "label": "Samples",
+          "help": "How many points along the loop the implicit function interpolates. More follow the loop more closely; the fit takes time growing with the cube of their number.",
+          "group": "main",
+          "type": "int",
+          "default": 200,
+          "min": 8,
+          "max": 2000
+        },
+        {
+          "id": "resolution",
+          "label": "Grid resolution",
+          "help": "Cells along the longest side of the grid the function is sampled on. Zero chooses cells about the sample spacing, between 24 and 128 along the longest side. The surface is then remeshed into triangles about a cell long.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 400
+        }
+      ]
+    },
+    {
+      "id": "split_vertices_by_attribute_seam",
+      "categories": ["Repair/Duplicates"],
+      "name": "Split Vertices by Attribute Seam",
+      "pythonName": "split_vertices_by_attribute_seam",
+      "shortDescription": "Split vertices to make attributes seam-independent.",
+      "longDescriptionMarkdown": "Make all selected vertex attributes connectivity-independent:<br/>vertices are duplicated whenever two or more selected wedge or face attributes do not match.<br/>This is particularly useful for GPU-friendly mesh layout, where a single index must be used to access all required vertex attributes.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "NormalMode",
+          "label": "Normal Source",
+          "help": "Choose normal source.",
+          "group": "main",
+          "type": "enum",
+          "default": "none",
+          "enumOptions": [
+            {
+              "id": "none",
+              "label": "None"
+            },
+            {
+              "id": "vertex",
+              "label": "Vertex"
+            },
+            {
+              "id": "face",
+              "label": "Face"
+            }
+          ]
+        },
+        {
+          "id": "ColorMode",
+          "label": "Color Source",
+          "help": "Choose color source.",
+          "group": "main",
+          "type": "enum",
+          "default": "none",
+          "enumOptions": [
+            {
+              "id": "none",
+              "label": "None"
+            },
+            {
+              "id": "vertex",
+              "label": "Vertex"
+            },
+            {
+              "id": "face",
+              "label": "Face"
+            }
+          ]
+        },
+        {
+          "id": "TexcoordMode",
+          "label": "Texcoord Source",
+          "help": "Choose texcoord source.",
+          "group": "main",
+          "type": "enum",
+          "default": "none",
+          "enumOptions": [
+            {
+              "id": "none",
+              "label": "None"
+            },
+            {
+              "id": "vertex",
+              "label": "Vertex"
+            },
+            {
+              "id": "wedge",
+              "label": "Wedge"
+            }
+          ]
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "FV",
+        "VN",
+        "VC",
+        "VT"
+      ],
+      "inputPrepare": [
+        "VTex"
+      ]
+    },
+    {
+      "id": "create_polyline_from_selection_perimeter",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Polyline from Selection Perimeter",
+      "pythonName": "create_polyline_from_selection_perimeter",
+      "shortDescription": "Create polyline from selection perimeter.",
+      "longDescriptionMarkdown": "Create a new Layer with an edge mesh (polyline) tracing the perimeter of the **selected faces**: every edge of a selected face whose adjacent face is not selected. Selecting all the faces of the mesh therefore converts its boundary edges into a polyline.\\\nTo build a polyline from an *edge* selection instead, use *Build a Polyline from Selected Edges*.",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputTag": "perimeter",
+      "parameters": [],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "create_polyline_from_uv_seams",
+      "categories": ["Creation/Primitives", "Parametrization"],
+      "name": "Create Polyline from UV Seams",
+      "pythonName": "create_polyline_from_uv_seams",
+      "shortDescription": "Create a polyline along the texture seams, with the color discrepancy of each as its scalar.",
+      "longDescriptionMarkdown": "Create a new Layer with an edge mesh (polyline) along the **texture seams** of the current layer: the edges that two faces share on the surface and place apart in the texture. Coincident vertices are merged first, so a layer exported with a vertex per corner still has its seams, and the polyline is connected where seams meet. Seams between UV islands with no UV area are left out.\n\nIf the layer has texture images, each edge carries as its **scalar** how much the colors of the texture differ across that seam, the measure of *Measure Texture Seam Color Discrepancy* (the RGB distance of the colors the two sides give to the same points, 0 to 442, averaged over the seam from both of its sides), so the length-weighted mean of the scalars is that filter's `seam_discrepancy_avg`. Use *Colorize Edges by Scalar* to see where the seams show; a few percent of them account for most of what the mean hides. Without images the polyline is still made, with no scalar.\n\n*Pairing* and *Samples per Texel* are those of the measure. The layer is created in the frame of the layer it comes from.",
+      "tags": ["polyline", "texture", "uv", "seam", "color", "meshing"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": { "requireFaces": true, "requireTextureCoordinates": true },
+      "outputTag": "uv seams",
+      "parameters": [
+        {
+          "id": "pairing",
+          "label": "Pairing",
+          "help": "Which samples of the two sides of a seam are compared: the i-th of each along its own edge, as TexMetro does (which pairs a point with the mirrored point of the other side), or the two sides' colors at the same point of the seam.",
+          "group": "main",
+          "type": "enum",
+          "default": "edge_order",
+          "enumOptions": [
+            { "id": "edge_order", "label": "Edge order (TexMetro)" },
+            { "id": "position", "label": "Same point" }
+          ]
+        },
+        {
+          "id": "samplesPerTexel",
+          "label": "Samples per Texel",
+          "help": "How many samples to take along a seam for each texel of its length. TexMetro takes 5.",
+          "group": "advanced",
+          "type": "double",
+          "default": 5.0,
+          "min": 0.1,
+          "max": 100.0,
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "id": "trim_surface_by_plane",
+      "categories": ["Meshing/Remeshing"],
+      "name": "Trim Surface by Plane",
+      "pythonName": "trim_surface_by_plane",
+      "shortDescription": "Cuts the mesh with an oriented plane and keeps one side.",
+      "longDescriptionMarkdown": "Trims the current layer along an oriented plane, discarding everything behind it. Faces crossing the plane are split along it, so the cut is a clean boundary rather than a jagged edge along the nearest face borders.\n\nThe per-vertex scalar, colour and texture coordinates are preserved, and interpolated onto the vertices created along the cut.\n\nUnless the cut is closed the result is a surface with a new boundary, not a solid.\n\n**Snapping.** Every face crossing the plane is split exactly. Only a vertex that already lies on the plane, to within rounding, is moved onto it instead, which cannot be seen and keeps the outline of the cut clean. *Snap to existing vertices* goes further: a crossing within that fraction of an edge from an endpoint moves the endpoint rather than splitting the edge. It avoids thin triangles, but on a long edge it can drag a vertex visibly off the plane (a second cut through the cap of a first shows it), so it is off by default. A non-manifold edge cannot be split, so its nearer end is always moved onto the plane.\n\n**Closing the cut.** *Close the cut* fills only the holes the plane opens; holes the mesh already had stay open. All the outlines on the plane are filled together under the even-odd rule, so a torus cut through its central circle gets a ring-shaped cap, and shells that pass through each other get a cap each. An outline that crosses or pinches itself, as a scanned surface sometimes does, is closed by ear cutting, where a few triangles may fold over others. The log counts the outlines left open: one that runs into a hole the mesh already had, an outer outline whose holes cannot be tessellated, and one beside a non-manifold edge.",
+      "tags": [
+        "plane",
+        "trimming",
+        "cut",
+        "clip",
+        "section"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "planeNormal",
+          "label": "Plane normal",
+          "help": "Direction the cutting plane faces. Everything behind the plane is discarded. It need not be unit length.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [1.0, 0.0, 0.0]
+        },
+        {
+          "id": "relativeTo",
+          "label": "Plane reference",
+          "help": "Point the offset is measured from.",
+          "group": "main",
+          "type": "enum",
+          "default": "center",
+          "enumOptions": [
+            { "id": "center", "label": "Bounding box center" },
+            { "id": "origin", "label": "Origin" },
+            { "id": "min", "label": "Bounding box min" },
+            { "id": "max", "label": "Bounding box max" }
+          ]
+        },
+        {
+          "id": "planeOffset",
+          "label": "Plane offset",
+          "help": "Distance from the reference point to the plane, measured along the plane normal.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "flip",
+          "label": "Keep other side",
+          "help": "If enabled, the side that would have been discarded is kept instead. The same as negating the plane normal, kept as a control because reversing a cut is a thing you do often.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "snapTolerance",
+          "label": "Snap to existing vertices",
+          "help": "How close to an existing vertex, as a fraction of the edge, the cut may fall before that vertex is moved onto the plane instead of the edge being split. Zero, the default, splits every crossing edge exactly; a vertex lying on the plane to within rounding is put on it regardless. Raising it leaves fewer thin triangles along the cut, but moves vertices by up to that fraction of an edge, which on long edges, such as the cap of an earlier cut, is enough to see.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 0.45,
+          "decimals": 4
+        },
+        {
+          "id": "closeCut",
+          "label": "Close the cut",
+          "help": "If enabled, the boundary opened by the plane is filled with new faces, so a closed mesh stays closed. All the loops on the plane are filled together with an even-odd rule, so a cut that leaves concentric outlines is capped as a ring rather than as overlapping discs. Only those loops are filled; holes the mesh already had are left alone. Parts of the layer that pass through each other are closed one by one.\n\nAn outline that crosses or touches itself, as the section of a self-intersecting scan can, is still closed, though a few of its new faces may fold over others where it crosses. The log says how many edges of the cut, if any, could not be closed, and why: an outline that runs into a hole the mesh already had or breaks at a non-manifold edge, outlines that cross where the surface intersects itself, or the folds of one closed anyway -- with the repair to try first.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "refineCap",
+          "label": "Refine the cap",
+          "help": "Add points inside the faces that close the cut, so they are well-shaped triangles rather than the long thin ones that reach across a cap whose outline is as fine as the mesh. Off, the cap is a plain constrained Delaunay triangulation of the outline, with no new vertices.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true,
+          "enabledWhen": "closeCut"
+        },
+        {
+          "id": "capMinAngle",
+          "label": "Cap minimum angle",
+          "help": "Used when the cap is refined. Points are added inside the cap until no triangle has an angle below this many degrees (Delaunay refinement), except where the outline itself has a sharper corner. A cap's outline is as fine as the mesh while its inside is empty, so without them it is all long thin triangles reaching across. Above about 30 degrees the number of added points grows quickly; 34 is the most allowed.",
+          "group": "advanced",
+          "type": "double",
+          "default": 20.0,
+          "min": 0.0,
+          "max": 34.0,
+          "decimals": 1,
+          "enabledWhen": "refineCap"
+        },
+        {
+          "id": "capRefineBoundary",
+          "label": "Refine the cap outline too",
+          "help": "Also add points on the outline of the cap, which brings the triangles next to it to the minimum angle as well. The mesh faces along the cut are split at the same points, so the mesh stays watertight, but they get thinner. Off, the outline and the mesh around it are left exactly as the cut made them.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false,
+          "enabledWhen": "refineCap"
+        }
+      ],
+      "outputModifies": ["FV", "VG"]
+    },
+    {
+      "id": "trim_point_cloud_by_plane",
+      "categories": ["Meshing/Remeshing"],
+      "name": "Trim Point Cloud by Plane",
+      "pythonName": "trim_point_cloud_by_plane",
+      "shortDescription": "Removes the points of a point cloud that lie behind an oriented plane.",
+      "longDescriptionMarkdown": "Trims the current point cloud along an oriented plane, discarding every point behind it. Points exactly on the plane are kept. All the other per-point data -- normals, colours, scalars -- stays with the points that remain.\n\nFor a layer with faces use *Trim Surface by Plane*, which splits the faces along the plane instead of dropping vertices.",
+      "tags": [
+        "plane",
+        "trimming",
+        "clip",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "planeNormal",
+          "label": "Plane normal",
+          "help": "Direction the cutting plane faces. Everything behind the plane is discarded. It need not be unit length.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [1.0, 0.0, 0.0]
+        },
+        {
+          "id": "relativeTo",
+          "label": "Plane reference",
+          "help": "Point the offset is measured from.",
+          "group": "main",
+          "type": "enum",
+          "default": "center",
+          "enumOptions": [
+            { "id": "center", "label": "Bounding box center" },
+            { "id": "origin", "label": "Origin" },
+            { "id": "min", "label": "Bounding box min" },
+            { "id": "max", "label": "Bounding box max" }
+          ]
+        },
+        {
+          "id": "planeOffset",
+          "label": "Plane offset",
+          "help": "Distance from the reference point to the plane, measured along the plane normal.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "flip",
+          "label": "Keep other side",
+          "help": "If enabled, the side that would have been discarded is kept instead. The same as negating the plane normal, kept as a control because reversing a cut is a thing you do often.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": ["VG"]
+    },
+    {
+      "id": "create_polyline_from_planar_section",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Polyline from Planar Section",
+      "pythonName": "create_polyline_from_planar_section",
+      "shortDescription": "Compute planar section polyline.",
+      "longDescriptionMarkdown": "Compute the polyline representing a planar section (a slice) of a mesh; if the resulting polyline is closed the result is filled and also a triangular mesh representing the section is saved",
+      "tags": [
+        "meshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputTag": [
+        "section",
+        "section filled"
+      ],
+      "parameters": [
+        {
+          "id": "planeAxis",
+          "label": "Plane perpendicular to",
+          "help": "Slicing plane normal axis.",
+          "group": "main",
+          "type": "enum",
+          "default": "x",
+          "enumOptions": [
+            {
+              "id": "x",
+              "label": "X Axis"
+            },
+            {
+              "id": "y",
+              "label": "Y Axis"
+            },
+            {
+              "id": "z",
+              "label": "Z Axis"
+            },
+            {
+              "id": "custom",
+              "label": "Custom Axis"
+            }
+          ]
+        },
+        {
+          "id": "customAxis",
+          "label": "Custom Axis",
+          "help": "Custom slicing plane normal direction.",
+          "group": "advanced",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "id": "planeOffset",
+          "label": "Cross plane offset",
+          "help": "Offset from reference point.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "relativeTo",
+          "label": "Plane reference",
+          "help": "Reference frame for plane offset.",
+          "group": "main",
+          "type": "enum",
+          "default": "origin",
+          "enumOptions": [
+            {
+              "id": "center",
+              "label": "Bounding box center"
+            },
+            {
+              "id": "min",
+              "label": "Bounding box min"
+            },
+            {
+              "id": "origin",
+              "label": "Origin"
+            }
+          ]
+        },
+        {
+          "id": "createSectionSurface",
+          "label": "Create also section surface",
+          "help": "Create triangulated sections from closed contours, including holes and disconnected regions.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "refineCap",
+          "label": "Refine the section surface",
+          "help": "Add points inside the section surface, so its faces are well-shaped triangles rather than the long thin ones that reach across a surface whose outline is as fine as the mesh. Off, it is a plain constrained Delaunay triangulation of the outline, with no new vertices.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true,
+          "enabledWhen": "createSectionSurface"
+        },
+        {
+          "id": "capMinAngle",
+          "label": "Cap minimum angle",
+          "help": "Used when the section surface is refined. Points are added inside the cap until no triangle has an angle below this many degrees (Delaunay refinement), except where the outline itself has a sharper corner. A cap's outline is as fine as the mesh while its inside is empty, so without them it is all long thin triangles reaching across. Above about 30 degrees the number of added points grows quickly; 34 is the most allowed.",
+          "group": "advanced",
+          "type": "double",
+          "default": 20.0,
+          "min": 0.0,
+          "max": 34.0,
+          "decimals": 1,
+          "enabledWhen": "refineCap"
+        },
+        {
+          "id": "capRefineBoundary",
+          "label": "Refine the cap outline too",
+          "help": "Also add points on the outline of the section surface, which brings the triangles next to it to the minimum angle as well. The outline then has points the section polyline does not. Off, the outline is exactly the polyline's.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false,
+          "enabledWhen": "refineCap"
+        },
+        {
+          "id": "splitSurfaceWithSection",
+          "label": "Create also split surfaces",
+          "help": "Create under/over split layers (requires manifold mesh).",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,683 @@
+{
+  "pluginId": "meshlab2.filter.screened_poisson",
+  "references": [
+    {
+      "id": "kazhdan2013screened",
+      "type": "article-journal",
+      "title": "Screened Poisson Surface Reconstruction",
+      "author": [
+        {
+          "family": "Kazhdan",
+          "given": "Michael"
+        },
+        {
+          "family": "Hoppe",
+          "given": "Hugues"
+        }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "32",
+      "issue": "3",
+      "page": "29:1-29:13",
+      "publisher": "ACM",
+      "issued": {
+        "date-parts": [
+          [
+            2013
+          ]
+        ]
+      },
+      "DOI": "10.1145/2487228.2487237",
+      "URL": "https://hhoppe.com/screenedpoisson.pdf"
+    }
+  ],
+  "filters": [
+    {
+      "id": "reconstruct_surface_by_screened_poisson",
+      "categories": ["Creation/Reconstruction"],
+      "name": "Reconstruct Surface by Screened Poisson",
+      "pythonName": "reconstruct_surface_by_screened_poisson",
+      "referenceIds": [
+        "kazhdan2013screened"
+      ],
+      "shortDescription": "Creates a watertight surface from an oriented point set.",
+      "longDescriptionMarkdown": "Reconstructs a watertight surface from an oriented point set using the screened Poisson formulation. The implementation uses the original PoissonRecon code by Michael Kazhdan and Matthew Bolitho.",
+      "tags": [
+        "reconstruction",
+        "surface",
+        "poisson",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "poisson",
+      "parameters": [
+        {
+          "id": "visibleLayer",
+          "label": "Merge All Visible Layers",
+          "help": "Enabling this flag means that all the visible layers will be used for providing the points.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "preserveColor",
+          "label": "Preserve vertex colors",
+          "help": "If enabled and input meshes have vertex colors, colors are propagated to the reconstructed surface.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "depth",
+          "label": "Reconstruction Depth",
+          "help": "This integer is the maximum depth of the tree that will be used for surface reconstruction. Running at depth d corresponds to solving on a voxel grid whose resolution is no larger than 2^d x 2^d x 2^d. The default value for this parameter is 8.",
+          "group": "main",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 20
+        },
+        {
+          "id": "fullDepth",
+          "label": "Adaptive Octree Depth",
+          "help": "This integer specifies the depth beyond which the octree will be adapted. At coarser depths, the octree will be complete, containing all 2^d x 2^d x 2^d nodes. The default value for this parameter is 5.",
+          "group": "advanced.tree",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 20
+        },
+        {
+          "id": "cgDepth",
+          "label": "Conjugate Gradients Depth",
+          "help": "This integer is the depth up to which a conjugate-gradients solver will be used to solve the linear system. Beyond this depth, Gauss-Seidel relaxation will be used. The default value for this parameter is 0.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 20
+        },
+        {
+          "id": "scale",
+          "label": "Scale Factor",
+          "help": "This floating point value specifies the ratio between the diameter of the cube used for reconstruction and the diameter of the samples' bounding cube. The default value is 1.1.",
+          "group": "advanced.tree",
+          "type": "double",
+          "default": 1.1,
+          "min": 0.1,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "samplesPerNode",
+          "label": "Minimum Number of Samples",
+          "help": "This floating point value specifies the minimum number of sample points that should fall within an octree node as the octree construction is adapted to sampling density. For noise-free samples, small values in the range [1.0 - 5.0] can be used. For noisy samples, larger values in the range [15.0 - 20.0] may be needed to provide a smoother, noise-reduced reconstruction. The default value is 1.5.",
+          "group": "main",
+          "type": "double",
+          "default": 1.5,
+          "min": 0.01,
+          "max": 1000.0,
+          "decimals": 3
+        },
+        {
+          "id": "pointWeight",
+          "label": "Interpolation Weight",
+          "help": "This floating point value specifies the importance that interpolation of the point samples is given in the formulation of the screened Poisson equation. The results of the original unscreened Poisson reconstruction can be obtained by setting this value to 0. The default value for this parameter is 4.",
+          "group": "main",
+          "type": "double",
+          "default": 4.0,
+          "min": 0.0,
+          "max": 1000.0,
+          "decimals": 3
+        },
+        {
+          "id": "iters",
+          "label": "Gauss-Seidel Relaxations",
+          "help": "This integer value specifies the number of Gauss-Seidel relaxations to be performed at each level of the hierarchy. The default value for this parameter is 8.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "confidence",
+          "label": "Confidence Flag",
+          "help": "Enabling this flag tells the reconstructor to use the quality as confidence information. This is done by scaling the unit normals with the quality values. When the flag is not enabled, all normals are normalized to have unit length prior to reconstruction.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "threads",
+          "label": "Number of Threads",
+          "help": "Maximum number of threads that the reconstruction algorithm can use.",
+          "group": "main",
+          "type": "int",
+          "default": "@hardwareThreads",
+          "min": 1,
+          "max": 256
+        }
+      ]
+    },
+    {
+      "id": "reconstruct_surface_by_smooth_signed_distance",
+      "categories": ["Creation/Reconstruction"],
+      "name": "Reconstruct Surface by Smooth Signed Distance",
+      "pythonName": "reconstruct_surface_by_smooth_signed_distance",
+      "shortDescription": "Creates a watertight surface using smooth signed distance reconstruction.",
+      "longDescriptionMarkdown": "This filter reconstructs a surface from an oriented point set using the SSD reconstruction formulation provided by the `PoissonRecon` code base.\n\nCompared to Screened Poisson, the SSD formulation exposes separate weights for zero-crossing, gradient, and bi-Laplacian terms, making it useful when you want more direct control over smoothness and interpolation.",
+      "tags": [
+        "reconstruction",
+        "surface",
+        "ssd",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "ssd",
+      "parameters": [
+        {
+          "id": "visibleLayer",
+          "label": "Merge All Visible Layers",
+          "help": "Enabling this flag means that all the visible layers will be used for providing the points.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "preserveColor",
+          "label": "Preserve vertex colors",
+          "help": "If enabled and input meshes have vertex colors, colors are propagated to the reconstructed surface.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "depth",
+          "label": "Reconstruction Depth",
+          "help": "This integer is the maximum depth of the tree that will be used for surface reconstruction. Running at depth d corresponds to solving on a voxel grid whose resolution is no larger than 2^d x 2^d x 2^d. The default value for this parameter is 8.",
+          "group": "main",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 20
+        },
+        {
+          "id": "fullDepth",
+          "label": "Adaptive-Exact Depth",
+          "help": "The depth at which the sample values (color, normal) are directly interpolated into the octree rather than pulled up from coarser depths. Set to a larger value if you want more detailed correct interpolation, at the price of a higher per-sample memory consumption.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 20
+        },
+        {
+          "id": "baseDepth",
+          "label": "Coarse Solver Depth",
+          "help": "This integer specifies the depth of the coarsest multigrid solve level. Larger values make the coarse solve finer and more expensive.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 20
+        },
+        {
+          "id": "scale",
+          "label": "Scale Factor",
+          "help": "This floating point value specifies the ratio between the diameter of the cube used for reconstruction and the diameter of the samples' bounding cube. The default value is 1.1.",
+          "group": "advanced.tree",
+          "type": "double",
+          "default": 1.1,
+          "min": 0.1,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "samplesPerNode",
+          "label": "Minimum Number of Samples",
+          "help": "This floating point value specifies the minimum number of sample points that should fall within a node as the tree construction is adapted to sampling density. The default value is 1.5.",
+          "group": "main",
+          "type": "double",
+          "default": 1.5,
+          "min": 0.01,
+          "max": 1000.0,
+          "decimals": 3
+        },
+        {
+          "id": "valueWeight",
+          "label": "Zero-Crossing Weight",
+          "help": "This floating point value specifies the weight associated with the zero-crossing term of the SSD energy. Larger values make the reconstruction interpolate the input points more strongly.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 100000.0,
+          "decimals": 4
+        },
+        {
+          "id": "gradientWeight",
+          "label": "Gradient Weight",
+          "help": "This floating point value specifies the weight associated with the gradient fitting term of the SSD energy. The value must be strictly positive.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-06,
+          "max": 100000.0,
+          "decimals": 4
+        },
+        {
+          "id": "biLapWeight",
+          "label": "Bi-Laplacian Weight",
+          "help": "This floating point value specifies the weight associated with the bi-Laplacian smoothing term of the SSD energy. Larger values produce smoother surfaces. The value must be strictly positive.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-06,
+          "max": 100000.0,
+          "decimals": 4
+        },
+        {
+          "id": "iters",
+          "label": "Gauss-Seidel Relaxations",
+          "help": "This integer value specifies the number of Gauss-Seidel relaxations to be performed at each level of the hierarchy. The default value is 8.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "exactInterpolation",
+          "label": "Exact Interpolation",
+          "help": "If enabled, the exact interpolation formulation is used when building the SSD system.",
+          "group": "advanced.solver",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "nonLinearFit",
+          "label": "Non Linear Fit",
+          "help": "If enabled, the extracted iso-surface uses the non-linear fit. If disabled, the linear fit is used.",
+          "group": "advanced.output",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "nonManifold",
+          "label": "Allow Non Manifold",
+          "help": "If enabled, the extractor does not force the output mesh to be manifold.",
+          "group": "advanced.output",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "cgAccuracy",
+          "label": "CG Solver Accuracy",
+          "help": "This floating point value specifies the accuracy used by the conjugate gradients solver. Smaller values make the linear solve more accurate and more expensive.",
+          "group": "advanced.solver",
+          "type": "double",
+          "default": 0.001,
+          "min": 1e-08,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "dataScale",
+          "label": "Per Level Data Scale",
+          "help": "This floating point value specifies the pull factor used by the hierarchical SSD formulation. The default value is 32.",
+          "group": "advanced.solver",
+          "type": "double",
+          "default": 32.0,
+          "min": 0.0,
+          "max": 1000.0,
+          "decimals": 3
+        },
+        {
+          "id": "confidence",
+          "label": "Confidence Flag",
+          "help": "Enabling this flag tells the reconstructor to use the quality as confidence information. This is done by scaling the unit normals with the quality values. When the flag is not enabled, all normals are normalized to have unit length prior to reconstruction.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "threads",
+          "label": "Number of Threads",
+          "help": "Maximum number of threads that the reconstruction algorithm can use.",
+          "group": "main",
+          "type": "int",
+          "default": "@hardwareThreads",
+          "min": 1,
+          "max": 256
+        }
+      ]
+    },
+    {
+      "id": "trim_surface_by_scalar_isovalue",
+      "categories": ["Creation/Reconstruction"],
+      "name": "Trim Surface by Scalar Isovalue",
+      "pythonName": "trim_surface_by_scalar_isovalue",
+      "shortDescription": "Trims a reconstructed mesh using the scalar values stored on the vertices.",
+      "longDescriptionMarkdown": "This filter trims a reconstructed surface by cutting the mesh along an isovalue defined over the vertices.\n\nIt is especially useful after Poisson-based reconstruction when the vertex quality stores the reconstruction density, allowing low-confidence regions to be removed.",
+      "tags": [
+        "reconstruction",
+        "trimming",
+        "density",
+        "surface"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireVertexQuality": true
+      },
+      "parameters": [
+        {
+          "id": "trim",
+          "label": "Trim Threshold",
+          "help": "This floating point value specifies the trimming value. Faces whose scalar field is below this threshold are trimmed away; crossing faces are split along the threshold.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -1000000.0,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "islandAreaRatio",
+          "label": "Island Area Ratio",
+          "help": "This floating point value specifies the relative area threshold used to detect small disconnected islands. Smaller components may be merged or removed according to the selected options.",
+          "group": "advanced.cleanup",
+          "type": "double",
+          "default": 0.001,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "removeIslands",
+          "label": "Remove Islands",
+          "help": "If enabled, disconnected components whose area is below the island area ratio are removed instead of being preserved.",
+          "group": "advanced.cleanup",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "polygonMesh",
+          "label": "Polygon Mesh",
+          "help": "The original tool can preserve polygonal output. MeshLab stores triangle meshes, so the result is always triangulated even when this option is enabled.",
+          "group": "advanced.output",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG"
+      ]
+    },
+    {
+      "id": "create_isosurface_from_vertex_scalar",
+      "categories": ["Creation/Reconstruction", "Attribute/Scalar"],
+      "name": "Create Isosurface from Vertex Scalar",
+      "pythonName": "create_isosurface_from_vertex_scalar",
+      "shortDescription": "Fit a smooth function of space to the per-vertex scalar of a point set, and create the surface where it equals a value.",
+      "longDescriptionMarkdown": "Takes the vertices of the current layer as samples of a scalar field in space, such as measurements taken at scattered points, fits a smooth function to them, and creates the surface where the function equals the *Isovalue* as a new layer. The vertices need no normals and no faces: a point cloud with a scalar is the typical input.\n\nThe function is the one that minimizes $$w_v \\sum_i \\big(f(p_i) - s_i\\big)^2 + w_l \\int \\|\\nabla f\\|^2 + w_b \\int (\\Delta f)^2,$$ with $s_i$ the scalar at vertex $p_i$, $w_v$ the *Value Weight*, $w_l$ the *Laplacian Weight* and $w_b$ the *Bi-Laplacian Weight*, over the degree-2 B-splines of an octree refined to the *Cell Size* where the samples are. It is the `PointInterpolant` program of Kazhdan's PoissonRecon, with its defaults, run inside MeshLab on the reconstructors' octree solver. Between the samples the function is the smoothest one through them; far from them, the smoothness term alone decides it, so it is meaningful only near the samples. The layer's matrix is applied: the fit is in the document's space.\n\nThe new layer's vertices carry the isovalue as their scalar.",
+      "tags": ["isosurface", "level set", "scalar field", "interpolation", "point interpolant", "PoissonRecon", "volume"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "isosurface",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireVertexQuality": true
+      },
+      "parameters": [
+        {
+          "id": "isovalue",
+          "label": "Isovalue",
+          "help": "The value of the fitted function the surface follows. The default is midway between the vertices' smallest and largest scalar.",
+          "group": "main",
+          "type": "double",
+          "default": "@qualityVMid",
+          "decimals": 6
+        },
+        {
+          "id": "cellSize",
+          "label": "Cell Size",
+          "help": "The finest octree cell is at most this wide: details of the scalar smaller than a few cells cannot be represented. The tree spans the samples' bounding box enlarged by the Scale Factor, and is as deep as this size needs, up to 12 levels.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag0005",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "valueWeight",
+          "label": "Value Weight",
+          "help": "How closely the fitted function holds the samples' values, against its smoothness. The program's value interpolation weight.",
+          "group": "main",
+          "type": "double",
+          "default": 1000.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 3
+        },
+        {
+          "id": "biLapWeight",
+          "label": "Bi-Laplacian Weight",
+          "help": "How strongly the function's curvature is penalized: the larger, the smoother it is between and beyond the samples. The program's bi-Laplacian weight.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 3
+        },
+        {
+          "id": "lapWeight",
+          "label": "Laplacian Weight",
+          "help": "How strongly the function's gradient is penalized, which flattens it rather than smoothing it. The program's Laplacian weight; 0 by default.",
+          "group": "advanced.solver",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 3
+        },
+        {
+          "id": "exactInterpolation",
+          "label": "Exact Interpolation",
+          "help": "Hold the values at the samples' exact positions rather than splatted into the octree cells around them: more accurate, and slower.",
+          "group": "advanced.solver",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "scale",
+          "label": "Scale Factor",
+          "help": "The ratio between the side of the cube the octree spans and the largest side of the samples' bounding box. The default value is 1.1.",
+          "group": "advanced.tree",
+          "type": "double",
+          "default": 1.1,
+          "min": 1.0,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "fullDepth",
+          "label": "Full Depth",
+          "help": "Down to this depth the octree is complete, whatever the samples. The default value is 5.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 12
+        },
+        {
+          "id": "iters",
+          "label": "Gauss-Seidel Relaxations",
+          "help": "The number of Gauss-Seidel relaxations at each level of the hierarchy. The default value is 8.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "threads",
+          "label": "Number of Threads",
+          "help": "Maximum number of threads that the solve can use.",
+          "group": "main",
+          "type": "int",
+          "default": "@hardwareThreads",
+          "min": 1,
+          "max": 256
+        },
+        {
+          "id": "nonManifold",
+          "label": "Allow Non-Manifold Output",
+          "help": "Do not split the vertices where the surface touches itself; by default the output is manifold.",
+          "group": "advanced.extraction",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [],
+      "referenceIds": []
+    },
+    {
+      "id": "transfer_vertex_scalar_by_smooth_interpolation",
+      "categories": ["Transfer/Between Layers", "Attribute/Scalar"],
+      "name": "Transfer Vertex Scalar by Smooth Interpolation",
+      "pythonName": "transfer_vertex_scalar_by_smooth_interpolation",
+      "shortDescription": "Fit a smooth function of space to another layer's per-vertex scalar, and set the current layer's vertex scalar from it.",
+      "longDescriptionMarkdown": "Sets the scalar of every vertex of the current layer from the per-vertex scalar of the *Source* layer, through a smooth function of space fitted to the source's vertices. Unlike *Transfer Vertex Attributes by Closest Point*, which copies the value of the nearest point and so changes in steps between the samples, the result varies smoothly, and fills the gaps between sparse samples, such as a few measurements over a scan.\n\nThe function is the one that minimizes $$w_v \\sum_i \\big(f(p_i) - s_i\\big)^2 + w_l \\int \\|\\nabla f\\|^2 + w_b \\int (\\Delta f)^2,$$ with $s_i$ the scalar at vertex $p_i$, $w_v$ the *Value Weight*, $w_l$ the *Laplacian Weight* and $w_b$ the *Bi-Laplacian Weight*, over the degree-2 B-splines of an octree refined to the *Cell Size* where the samples are. It is the `PointInterpolant` program of Kazhdan's PoissonRecon, with its defaults, run inside MeshLab on the reconstructors' octree solver. Between the samples the function is the smoothest one through them; far from them, the smoothness term alone decides it, so it is meaningful only near the samples. The layer's matrix is applied: the fit is in the document's space.\n\nVertices outside the cube the fit spans, the source's bounding box enlarged by the *Scale Factor*, keep their scalar; the log says how many.",
+      "tags": ["transfer", "scalar", "interpolation", "smooth", "point interpolant", "PoissonRecon", "scattered data"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Source",
+          "help": "The layer whose per-vertex scalar is fitted.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireVertexQuality": true
+          }
+        },
+        {
+          "id": "cellSize",
+          "label": "Cell Size",
+          "help": "The finest octree cell is at most this wide: details of the scalar smaller than a few cells cannot be represented. The tree spans the samples' bounding box enlarged by the Scale Factor, and is as deep as this size needs, up to 12 levels.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag0005",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "valueWeight",
+          "label": "Value Weight",
+          "help": "How closely the fitted function holds the samples' values, against its smoothness. The program's value interpolation weight.",
+          "group": "main",
+          "type": "double",
+          "default": 1000.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 3
+        },
+        {
+          "id": "biLapWeight",
+          "label": "Bi-Laplacian Weight",
+          "help": "How strongly the function's curvature is penalized: the larger, the smoother it is between and beyond the samples. The program's bi-Laplacian weight.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 3
+        },
+        {
+          "id": "lapWeight",
+          "label": "Laplacian Weight",
+          "help": "How strongly the function's gradient is penalized, which flattens it rather than smoothing it. The program's Laplacian weight; 0 by default.",
+          "group": "advanced.solver",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1000000.0,
+          "decimals": 3
+        },
+        {
+          "id": "exactInterpolation",
+          "label": "Exact Interpolation",
+          "help": "Hold the values at the samples' exact positions rather than splatted into the octree cells around them: more accurate, and slower.",
+          "group": "advanced.solver",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "scale",
+          "label": "Scale Factor",
+          "help": "The ratio between the side of the cube the octree spans and the largest side of the samples' bounding box. The default value is 1.1.",
+          "group": "advanced.tree",
+          "type": "double",
+          "default": 1.1,
+          "min": 1.0,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "fullDepth",
+          "label": "Full Depth",
+          "help": "Down to this depth the octree is complete, whatever the samples. The default value is 5.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 12
+        },
+        {
+          "id": "iters",
+          "label": "Gauss-Seidel Relaxations",
+          "help": "The number of Gauss-Seidel relaxations at each level of the hierarchy. The default value is 8.",
+          "group": "advanced.solver",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "threads",
+          "label": "Number of Threads",
+          "help": "Maximum number of threads that the solve can use.",
+          "group": "main",
+          "type": "int",
+          "default": "@hardwareThreads",
+          "min": 1,
+          "max": 256
+        }
+      ],
+      "outputModifies": ["VQ"],
+      "referenceIds": []
+    }
+  ]
+}

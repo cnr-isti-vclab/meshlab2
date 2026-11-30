@@ -1,0 +1,736 @@
+{
+  "pluginId": "meshlab2.filter.texture_signal_processing",
+  "provenance": {
+    "project": "TextureSignalProcessing",
+    "repository": "https://github.com/mkazhdan/TextureSignalProcessing",
+    "license": "MIT",
+    "integration": "external/TextureSignalProcessing"
+  },
+  "references": [
+    {
+      "id": "prada2018gradient",
+      "type": "article-journal",
+      "title": "Gradient-domain Processing within a Texture Atlas",
+      "author": [
+        { "family": "Prada", "given": "Fabián" },
+        { "family": "Kazhdan", "given": "Misha" },
+        { "family": "Chuang", "given": "Ming" },
+        { "family": "Hoppe", "given": "Hugues" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "37",
+      "issue": "4",
+      "issued": { "date-parts": [[2018]] },
+      "DOI": "10.1145/3197517.3201317"
+    }
+  ],
+  "filters": [
+    {
+      "id": "repair_texture_seams",
+      "categories": ["Texture/Filtering"],
+      "name": "Repair Texture Seams",
+      "pythonName": "repair_texture_seams",
+      "shortDescription": "Set the texels just outside the UV islands so that the texture reads the same on both sides of every seam.",
+      "longDescriptionMarkdown": "Where a seam cuts the surface, its two sides are read from two places of the texture, and a bilinear lookup near the edge of an island blends in the texels just outside it. If those texels hold background, or a color unrelated to the other side, the seam shows as a line. This sets every texel just outside an island (the texels a lookup inside it can reach) to the values that make the texture as smooth as possible on the surface, the texels inside the islands held fixed, and each one pulled lightly towards its present value so that a texel the islands barely reach stays as it was rather than taking an extreme color. The texture then varies continuously across the seams wherever the colors of the two sides allow it: what this does not change is a real difference between those colors, as between two photographs.\n\nIt is the method of Prada, Kazhdan, Chuang and Hoppe, through the `SetExteriorTexels` program of their TextureSignalProcessing library, run inside MeshLab. The chosen texture's image is replaced: its file is left alone, and saving the mesh writes the result. Only the faces that use that texture take part. *Measure Texture Seam Color Discrepancy* measures the effect.\n\n**What the atlas needs.** Faces whose UV triangles are folded over their own island are refused, since the library cannot process them: *Select Folded UV Faces* shows them. Faces with no UV area are left out, since they cover no texel. Islands that share texels (an atlas packed with no padding, or overlapping islands) give a poorer result where they meet, and a texel that one island covers is never changed for another: *Select Overlapping UV Faces* shows where.\n\n**Time and memory** grow with the length of the islands' boundaries in texels rather than with the image's area, and are spent building the operators, not solving: about 1.1 GB and 1.4 s for a 20k-face mesh with a 1024² texture, 2.6 GB at 2048², and 17 GB and 20 s for a 3M-face photogrammetry scan with 1,961 islands at 4096². The run cannot be canceled once it has started.",
+      "tags": ["texture", "seam", "uv", "atlas", "gutter", "bleeding", "padding", "gradient domain"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true,
+        "requireTextures": true
+      },
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Texture",
+          "help": "The texture to repair. Only the faces that use it take part, and its image is replaced; its file is left alone until the mesh is saved.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        }
+      ],
+      "outputModifies": ["TX"],
+      "referenceIds": ["prada2018gradient"]
+    },
+    {
+      "id": "dilate_texture_across_seams",
+      "categories": ["Texture/Filtering"],
+      "name": "Dilate Texture across Seams",
+      "pythonName": "dilate_texture_across_seams",
+      "shortDescription": "Fill the texels around each UV island with the colors the surface has beyond its seams.",
+      "longDescriptionMarkdown": "Fills the texels up to *Radius* outside each UV island, so that lookups near the edge of an island, and the smaller levels of a mipmap, do not read background. Each such texel is placed on the surface: from the nearest face of the island it follows the surface in the direction of the texel, across the seam if it meets one, and takes the color the texture has at the point it reaches, on whichever island that point belongs to. Where an image-space fill (the *pull-push* option of the transfer filters) blurs the island's own border outwards, this continues the texture of the neighboring island, so the gutter holds what the surface really has there.\n\nIt is the `TextureDilation` program of Prada and Kazhdan's TextureSignalProcessing library, run inside MeshLab. The colors are sampled from the texture as it was before the run, so the result does not depend on the order the texels are filled in, as it does in the program. The chosen texture's image is replaced: its file is left alone, and saving the mesh writes the result. Only the faces that use that texture take part, and faces with no UV area are left out. Texels covered by an island are never changed.\n\nIt needs far less than *Repair Texture Seams*: 0.6 s and 0.2 GB for a 20k-face mesh with a 1024² texture and a radius of 8, and 7 s and 5 GB for a 3M-face scan at 4096².",
+      "tags": ["texture", "seam", "uv", "atlas", "gutter", "bleeding", "padding", "mipmap", "dilation"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true,
+        "requireTextures": true
+      },
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Texture",
+          "help": "The texture to dilate. Only the faces that use it take part, and its image is replaced; its file is left alone until the mesh is saved.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "radius",
+          "label": "Radius (texels)",
+          "help": "How far outside each island to fill, in texels. Texels farther from every island are left as they are.",
+          "group": "main",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 256
+        }
+      ],
+      "outputModifies": ["TX"],
+      "referenceIds": ["prada2018gradient"]
+    },
+    {
+      "id": "smooth_texture",
+      "categories": [
+        "Texture/Filtering"
+      ],
+      "name": "Smooth Texture",
+      "pythonName": "smooth_texture",
+      "shortDescription": "Smooth a texture on the surface, continuously across its seams.",
+      "longDescriptionMarkdown": "Smooths the texture as a signal on the surface rather than in the image: the texels on the two sides of a seam are neighbors, so the result is continuous across seams, and the islands' outlines in the image do not show up as edges. Patterns smaller than the *Detail Size* are scaled by the *Gradient Scale*, larger ones are kept: at a scale of 0 the small ones are removed, the strongest smoothing, and a larger Detail Size smooths over a larger area.\n\nIt is the method of Prada, Kazhdan, Chuang and Hoppe, through the `GradientDomain` library of their TextureSignalProcessing, as its `TextureFiltering` program does it, run inside MeshLab. The solution satisfies $$(w\\,M + S)\\,x = w\\,M\\,x_0 + s\\,S\\,x_0,$$ with $x_0$ the input texels, $M$ and $S$ the mass and stiffness of the texture on the surface scaled to unit area, $s$ the *Gradient Scale* and $w = A\\,(2\\pi/D)^2$, $A$ the mesh's area and $D$ the *Detail Size*: a pattern of wavelength $L$ comes out scaled by $(w + s\\,k^2)/(w + k^2)$, $k = 2\\pi\\sqrt{A}/L$, halfway at $L = D$. The program's default $w = 1000$ is a Detail Size of $0.199\\sqrt{A}$. It is solved by multigrid, until one more V-cycle changes no texel by more than a fiftieth of a level; the log says how many it took. The chosen texture's image is replaced, its alpha channel left as it was: its file is left alone, and saving the mesh writes the result. Only the faces that use that texture take part, faces with no UV area are left out, and faces whose UV triangles are folded over their own island are refused (*Select Folded UV Faces* shows them).\n\n**Only selected faces.** The gradients are then scaled only on the texels whose nearest face is selected, and only those texels are written: the rest of the texture is left exactly as it was, and the change fades in across the edge of the selection. This needs the library's divergence operator, which takes about 3.5 times the memory.\n\n**Time and memory** are spent mostly in building the operators, and grow with the length of the islands' boundaries in texels: about 10 s and 1.4 GB for a 20k-face mesh with a 1024² texture (4.7 GB with a selection), 28 s and 3.9 GB at 2048², and about 3 minutes and 19 GB for a 3M-face photogrammetry scan with 1,961 islands at 4096² (4 minutes and 47 GB with a selection). Building the operators cannot be interrupted; the solve that follows can be canceled.",
+      "tags": [
+        "texture",
+        "smooth",
+        "blur",
+        "denoise",
+        "seam",
+        "gradient domain",
+        "screened poisson"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true,
+        "requireTextures": true
+      },
+      "selectionScope": "faces",
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Texture",
+          "help": "The texture to smooth. Only the faces that use it take part, and its image is replaced; its file is left alone until the mesh is saved.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "gradientScale",
+          "label": "Gradient Scale",
+          "help": "The factor the details much smaller than the Detail Size are scaled by, from 0 (removed, the most smoothing) to below 1 (barely changed); at the Detail Size the scaling is halfway, and larger patterns are kept. TextureFiltering's gradient modulation.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 0.99,
+          "decimals": 2
+        },
+        {
+          "id": "detailSize",
+          "label": "Detail Size",
+          "help": "The size, on the surface, below which the texture is smoothed: a pattern whose wavelength is this size is scaled halfway by the Gradient Scale, smaller ones fully, and larger ones are barely changed. The default, a fifth of the bounding box diagonal, is about the program's default interpolation weight of 1000 on a compact mesh, whose square root of area is close to its diagonal. TextureFiltering's interpolation weight w is A (2π / size)², A the mesh's area.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiagFifth",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "objectSpaceNormals",
+          "label": "Texture Holds Object-Space Normals",
+          "help": "Treat the texture as an object-space normal map: its colors encode unit vectors, which come out renormalized. Tangent-space normal maps are not supported: their frame changes across a seam, so the two sides cannot be processed as one signal.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ],
+      "referenceIds": [
+        "prada2018gradient"
+      ]
+    },
+    {
+      "id": "sharpen_texture",
+      "categories": [
+        "Texture/Filtering"
+      ],
+      "name": "Sharpen Texture",
+      "pythonName": "sharpen_texture",
+      "shortDescription": "Sharpen a texture on the surface, continuously across its seams.",
+      "longDescriptionMarkdown": "Sharpens the texture as a signal on the surface rather than in the image: patterns smaller than the *Detail Size* are amplified by the *Gradient Scale*, larger ones are kept, and since the texels on the two sides of a seam are neighbors, the result is continuous across seams. A larger Detail Size makes the sharpening reach larger features.\n\nIt is the method of Prada, Kazhdan, Chuang and Hoppe, through the `GradientDomain` library of their TextureSignalProcessing, as its `TextureFiltering` program does it, run inside MeshLab. The solution satisfies $$(w\\,M + S)\\,x = w\\,M\\,x_0 + s\\,S\\,x_0,$$ with $x_0$ the input texels, $M$ and $S$ the mass and stiffness of the texture on the surface scaled to unit area, $s$ the *Gradient Scale* and $w = A\\,(2\\pi/D)^2$, $A$ the mesh's area and $D$ the *Detail Size*: a pattern of wavelength $L$ comes out scaled by $(w + s\\,k^2)/(w + k^2)$, $k = 2\\pi\\sqrt{A}/L$, halfway at $L = D$. The program's default $w = 1000$ is a Detail Size of $0.199\\sqrt{A}$. It is solved by multigrid, until one more V-cycle changes no texel by more than a fiftieth of a level; the log says how many it took. The chosen texture's image is replaced, its alpha channel left as it was: its file is left alone, and saving the mesh writes the result. Only the faces that use that texture take part, faces with no UV area are left out, and faces whose UV triangles are folded over their own island are refused (*Select Folded UV Faces* shows them).\n\n**Only selected faces.** The gradients are then scaled only on the texels whose nearest face is selected, and only those texels are written: the rest of the texture is left exactly as it was, and the change fades in across the edge of the selection. This needs the library's divergence operator, which takes about 3.5 times the memory.\n\n**Time and memory** are spent mostly in building the operators, and grow with the length of the islands' boundaries in texels: about 10 s and 1.4 GB for a 20k-face mesh with a 1024² texture (4.7 GB with a selection), 28 s and 3.9 GB at 2048², and about 3 minutes and 19 GB for a 3M-face photogrammetry scan with 1,961 islands at 4096² (4 minutes and 47 GB with a selection). Building the operators cannot be interrupted; the solve that follows can be canceled.",
+      "tags": [
+        "texture",
+        "sharpen",
+        "enhance",
+        "detail",
+        "seam",
+        "gradient domain",
+        "screened poisson"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true,
+        "requireTextures": true
+      },
+      "selectionScope": "faces",
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Texture",
+          "help": "The texture to sharpen. Only the faces that use it take part, and its image is replaced; its file is left alone until the mesh is saved.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "gradientScale",
+          "label": "Gradient Scale",
+          "help": "The factor the details much smaller than the Detail Size are amplified by: above 1 sharpens, and the larger the stronger; at the Detail Size they get half the gain, and larger patterns are kept. TextureFiltering's gradient modulation.",
+          "group": "main",
+          "type": "double",
+          "default": 2.0,
+          "min": 1.01,
+          "max": 10.0,
+          "decimals": 2
+        },
+        {
+          "id": "detailSize",
+          "label": "Detail Size",
+          "help": "The size, on the surface, below which the texture is sharpened: a pattern whose wavelength is this size gets half the gain, smaller ones the whole Gradient Scale, and larger ones are barely changed. The default, a fifth of the bounding box diagonal, is about the program's default interpolation weight of 1000 on a compact mesh, whose square root of area is close to its diagonal. TextureFiltering's interpolation weight w is A (2π / size)², A the mesh's area.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiagFifth",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "objectSpaceNormals",
+          "label": "Texture Holds Object-Space Normals",
+          "help": "Treat the texture as an object-space normal map: its colors encode unit vectors, which come out renormalized. Tangent-space normal maps are not supported: their frame changes across a seam, so the two sides cannot be processed as one signal.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ],
+      "referenceIds": [
+        "prada2018gradient"
+      ]
+    },
+    {
+      "id": "inpaint_texture_on_selected_faces",
+      "categories": [
+        "Texture/Filtering"
+      ],
+      "name": "Inpaint Texture on Selected Faces",
+      "pythonName": "inpaint_texture_on_selected_faces",
+      "shortDescription": "Fill the texture under the selected faces smoothly from around them, continuously across seams.",
+      "longDescriptionMarkdown": "Replaces the texels under the selected faces with the smoothest values that meet the texture around them: the values that minimize the Dirichlet energy of the texture on the surface, every other texel held. Since the texels on the two sides of a seam are neighbors on the surface, the fill is continuous across seams, and a selection that spans several islands is filled as one region. Use it to remove markers, stains, specular highlights or a small badly projected patch: select the faces over it and run. The fill is smooth, so it suits small regions; a large one comes out blurred, since nothing inside it is kept.\n\nA texel belongs to the region when the face nearest to it is selected, the texels just outside the islands included, and only those texels are written: the rest of the texture is left exactly as it was. A region with nothing held around it, a whole connected piece of the surface selected, takes its mean color.\n\nIt is the mask mode of the `SeamStitcher` program of TextureSignalProcessing, by Prada, Kazhdan, Chuang and Hoppe, run inside MeshLab with the selection as the mask. The chosen texture's image is replaced, its alpha channel left as it was: its file is left alone, and saving the mesh writes the result. Only the faces that use that texture take part, faces with no UV area are left out, and faces whose UV triangles are folded over their own island are refused (*Select Folded UV Faces* shows them).\n\n**Time and memory** grow with the number of texels in the region, whose system is solved directly: about a second and 1.4 GB for a few percent of a 20k-face mesh at 1024², 3 s and 1.7 GB for half of it; on a 3M-face scan at 4096², 22 s and 18 GB for 5% of the faces, 96 s and 22 GB for half of them. Most of it is building the operators, as for *Repair Texture Seams*.",
+      "tags": [
+        "texture",
+        "inpaint",
+        "fill",
+        "remove",
+        "stain",
+        "retouch",
+        "seam",
+        "harmonic"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true,
+        "requireTextures": true
+      },
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Texture",
+          "help": "The texture to inpaint. Only the faces that use it take part, and the selected ones among them mark the region; its image is replaced, and its file is left alone until the mesh is saved.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "objectSpaceNormals",
+          "label": "Texture Holds Object-Space Normals",
+          "help": "Treat the texture as an object-space normal map: its colors encode unit vectors, which come out renormalized. Tangent-space normal maps are not supported: their frame changes across a seam, so the two sides cannot be processed as one signal.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ],
+      "referenceIds": [
+        "prada2018gradient"
+      ]
+    },
+    {
+      "id": "transfer_texture_detail",
+      "categories": [
+        "Texture/Filtering"
+      ],
+      "name": "Transfer Texture Detail",
+      "pythonName": "transfer_texture_detail",
+      "shortDescription": "Give a texture the detail of another, keeping its own colors, continuously across seams.",
+      "longDescriptionMarkdown": "Combines two textures laid out on the same UVs: the result takes its fine detail, its gradients on the surface, from the *Detail Texture*, the patterns smaller than the *Detail Size*, scaled by *Gradient Scale*, and keeps the colors of the *Base Texture* at larger sizes. For example, a sharp texture from one capture and a soft but color-correct one from another, or a texture whose detail was lost in a correction. At a scale of 1 the detail is kept as it is; below 1 it is softened and above 1 strengthened. A larger Detail Size takes more of the detail texture's coarser variation as well. The texels on the two sides of a seam are neighbors, so the result is continuous across seams.\n\nBoth textures are read through the UVs of the faces that use the base texture, which receives the result. A detail texture of another size is resampled to the base texture's size first.\n\nIt is the low-frequency input (`--inLow`) of the `TextureFiltering` program of TextureSignalProcessing, by Prada, Kazhdan, Chuang and Hoppe, run inside MeshLab. The solution satisfies $$(w\\,M + S)\\,x = w\\,M\\,x_b + s\\,S\\,x_d,$$ with $x_b$ and $x_d$ the base and detail texels, $M$ and $S$ the mass and stiffness of the texture on the surface scaled to unit area, $s$ the *Gradient Scale* and $w = A\\,(2\\pi/D)^2$, $A$ the mesh's area and $D$ the *Detail Size*, as in *Smooth Texture*. It is solved by multigrid, until one more V-cycle changes no texel by more than a fiftieth of a level; the log says how many it took. The base texture's image is replaced, its alpha channel left as it was: its file is left alone, and saving the mesh writes the result. Faces with no UV area are left out, and faces whose UV triangles are folded over their own island are refused (*Select Folded UV Faces* shows them).\n\n**Time and memory** are those of *Smooth Texture*: about 10 s and 1.4 GB on a 20k-face mesh at 1024², 28 s and 3.9 GB at 2048², and about 3 minutes and 19 GB on a 3M-face scan at 4096².",
+      "tags": [
+        "texture",
+        "detail",
+        "combine",
+        "fuse",
+        "color correction",
+        "seam",
+        "gradient domain",
+        "screened poisson"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true,
+        "requireTextures": true
+      },
+      "parameters": [
+        {
+          "id": "texture",
+          "label": "Base Texture",
+          "help": "The texture whose colors the result keeps, and which receives it. Only the faces that use it take part; its file is left alone until the mesh is saved.",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false
+        },
+        {
+          "id": "detailTexture",
+          "label": "Detail Texture",
+          "help": "The texture whose detail the result takes, read through the base texture's UVs, and resampled to its size if it has another.",
+          "group": "main",
+          "type": "textureref",
+          "default": 2,
+          "allowAutomatic": false
+        },
+        {
+          "id": "gradientScale",
+          "label": "Gradient Scale",
+          "help": "The factor the detail texture's details, those smaller than the Detail Size, are taken with: 1 keeps them as they are, below 1 softens them and above 1 strengthens them. TextureFiltering's gradient modulation.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 10.0,
+          "decimals": 2
+        },
+        {
+          "id": "detailSize",
+          "label": "Detail Size",
+          "help": "The size, on the surface, that divides the two textures: patterns smaller than it come from the detail texture, larger ones from the base texture, half and half at this size. The default, a fifth of the bounding box diagonal, is about the program's default interpolation weight of 1000 on a compact mesh, whose square root of area is close to its diagonal. TextureFiltering's interpolation weight w is A (2π / size)², A the mesh's area.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiagFifth",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "objectSpaceNormals",
+          "label": "Texture Holds Object-Space Normals",
+          "help": "Treat the texture as an object-space normal map: its colors encode unit vectors, which come out renormalized. Tangent-space normal maps are not supported: their frame changes across a seam, so the two sides cannot be processed as one signal.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TX"
+      ],
+      "referenceIds": [
+        "prada2018gradient"
+      ]
+    },
+    {
+      "id": "compute_principal_curvature_directions_per_face_texture_signal_processing",
+      "categories": [
+        "Attribute/Curvature"
+      ],
+      "name": "Compute Principal Curvature Directions per Face (TextureSignalProcessing)",
+      "pythonName": "compute_principal_curvature_directions_per_face_texture_signal_processing",
+      "shortDescription": "Compute each face's principal curvature directions and curvatures from the variation of the vertex normals across it.",
+      "longDescriptionMarkdown": "Computes, for every face, the two principal curvature directions and the two principal curvatures, and stores them in the faces, the maximal first. Unlike the other *Compute Principal Curvature Directions* filters, which fit a neighborhood around each vertex, this one reads the curvature of each face from how the vertex normals turn across it: the shape operator of the face, the change of the normal along its two edges, whose eigenvectors and eigenvalues are the principal directions and curvatures. It is local and fast, and only as good as the normals, so the normals are first smoothed on the surface: each round moves every normal within its tangent plane to make the normals vary less, over about the *Normal Smoothing Size*.\n\nIt is the computation of the `LineIntegralConvolution` program of TextureSignalProcessing, by Prada, Kazhdan, Chuang and Hoppe, with about its defaults: two rounds of smoothing, each the solve of *Smooth Texture* on the normals with a gradient scale of 0, at the program's interpolation weight of 1000, a size of $0.199\\sqrt{A}$ for an area $A$, which the default of a fifth of the diagonal approximates on a compact mesh. The vertex normals are computed from the faces, area weighted, so the mesh's own normals are not used. Coincident vertices are merged first, so a mesh that repeats its vertices along a seam still has continuous normals there. Faces with no area get no directions.\n\nThe directions are drawn by the curvature decorator once they are on the vertices: *Transfer Curvature Directions from Face to Vertex* averages them there.",
+      "tags": [
+        "curvature",
+        "principal directions",
+        "shape operator",
+        "normals",
+        "face"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "smoothingIterations",
+          "label": "Normal Smoothing Rounds",
+          "help": "How many times the vertex normals are smoothed before the curvature is read from them; 0 uses them as they are. The program's default is 2.",
+          "group": "main",
+          "type": "int",
+          "default": 2,
+          "min": 0,
+          "max": 20
+        },
+        {
+          "id": "smoothingSize",
+          "label": "Normal Smoothing Size",
+          "help": "The size, on the surface, over which each round smooths the normals: their variations smaller than it are evened out, by half at this size, and larger ones kept, as with the Detail Size of Smooth Texture. The default, a fifth of the bounding box diagonal, is about the program's interpolation weight of 1000 on a compact mesh.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@bboxDiagFifth",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "FA"
+      ],
+      "referenceIds": [
+        "prada2018gradient"
+      ]
+    },
+    {
+      "id": "colorize_texture_by_principal_directions_line_integral_convolution",
+      "categories": [
+        "Texture",
+        "Attribute/Curvature"
+      ],
+      "name": "Colorize Texture by Principal Directions (Line Integral Convolution)",
+      "pythonName": "colorize_texture_by_principal_directions_line_integral_convolution",
+      "shortDescription": "Draw the mesh's principal curvature directions into a texture as colored streaks, continuous across seams.",
+      "longDescriptionMarkdown": "Fills a texture with streaks that run along the mesh's maximal or minimal principal curvature directions: random noise, one value per texel (a color of random hue, black or white, or a random gray: *Noise*), is smeared along the directions on the surface, and the streaks are then sharpened for contrast. Since the texels on the two sides of a seam are neighbors on the surface, the streaks run on across seams, and the islands' outlines do not show.\n\n**The directions** come from the mesh: from its faces when they have principal directions (*Compute Principal Curvature Directions per Face (TextureSignalProcessing)*, or *Transfer Curvature Directions from Vertex to Face*), otherwise from its vertices (the other *Compute Principal Curvature Directions* filters), interpolated into each face as the transfer does, without storing them. Each face's direction is weighted by how different its two curvatures are, which matters only with an *Anisotropy Exponent* above 0: then the streaks fade where the surface curves alike in every direction, where the directions mean little.\n\n**The texture.** The streaks go into a new square texture of the size asked, laid out by the faces' texture coordinates, which need no image: a mesh that has only been parametrized works. It is added after the mesh's textures, which stay, and the faces are switched to it, so it shows at once; saving the mesh writes it. A mesh whose faces use several textures gets one new texture for each. Faces with no UV area are left out, and faces whose UV triangles are folded over their own island are refused (*Select Folded UV Faces* shows them).\n\nIt is the method of the `LineIntegralConvolution` program of TextureSignalProcessing, by Prada, Kazhdan, Chuang and Hoppe, run inside MeshLab with about its defaults. The noise $n$ is diffused under a metric stretched across the field, $(w\\,M_a + S_a)\\,x = w\\,M_a\\,n$, solved directly, as the program does with `--useDirectSolver` (multigrid does not converge under this anisotropy). The weight comes from the *Streak Length* $L$, as $w = A\\sqrt{1+10^5}\\,(3.357/L)^2$ with $A$ the area: the metric shortens lengths along the field by $(1+10^5)^{1/4}$, so the noise is averaged over a decay length $L/3.357$, and the program's default $w = 10^4$ is a length of $0.60\\sqrt{A}$;  the streaks $x$ are then sharpened by the solve of *Sharpen Texture*, with the *Sharpening Detail Size* and *Sharpening Gradient Scale*.\n\n**Time and memory:** about 14 s and 3 GB for a 20k-face mesh at 1024², 85 s and 8 GB at 2048².",
+      "tags": [
+        "texture",
+        "curvature",
+        "principal directions",
+        "line integral convolution",
+        "LIC",
+        "streaks",
+        "vector field",
+        "visualization"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true
+      },
+      "inputPrepare": [
+        "FNorm"
+      ],
+      "parameters": [
+        {
+          "id": "textureSize",
+          "label": "Texture Size",
+          "help": "The side of the new texture, which is square, in texels.",
+          "group": "main",
+          "type": "int",
+          "default": 1024,
+          "min": 16,
+          "max": 16384
+        },
+        {
+          "id": "direction",
+          "label": "Direction",
+          "help": "Which principal direction the streaks follow.",
+          "group": "main",
+          "type": "enum",
+          "default": "maximal",
+          "enumOptions": [
+            {
+              "id": "maximal",
+              "label": "Maximal Curvature",
+              "help": "Across the ridges and valleys."
+            },
+            {
+              "id": "minimal",
+              "label": "Minimal Curvature",
+              "help": "Along the ridges and valleys."
+            }
+          ]
+        },
+        {
+          "id": "noise",
+          "label": "Noise",
+          "help": "The random texture whose texels are smeared into streaks, one value per texel.",
+          "group": "main",
+          "type": "enum",
+          "default": "hue",
+          "enumOptions": [
+            {
+              "id": "hue",
+              "label": "Random Hue",
+              "help": "A fully saturated color of random hue, as the program draws: streaks of color."
+            },
+            {
+              "id": "black_and_white",
+              "label": "Black and White",
+              "help": "Black or white at random, the classic noise of line-integral convolution: gray streaks of strong contrast."
+            },
+            {
+              "id": "gray",
+              "label": "Random Gray",
+              "help": "A gray of random level: gray streaks of softer contrast."
+            }
+          ]
+        },
+        {
+          "id": "streakLength",
+          "label": "Streak Length",
+          "help": "How long the streaks are along the directions: the distance over which the texels along a streak stay correlated by at least half. The sharpening that follows makes them about a fifth shorter, and a field that turns ends them sooner. The default, half the bounding box diagonal, is about the program's default on a compact mesh, whose square root of area is close to its diagonal.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiagHalf",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "sharpenDetailSize",
+          "label": "Sharpening Detail Size",
+          "help": "The Detail Size of the sharpening that follows, as in Sharpen Texture: the streaks' variations smaller than it are amplified by the Sharpening Gradient Scale, for contrast. The default, 5% of the bounding box diagonal, is about the program's sharpening interpolation weight of 10000 on a compact mesh.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@bboxDiag005",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "sharpenScale",
+          "label": "Sharpening Gradient Scale",
+          "help": "How much the sharpening amplifies the streaks' gradients, for contrast; 1 leaves them as they are. The program's sharpening modulation.",
+          "group": "advanced",
+          "type": "double",
+          "default": 100.0,
+          "min": 1.0,
+          "max": 1000.0,
+          "decimals": 1
+        },
+        {
+          "id": "anisotropyExponent",
+          "label": "Anisotropy Exponent",
+          "help": "How the streaks depend on how different the two curvatures are: 0 makes them equally strong wherever there is a direction; above 0 they fade where the surface curves alike in every direction. The program's anisotropy exponent.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 4.0,
+          "decimals": 2
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the noise, and so the streaks, exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": [
+        "WT",
+        "TX"
+      ],
+      "referenceIds": [
+        "prada2018gradient"
+      ]
+    },
+    {
+      "id": "colorize_texture_by_reaction_diffusion",
+      "categories": [
+        "Texture"
+      ],
+      "name": "Colorize Texture by Reaction-Diffusion",
+      "pythonName": "colorize_texture_by_reaction_diffusion",
+      "shortDescription": "Grow a Gray-Scott pattern of stripes or dots on the surface into a new texture, continuous across seams.",
+      "longDescriptionMarkdown": "Fills a new texture with the stripes or dots of a Gray-Scott reaction-diffusion grown on the surface: two chemicals spread at different rates and react, starting from scattered seeds, until they settle into a pattern of a characteristic width. Since the texels on the two sides of a seam are neighbors on the surface, the pattern runs on across seams, and the islands' outlines do not show. With a *Direction*, the chemicals spread more slowly across the mesh's principal curvature directions, and the stripes or rows of dots line up with them.\n\n**The pattern's size** is the *Pattern Size*, a length on the surface: the distance from one stripe or dot to the next. The *Texture Size* only sets how many texels draw it.\n\n**The directions**, when asked for, come from the mesh as for *Colorize Texture by Principal Directions (Line Integral Convolution)*: from its faces when they have principal directions, otherwise from its vertices.\n\n**The texture.** The pattern goes into a new square texture of the size asked, laid out by the faces' texture coordinates, which need no image: a mesh that has only been parametrized works. It is added after the mesh's textures, which stay, and the faces are switched to it, so it shows at once; saving the mesh writes it. A mesh whose faces use several textures gets one new texture for each. Faces with no UV area are left out, and faces whose UV triangles are folded over their own island are refused (*Select Folded UV Faces* shows them).\n\nIt is the `ReactionDiffusion` program of TextureSignalProcessing, by Prada, Kazhdan, Chuang and Hoppe, run inside MeshLab with its defaults. Each step of length $d$ solves $(M + d\\,D_a\\,S)\\,a' = M\\,a + d\\,R_a(a, b)$ and $(M + d\\,D_b\\,S)\\,b' = M\\,b + d\\,R_b(a, b)$, with $R_a = -a\\,b^2 + F\\,(1 - a)$ and $R_b = a\\,b^2 - (F + k)\\,b$ integrated over the triangles, $D_a = 0.1$ and $D_b = 0.05$, by one multigrid V-cycle, as the program does, on the surface scaled to an area $A\\,(c/L)^2$, with $A$ its area, $L$ the *Pattern Size* and $c = 9.15$ the period the rates give: the program scales it to half the number of texels instead, which makes the period a number of texels (12.7 on a flat layout). Stripes take $F = k = 0.062$ and about 1.7 seeds per $L^2$ of surface; dots $F = 0.0367$, $k = 0.0649$ and 0.17, the program's densities at its scaling. The texture is the second chemical as a gray, $0.75\\,(1 - 2b)$ clamped, as the program writes it: white-gray where there is none, black where it is strong.\n\n**Time and memory** grow with the steps and with the length of the islands' boundaries in texels: about 50 s and 1.5 GB for 1000 steps on a 20k-face mesh at 512², but over two minutes on a layout of a thousand one-triangle islands at the same size. The run can be canceled between steps.",
+      "tags": [
+        "texture",
+        "reaction-diffusion",
+        "Gray-Scott",
+        "pattern",
+        "stripes",
+        "dots",
+        "procedural",
+        "principal directions"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireTextureCoordinates": true
+      },
+      "inputPrepare": [
+        "FNorm"
+      ],
+      "parameters": [
+        {
+          "id": "textureSize",
+          "label": "Texture Size",
+          "help": "The side of the new texture, which is square, in texels. It sets how finely the pattern is drawn, not its size, which is the Pattern Size.",
+          "group": "main",
+          "type": "int",
+          "default": 512,
+          "min": 16,
+          "max": 16384
+        },
+        {
+          "id": "pattern",
+          "label": "Pattern",
+          "help": "The Gray-Scott feed and kill rates, and how many texels are seeded.",
+          "group": "main",
+          "type": "enum",
+          "default": "stripes",
+          "enumOptions": [
+            {
+              "id": "stripes",
+              "label": "Stripes",
+              "help": "Feed and kill 0.062, about 1.7 seeds for each Pattern Size squared of surface: winding stripes."
+            },
+            {
+              "id": "dots",
+              "label": "Dots",
+              "help": "Feed 0.0367 and kill 0.0649, a tenth of the stripes' seeds: spots that multiply until they cover the surface, which can take more than the default Steps."
+            }
+          ]
+        },
+        {
+          "id": "direction",
+          "label": "Direction",
+          "help": "Which principal curvature direction the pattern lines up with, if any; the mesh needs principal directions for the other two.",
+          "group": "main",
+          "type": "enum",
+          "default": "none",
+          "enumOptions": [
+            {
+              "id": "none",
+              "label": "None",
+              "help": "The chemicals spread alike in every direction: the stripes wind freely."
+            },
+            {
+              "id": "maximal",
+              "label": "Maximal Curvature",
+              "help": "Along the direction across the ridges and valleys."
+            },
+            {
+              "id": "minimal",
+              "label": "Minimal Curvature",
+              "help": "Along the ridges and valleys."
+            }
+          ]
+        },
+        {
+          "id": "anisotropyScale",
+          "label": "Anisotropy Scale",
+          "help": "With a Direction, how much more slowly the chemicals spread across it than along it: lengths across the direction count sqrt(1 + scale) times longer. 0 makes no difference. The program's anisotropy scale.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1000.0,
+          "decimals": 2
+        },
+        {
+          "id": "steps",
+          "label": "Steps",
+          "help": "How many time steps the pattern grows for. It spreads from the seeds and fills the surface over the first few hundred, then slowly settles. The program's output steps.",
+          "group": "main",
+          "type": "int",
+          "default": 1000,
+          "min": 1,
+          "max": 100000
+        },
+        {
+          "id": "patternSize",
+          "label": "Pattern Size",
+          "help": "The period of the pattern on the surface: the distance from one stripe, or dot, to the next. It is drawn with however many texels the Texture Size gives it; the log says how many, and warns below 6. The default, 3% of the bounding box diagonal, is about what the program draws on a compact mesh at 512².",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag003",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "anisotropyExponent",
+          "label": "Anisotropy Exponent",
+          "help": "With a Direction, how the anisotropy depends on how different the two curvatures are: 0 makes it the same wherever there is a direction; above 0 it fades where the surface curves alike in every direction. The program's anisotropy exponent.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 4.0,
+          "decimals": 2
+        },
+        {
+          "id": "timeStep",
+          "label": "Time Step",
+          "help": "The length of each step. Larger grows the pattern in fewer steps, until the explicit reaction term becomes unstable. The program's speed.",
+          "group": "advanced",
+          "type": "double",
+          "default": 10.0,
+          "min": 0.01,
+          "max": 100.0,
+          "decimals": 2
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value places the seeds, and so the pattern, exactly reproducibly.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": [
+        "WT",
+        "TX"
+      ],
+      "referenceIds": [
+        "prada2018gradient"
+      ]
+    }
+  ]
+}

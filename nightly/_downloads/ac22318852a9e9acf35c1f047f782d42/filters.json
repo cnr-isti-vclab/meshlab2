@@ -1,0 +1,778 @@
+{
+  "pluginId": "meshlab2.filter.create",
+  "references": [
+    {
+      "id": "barber1996quickhull",
+      "type": "article-journal",
+      "title": "The quickhull algorithm for convex hulls",
+      "author": [
+        { "family": "Barber", "given": "C. Bradford" },
+        { "family": "Dobkin", "given": "David P." },
+        { "family": "Huhdanpaa", "given": "Hannu" }
+      ],
+      "container-title": "ACM Transactions on Mathematical Software",
+      "volume": "22",
+      "issue": "4",
+      "page": "469-483",
+      "issued": { "date-parts": [[1996]] },
+      "DOI": "10.1145/235815.235821"
+    }
+  ],
+  "filters": [
+    {
+      "id": "create_tetrahedron",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Tetrahedron",
+      "pythonName": "create_tetrahedron",
+      "shortDescription": "Creates a Tetrahedron.",
+      "longDescriptionMarkdown": "Create a Tetrahedron",
+      "tags": [
+        "create",
+        "platonic"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Tetrahedron",
+      "parameters": []
+    },
+    {
+      "id": "create_icosahedron",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Icosahedron",
+      "pythonName": "create_icosahedron",
+      "shortDescription": "Creates an Icosahedron.",
+      "longDescriptionMarkdown": "Create an Icosahedron",
+      "tags": [
+        "create",
+        "platonic"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Icosahedron",
+      "parameters": []
+    },
+    {
+      "id": "create_dodecahedron",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Dodecahedron",
+      "pythonName": "create_dodecahedron",
+      "shortDescription": "Creates a Dodecahedron.",
+      "longDescriptionMarkdown": "Create a Dodecahedron",
+      "tags": [
+        "create",
+        "platonic"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Dodecahedron",
+      "parameters": []
+    },
+    {
+      "id": "create_symmetric_dodecahedron",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Symmetric Dodecahedron",
+      "pythonName": "create_symmetric_dodecahedron",
+      "shortDescription": "Creates a symmetrically triangulated Dodecahedron.",
+      "longDescriptionMarkdown": "Create a Dodecahedron, but triangulated with an additional vertex in the middle of each face to preserve symmetry.",
+      "tags": [
+        "create",
+        "platonic"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Symmetric Dodecahedron",
+      "parameters": []
+    },
+    {
+      "id": "create_octahedron",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Octahedron",
+      "pythonName": "create_octahedron",
+      "shortDescription": "Creates an Octahedron.",
+      "longDescriptionMarkdown": "Create an Octahedron",
+      "tags": [
+        "create",
+        "platonic"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Octahedron",
+      "parameters": []
+    },
+    {
+      "id": "create_hexahedron",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Hexahedron",
+      "pythonName": "create_hexahedron",
+      "shortDescription": "Create a box: a cube, or a hexahedron with a side length you choose.",
+      "longDescriptionMarkdown": "Creates a new layer holding an axis-aligned **hexahedron** centred on the origin \u2014 a **box**, and with equal sides a **cube**.\n\n**Side Length** sets the length of every edge, so the result is always a cube; scale it afterwards for a box with unequal sides.\n\nThe six faces are quads, kept as pairs of triangles with the diagonal marked faux, so the box displays as six faces rather than twelve.",
+      "tags": [
+        "create",
+        "hexahedron",
+        "box",
+        "cube",
+        "primitive"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Hexahedron",
+      "parameters": [
+        {
+          "id": "size",
+          "label": "Side Length",
+          "help": "Length of each side of the box.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        }
+      ]
+    },
+    {
+      "id": "create_annulus",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Annulus",
+      "pythonName": "create_annulus",
+      "shortDescription": "Creates a flat annulus (holed disk).",
+      "longDescriptionMarkdown": "Create an Annulus e.g. a flat region bounded by two concentric circles, or a holed disk.",
+      "tags": [
+        "create",
+        "annulus",
+        "disk"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Annulus",
+      "parameters": [
+        {
+          "id": "inner_radius",
+          "label": "Inner Radius",
+          "help": "Inner radius of the annulus.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "outer_radius",
+          "label": "Outer Radius",
+          "help": "Outer radius of the annulus.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "sides",
+          "label": "Sides",
+          "help": "Number of sides of the polygonal approximation.",
+          "group": "main",
+          "type": "int",
+          "default": 32,
+          "min": 3,
+          "max": 1024
+        }
+      ]
+    },
+    {
+      "id": "create_circle",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Circle",
+      "pythonName": "create_circle",
+      "shortDescription": "Creates a circle, or any regular polygon, as a closed polyline.",
+      "longDescriptionMarkdown": "Creates a new layer holding a **circle** as a closed **polyline**: a ring of vertices joined by edges, with no faces. Polylines are the edge-based curves MeshLab uses for sections, contours and outlines — this makes one from nothing, to measure against, to sweep along, or to project onto a surface.\n\n**Sides** is how many segments approximate the curve, which also makes this a general regular-polygon generator: 3 draws a triangle, 5 a pentagon, 6 a hexagon, and a couple of hundred a circle no viewport will show as faceted.\n\n**Normal** turns the circle to face any direction. It is always centred on the origin and lies in the plane at right angles to that direction.\n\nFor a *filled* flat ring with faces rather than a curve, use **Create Annulus**.",
+      "tags": [
+        "create",
+        "circle",
+        "polyline",
+        "curve",
+        "polygon",
+        "ring",
+        "edge mesh",
+        "primitive"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Circle",
+      "parameters": [
+        {
+          "id": "radius",
+          "label": "Radius",
+          "help": "Distance from the centre to each vertex.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "sides",
+          "label": "Sides",
+          "help": "Number of segments the circle is approximated by. Small values give a regular polygon: 3 a triangle, 6 a hexagon.",
+          "group": "main",
+          "type": "int",
+          "default": 64,
+          "min": 3,
+          "max": 100000
+        },
+        {
+          "id": "axis",
+          "label": "Normal",
+          "help": "Direction the polyline faces. It lies in the plane through the origin at right angles to this. Need not be normalized.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 0.0, 1.0]
+        }
+      ]
+    },
+    {
+      "id": "create_square",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Square",
+      "pythonName": "create_square",
+      "shortDescription": "Creates a square as a closed polyline.",
+      "longDescriptionMarkdown": "Creates a new layer holding a **square** as a closed **polyline**: four vertices, four edges, no faces. Polylines are the edge-based curves MeshLab uses for sections, contours and outlines — this makes one from nothing, as a frame, a footprint, or a path to measure against.\n\n**Side Length** is the length of each of the four edges; the square is centred on the origin, so it reaches half of that either side along each of its in-plane directions.\n\n**Normal** turns the square to face any direction. Its sides stay square to the two in-plane axes rather than its corners, which is the difference between this and asking **Create Circle** for four sides.\n\nFor a *filled* square with faces rather than a curve, use **Create Grid**, or scale a **Create Hexahedron** flat.",
+      "tags": [
+        "create",
+        "square",
+        "rectangle",
+        "polyline",
+        "curve",
+        "frame",
+        "edge mesh",
+        "primitive"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Square",
+      "parameters": [
+        {
+          "id": "size",
+          "label": "Side Length",
+          "help": "Length of each of the four edges.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "axis",
+          "label": "Normal",
+          "help": "Direction the polyline faces. It lies in the plane through the origin at right angles to this. Need not be normalized.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 0.0, 1.0]
+        }
+      ]
+    },
+    {
+      "id": "create_sphere",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Sphere",
+      "pythonName": "create_sphere",
+      "shortDescription": "Creates a Sphere by recursive subdivision of an Icosahedron.",
+      "longDescriptionMarkdown": "Create a Sphere, whose topology is obtained as regular subdivision of an icosahedron.",
+      "tags": [
+        "create",
+        "sphere"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Sphere",
+      "parameters": [
+        {
+          "id": "radius",
+          "label": "Radius",
+          "help": "Radius of the sphere.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "subdiv",
+          "label": "Subdivision Level",
+          "help": "Number of recursive subdivisions. 0=icosahedron, 3=1280 faces, max=8.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 0,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "create_sphere_cap",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Sphere Cap",
+      "pythonName": "create_sphere_cap",
+      "shortDescription": "Creates a triangulated unit-radius spherical cap from a refined hexagonal disk.",
+      "longDescriptionMarkdown": "Creates a unit-radius spherical cap above the XY plane, with its circular boundary in the plane and its axis along +Z. The cap starts as a six-triangle disk; each subdivision splits every triangle into four, redistributes the interior vertices by Laplacian smoothing, and then lifts all vertices onto the sphere. This construction gives a regular, compact triangulation for shallow caps, but it is not a general-purpose spherical mesher. Triangle distortion grows toward the boundary for wide caps, becoming severe as the cap approaches a hemisphere.\n\n**Cap Half-Angle** is the polar angle from the +Z axis out to the cap boundary, so it is half the cap's full angular diameter: 30° spans a 60° cap, and a hemisphere would be 90°. The filter stops at 89.5° because this disk-based parameterization degenerates at the hemisphere limit. For a well-shaped hemisphere or a wider spherical patch, start from a complete sphere and extract the required region instead.",
+      "tags": [
+        "create",
+        "sphere",
+        "cap"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Sphere Cap",
+      "parameters": [
+        {
+          "id": "half_angle",
+          "label": "Cap Half-Angle",
+          "help": "Polar angle in degrees from the cap axis to its boundary, i.e. half the full angular diameter. A hemisphere would be 90°, where this construction degenerates.",
+          "group": "main",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.5,
+          "max": 89.5,
+          "decimals": 2
+        },
+        {
+          "id": "subdiv",
+          "label": "Subdivision Level",
+          "help": "Number of recursive refinements of the initial six triangles. Level n creates 6 × 4^n faces.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 0,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "id": "create_points_on_sphere",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Points on a Sphere",
+      "pythonName": "create_points_on_sphere",
+      "shortDescription": "Creates a point cloud distributed on a unit sphere.",
+      "longDescriptionMarkdown": "Create a spherical point cloud, it can be random or regularly distributed.",
+      "tags": [
+        "create",
+        "point cloud",
+        "sphere",
+        "sampling"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Points on Sphere",
+      "parameters": [
+        {
+          "id": "point_num",
+          "label": "Number of Points",
+          "help": "Approximate number of points to generate.",
+          "group": "main",
+          "type": "int",
+          "default": 100,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "technique",
+          "label": "Generation Technique",
+          "help": "Strategy used to distribute points on the sphere.",
+          "group": "main",
+          "type": "enum",
+          "default": "fibonacci",
+          "enumOptions": [
+            {
+              "id": "montecarlo",
+              "label": "Monte Carlo (random)"
+            },
+            {
+              "id": "discoball",
+              "label": "Disco Ball (regular)"
+            },
+            {
+              "id": "octahedron",
+              "label": "Recursive Octahedron"
+            },
+            {
+              "id": "fibonacci",
+              "label": "Fibonacci"
+            }
+          ]
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the Monte Carlo point set exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "create_points_on_spherical_cap",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Points on a Spherical Cap",
+      "pythonName": "create_points_on_spherical_cap",
+      "shortDescription": "Creates an area-uniform point cloud on a unit-sphere cap.",
+      "longDescriptionMarkdown": "Creates points on the surface of a unit-sphere cap centred on **Cap Direction** and bounded by **Cap Half-Angle** $\\alpha$. Every generated point also receives its outward radial normal. Both techniques are uniform with respect to spherical surface area: equivalently, $\\cos\\theta$ is distributed uniformly in $[\\cos\\alpha,1]$, rather than $\\theta$ being distributed uniformly. **Monte Carlo** generates independent random samples and can be reproduced with a non-zero seed. **Fibonacci** is deterministic and uses VCGLib's direct equal-area spherical-cap construction, producing the exact requested count without first generating and discarding points from a complete sphere. A half-angle of $180^\\circ$ covers the complete sphere.",
+      "tags": [
+        "create",
+        "point cloud",
+        "sphere",
+        "spherical cap",
+        "sampling"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Points on Spherical Cap",
+      "parameters": [
+        {
+          "id": "point_num",
+          "label": "Number of Points",
+          "help": "Exact number of points to generate.",
+          "group": "main",
+          "type": "int",
+          "default": 100,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "direction",
+          "label": "Cap Direction",
+          "help": "Direction from the sphere centre to the centre of the cap.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 1.0, 0.0]
+        },
+        {
+          "id": "half_angle",
+          "label": "Cap Half-Angle",
+          "help": "Polar angle in degrees from the cap axis to its boundary; 90 is a hemisphere and 180 covers the complete sphere.",
+          "group": "main",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 2
+        },
+        {
+          "id": "technique",
+          "label": "Generation Technique",
+          "help": "Random Monte Carlo sampling or deterministic Fibonacci sampling.",
+          "group": "main",
+          "type": "enum",
+          "default": "fibonacci",
+          "enumOptions": [
+            {
+              "id": "montecarlo",
+              "label": "Monte Carlo (random)"
+            },
+            {
+              "id": "fibonacci",
+              "label": "Fibonacci"
+            }
+          ]
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run; any other value makes Monte Carlo sampling exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "create_cone",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Cone",
+      "pythonName": "create_cone",
+      "shortDescription": "Creates a Cone or truncated cone.",
+      "longDescriptionMarkdown": "Create a Cone",
+      "tags": [
+        "create",
+        "cone"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Cone",
+      "parameters": [
+        {
+          "id": "r0",
+          "label": "Bottom Radius",
+          "help": "Radius of the bottom circle.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "r1",
+          "label": "Top Radius",
+          "help": "Radius of the top circle.",
+          "group": "main",
+          "type": "double",
+          "default": 2.0,
+          "min": 0.0,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "h",
+          "label": "Height",
+          "help": "Height of the cone.",
+          "group": "main",
+          "type": "double",
+          "default": 3.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "subdiv",
+          "label": "Sides",
+          "help": "Number of sides of the polygonal approximation.",
+          "group": "main",
+          "type": "int",
+          "default": 36,
+          "min": 3,
+          "max": 1024
+        }
+      ]
+    },
+    {
+      "id": "create_cylinder",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Cylinder",
+      "pythonName": "create_cylinder",
+      "shortDescription": "Creates a cylinder of the given radius and height around an arbitrary axis.",
+      "longDescriptionMarkdown": "Creates a cylinder centred on the origin, like **Create Cone** with equal radii but with a choice of axis and a tessellation that can be refined along its length.\n\n*Sides* sets the angular tessellation; *Stacks* cuts the side wall into rings along the axis. One stack is enough for a cylinder that will only be rendered — add more when something downstream needs to deform or resample the side wall, since a single quad strip has no interior vertices to move.\n\n*Axis* need not be normalized; only its direction is used, and the cylinder is always centred on the origin, spanning half the height either side.",
+      "tags": [
+        "create",
+        "cylinder",
+        "primitive"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Cylinder",
+      "parameters": [
+        {
+          "id": "radius",
+          "label": "Radius",
+          "help": "Radius of the cylinder.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "height",
+          "label": "Height",
+          "help": "Length of the cylinder along its axis.",
+          "group": "main",
+          "type": "double",
+          "default": 3.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "sides",
+          "label": "Sides",
+          "help": "Number of sides of the polygonal approximation.",
+          "group": "main",
+          "type": "int",
+          "default": 36,
+          "min": 3,
+          "max": 1024
+        },
+        {
+          "id": "stacks",
+          "label": "Stacks",
+          "help": "Number of segments along the axis. One leaves the side wall as a single band of quads; raise it when the mesh will be deformed or resampled.",
+          "group": "main",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 1024
+        },
+        {
+          "id": "capped",
+          "label": "Close the ends",
+          "help": "Add a flat cap at each end. Without them the result is an open tube.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "axis",
+          "label": "Axis",
+          "help": "Direction of the cylinder's axis. Need not be normalized, and its sign makes no difference: the cylinder is centred on the origin.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "axis",
+          "default": [0.0, 1.0, 0.0]
+        }
+      ]
+    },
+    {
+      "id": "create_torus",
+      "categories": ["Creation/Primitives"],
+      "name": "Create Torus",
+      "pythonName": "create_torus",
+      "shortDescription": "Creates a Torus.",
+      "longDescriptionMarkdown": "Create a Torus",
+      "tags": [
+        "create",
+        "torus"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "Torus",
+      "parameters": [
+        {
+          "id": "h_radius",
+          "label": "Horizontal Radius",
+          "help": "Radius of the whole horizontal ring of the torus.",
+          "group": "main",
+          "type": "double",
+          "default": 3.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "v_radius",
+          "label": "Vertical Radius",
+          "help": "Radius of the vertical cross-section of the ring.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-08,
+          "max": 100000000.0,
+          "decimals": 4
+        },
+        {
+          "id": "h_subdiv",
+          "label": "Horizontal Subdivisions",
+          "help": "Subdivision steps around the ring.",
+          "group": "main",
+          "type": "int",
+          "default": 24,
+          "min": 3,
+          "max": 1024
+        },
+        {
+          "id": "v_subdiv",
+          "label": "Vertical Subdivisions",
+          "help": "Subdivision steps of the cross-section circle.",
+          "group": "main",
+          "type": "int",
+          "default": 12,
+          "min": 3,
+          "max": 1024
+        }
+      ]
+    },
+    {
+      "id": "create_plane_from_selection",
+      "categories": ["Creation/Primitives", "Measurement/Geometric"],
+      "name": "Create Plane from Selection",
+      "pythonName": "create_plane_from_selection",
+      "shortDescription": "Creates a quad on the plane fitting the current selection.",
+      "longDescriptionMarkdown": "Fits a plane to the selected vertices (or vertices of selected faces) of the current mesh and creates a new planar quad mesh aligned to that plane.",
+      "tags": [
+        "create",
+        "plane",
+        "selection",
+        "fitting"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "fitted plane",
+      "parameters": [
+        {
+          "id": "extent",
+          "label": "Extent",
+          "help": "Size of the plane relative to the selection bounding box on the plane. 1.0 = same size, 1.1 = 10% larger.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.01,
+          "max": 10.0,
+          "decimals": 3
+        },
+        {
+          "id": "subdiv",
+          "label": "Subdivisions",
+          "help": "Number of subdivisions along each side of the plane.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 256
+        }
+      ]
+    },
+    {
+      "id": "create_convex_hull",
+      "categories": ["Creation/Reconstruction"],
+      "referenceIds": ["barber1996quickhull"],
+      "name": "Create Convex Hull",
+      "pythonName": "create_convex_hull",
+      "shortDescription": "Create the convex hull of the current mesh or point cloud.",
+      "longDescriptionMarkdown": "Creates a new layer holding the **convex hull** of the current layer: the boundary of the smallest convex set containing all of its vertices.\n\nOnly the vertex positions are used, so this works on a point cloud just as well as on a mesh; faces, if any, are ignored. Every hull vertex is one of the input points, and interior points are discarded — which is why the result is a new layer rather than a modification of the current one.\n\nAt least 4 vertices are required, and they must not all be coincident, collinear, or coplanar.\n\nImplemented with VCGLib's Quickhull.",
+      "tags": [
+        "convex hull",
+        "quickhull",
+        "point cloud",
+        "reconstruction",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "hull",
+      "parameters": []
+    }
+  ]
+}

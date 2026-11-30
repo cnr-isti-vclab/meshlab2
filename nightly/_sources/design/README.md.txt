@@ -44,7 +44,7 @@ Three kinds of document live here, and the distinction is worth keeping:
 
 | Document | Status |
 | --- | --- |
-| [Testing Framework](proposals/testing_framework.md) | Source audit and proposed test organization: trustworthy GPU exit status, execution metadata, a measured file map, and document/view/Python boundary coverage. Not implemented; mapping awaits approval. |
+| [Testing Framework](proposals/testing_framework.md) | Hybrid per-plugin/shared test organization, [419-definition split map](proposals/testing_split_map.md), smoke timings, execution metadata, and document/view/Python boundary coverage. Not implemented; maps await approval. |
 | [LLM Integration](proposals/llm_integration.md) | Option space for driving MeshLab from a model. Not implemented. |
 | [Filter Representation](proposals/filter_representation.md) | What a filter works on and produces (`Mesh/Triangle`, `Point Cloud`, ...) as a classification facet beside the category; moved out of Vocabulary. Not implemented. |
 | [Usage Statistics](proposals/usage_statistics.md) | Aggregate usage collection in two channels: an update check that counts installs by version and platform without an identifier, and an opt-in session digest the census lets you reweight. Privacy by construction — no free text, no timestamps, a budgeted fingerprint, country counted unlinked. Not implemented. |

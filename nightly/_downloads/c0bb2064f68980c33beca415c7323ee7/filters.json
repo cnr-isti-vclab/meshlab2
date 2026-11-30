@@ -1,0 +1,2015 @@
+{
+  "pluginId": "meshlab2.filter.trueform",
+  "references": [
+    {
+      "id": "taubin1995",
+      "type": "paper-conference",
+      "title": "A signal processing approach to fair surface design",
+      "author": [
+        { "family": "Taubin", "given": "Gabriel" }
+      ],
+      "container-title": "Proceedings of the 22nd Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '95)",
+      "publisher": "Association for Computing Machinery",
+      "page": "351-358",
+      "issued": { "date-parts": [[1995]] },
+      "DOI": "10.1145/218380.218473",
+      "URL": "https://doi.org/10.1145/218380.218473"
+    }
+  ],
+  "filters": [
+    {
+      "id": "align_layer_to_reference_by_bounding_box_trueform",
+      "categories": [
+        "Geometry/Alignment"
+      ],
+      "name": "Align Layer to Reference by Bounding Box (TrueForm)",
+      "pythonName": "align_layer_to_reference_by_bounding_box_trueform",
+      "shortDescription": "Coarsely align one layer to another by matching their oriented bounding boxes.",
+      "longDescriptionMarkdown": "Aligns the current layer to the **Reference Layer** by fitting their **oriented bounding boxes**. It needs no initial guess and no correspondences, and it is fast, which makes it the natural first step before ICP — *Align Layer to Reference by ICP (TrueForm)* can run it for you.\n\nAn oriented bounding box is only defined up to 180-degree flips about its axes, so the fit is ambiguous in principle. TrueForm resolves this by testing the candidate orientations against a spatial index of the reference and keeping the best.\n\nThe result is written to the current layer's **matrix**; vertex coordinates are not touched.\n\nImplemented with TrueForm's `fit_obb_alignment`.",
+      "tags": [
+        "trueform",
+        "alignment",
+        "registration",
+        "bounding box",
+        "coarse"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "assign_matrix",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Reference Layer",
+          "help": "The layer that stays put; the current layer is moved onto it.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "align_layer_to_reference_by_icp_trueform",
+      "categories": [
+        "Geometry/Alignment"
+      ],
+      "name": "Align Layer to Reference by ICP (TrueForm)",
+      "pythonName": "align_layer_to_reference_by_icp_trueform",
+      "shortDescription": "Align one layer to another with iterative closest point, point-to-point or point-to-plane.",
+      "longDescriptionMarkdown": "Refines the alignment of the current layer onto the **Reference Layer** by **iterative closest point**.\n\n**Metric** chooses the error being minimised:\n\n- *Point to point* — the classic formulation. Robust, but converges slowly across flat regions where many correspondences are nearly equivalent.\n- *Point to plane* — measures each correspondence along the reference's surface normal, so the current layer can slide freely along a surface. It converges in far fewer iterations on smooth geometry, and is the better default when the reference has reliable normals.\n\nICP only refines **locally**: from a poor starting position it converges confidently to the wrong answer rather than failing. **Coarse Initialization** therefore runs *Align Layer to Reference by Bounding Box (TrueForm)* first, which is usually enough to land in the right basin.\n\n**Samples** subsamples the current layer each iteration, which is what keeps large clouds tractable; 0 uses every point. **Outlier Proportion** discards that fraction of the worst correspondences each iteration, which matters when the two layers only partly overlap.\n\nThe reported **Chamfer residual** is the mean one-way distance after alignment — useful for comparing runs.\n\nThe result is written to the current layer's **matrix**; vertex coordinates are not touched.\n\nImplemented with TrueForm's `fit_icp_alignment`.",
+      "tags": [
+        "trueform",
+        "alignment",
+        "registration",
+        "icp",
+        "point to plane"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "assign_matrix",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Reference Layer",
+          "help": "The layer that stays put; the current layer is moved onto it.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "metric",
+          "label": "Metric",
+          "help": "Point to plane converges faster on smooth surfaces; point to point is safer when the reference normals are unreliable.",
+          "group": "main",
+          "type": "enum",
+          "default": "point_to_plane",
+          "enumOptions": [
+            {
+              "id": "point_to_plane",
+              "label": "Point to Plane"
+            },
+            {
+              "id": "point_to_point",
+              "label": "Point to Point"
+            }
+          ]
+        },
+        {
+          "id": "coarseInit",
+          "label": "Coarse Initialization",
+          "help": "Run a bounding-box alignment first. Leave on unless the layers are already roughly registered.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "maxIterations",
+          "label": "Max Iterations",
+          "help": "Upper bound on ICP iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 50,
+          "min": 1,
+          "max": 10000
+        },
+        {
+          "id": "samples",
+          "label": "Samples",
+          "help": "Source points sampled per iteration. 0 uses all of them, which is slower but deterministic.",
+          "group": "advanced",
+          "type": "int",
+          "default": 1000,
+          "min": 0,
+          "max": 10000000
+        },
+        {
+          "id": "minImprovement",
+          "label": "Min Relative Improvement",
+          "help": "Stop once the error improves by less than this fraction between iterations.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.001,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "outlierProportion",
+          "label": "Outlier Proportion",
+          "help": "Fraction of the worst correspondences rejected each iteration. Raise it when the two layers only partly overlap.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 0.9,
+          "decimals": 3
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "align_layer_to_reference_by_corresponding_points_trueform",
+      "categories": [
+        "Geometry/Alignment"
+      ],
+      "name": "Align Layer to Reference by Corresponding Points (TrueForm)",
+      "pythonName": "align_layer_to_reference_by_corresponding_points_trueform",
+      "shortDescription": "Align two layers whose vertices already correspond one to one, optionally solving for scale.",
+      "longDescriptionMarkdown": "Computes the transformation that best maps the current layer's vertices onto the **Reference Layer**'s, assuming the two are already in **one-to-one correspondence**: same number of live vertices, in matching order. This is the Procrustes (Kabsch) fit.\n\nUse it when the correspondence is known by construction — two states of the same mesh, a mesh and its deformed copy, or point sets you have paired yourself. When the correspondence is unknown, use *Align Layer to Reference by ICP (TrueForm)* instead, which searches for it.\n\n**Allow Uniform Scale** is the reason to reach for this filter over ICP: with correspondences given, scale can be solved for as well as rotation and translation, which no ICP variant here does. Leave it off for a rigid fit.\n\nThe result is written to the current layer's **matrix**; vertex coordinates are not touched.\n\nImplemented with TrueForm's `fit_rigid_alignment` and `fit_similarity_alignment`.",
+      "tags": [
+        "trueform",
+        "alignment",
+        "registration",
+        "procrustes",
+        "kabsch",
+        "scale"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "transformResult": "assign_matrix",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Reference Layer",
+          "help": "The layer that stays put; the current layer is moved onto it.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "allowScale",
+          "label": "Allow Uniform Scale",
+          "help": "Also solve for a single scale factor. Only possible because the correspondences are given rather than searched for.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "TM",
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "boolean",
+        "csg",
+        "exact"
+      ],
+      "id": "mesh_union_trueform",
+      "name": "Mesh Union (TrueForm)",
+      "pythonName": "mesh_union_trueform",
+      "shortDescription": "Exact boolean union of two layers.",
+      "longDescriptionMarkdown": "The union of two closed solids: everything inside either one.\n\nTrueForm evaluates booleans with **exact predicates**, so coplanar faces and near-degenerate intersections are decided consistently rather than by a tolerance. Both layers are taken in **world space**, so their layer matrices are applied first, and the result is added as a new layer with an identity matrix.\n\nThe libigl implementation of the same operation is also available and worth comparing on difficult input.",
+      "outputTag": "union",
+      "outputSource": "firstMesh",
+      "outputSecondSource": "secondMesh",
+      "parameters": [
+        {
+          "id": "firstMesh",
+          "label": "First Layer",
+          "help": "The first operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex"
+        },
+        {
+          "id": "secondMesh",
+          "label": "Second Layer",
+          "help": "The second operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "resolveSelfIntersections",
+          "label": "Resolve Self-Intersections",
+          "help": "Also resolve each operand's own self-intersections — TrueForm's 'within' request. Leave off for clean solids; turn it on when an operand crosses itself, at some extra cost. Without it a self-intersecting operand is not classified correctly.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "boolean",
+        "csg",
+        "exact"
+      ],
+      "id": "mesh_intersection_trueform",
+      "name": "Mesh Intersection (TrueForm)",
+      "pythonName": "mesh_intersection_trueform",
+      "shortDescription": "Exact boolean intersection of two layers.",
+      "longDescriptionMarkdown": "The intersection of two closed solids: only what lies inside both.\n\nTrueForm evaluates booleans with **exact predicates**, so coplanar faces and near-degenerate intersections are decided consistently rather than by a tolerance. Both layers are taken in **world space**, so their layer matrices are applied first, and the result is added as a new layer with an identity matrix.\n\nThe libigl implementation of the same operation is also available and worth comparing on difficult input.",
+      "outputTag": "intersection",
+      "outputSource": "firstMesh",
+      "outputSecondSource": "secondMesh",
+      "parameters": [
+        {
+          "id": "firstMesh",
+          "label": "First Layer",
+          "help": "The first operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex"
+        },
+        {
+          "id": "secondMesh",
+          "label": "Second Layer",
+          "help": "The second operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "resolveSelfIntersections",
+          "label": "Resolve Self-Intersections",
+          "help": "Also resolve each operand's own self-intersections — TrueForm's 'within' request. Leave off for clean solids; turn it on when an operand crosses itself, at some extra cost. Without it a self-intersecting operand is not classified correctly.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "boolean",
+        "csg",
+        "exact"
+      ],
+      "id": "mesh_difference_trueform",
+      "name": "Mesh Difference (TrueForm)",
+      "pythonName": "mesh_difference_trueform",
+      "shortDescription": "Exact boolean difference of two layers.",
+      "longDescriptionMarkdown": "The first solid with the second removed from it. Order matters: swap the two layers to get the opposite difference.\n\nTrueForm evaluates booleans with **exact predicates**, so coplanar faces and near-degenerate intersections are decided consistently rather than by a tolerance. Both layers are taken in **world space**, so their layer matrices are applied first, and the result is added as a new layer with an identity matrix.\n\nThe libigl implementation of the same operation is also available and worth comparing on difficult input.",
+      "outputTag": "difference",
+      "outputSource": "firstMesh",
+      "outputSecondSource": "secondMesh",
+      "parameters": [
+        {
+          "id": "firstMesh",
+          "label": "Layer to Cut",
+          "help": "The first operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex"
+        },
+        {
+          "id": "secondMesh",
+          "label": "Layer to Subtract",
+          "help": "The second operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "resolveSelfIntersections",
+          "label": "Resolve Self-Intersections",
+          "help": "Also resolve each operand's own self-intersections — TrueForm's 'within' request. Leave off for clean solids; turn it on when an operand crosses itself, at some extra cost. Without it a self-intersecting operand is not classified correctly.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "boolean",
+        "csg",
+        "exact"
+      ],
+      "id": "mesh_symmetric_difference_trueform",
+      "name": "Mesh Symmetric Difference (TrueForm)",
+      "pythonName": "mesh_symmetric_difference_trueform",
+      "shortDescription": "Exact boolean symmetric difference of two layers.",
+      "longDescriptionMarkdown": "Everything inside exactly one of the two solids, and nothing inside both.\n\nTrueForm's boolean primitive offers union, intersection and difference but not this one, so it is evaluated through the CSG evaluator as `(A - B) | (B - A)`. The result is the same; only the route differs.\n\nTrueForm evaluates booleans with **exact predicates**, so coplanar faces and near-degenerate intersections are decided consistently rather than by a tolerance. Both layers are taken in **world space**, so their layer matrices are applied first, and the result is added as a new layer with an identity matrix.\n\nThe libigl implementation of the same operation is also available and worth comparing on difficult input.",
+      "outputTag": "xor",
+      "outputSource": "firstMesh",
+      "outputSecondSource": "secondMesh",
+      "parameters": [
+        {
+          "id": "firstMesh",
+          "label": "First Layer",
+          "help": "The first operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex"
+        },
+        {
+          "id": "secondMesh",
+          "label": "Second Layer",
+          "help": "The second operand.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "resolveSelfIntersections",
+          "label": "Resolve Self-Intersections",
+          "help": "Also resolve each operand's own self-intersections — TrueForm's 'within' request. Leave off for clean solids; turn it on when an operand crosses itself, at some extra cost. Without it a self-intersecting operand is not classified correctly.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "boolean",
+        "csg",
+        "expression",
+        "exact"
+      ],
+      "id": "mesh_csg_expression_trueform",
+      "name": "Mesh CSG Expression (TrueForm)",
+      "pythonName": "mesh_csg_expression_trueform",
+      "shortDescription": "Evaluate a boolean expression over any number of layers in one exact pass.",
+      "longDescriptionMarkdown": "Evaluates an arbitrary constructive-solid-geometry expression over the document's layers, in a **single arrangement** rather than a chain of pairwise booleans. That matters for more than convenience: chaining booleans re-meshes and re-intersects at every step, accumulating error and cost, while one arrangement resolves all the surfaces together and classifies each region once.\n\n**Operands are layer numbers**, as shown in the layer panel. Operators, loosest-binding first:\n\n| Operator | Meaning |\n|---|---|\n| `\\\\|` | union |\n| `-` | difference |\n| `&` | intersection |\n| `~` | complement |\n\n`|` and `-` share the lowest precedence and associate to the left; `&` binds tighter; `~` binds tightest. Parentheses group.\n\nExamples:\n\n- `0 | 1 | 2` — the union of three layers\n- `(0 | 1) - 2` — two layers joined, then a third drilled out of them\n- `0 & ~1` — the part of layer 0 outside layer 1, i.e. the difference\n\nA layer may appear more than once; it becomes a single operand. Every referenced layer is taken in world space.\n\n**Sheets.** A layer listed in *Sheets* enters the expression as an **open oriented surface** rather than a solid: it cuts the other operands without enclosing any volume of its own, and its operand bit means *behind the surface*, on the far side of its normals. Anything can be a sheet — a plane, a curved terrain, a trimmed patch — and it need not be closed or even reach past the solid it divides.\n\nFor a cube as layer 0 and a surface through it as layer 1, `0 - 1` is the piece in front of the surface and `0 & 1` the piece behind it, each capped along the cut and watertight. Leave *Sheets* empty and every operand is a solid, which is what a closed mesh should be.",
+      "outputTag": "csg",
+      "parameters": [
+        {
+          "id": "expression",
+          "label": "Expression",
+          "help": "A boolean expression over layer numbers, e.g. (0 | 1) - 2. Operators: | union, - difference, & intersection, ~ complement.",
+          "group": "main",
+          "type": "string",
+          "default": "0 | 1"
+        },
+        {
+          "id": "sheets",
+          "label": "Sheets",
+          "help": "Layer numbers to treat as open cutting surfaces rather than solids, e.g. 1 2. Each must also appear in the expression. Leave empty to treat every operand as a solid.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "resolveSelfIntersections",
+          "label": "Resolve Self-Intersections",
+          "help": "Also resolve each operand's own self-intersections — TrueForm's 'within' request. Leave off for clean solids; turn it on when an operand crosses itself, at some extra cost. Without it a self-intersecting operand is not classified correctly.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "boolean",
+        "csg",
+        "domain",
+        "decomposition",
+        "exact"
+      ],
+      "id": "split_into_solid_domains_trueform",
+      "name": "Split into Solid Domains (TrueForm)",
+      "pythonName": "split_into_solid_domains_trueform",
+      "shortDescription": "Split the volume the layers enclose into one watertight layer per region.",
+      "longDescriptionMarkdown": "Builds one arrangement of the listed layers and emits **every region of space they enclose** as its own watertight layer. Two overlapping solids give three: what only the first encloses, what only the second encloses, and what both do. A self-intersecting layer decomposes on its own, into the regions its surface actually bounds.\n\nThis has no equivalent anywhere else in MeshLab. A boolean answers one question about one region and merges everything else away; *Split into Connected Components* separates surfaces that are already apart. Neither can hand you the pieces a set of overlapping solids cuts space into, which is what a bill of materials, a contact analysis or a volumetric mesh generator needs.\n\n**Layers** are layer numbers as shown in the layer panel, separated by spaces or commas; a single number is a valid answer. **Sheets** names those of them that are open cutting surfaces rather than solids, exactly as in *Mesh CSG Expression* — a solid crossed by a sheet decomposes into the pieces on either side of it.\n\nEach output layer is closed and named for the domain it carries. The unbounded outside is not one of them, and the layer matrices are baked in, so every layer is world-space geometry. Reads TrueForm's `make_csg_domains`.",
+      "outputTag": "domain %1",
+      "parameters": [
+        {
+          "id": "layers",
+          "label": "Layers",
+          "help": "The layer numbers to decompose, e.g. 0 1 2. A single layer decomposes into the regions its own surface encloses.",
+          "group": "main",
+          "type": "string",
+          "default": "0 1"
+        },
+        {
+          "id": "sheets",
+          "label": "Sheets",
+          "help": "Which of those layers are open cutting surfaces rather than solids, e.g. 1. Leave empty to treat every layer as a solid.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "resolveSelfIntersections",
+          "label": "Resolve Self-Intersections",
+          "help": "Also resolve each operand's own self-intersections — TrueForm's 'within' request. Leave off for clean solids; turn it on when an operand crosses itself, at some extra cost. Without it a self-intersecting operand is not classified correctly.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Document/Layer"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "layer",
+        "connected components",
+        "split"
+      ],
+      "id": "split_into_connected_components_trueform",
+      "name": "Split into Connected Components (TrueForm)",
+      "pythonName": "split_into_connected_components_trueform",
+      "shortDescription": "Split a layer into one layer per connected surface, computed in parallel.",
+      "longDescriptionMarkdown": "Splits the layer into one new layer per connected surface, exactly as *Split into Connected Components* does — this is the same operation through TrueForm, which labels the faces in parallel and emits the components in one pass. On a million-face mesh that is the difference worth having; on a small one the two are indistinguishable.\n\n**Connectivity** chooses what counts as joining two faces, and all three standards are one call each.\n\n| Setting | Two faces are joined when |\n|---|---|\n| Manifold edges | a chain of shared edges links them, counting only edges that exactly two faces use |\n| Any shared edge | a chain of shared edges links them, however many faces use each |\n| Any shared vertex | a chain of shared vertices links them |\n\nThe default separates at seams: a **boundary** edge joins nothing, and neither does an edge three or more faces meet along, so sheets passing through a shared seam come back as separate layers. *Any shared edge* walks through such a seam and reproduces what *Split into Connected Components* does there; *any shared vertex* additionally joins pieces that only touch at a single point. On a manifold mesh all three agree.\n\nWeld first with *Remove Duplicate Vertices (TrueForm)* if a layer arrived as a triangle soup: unwelded faces share nothing at all, and every one of them is its own component under any setting.\n\nThe source layer is kept, and the layer matrix is baked into the results. Reads TrueForm's `make_manifold_edge_connected_component_labels`, `make_edge_connected_component_labels` or `make_vertex_connected_component_labels`, then `split_into_components`.",
+      "outputTag": "part %1",
+      "parameters": [
+        {
+          "id": "connectivity",
+          "label": "Connectivity",
+          "help": "What counts as joining two faces. Manifold edges keep sheets that meet at a seam apart; any shared edge walks through the seam; any shared vertex also joins pieces that only touch at a point.",
+          "group": "main",
+          "type": "enum",
+          "default": "manifold",
+          "enumOptions": [
+            {
+              "id": "manifold",
+              "label": "Manifold edges \u2014 seams separate"
+            },
+            {
+              "id": "edge",
+              "label": "Any shared edge \u2014 vcglib-compatible"
+            },
+            {
+              "id": "vertex",
+              "label": "Any shared vertex"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Repair/Topology"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "tags": [
+        "trueform",
+        "repair",
+        "shell",
+        "self-intersection",
+        "3d printing"
+      ],
+      "id": "extract_outer_shell_trueform",
+      "name": "Extract Outer Shell (TrueForm)",
+      "pythonName": "extract_outer_shell_trueform",
+      "shortDescription": "Keep only the outermost surface of a layer, discarding internal shells.",
+      "longDescriptionMarkdown": "Resolves the layer's self-intersections and keeps only the **outermost** boundary, dropping every internal shell and any surface enclosed by another.\n\nThis is the repair step for geometry assembled from overlapping parts — kitbashed models, scans merged from several pieces, or anything destined for 3D printing, where interior walls are invisible but still slow slicing and can confuse a slicer about what is solid.\n\nThe input should be solid rather than an open sheet: an open surface has no inside, so there is no outer shell to extract.",
+      "outputTag": "outer shell",
+      "parameters": [
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "categories": [
+        "Creation/Primitives"
+      ],
+      "id": "create_polyline_from_self_intersections_trueform",
+      "name": "Create Polyline from Self-Intersections (TrueForm)",
+      "pythonName": "create_polyline_from_self_intersections_trueform",
+      "shortDescription": "Extract the curve where a mesh passes through itself, as a polyline layer.",
+      "longDescriptionMarkdown": "Extracts the exact curve along which the layer intersects **itself**, as a new polyline layer.\n\n*Select Self Intersecting Faces* marks the faces involved; this gives the intersection itself, which is what you need to see where the problem is rather than merely that it exists — and, being exact geometry rather than a selection, it can be measured, exported, or swept into a tube.\n\nA clean mesh produces nothing, and the filter says so.",
+      "tags": [
+        "trueform",
+        "self-intersection",
+        "curve",
+        "polyline",
+        "diagnostic"
+      ],
+      "outputTag": "self-intersections",
+      "parameters": [
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "categories": [
+        "Creation/Primitives"
+      ],
+      "id": "create_polyline_from_mesh_intersection_trueform",
+      "name": "Create Polyline from Mesh Intersection (TrueForm)",
+      "pythonName": "create_polyline_from_mesh_intersection_trueform",
+      "shortDescription": "Extract the curve where two layers cross, as a polyline layer.",
+      "longDescriptionMarkdown": "Extracts the exact curve along which two layers intersect, as a new polyline layer. Both are taken in world space, so their layer matrices are applied first.\n\nThe curve is computed with the same exact arrangement the booleans use, so it is the true intersection rather than a sampled approximation, and it is usable as a construction line — a seam to cut along, a profile to sweep, or a measurement.\n\nLayers that do not touch produce nothing.",
+      "tags": [
+        "trueform",
+        "intersection",
+        "curve",
+        "polyline",
+        "exact"
+      ],
+      "outputTag": "intersection curve",
+      "outputSource": "firstMesh",
+      "outputSecondSource": "secondMesh",
+      "parameters": [
+        {
+          "id": "firstMesh",
+          "label": "First Layer",
+          "help": "The first layer.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex"
+        },
+        {
+          "id": "secondMesh",
+          "label": "Second Layer",
+          "help": "The second layer.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "resolveSelfIntersections",
+          "label": "Resolve Self-Intersections",
+          "help": "Also resolve each operand's own self-intersections — TrueForm's 'within' request. Leave off for clean solids; turn it on when an operand crosses itself, at some extra cost. Without it a self-intersecting operand is not classified correctly.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "categories": [
+        "Creation/Primitives"
+      ],
+      "id": "create_polyline_from_scalar_isocontour_trueform",
+      "name": "Create Polyline from Scalar Isocontour (TrueForm)",
+      "pythonName": "create_polyline_from_scalar_isocontour_trueform",
+      "shortDescription": "Extract contour lines of the per-vertex scalar field as polylines on the surface.",
+      "longDescriptionMarkdown": "Extracts level sets of the **per-vertex scalar field** as polylines lying exactly on the surface.\n\nThis turns every scalar MeshLab can compute into something with extractable contours: geodesic distance from a point or a border, curvature, ambient occlusion, shape diameter, raster coverage, or anything written by *Compute Vertex Scalar by Expression*. Contours of a geodesic distance are isodistance rings; of a height field, topographic contour lines.\n\n**Contours** sets how many levels are extracted. They are spaced evenly and placed strictly *inside* the range, never at its extremes, where a contour is either empty or the whole boundary.\n\nBy default the range is the field's own minimum and maximum. Enable **Use Custom Range** to contour a chosen band instead — useful when a few outliers would otherwise compress every contour into a corner of the model.\n\nA constant field has no contours, and the filter says so rather than returning an empty layer.\n\nAll the levels land in one layer, so every edge carries **the value of the contour it belongs to** as its scalar. Run *Colorize Edges by Scalar* on the result to tell the levels apart; without that they draw in one flat colour. The scalars survive a PLY round trip, so the layer can be saved and re-colored later.",
+      "tags": [
+        "trueform",
+        "isocontour",
+        "scalar",
+        "curve",
+        "polyline",
+        "level set"
+      ],
+      "outputTag": "isocontours",
+      "parameters": [
+        {
+          "id": "contourCount",
+          "label": "Contours",
+          "help": "How many evenly spaced contour levels to extract.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "id": "useCustomRange",
+          "label": "Use Custom Range",
+          "help": "Contour a chosen value band instead of the field's full min-max range.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "minValue",
+          "label": "Min",
+          "help": "Lower end of the contoured range. Ignored unless Use Custom Range is on.",
+          "group": "advanced",
+          "type": "double",
+          "default": "@qualityVMin",
+          "decimals": 6
+        },
+        {
+          "id": "maxValue",
+          "label": "Max",
+          "help": "Upper end of the contoured range. Ignored unless Use Custom Range is on.",
+          "group": "advanced",
+          "type": "double",
+          "default": "@qualityVMax",
+          "decimals": 6
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "categories": [
+        "Creation/Primitives"
+      ],
+      "outputTag": "rim %1",
+      "id": "create_polyline_from_boundary_rims_trueform",
+      "name": "Create Polyline from Boundary Rims (TrueForm)",
+      "pythonName": "create_polyline_from_boundary_rims_trueform",
+      "shortDescription": "Extract each boundary curve of an open mesh as its own polyline layer.",
+      "longDescriptionMarkdown": "Walks the layer's boundary edges into **rims** and creates one polyline layer per rim, tagged with its number and whether it closes.\n\nA rim ends where the boundary stops passing straight through, so a boundary that pinches — one vertex the boundary reaches more than twice — comes back as its separate pieces rather than as one figure eight. Every layer this produces is therefore a **simple curve**, which is what makes it usable: measurable as a length, sweepable by *Create Tube from Polyline (TrueForm)*, or usable to drive a hole fill. A closed rim's polyline runs back to its first vertex; an open one has two loose ends.\n\nOn a consistently wound mesh each rim runs the way its faces wind their boundary, so the direction is meaningful rather than arbitrary.\n\nA closed surface has no boundary and so no rims, and the filter says so rather than creating an empty layer. *Measure Mesh Health (TrueForm)* reports the rim count without creating anything.",
+      "tags": [
+        "trueform",
+        "boundary",
+        "border",
+        "curve",
+        "polyline",
+        "hole"
+      ],
+      "parameters": [
+      ]
+    },
+    {
+      "id": "create_tube_from_polyline_trueform",
+      "name": "Create Tube from Polyline (TrueForm)",
+      "pythonName": "create_tube_from_polyline_trueform",
+      "categories": [
+        "Creation/Primitives"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireEdges": true
+      },
+      "shortDescription": "Sweep a circular profile along a polyline to make a solid tube.",
+      "longDescriptionMarkdown": "Sweeps a circular profile along each path of a polyline layer, producing a solid tube.\n\nThe *Create Polyline* filters produce edge meshes, which render as hairlines and cannot be shaded, exported to a solid format, or printed. This turns one into geometry — so a measured cross-section, an intersection seam, or a set of isocontours becomes something you can look at properly or fabricate.\n\n**Radius** is the tube radius and **Sides** the number of segments around it; 8 is smooth enough for most uses, more for close-ups.\n\nEdges are chained into paths first. A vertex where three or more edges meet cannot be swept unambiguously, so the polyline is **split** there rather than branched, and the count of such junctions is reported.",
+      "tags": [
+        "trueform",
+        "tube",
+        "sweep",
+        "polyline",
+        "curve"
+      ],
+      "outputTag": "tube",
+      "parameters": [
+        {
+          "id": "radius",
+          "label": "Radius",
+          "help": "Radius of the swept profile.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag001",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "segments",
+          "label": "Sides",
+          "help": "Number of segments around the tube. Higher is smoother and heavier.",
+          "group": "main",
+          "type": "int",
+          "default": 8,
+          "min": 3,
+          "max": 256
+        }
+      ]
+    },
+    {
+      "id": "compute_signed_distance_to_mesh_trueform",
+      "name": "Compute Signed Distance to Mesh (TrueForm)",
+      "pythonName": "compute_signed_distance_to_mesh_trueform",
+      "categories": [
+        "Attribute/Scalar"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputModifies": [
+        "VQ"
+      ],
+      "shortDescription": "Store each vertex's signed distance to another layer's surface in vertex scalar.",
+      "longDescriptionMarkdown": "Writes, for every vertex, its distance to the nearest point of the reference layer's surface — **negative inside, positive outside**.\n\nThe sign is what makes this a field rather than a proximity readout. It can be contoured with *Create Polyline from Scalar Isocontour (TrueForm)* (the zero contour is the intersection curve), thresholded to select a shell of given thickness, or used to measure how far a simplified or reconstructed model departs from its original and in which direction.\n\nBoth layers are taken in world space. The reference must be a **closed surface** for the sign to mean anything; on an open sheet the inside is undefined and the sign follows the surface orientation instead.\n\nEnable **Unsigned** for absolute distance, which is what you want when only proximity matters.\n\nCompare with *Measure Hausdorff Distance*, which reports a single worst-case number, and *Measure Chamfer Distance (TrueForm)*, which reports a mean.",
+      "tags": [
+        "trueform",
+        "distance",
+        "signed",
+        "scalar",
+        "field"
+      ],
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Reference Surface",
+          "help": "The closed surface distances are measured to.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "unsigned",
+          "label": "Unsigned",
+          "help": "Store absolute distance, discarding inside/outside.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "select_vertices_inside_mesh_trueform",
+      "name": "Select Vertices Inside Mesh (TrueForm)",
+      "pythonName": "select_vertices_inside_mesh_trueform",
+      "categories": [
+        "Selection/by Attribute"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputModifies": [
+        "VS"
+      ],
+      "shortDescription": "Select the vertices enclosed by another layer.",
+      "longDescriptionMarkdown": "Selects every vertex that falls **inside** the enclosing layer's volume.\n\nThis is the spatial counterpart to selecting by an attribute: crop a scan to a region of interest by modelling a rough box or sphere around it, isolate the part of an assembly within a clearance envelope, or find geometry that has ended up inside a shell it should be outside of.\n\nContainment is decided by the **sign of the distance** to the enclosing surface rather than by counting ray crossings, so a vertex lying exactly on the surface is resolved consistently instead of depending on the direction a ray happens to be cast.\n\nThe enclosing layer must be **closed** for inside to be meaningful. Enable **Select Outside** to invert the test.",
+      "tags": [
+        "trueform",
+        "selection",
+        "containment",
+        "inside",
+        "crop"
+      ],
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Enclosing Layer",
+          "help": "The closed layer that defines inside.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "selectOutside",
+          "label": "Select Outside",
+          "help": "Select the vertices outside the enclosing layer instead.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "mode",
+          "label": "Mode",
+          "help": "Replace the current selection, or add to and subtract from it.",
+          "group": "main",
+          "type": "enum",
+          "default": "replace",
+          "enumOptions": [
+            {
+              "id": "replace",
+              "label": "Replace"
+            },
+            {
+              "id": "add",
+              "label": "Add"
+            },
+            {
+              "id": "subtract",
+              "label": "Subtract"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "measure_chamfer_distance_trueform",
+      "name": "Measure Chamfer Distance (TrueForm)",
+      "pythonName": "measure_chamfer_distance_trueform",
+      "categories": [
+        "Measurement/Geometric"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "Information",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "shortDescription": "Report the mean nearest-point distance between two layers.",
+      "longDescriptionMarkdown": "Reports the **mean** distance from each vertex of one layer to the nearest vertex of the other.\n\nWhere the *Measure Hausdorff Distance* reports the single worst correspondence — and so is dominated by one stray vertex — the chamfer distance averages over all of them. That makes it the more useful number for scoring an overall fit: comparing simplification settings, judging whether a registration improved, or tracking a reconstruction against ground truth. Use Hausdorff when the worst case is what matters, and this when the typical case is.\n\nThe measure is **not symmetric**: the mean distance from A to B differs from B to A, and a subset of a surface can sit very close to it while the surface as a whole sits far from the subset. **Symmetric** measures both directions and also reports the larger, which is the honest single number.\n\n**Outlier Proportion** discards that fraction of the worst correspondences before averaging, for partial overlaps.\n\nThis measures vertex to vertex, so it is sensitive to how densely each layer is sampled.",
+      "tags": [
+        "trueform",
+        "measure",
+        "distance",
+        "chamfer",
+        "comparison"
+      ],
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Layer",
+          "help": "The layer being measured.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex"
+        },
+        {
+          "id": "referenceMesh",
+          "label": "Reference Layer",
+          "help": "The layer measured against.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex"
+        },
+        {
+          "id": "symmetric",
+          "label": "Symmetric",
+          "help": "Measure both directions and report the larger.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "outlierProportion",
+          "label": "Outlier Proportion",
+          "help": "Fraction of the worst correspondences discarded before averaging.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 0.9,
+          "decimals": 3
+        }
+      ]
+    },
+    {
+      "id": "measure_mesh_health_trueform",
+      "name": "Measure Mesh Health (TrueForm)",
+      "pythonName": "measure_mesh_health_trueform",
+      "categories": [
+        "Measurement/Topological"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "Information",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "shortDescription": "Report a layer's manifoldness, closure, self-intersections, Euler characteristic, boundary rims, holes, flaps and non-manifold counts.",
+      "longDescriptionMarkdown": "Reports every structural fact TrueForm can state about one layer, in one place:\n\n| Line | Meaning |\n|---|---|\n| Manifold | whether the faces around every vertex form one fan, which also says no edge carries more than two |\n| Closed | whether the surface has no boundary edge, and so encloses a volume |\n| Self-intersecting | whether the surface passes through itself anywhere |\n| Euler characteristic | V - E + F, each undirected edge counted once; 2 for a sphere, 0 for a torus |\n| Boundary rims | how many separate boundary curves there are, and how many of them close |\n| Holes | boundary rims that are missing skin: every closed rim, and an open one with an end that does not hang from a non-manifold edge |\n| Flaps | open rims whose two ends hang from edges three or more faces share: a fin stuck on the surface, not a hole |\n| Non-manifold edges | edges carried by three or more faces |\n| Non-manifold vertices | vertices whose faces are not one fan |\n\nEach fact has its own filter elsewhere, but a mesh that misbehaves for no visible reason is usually diagnosed by reading several of them together: **closed but not manifold** points at a seam three sheets share, **manifold but not closed** at holes, and **self-intersecting** at geometry that has no well-defined inside no matter how clean its topology looks.\n\nThe answers are computed off one shared connectivity structure rather than one per question. Only the self-intersection test needs a spatial index, and it stops at the first contact it finds, so a mesh that does intersect itself is answered without the rest of it being examined.\n\nNothing is modified; this filter only reports.",
+      "tags": [
+        "trueform",
+        "measure",
+        "diagnostic",
+        "manifold",
+        "topology",
+        "repair"
+      ],
+      "parameters": [
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "smooth_vertices_by_laplacian_trueform",
+      "name": "Smooth Vertices by Laplacian (TrueForm)",
+      "pythonName": "smooth_vertices_by_laplacian_trueform",
+      "categories": [
+        "Geometry/Smoothing"
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ],
+      "shortDescription": "Move each vertex towards the average of its neighbours.",
+      "longDescriptionMarkdown": "Moves each vertex towards the average position of its linked neighbours, repeatedly.\n\n**Lambda** is how far towards that average each step travels: 1.0 goes all the way, smaller values creep. **Iterations** is how many steps.\n\nLaplacian smoothing **shrinks**: every step pulls the surface towards its own average, so a closed shape loses volume and sharp features round off. That is the price of its simplicity, and the reason for its Taubin sibling, which alternates a shrinking step with an expanding one to compensate.\n\nEnable **Selected Only** to restrict movement to the current vertex selection.\n\nCompeting implementation: MeshLab already has vcglib smoothing under *Geometry/Smoothing*. TrueForm's is parallelised through oneTBB, which shows on large meshes. Results should agree closely; where they differ the difference is in the boundary handling.",
+      "tags": [
+        "trueform",
+        "smoothing",
+        "laplacian"
+      ],
+      "parameters": [
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many smoothing steps to take.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 10000
+        },
+        {
+          "id": "lambda",
+          "label": "Lambda",
+          "help": "How far each step moves towards the neighbour average, 0 to 1.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 4
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "smooth_vertices_by_taubin_trueform",
+      "name": "Smooth Vertices by Taubin (TrueForm)",
+      "pythonName": "smooth_vertices_by_taubin_trueform",
+      "categories": [
+        "Geometry/Smoothing"
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ],
+      "shortDescription": "Smooth without the shrinkage that Laplacian smoothing causes.",
+      "longDescriptionMarkdown": "Alternates a Laplacian shrinking step with a slightly larger expanding one, so noise is removed while the overall volume is preserved. This is the smoothing to reach for by default; plain Laplacian is the one to reach for when you *want* the shape to contract.\n\n**Lambda** is the shrinking step and **Kpb** sets the expanding one — larger Kpb pushes back harder against shrinkage. The defaults are the values from Taubin's paper and are a reasonable starting point.\n\nEnable **Selected Only** to restrict movement to the current vertex selection.\n\nCompeting implementation: MeshLab already has vcglib smoothing under *Geometry/Smoothing*. TrueForm's is parallelised through oneTBB, which shows on large meshes. Results should agree closely; where they differ the difference is in the boundary handling.",
+      "referenceIds": ["taubin1995"],
+      "tags": [
+        "trueform",
+        "smoothing",
+        "taubin",
+        "volume preserving"
+      ],
+      "parameters": [
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many smoothing steps to take.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 10000
+        },
+        {
+          "id": "lambda",
+          "label": "Lambda",
+          "help": "The shrinking step size, 0 to 1.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 4
+        },
+        {
+          "id": "kpb",
+          "label": "Kpb",
+          "help": "Controls the compensating expansion. Larger values resist shrinkage more.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.1,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 4
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "compute_curvature_trueform",
+      "name": "Compute Curvature (TrueForm)",
+      "pythonName": "compute_curvature_trueform",
+      "categories": [
+        "Attribute/Curvature"
+      ],
+      "outputModifies": [
+        "VQ"
+      ],
+      "shortDescription": "Estimate principal curvatures by local fitting and store one measure in vertex scalar.",
+      "longDescriptionMarkdown": "Fits a local surface around each vertex over its k-ring neighbourhood and derives the two principal curvatures, then stores the chosen measure in **vertex scalar**.\n\n**Measure** selects what is written:\n\n| Measure | Meaning |\n|---|---|\n| Mean | (k1 + k2) / 2 |\n| Gaussian | k1 * k2 — positive on domes and bowls, negative on saddles |\n| Minimum / Maximum | the individual principal curvatures |\n| Shape index | scale-free descriptor of local shape, from cup through saddle to cap |\n\n**Ring** is the neighbourhood radius in rings of adjacent vertices. Larger values smooth the estimate and cost more; it is the knob to turn when noise dominates the result.\n\nThe shape index is worth knowing about: unlike the curvature values it is **independent of scale**, so it describes the *kind* of shape at a point rather than how strongly curved it is, which makes it comparable across models of different sizes.\n\nCompeting implementation: see also *Compute Curvature (Discrete)*, *(APSS)* and *(RIMLS)*.",
+      "tags": [
+        "trueform",
+        "curvature",
+        "shape index",
+        "scalar"
+      ],
+      "parameters": [
+        {
+          "id": "measure",
+          "label": "Measure",
+          "help": "Which curvature measure to store in vertex scalar.",
+          "group": "main",
+          "type": "enum",
+          "default": "mean",
+          "enumOptions": [
+            {
+              "id": "mean",
+              "label": "Mean"
+            },
+            {
+              "id": "gaussian",
+              "label": "Gaussian"
+            },
+            {
+              "id": "min",
+              "label": "Minimum"
+            },
+            {
+              "id": "max",
+              "label": "Maximum"
+            },
+            {
+              "id": "shape_index",
+              "label": "Shape Index"
+            }
+          ]
+        },
+        {
+          "id": "ring",
+          "label": "Ring",
+          "help": "Neighbourhood radius in vertex rings. Larger is smoother and slower.",
+          "group": "main",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 20
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "compute_face_quality_trueform",
+      "name": "Compute Face Quality (TrueForm)",
+      "pythonName": "compute_face_quality_trueform",
+      "categories": [
+        "Attribute/Scalar"
+      ],
+      "outputModifies": [
+        "FQ"
+      ],
+      "shortDescription": "Measure the shape of every face and store one measure in face scalar.",
+      "longDescriptionMarkdown": "Measures the shape of each face and stores the chosen number in **face scalar**, where the scalar histogram and the quality colour maps can read it.\n\n**Measure** selects what is written:\n\n| Measure | Meaning |\n|---|---|\n| Triangle quality | 1 for an equilateral triangle, approaching 0 for a sliver |\n| Minimum angle | the smallest corner angle, in degrees |\n| Maximum angle | the largest corner angle, in degrees |\n| Aspect ratio | the longest side over the shortest; 1 for equilateral, large for a needle |\n\nAll four are computed in a single pass, so the parameter only chooses which one is kept.\n\nTwo things are worth knowing. **Triangle quality is a triangle's measure**: a face that is not a triangle has none and reads **-1**, which is outside the range of every real value and so is easy to select or filter out. The angles and the aspect ratio hold at any arity. And a corner angle is **unsigned and never exceeds 180 degrees**, so a reflex corner of a non-convex face reads its explement rather than the turn you might expect.\n\nThis is the measure to drive a remesh from: sliver triangles are what break normals, curvature estimation and simplification, and colouring by quality shows immediately whether they are scattered or concentrated in one region.",
+      "tags": [
+        "trueform",
+        "quality",
+        "scalar",
+        "triangle",
+        "diagnostic"
+      ],
+      "parameters": [
+        {
+          "id": "measure",
+          "label": "Measure",
+          "help": "Which face measure to store in face scalar.",
+          "group": "main",
+          "type": "enum",
+          "default": "quality",
+          "enumOptions": [
+            {
+              "id": "quality",
+              "label": "Triangle Quality"
+            },
+            {
+              "id": "min_angle",
+              "label": "Minimum Angle (degrees)"
+            },
+            {
+              "id": "max_angle",
+              "label": "Maximum Angle (degrees)"
+            },
+            {
+              "id": "aspect_ratio",
+              "label": "Aspect Ratio"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "compute_normals_trueform",
+      "name": "Compute Normals (TrueForm)",
+      "pythonName": "compute_normals_trueform",
+      "categories": [
+        "Attribute/Normal"
+      ],
+      "outputModifies": [
+        "VN",
+        "FN"
+      ],
+      "shortDescription": "Recompute per-vertex or per-face normals from the geometry.",
+      "longDescriptionMarkdown": "Recomputes normals from the current geometry, either one per face or one per vertex (area-weighted from the incident faces).\n\nNormals are computed in world space and mapped back through the layer matrix, so a layer carrying a non-uniform scale gets correct normals rather than merely rotated ones.\n\nCompeting implementation: *Compute Vertex Normals* and *Compute Face Normals* do the same with vcglib. This one is parallelised.",
+      "tags": [
+        "trueform",
+        "normal"
+      ],
+      "parameters": [
+        {
+          "id": "target",
+          "label": "Target",
+          "help": "Whether to write per-vertex or per-face normals.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            {
+              "id": "vertex",
+              "label": "Per Vertex"
+            },
+            {
+              "id": "face",
+              "label": "Per Face"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "VG",
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "id": "remesh_isotropically_trueform",
+      "name": "Remesh Isotropically (TrueForm)",
+      "pythonName": "remesh_isotropically_trueform",
+      "categories": [
+        "Meshing/Remeshing"
+      ],
+      "shortDescription": "Rebuild the tessellation with triangles of a uniform target edge length.",
+      "longDescriptionMarkdown": "Rebuilds the tessellation so triangles approach a uniform size and shape, by splitting long edges, collapsing short ones, flipping to improve valence and relaxing vertices along the surface.\n\n**Target Edge Length** is the size aimed for. **Iterations** is how many split/collapse/flip/relax rounds run; **Relaxation Iterations** the tangential smoothing passes inside each round.\n\n**Feature Angle** protects sharp edges: any dihedral angle above it is treated as a crease and preserved rather than smoothed away. It is off by default (negative), which is right for organic surfaces and wrong for anything with intended hard edges.\n\nCompeting implementation: *Remesh Isotropically* does the same with vcglib. TrueForm's is parallelised and has the explicit feature and boundary contracts above.",
+      "tags": [
+        "trueform",
+        "remeshing",
+        "isotropic",
+        "uniform"
+      ],
+      "parameters": [
+        {
+          "id": "targetLength",
+          "label": "Target Edge Length",
+          "help": "The edge length the remesher aims for.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many remeshing rounds to run.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "relaxationIterations",
+          "label": "Relaxation Iterations",
+          "help": "Tangential smoothing passes within each round.",
+          "group": "advanced",
+          "type": "int",
+          "default": 3,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "id": "preserveBoundary",
+          "label": "Preserve Boundary",
+          "help": "Hold boundary edges fixed. Turn off only if the border is allowed to move.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "featureAngle",
+          "label": "Feature Angle (degrees)",
+          "help": "Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection.",
+          "group": "advanced",
+          "type": "double",
+          "default": -1.0,
+          "min": -1.0,
+          "max": 180.0,
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "VG",
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "id": "simplify_by_error_bound_trueform",
+      "name": "Simplify by Error Bound (TrueForm)",
+      "pythonName": "simplify_by_error_bound_trueform",
+      "categories": [
+        "Meshing/Simplification"
+      ],
+      "shortDescription": "Reduce triangle count as far as a geometric error bound allows.",
+      "longDescriptionMarkdown": "Collapses edges for as long as the surface stays within an **error bound**, rather than towards a face count. That is the useful difference from the other simplifiers here: you state the fidelity you will accept and get however few triangles that permits, instead of stating a triangle count and discovering the error afterwards.\n\n**Error Bound** is a distance. Type it directly in model units when you know the tolerance you have to hold -- a measurement accuracy, a printing tolerance -- or switch the field to a percentage of the bounding-box diagonal when you want the same value to mean the same thing across models of different scales. The default is 0.1% of the diagonal, which is conservative.\n\nUse *Simplify by Decimation (TrueForm)* when you need a specific face count instead.",
+      "tags": [
+        "trueform",
+        "simplification",
+        "error bound",
+        "decimation"
+      ],
+      "parameters": [
+        {
+          "id": "errorBound",
+          "label": "Error Bound",
+          "help": "Largest geometric deviation allowed. Enter it directly in model units, or as a percentage of the bounding-box diagonal.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag001",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 7
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many simplification passes to run.",
+          "group": "advanced",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 50
+        },
+        {
+          "id": "preserveBoundary",
+          "label": "Preserve Boundary",
+          "help": "Hold boundary edges fixed. Turn off only if the border is allowed to move.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "featureAngle",
+          "label": "Feature Angle (degrees)",
+          "help": "Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection.",
+          "group": "advanced",
+          "type": "double",
+          "default": -1.0,
+          "min": -1.0,
+          "max": 180.0,
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "VG",
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "id": "simplify_by_decimation_trueform",
+      "name": "Simplify by Decimation (TrueForm)",
+      "pythonName": "simplify_by_decimation_trueform",
+      "categories": [
+        "Meshing/Simplification"
+      ],
+      "shortDescription": "Reduce the triangle count to a target fraction of the original.",
+      "longDescriptionMarkdown": "Collapses edges until the face count reaches the requested **fraction of the original**, choosing collapses by geometric error so detail is given up where it costs least.\n\nA proportion rather than an absolute count, so the filter behaves the same on any input and can be applied repeatedly: 0.5 halves the mesh each time.\n\nUse *Simplify by Error Bound (TrueForm)* when fidelity matters more than the resulting size.\n\nCompeting implementation: see also the quadric edge collapse filters under *Meshing/Simplification*.",
+      "tags": [
+        "trueform",
+        "simplification",
+        "decimation"
+      ],
+      "parameters": [
+        {
+          "id": "targetProportion",
+          "label": "Target Proportion",
+          "help": "Fraction of the original face count to keep. 0.5 halves the mesh.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.001,
+          "max": 0.999,
+          "decimals": 4
+        },
+        {
+          "id": "preserveBoundary",
+          "label": "Preserve Boundary",
+          "help": "Hold boundary edges fixed. Turn off only if the border is allowed to move.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "featureAngle",
+          "label": "Feature Angle (degrees)",
+          "help": "Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection.",
+          "group": "advanced",
+          "type": "double",
+          "default": -1.0,
+          "min": -1.0,
+          "max": 180.0,
+          "decimals": 2
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "orient_faces_consistently_trueform",
+      "name": "Orient Faces Consistently (TrueForm)",
+      "pythonName": "orient_faces_consistently_trueform",
+      "categories": [
+        "Repair/Topology"
+      ],
+      "outputModifies": [
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "shortDescription": "Make neighboring faces wind the same way.",
+      "longDescriptionMarkdown": "Propagates a consistent winding across each connected component, so neighboring faces agree about which side is front. Meshes assembled from several sources, or exported by tools that do not care, commonly arrive with patches wound both ways — which makes backface culling, shading and every boolean unreliable.\n\nThis makes the winding *consistent*; it does not decide which way is out. Use *Orient Faces Outward (TrueForm)* for that.\n\nCompeting implementation: *Orient Faces Consistently (vcglib)* does the same with vcglib.\n\n**Implementation note.** A single pass of the underlying routine only partly repairs a badly mixed winding, so this filter repeats it until the winding stops improving and reports how many passes were needed. If edges remain inconsistent afterwards the surface is probably non-orientable — a Möbius-like configuration has no consistent winding to find.\n\nFor diagnosis prefer the vcglib *Orient Faces Consistently (vcglib)*: it detects and reports a **non-orientable** surface, which this routine cannot distinguish from an incomplete repair.",
+      "tags": [
+        "trueform",
+        "repair",
+        "orientation",
+        "winding"
+      ],
+      "parameters": []
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "orient_faces_outward_trueform",
+      "name": "Orient Faces Outward (TrueForm)",
+      "pythonName": "orient_faces_outward_trueform",
+      "categories": [
+        "Repair/Topology"
+      ],
+      "outputModifies": [
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "shortDescription": "Make the winding consistent and pointing out of the solid.",
+      "longDescriptionMarkdown": "First makes the winding consistent, then checks the **signed volume** and flips the whole mesh if it came out negative — so normals point out of the solid rather than into it.\n\nThat second step is what distinguishes this from *Orient Faces Consistently (TrueForm)*: a consistently wound mesh can still be inside out, and nothing local can tell, because every face agrees with its neighbours either way. Only the sign of the enclosed volume settles it.\n\nThe input must therefore be **closed** for the answer to mean anything: an open sheet encloses no volume, so there is no outward.",
+      "tags": [
+        "trueform",
+        "repair",
+        "orientation",
+        "normals",
+        "volume"
+      ],
+      "parameters": []
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "select_crease_edges_trueform",
+      "name": "Select Crease Edges (TrueForm)",
+      "pythonName": "select_crease_edges_trueform",
+      "categories": [
+        "Selection/by Topology"
+      ],
+      "outputModifies": [
+        "FES"
+      ],
+      "inputPrepare": [
+        "FF"
+      ],
+      "shortDescription": "Select edges whose dihedral angle exceeds a threshold.",
+      "longDescriptionMarkdown": "Marks every edge where the two incident faces meet at more than the given angle — the sharp features of the model.\n\nThe selection lands on the **per-face edge flags**, which is the same place the other crease filters write, so the result feeds straight into *Create Polyline from Selected Edges*, *Cut Along Crease Edges*, or a feature-preserving remesh.\n\nCompeting implementation: *Select Crease Edges* does the same with vcglib, with separate thresholds for convex and concave angles; this one uses a single unsigned threshold.",
+      "tags": [
+        "trueform",
+        "selection",
+        "crease",
+        "sharp",
+        "feature"
+      ],
+      "parameters": [
+        {
+          "id": "angle",
+          "label": "Angle (degrees)",
+          "help": "Dihedral angle above which an edge counts as a crease.",
+          "group": "main",
+          "type": "double",
+          "default": 60.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 2
+        },
+        {
+          "id": "replaceSelection",
+          "label": "Replace Selection",
+          "help": "Clear the existing edge selection first instead of adding to it.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "select_non_manifold_edges_trueform",
+      "name": "Select Non-Manifold Edges (TrueForm)",
+      "pythonName": "select_non_manifold_edges_trueform",
+      "categories": [
+        "Selection/by Topology"
+      ],
+      "outputModifies": [
+        "FES"
+      ],
+      "inputPrepare": [
+        "FF"
+      ],
+      "shortDescription": "Select edges shared by more than two faces.",
+      "longDescriptionMarkdown": "Marks every edge with more than two incident faces. Such edges have no well-defined surface either side, which is why they break booleans, offsetting, orientation and most reconstruction — so finding them is usually the first step in diagnosing a mesh that misbehaves for no visible reason.\n\nThe selection lands on the per-face edge flags, which the 3D view draws as selected edges; *Create Polyline from Selected Edges* turns them into a polyline layer.\n\nCompeting implementation: *Select non Manifold Edges* does the same with vcglib.",
+      "tags": [
+        "trueform",
+        "selection",
+        "non-manifold",
+        "diagnostic",
+        "repair"
+      ],
+      "parameters": [
+        {
+          "id": "replaceSelection",
+          "label": "Replace Selection",
+          "help": "Clear the existing edge selection first instead of adding to it.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "id": "select_non_manifold_vertices_trueform",
+      "name": "Select Non-Manifold Vertices (TrueForm)",
+      "pythonName": "select_non_manifold_vertices_trueform",
+      "categories": [
+        "Selection/by Topology"
+      ],
+      "outputModifies": [
+        "VS"
+      ],
+      "shortDescription": "Select vertices whose faces do not form a single fan.",
+      "longDescriptionMarkdown": "Marks every vertex whose incident faces are not one **fan** — either an edge at it carries three or more faces, or its faces fall into several pieces that meet at that vertex alone.\n\nThe second case is the one nothing else finds. Two sheets joined at a single pinched vertex have no non-manifold *edge* at all: every edge is shared by exactly two faces, so *Select Non-Manifold Edges (TrueForm)* reports nothing. The surface still has no well-defined neighbourhood at that point, which is enough to break offsetting, subdivision, parametrization and most reconstruction — and it is exactly the defect that survives every edge-based check.\n\nWinding is a separate fact and never enters: a vertex whose faces disagree about which way they wind is not reported for that alone, and a vertex no face names is not reported either.\n\n*Split Non-Manifold Vertices (TrueForm)* repairs the pinched case by giving each fan a vertex of its own.",
+      "tags": [
+        "trueform",
+        "selection",
+        "non-manifold",
+        "diagnostic",
+        "repair"
+      ],
+      "parameters": [
+        {
+          "id": "replaceSelection",
+          "label": "Replace Selection",
+          "help": "Clear the existing vertex selection first instead of adding to it.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "repair_self_intersections_trueform",
+      "name": "Repair Self-Intersections (TrueForm)",
+      "pythonName": "repair_self_intersections_trueform",
+      "categories": [
+        "Repair/Topology"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "shortDescription": "Resolve a mesh's self-intersections into real edges and split faces.",
+      "longDescriptionMarkdown": "Computes the **arrangement** of the layer against itself: every place the surface passes through itself becomes a real edge, and every crossed face is split along it.\n\nThis is the principled repair for self-intersecting geometry. Before it, the surface has no well-defined inside — a ray can cross the same sheet twice with nothing recording that they met — which is why self-intersections break booleans, offsetting, signed distance and printing. Afterwards the pieces are properly separated, and *Extract Outer Shell (TrueForm)* can keep the outermost one.\n\nUse *Create Polyline from Self-Intersections (TrueForm)* first to see where the problem is, and *Select Self Intersecting Faces* to see how much is affected.\n\nThe result is a new layer; nothing is removed, so all interior sheets survive as separate geometry.",
+      "tags": [
+        "trueform",
+        "repair",
+        "self-intersection",
+        "arrangement",
+        "exact"
+      ],
+      "outputTag": "resolved",
+      "parameters": [
+      ]
+    },
+    {
+      "id": "split_non_manifold_vertices_trueform",
+      "name": "Split Non-Manifold Vertices (TrueForm)",
+      "pythonName": "split_non_manifold_vertices_trueform",
+      "categories": [
+        "Repair/Topology"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "split vertices",
+      "shortDescription": "Give every fan of faces at a vertex a vertex of its own.",
+      "longDescriptionMarkdown": "Separates the surface where it was only ever **pinched**. When the faces around a vertex walk as several fans rather than one, each fan but the first takes a fresh vertex carrying the same coordinates, and that fan's corners are rewired onto it.\n\nThe fan holding the vertex's smallest face keeps the original id, faces keep their ids, their arity and their winding, and the output points are the input's followed by the minted copies. Nothing moves, so the surface is geometrically identical — only its connectivity changes, and two sheets that merely touched at a point come apart into the separate pieces they always were.\n\n**This is a partial repair, by construction.** An edge carried by three or more faces is crossed by no fan, and separating the fans it holds would tear that edge into boundary copies — a different operation with a different cost. Such a vertex is therefore left exactly as it was, and *Select Non-Manifold Vertices (TrueForm)* still names it afterwards. Run that filter before and after to see what was repaired and what remains.\n\nThe result is a new layer; the original is untouched.",
+      "tags": [
+        "trueform",
+        "repair",
+        "non-manifold",
+        "vertex",
+        "topology"
+      ],
+      "parameters": [
+      ]
+    },
+    {
+      "id": "cut_along_scalar_isocontour_trueform",
+      "name": "Cut Along Scalar Isocontour (TrueForm)",
+      "pythonName": "cut_along_scalar_isocontour_trueform",
+      "categories": [
+        "Meshing/Remeshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "shortDescription": "Split the surface along contours of the vertex scalar field.",
+      "longDescriptionMarkdown": "Cuts the surface along evenly spaced contours of the **per-vertex scalar field**, so the band between each pair of successive contour values becomes its own set of faces, with real edges along the boundaries.\n\nWhere *Create Polyline from Scalar Isocontour (TrueForm)* draws the contour lines, this one cuts the mesh at them: the bands are geometry, so they can be coloured separately, split into layers, exported, or measured. Contour a height field and you get terraces; contour a geodesic distance and you get rings you can separate.\n\nEvery band is kept, so the result is the whole surface cut up rather than a filtered part of it.\n\nCompute a scalar first — a constant field has nothing to cut along, and the filter says so.",
+      "tags": [
+        "trueform",
+        "isoband",
+        "scalar",
+        "cut",
+        "contour"
+      ],
+      "outputTag": "isobands",
+      "parameters": [
+        {
+          "id": "contourCount",
+          "label": "Contours",
+          "help": "How many evenly spaced contours to cut at. N contours give N+1 bands.",
+          "group": "main",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 1000
+        }
+      ]
+    },
+    {
+      "id": "remove_duplicate_vertices_trueform",
+      "name": "Remove Duplicate Vertices (TrueForm)",
+      "pythonName": "remove_duplicate_vertices_trueform",
+      "categories": [
+        "Repair/Duplicates"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "VG",
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "shortDescription": "Weld coincident vertices and drop the degeneracies that welding exposes.",
+      "longDescriptionMarkdown": "Welds vertices at the same position into one and removes the degenerate faces that welding leaves behind.\n\nThis is the first thing to run on a triangle soup — an STL, or anything exported face by face — because until the vertices are shared the mesh has no connectivity at all: no edges, no adjacency, and so no boundary, no components and no topology for any other filter to work with.\n\n**Tolerance** of zero welds only exactly coincident vertices, which is the safe choice. A positive tolerance also merges vertices within that distance, which closes cracks left by finite precision but will collapse genuinely small features if set too large.\n\nNote that MeshLab's own STL reader (*TrueForm OBJ/STL*) already welds on import, so this is mainly for geometry that arrived unwelded by another route.\n\nCompeting implementation: *Remove Duplicate Vertices* and *Merge Close Vertices* do the same with vcglib.",
+      "tags": [
+        "trueform",
+        "repair",
+        "duplicates",
+        "weld",
+        "cleanup"
+      ],
+      "parameters": [
+        {
+          "id": "tolerance",
+          "label": "Tolerance",
+          "help": "Weld vertices within this distance. Zero welds only exactly coincident ones.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 8
+        }
+      ]
+    },
+    {
+      "id": "remesh_by_edge_flipping_trueform",
+      "name": "Remesh by Edge Flipping (TrueForm)",
+      "pythonName": "remesh_by_edge_flipping_trueform",
+      "categories": [
+        "Meshing/Remeshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "VG",
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "shortDescription": "Improve triangle shape by flipping edges and relaxing vertices, without changing the vertex count.",
+      "longDescriptionMarkdown": "Alternates rounds of **edge flipping** and **tangential relaxation** to improve triangle quality. Connectivity and vertex positions both change, but no vertex is added or removed — so this refines a tessellation you want to keep the size of, where *Remesh Isotropically* would rebuild it.\n\nThe two steps depend on each other, which is why they interleave: a flip creates room for a vertex to move somewhere useful, and a moved vertex makes a different flip worthwhile.\n\n**Objective** decides which flips are taken:\n\n| Objective | Effect |\n|---|---|\n| Valence | evens out how many edges meet at each vertex, giving a regular-looking mesh |\n| Minimum angle | maximises the smallest angle, attacking slivers directly |\n\nUse *Valence* for a tidy mesh, *Minimum angle* when thin triangles are causing numerical trouble.\n\n**Relaxation** moves each vertex along the surface towards its neighbours' centroid; **Lambda** is how far. Set **Max Deviation** above zero to bound how far the surface may drift from its starting shape — worth doing when the geometry matters more than the triangles.\n\n**Check Normals** rejects any flip or move that would fold a triangle over. Leave it on unless you know the mesh is well behaved.\n\nCompeting implementations: *Flip Edges by Curvature* and *Flip Edges by Planarity* do the flipping half with vcglib, driven by different objectives; the vcglib *Smooth* filters do the relaxation half. This does both together.",
+      "tags": [
+        "trueform",
+        "remeshing",
+        "quality",
+        "flip",
+        "relaxation",
+        "valence"
+      ],
+      "parameters": [
+        {
+          "id": "objective",
+          "label": "Objective",
+          "help": "What the edge flips optimise for.",
+          "group": "main",
+          "type": "enum",
+          "default": "valence",
+          "enumOptions": [
+            {
+              "id": "valence",
+              "label": "Valence"
+            },
+            {
+              "id": "min_angle",
+              "label": "Minimum Angle"
+            }
+          ]
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many flip-then-relax rounds to run.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "relaxationIterations",
+          "label": "Relaxation Iterations",
+          "help": "Relaxation passes inside each round. Zero flips without moving anything.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "id": "lambda",
+          "label": "Lambda",
+          "help": "How far relaxation moves a vertex towards its neighbours, 0 to 1.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 4
+        },
+        {
+          "id": "maxDeviation",
+          "label": "Max Deviation",
+          "help": "Largest distance the surface may drift from its starting shape. Zero leaves relaxation unbounded.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "checkNormals",
+          "label": "Check Normals",
+          "help": "Reject flips and moves that would fold a triangle over.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "compute_geodesic_distance_from_selection_trueform",
+      "name": "Compute Geodesic Distance from Selection (TrueForm)",
+      "pythonName": "compute_geodesic_distance_from_selection_trueform",
+      "categories": [
+        "Attribute/Scalar"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "VQ"
+      ],
+      "shortDescription": "Store each vertex's distance over the surface from the nearest selected vertex in vertex scalar.",
+      "longDescriptionMarkdown": "Measures, for every vertex, the shortest distance **over the surface** to the nearest selected vertex, and stores it in **vertex scalar**.\n\nThe front is propagated by triangle unfolding rather than along edges, so on a planar region the distance is the straight line and on a curved one it is shorter than any edge path. It is an approximation of the exact polyhedral geodesic: where the fronts of two seeds meet, the answer along that seam is the edge path. Large fronts are split across threads, so two runs may differ by a tiny relative amount on a large mesh.\n\n**Max Distance** stops the front early, which is much faster when only a neighbourhood is wanted; 0 measures the whole surface. A vertex the front does not reach — past the cut-off, or on a piece of the mesh with no selected vertex — holds the cut-off, or the farthest reached distance when there is none, so it reads as the top of the colour scale.\n\nThe layer matrix is applied first, so distances are in world units.\n\nThe result is a field to contour with *Create Polyline from Scalar Isocontour (TrueForm)* or cut into rings with *Cut Along Scalar Isocontour (TrueForm)*. Compare with the vcglib, heat-method and exact libigl versions of this filter, which trade speed against exactness differently.",
+      "tags": [
+        "trueform",
+        "geodesic",
+        "distance",
+        "selection",
+        "scalar"
+      ],
+      "parameters": [
+        {
+          "id": "maxDistance",
+          "label": "Max Distance",
+          "help": "Stop the front at this distance; vertices beyond it hold this value. 0 measures the whole surface.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        }
+      ]
+    },
+    {
+      "id": "close_holes_trueform",
+      "name": "Close Holes (TrueForm)",
+      "pythonName": "close_holes_trueform",
+      "categories": [
+        "Repair/Holes and Borders"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN",
+        "FS"
+      ],
+      "shortDescription": "Fill closed boundary rims up to a size with patches that continue the surrounding surface.",
+      "longDescriptionMarkdown": "Fills every **closed** boundary rim of at most **Max Hole Size** border edges, in place.\n\nEach hole goes down a ladder of methods, the first that succeeds winning: a rim of up to five vertices is triangulated exhaustively; a larger one is read as a height field over the plane its rim spans and sampled so that the patch **continues the surface around it**; where that refuses and the rim is planar it is lidded in its plane; and otherwise the triangulation with the best worst angle, then the least area, is chosen from a Delaunay tetrahedralization of the rim. The patch is then refined toward **Min Quality** and, with **Fairing**, smoothed against its neighbourhood; only the vertices a patch adds ever move.\n\n**Split Border Edges** lets the fill split the original edges along the rim where a patch needs it. The faces carrying a split edge are rebuilt, so they lose per-face and wedge attributes such as texture coordinates; turn it off to leave every original face untouched, at the cost of refusing a hole that can only be filled by splitting.\n\nAll other vertices and faces keep their attributes; added vertices carry position only. A hole that cannot be filled is left open and named in the log with the reason.\n\nOpen rims are never filled: an open rim is either a **flap** hanging from an edge three faces share or a pinched boundary, and *Measure Mesh Health (TrueForm)* counts both. Compare with *Close Holes*, which uses vcglib's ear-cutting fill.",
+      "tags": [
+        "trueform",
+        "repair",
+        "holes",
+        "fill",
+        "watertight"
+      ],
+      "parameters": [
+        {
+          "id": "maxHoleSize",
+          "label": "Max Hole Size",
+          "help": "Largest hole filled, in border edges. Keeps a sheet's own outline from being capped.",
+          "group": "main",
+          "type": "int",
+          "default": 30,
+          "min": 3,
+          "max": 1000000
+        },
+        {
+          "id": "selectNewFaces",
+          "label": "Select New Faces",
+          "help": "Replace the face selection with the faces the fill created.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "minQuality",
+          "label": "Min Quality",
+          "help": "Triangle quality the patch is refined toward, 1 being equilateral. 0 disables refinement.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.3,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3
+        },
+        {
+          "id": "fairing",
+          "label": "Fairing",
+          "help": "Smooth each refined patch against its neighbourhood.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "splitBorderEdges",
+          "label": "Split Border Edges",
+          "help": "Allow the fill to split original edges along the rim. Rebuilt faces lose their per-face and wedge attributes.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 # Testing Framework
 
-Proposal, not implemented. Source audit on 2026-11-29; the mapping below awaits
-approval before any test or build definition moves. Counts describe the working
-tree, including existing maintainer edits, rather than only HEAD.
+Proposal, not implemented. Initial audit on 2026-11-29; refreshed on 2026-11-30
+with hybrid per-plugin ownership and a [detailed split map](testing_split_map.md).
+The maps await approval before any test or build definition moves. The refreshed
+baseline is commit `a40b2a88e3acebb691cc812890c523187b132a50`, with a clean worktree
+at the beginning of the follow-up audit.
 
 ## Recommendation
 
@@ -15,9 +17,22 @@ of the boundaries between document, views, and Python.
 Read with [Architecture](../architecture.md), [Data Model](../data_model.md),
 [Rendering](../rendering.md#verifying-the-render-path), and
 [Test Data](../test_data.md). Keep the descriptor/smoke/behaviour rules and existing
-data locations. Do not reorganize around individual plugin directories: plugins
-such as `filter_meshing` span several user-facing categories, and shared document
-contracts apply across plugins.
+data locations. Use **hybrid ownership**: plugin-specific numerical behavior and
+I/O regressions belong in `tests/plugins/<plugin>/`, while descriptor rules,
+registry-wide sweeps and document execution contracts remain shared. A plugin
+spanning several user-facing categories is still a valid maintenance boundary;
+categories do not determine source ownership.
+
+Keep workflows that assert a relationship between several plugins in
+`tests/integration/`, and document/undo/persistence contracts in `tests/core/`.
+A plugin used only to prepare a fixture or provide a measurement oracle does
+not automatically own the test. Resolve actual filter IDs through the manifests
+before assigning ownership. The detailed map records the boundary decisions.
+
+Prefer the central `tests/plugins/` tree over `<plugin>/tests/` for now: discovery,
+shared support and build orchestration stay together. Directories do not dictate
+executable boundaries. Document constructs the static plugin registry, so merely
+moving a source into a plugin folder does not make it independently linkable.
 
 ## Measured inventory
 
@@ -28,8 +43,8 @@ contracts apply across plugins.
   registers 25 CTest entries: those 23 executables and two script-mode runs.
   `ctest --show-only=json-v1` reports no labels, explicit test timeouts, or
   processor requirements. This is registration inspection, not a test run.
-- `test_filters.cpp` has 20,586 lines and 288 out-of-class test-method
-  definitions; `test_document.cpp` has 6,321 lines and 128. These are source
+- `test_filters.cpp` now has 20,688 lines and 290 out-of-class test-method
+  definitions; `test_document.cpp` has 6,403 lines and 129. These are source
   counts, not executed test-row counts. The latter mixes camera arithmetic,
   document/undo/memory contracts, format I/O, project persistence, helper
   processes, geometry checks, and a `QBENCHMARK` load measurement.
@@ -47,7 +62,8 @@ contracts apply across plugins.
   build the tests but do not invoke CTest; wheel validation uses cibuildwheel.
   `test_data.md`'s CI account does not mention the Linux CTest step.
 - Both existing `build-release` and `build-wheel` caches say `Release`.
-  No current timings, coverage percentages, or pass counts were measured.
+  The follow-up rebuilt `build-release` and measured the complete SingleMesh
+  smoke executable; see the timing section below. No coverage percentage is claimed.
 
 ## Improve reliability before moving files
 
@@ -100,18 +116,19 @@ wheel's existing all-manifests parity check. Keep generated reports under the
 build/artifact directory; the committed creation HTML report should be reviewed
 for retirement, not regenerated in source by routine verification.
 
-## Organization map: first, a mechanical move only
+## Organization map: intact suites and deferred splits
 
-Each name below is relative to `tests/` unless stated otherwise. All target
-filenames and CTest names stay the same. Group membership comes from the linked
+Each name below is relative to `tests/` unless stated otherwise. For intact
+suites, filenames and CTest names stay the same. Group membership comes from the linked
 sources and assertions, not from the filename alone. Directory membership says
 what a test protects; labels separately say how it runs.
 
 | Current | Target | Measured evidence | Verdict / count |
 |---|---|---|---|
 | Root CMake test block | `tests/CMakeLists.txt` | Root lines 647–1100 register all suites and script cases | Move one block; retain root test enablement |
-| `test_document.cpp`, `test_preferences.cpp` | `core/` | Document/plugin integration and preference schema/storage assertions | Move 2 suites; document splitting deferred |
-| `test_filter_descriptors.cpp`, `test_filter_smoke.cpp`, `test_filter_creation.cpp`, `test_filters.cpp` | `filters/` | Descriptor validation, two registry-driven runtime sweeps, behavioural assertions | Move 4 suites; retain tiers |
+| `test_preferences.cpp` | `core/` | Preference schema/storage assertions | Move 1 intact suite |
+| `test_filter_descriptors.cpp`, `test_filter_smoke.cpp`, `test_filter_creation.cpp` | `filters/` | Descriptor validation and two registry-driven runtime sweeps | Move 3 intact suites; retain tiers |
+| `test_filters.cpp`, `test_document.cpp` | Per-method destinations in [the detailed map](testing_split_map.md) | 419 definitions: 275 plugin-owned, 20 shared filter, 27 integration, 92 core, 2 UI, 2 repository, 1 benchmark | Defer these 2 source files until split-map approval; no intermediate relocation |
 | `test_mathmarkdown.cpp`, `test_parameterform.cpp`, `test_layerwidget.cpp`, `test_toolstrip.cpp`, `test_undographlayout.cpp`, `test_viewsplitterlayout.cpp`, `test_viewgridlayout.cpp` | `ui/` | Help/form/widgets and layout; the two view-layout tests cover splitter/tile layout rather than pixels | Move 7 suites |
 | `test_colormap.cpp`, `test_clipplane.cpp`, `test_linegeometry.cpp`, `test_rendersettingsjson.cpp`, `test_shader_interfaces.cpp`, `test_viewaxisgizmo.cpp`, `test_viewfrustumgizmo.cpp`, `test_viewgrid.cpp`, `test_viewtrackball.cpp` | `render/` | Rendering arithmetic, state, baked shader interfaces, and gizmo interaction; no rendered-pixel checks | Move 9 suites; classify headless/widget requirements individually |
 | `test_third_party.cpp` | `repository/` | Reads dependency declarations against About-library metadata | Move 1 suite |
@@ -121,10 +138,13 @@ what a test protects; labels separately say how it runs.
 | `render_probes/*/generate_api.py` | Unchanged | 12 scripts use the application's existing hook | Keep 12 files |
 | `data/`, `sample_mesh/`, `datasets/`, `local/` | Unchanged | Documented size/provenance policy and existing consumers | Keep all 4 locations |
 
-Totals: **23 C++ suites = 2 + 4 + 7 + 9 + 1**; **2 support files**;
-**18 Python entry files = 1 app + 5 wheel/API + 12 GPU**. The initial move changes
-paths for **26 files = 23 + 2 + 1**, plus one CMake block, and preserves the current
-25 CTest registrations in this configuration. No fixtures are moved.
+Totals: **23 C++ suites = 21 intact + 2 to split**, with the intact suites
+accounted for as **1 + 3 + 7 + 9 + 1**; **2 support files**;
+**18 Python entry files = 1 app + 5 wheel/API + 12 GPU**. Moving only the intact
+suites/support/app script changes paths for **24 files = 21 + 2 + 1**, plus one
+CMake block, and preserves the current 25 CTest registrations. The subsequent
+split changes source composition; executable grouping is a separate decision.
+No fixtures are moved.
 
 The implementation must update references in CMake, AGENTS.md, design docs and
 scripts. Moving CMake must preserve absolute fixture paths, the root `.qsb`
@@ -132,26 +152,35 @@ location, report destinations, and settings isolation. Keep one small helper
 for repetitive target/CTest setup, with explicit libraries and dependencies per
 suite; do not make every test link MeshLab2Plugins.
 
-## Split by responsibilities only after the mechanical move
+## Detailed split by ownership
 
-The next useful split is within the two large suites, rather than more folders:
+The [detailed mapping](testing_split_map.md) assigns every method in the two large
+suites, with source links, target paths, evidence and a disposition. Its totals
+are **417 ordinary test methods + 1 benchmark + 1 data factory = 419 definitions**,
+plus **2 inline lifecycle hooks**. It also maps **79 free helper functions**:
+78 retained and one unused helper proposed for removal after approval.
 
 - Document: layers/signals, undo/revisions/memory, mesh I/O, project/raster
   persistence, camera/lens arithmetic, helper-process lifecycle.
-- Filters: shared execution contracts, then coherent behaviour groups such as
-  selection/transforms, reconstruction/remeshing, topology/polylines,
-  parametrization/textures, and camera/alignment. Keep distinct algorithms and
-  their own numerical contracts, even when they solve similar problems.
+- Filters: numerical behavior belongs to its manifest-owning plugin, with
+  descriptor conformance and shared execution contracts kept central. Keep
+  distinct algorithms and their own numerical contracts even when they solve
+  similar problems. Chains and comparisons that genuinely span plugins stay
+  in integration; setup alone does not turn a plugin regression into one.
+- I/O: format-specific round trips and reader/writer regressions belong to the
+  I/O plugin. Dispatch, project persistence, stored state and general load/save
+  policy belong to Document; comparisons across formats stay in integration.
 - Put load/performance measurements in an opt-in benchmark lane, recording
   compiler, build type, threads, input size, and machine. Do not infer
   performance from a tiny fixture or enforce machine-specific timing thresholds
   as ordinary correctness assertions.
 
-These are candidate boundaries, not an approved method migration. Before that
-phase, enumerate every test method and shared fixture into a second mapping
-whose totals reconcile with the original suites. Preserve assertions and compare
-test/data-row inventories before and after. Consolidate helpers only where they
-are actually shared; do not build a general mesh-fixture framework.
+These are proposed destinations, not an approved migration. The map has 61
+destination source paths, including the existing descriptor suite; it does not
+propose 61 new executables. Keep the existing aggregate linkage where needed,
+then measure before choosing per-plugin processes. Preserve assertions and
+compare function/data-row inventories before and after. Consolidate helpers
+only where they are actually shared; do not build a general mesh-fixture framework.
 
 ## Coverage priorities from the application design
 
@@ -208,9 +237,54 @@ JUnit output ([Qt Test overview](https://doc.qt.io/qt-6/qtest-overview.html)).
 CTest provides label selection, timeouts, processor-aware scheduling and JUnit
 process results ([CTest manual](https://cmake.org/cmake/help/latest/manual/ctest.1.html)).
 
+## Smoke timing on 2026-11-30
+
+The complete `MeshLab2FilterSmokeTests` entry was measured after a successful
+`cmake --build build-release -j 4`. This includes both `runsOrRefuses` (the
+fixture ladder) and `survivesDegenerateInput` (the triangle sweep), not the
+separate creation suite or the whole CTest suite. The command was:
+
+```bash
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-release -V \
+  -R '^MeshLab2FilterSmokeTests$' --no-tests=error
+```
+
+Measurement environment: macOS 27.2.1, arm64; `CMAKE_BUILD_TYPE=Release`,
+`CMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG`, Apple Clang, Ninja, Qt/Qt Test 6.12.0.
+The build completed before timing; no other test/build was launched by this
+review during the measured runs. Algorithm thread settings were left at their
+defaults. This is a local wall-clock observation, not a CI runtime guarantee.
+The successful build emitted compiler warnings and dependency deployment-target
+linker warnings; these were not investigated as part of the documentation review.
+
+Three consecutive runs, measured with a monotonic clock around CTest:
+
+| Run | Wall time, including process startup | Qt Test reported duration | Result |
+|---|---:|---:|---|
+| 1 | 158.377 s | 156.465 s | 751 passed, 0 failed, 1 skipped |
+| 2 | 155.776 s | 155.613 s | 751 passed, 0 failed, 1 skipped |
+| 3 | 155.450 s | 155.279 s | 751 passed, 0 failed, 1 skipped |
+
+**Median: 155.776 s (about 2 min 36 s); mean: 156.534 s.** The observed range
+was 155.450–158.377 s. Every run reported the same ladder outcome: **347 filters
+ran and 28 refused on every fixture**, out of 375 SingleMesh filters. Those
+accepted refusals are passing contract checks, not skipped tests. The one skip
+is `survivesDegenerateInput(remesh_to_quads_quadwild_bimdf)`, whose existing
+exception explains the excessive remesh size on a single triangle. Qt Test's
+751 pass count includes lifecycle checks as well as the data rows.
+
+The smoke suite therefore fits a roughly three-minute local check on this build,
+but it should not be classified as a millisecond descriptor check. This timing
+does not establish the startup cost of running each row in its own process;
+that remains a separate measurement before choosing a process-per-filter layout.
+
 ## Audit limits
 
-This proposal is based on source/build-registration inspection. No tests, GPU
-probes, native UI interactions, benchmarks, or rebuild were run for this review.
-No application/test implementation, CMake file, fixture, or existing maintainer
-edit was changed. The mapping needs approval before implementation.
+The original 2026-11-29 audit was source/build-registration inspection only.
+The 2026-11-30 follow-up rebuilt the release tree and ran the smoke suite for
+timing. It did not run the full CTest suite, Python tests, GPU probes, native UI
+interactions, or algorithm benchmarks. No application/test implementation,
+CMake file or fixture was changed. The maps need approval before implementation.
+Built-binary `-functions` discovery matched all 289 executable FilterTests
+functions and 129 DocumentTests functions against the map. CTest still registers
+25 entries, and the final `cmake --build build-release -j 4` succeeded.

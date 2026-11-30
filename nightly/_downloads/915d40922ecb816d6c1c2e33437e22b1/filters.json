@@ -1,0 +1,829 @@
+{
+  "pluginId": "meshlab2.filter.igl",
+  "provenance": {
+    "project": "libigl",
+    "repository": "https://github.com/libigl/libigl",
+    "license": "MPL-2.0",
+    "integration": "vcpkg:libigl"
+  },
+  "references": [
+    {
+      "id": "libigl",
+      "type": "software",
+      "title": "libigl: A Simple C++ Geometry Processing Library",
+      "author": [
+        { "family": "Jacobson", "given": "Alec" },
+        { "family": "Panozzo", "given": "Daniele" }
+      ],
+      "issued": { "date-parts": [[2017]] },
+      "URL": "https://libigl.github.io/"
+    },
+    {
+      "id": "meyer2003discrete",
+      "type": "chapter",
+      "title": "Discrete Differential-Geometry Operators for Triangulated 2-Manifolds",
+      "author": [
+        { "family": "Meyer", "given": "Mark" },
+        { "family": "Desbrun", "given": "Mathieu" },
+        { "family": "Schröder", "given": "Peter" },
+        { "family": "Barr", "given": "Alan H." }
+      ],
+      "container-title": "Visualization and Mathematics III",
+      "publisher": "Springer Berlin Heidelberg",
+      "page": "35-57",
+      "issued": { "date-parts": [[2003]] },
+      "DOI": "10.1007/978-3-662-05105-4_2"
+    },
+    {
+      "id": "panozzo2010curvature",
+      "type": "paper-conference",
+      "title": "Efficient Multi-scale Curvature and Crease Estimation",
+      "author": [
+        { "family": "Panozzo", "given": "Daniele" },
+        { "family": "Puppo", "given": "Enrico" },
+        { "family": "Rocca", "given": "Luigi" }
+      ],
+      "container-title": "Proceedings of the 4th International Conference on Computer Graphics, Computer Vision and Mathematics (GraVisMa 2010)",
+      "page": "9-16",
+      "issued": { "date-parts": [[2010]] }
+    },
+    {
+      "id": "mitchell1987geodesic",
+      "type": "article-journal",
+      "title": "The Discrete Geodesic Problem",
+      "author": [
+        { "family": "Mitchell", "given": "Joseph S. B." },
+        { "family": "Mount", "given": "David M." },
+        { "family": "Papadimitriou", "given": "Christos H." }
+      ],
+      "container-title": "SIAM Journal on Computing",
+      "volume": "16",
+      "issue": "4",
+      "page": "647-668",
+      "issued": { "date-parts": [[1987]] },
+      "DOI": "10.1137/0216045"
+    },
+    {
+      "id": "crane2013heat",
+      "type": "article-journal",
+      "title": "Geodesics in Heat: A New Approach to Computing Distance Based on Heat Flow",
+      "author": [
+        { "family": "Crane", "given": "Keenan" },
+        { "family": "Weischedel", "given": "Clarisse" },
+        { "family": "Wardetzky", "given": "Max" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "32",
+      "issue": "5",
+      "page": "152:1-152:11",
+      "issued": { "date-parts": [[2013]] },
+      "DOI": "10.1145/2516971.2516977",
+      "URL": "https://www.cs.cmu.edu/~kmcrane/Projects/HeatMethod/paperCACM.pdf"
+    },
+    {
+      "id": "sorkine2007arap",
+      "type": "paper-conference",
+      "title": "As-Rigid-As-Possible Surface Modeling",
+      "author": [
+        { "family": "Sorkine", "given": "Olga" },
+        { "family": "Alexa", "given": "Marc" }
+      ],
+      "container-title": "Geometry Processing",
+      "publisher": "The Eurographics Association",
+      "page": "109-116",
+      "issued": { "date-parts": [[2007]] },
+      "DOI": "10.2312/SGP/SGP07/109-116"
+    },
+    {
+      "id": "rabinovich2017slim",
+      "type": "article-journal",
+      "title": "Scalable Locally Injective Mappings",
+      "author": [
+        { "family": "Rabinovich", "given": "Michael" },
+        { "family": "Poranne", "given": "Roi" },
+        { "family": "Panozzo", "given": "Daniele" },
+        { "family": "Sorkine-Hornung", "given": "Olga" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "36",
+      "issue": "4",
+      "issued": { "date-parts": [[2017]] },
+      "DOI": "10.1145/3072959.2983621"
+    },
+    {
+      "id": "jacobson2013winding",
+      "type": "article-journal",
+      "title": "Robust Inside-Outside Segmentation using Generalized Winding Numbers",
+      "author": [
+        { "family": "Jacobson", "given": "Alec" },
+        { "family": "Kavan", "given": "Ladislav" },
+        { "family": "Sorkine-Hornung", "given": "Olga" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "32",
+      "issue": "4",
+      "page": "33:1-33:12",
+      "issued": { "date-parts": [[2013]] },
+      "DOI": "10.1145/2461912.2461916"
+    },
+    {
+      "id": "barill2018fastwinding",
+      "type": "article-journal",
+      "title": "Fast Winding Numbers for Soups and Clouds",
+      "author": [
+        { "family": "Barill", "given": "Gavin" },
+        { "family": "Dickson", "given": "Neil G." },
+        { "family": "Schmidt", "given": "Ryan" },
+        { "family": "Levin", "given": "David I. W." },
+        { "family": "Jacobson", "given": "Alec" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "37",
+      "issue": "4",
+      "issued": { "date-parts": [[2018]] },
+      "DOI": "10.1145/3197517.3201337",
+      "URL": "https://www.dgp.toronto.edu/projects/fast-winding-numbers/"
+    },
+    {
+      "id": "stein2018natural",
+      "type": "article-journal",
+      "title": "Natural Boundary Conditions for Smoothing in Geometry Processing",
+      "author": [
+        { "family": "Stein", "given": "Oded" },
+        { "family": "Grinspun", "given": "Eitan" },
+        { "family": "Wardetzky", "given": "Max" },
+        { "family": "Jacobson", "given": "Alec" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "37",
+      "issue": "2",
+      "page": "23",
+      "issued": { "date-parts": [[2018]] },
+      "DOI": "10.1145/3186564",
+      "URL": "https://arxiv.org/abs/1707.04348"
+    }
+  ],
+  "filters": [
+    {
+      "id": "mesh_intersection_libigl",
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "name": "Mesh Intersection (libigl)",
+      "pythonName": "mesh_intersection_libigl",
+      "referenceIds": ["libigl"],
+      "shortDescription": "Create the exact intersection of two mesh layers using libigl and CGAL.",
+      "longDescriptionMarkdown": "Executes an exact boolean intersection between two mesh layers and creates the result as a new layer. The computation uses libigl's CGAL-backed mesh boolean implementation. Both operands should be watertight and consistently oriented.",
+      "tags": [
+        "boolean",
+        "intersection",
+        "csg",
+        "libigl",
+        "cgal"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "outputTag": "intersection",
+      "outputSource": "first_mesh",
+      "outputSecondSource": "second_mesh",
+      "parameters": [
+        {
+          "id": "first_mesh",
+          "label": "First Mesh",
+          "help": "First operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "second_mesh",
+          "label": "Second Mesh",
+          "help": "Second operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "transfer_face_color",
+          "label": "Transfer face color",
+          "help": "Copy the birth face color to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_face_quality",
+          "label": "Transfer face quality",
+          "help": "Copy the birth face quality to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_color",
+          "label": "Transfer vertex color",
+          "help": "Copy birth vertex colors where possible and average neighboring source colors for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_quality",
+          "label": "Transfer vertex quality",
+          "help": "Copy birth vertex qualities where possible and average neighboring source qualities for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "mesh_union_libigl",
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "name": "Mesh Union (libigl)",
+      "pythonName": "mesh_union_libigl",
+      "referenceIds": ["libigl"],
+      "shortDescription": "Create the exact union of two mesh layers using libigl and CGAL.",
+      "longDescriptionMarkdown": "Executes an exact boolean union between two mesh layers and creates the result as a new layer. The computation uses libigl's CGAL-backed mesh boolean implementation. Both operands should be watertight and consistently oriented.",
+      "tags": [
+        "boolean",
+        "union",
+        "csg",
+        "libigl",
+        "cgal"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "outputTag": "union",
+      "outputSource": "first_mesh",
+      "outputSecondSource": "second_mesh",
+      "parameters": [
+        {
+          "id": "first_mesh",
+          "label": "First Mesh",
+          "help": "First operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "second_mesh",
+          "label": "Second Mesh",
+          "help": "Second operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "transfer_face_color",
+          "label": "Transfer face color",
+          "help": "Copy the birth face color to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_face_quality",
+          "label": "Transfer face quality",
+          "help": "Copy the birth face quality to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_color",
+          "label": "Transfer vertex color",
+          "help": "Copy birth vertex colors where possible and average neighboring source colors for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_quality",
+          "label": "Transfer vertex quality",
+          "help": "Copy birth vertex qualities where possible and average neighboring source qualities for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "mesh_difference_libigl",
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "name": "Mesh Difference (libigl)",
+      "pythonName": "mesh_difference_libigl",
+      "referenceIds": ["libigl"],
+      "shortDescription": "Create the exact difference of two mesh layers using libigl and CGAL.",
+      "longDescriptionMarkdown": "Executes an exact boolean difference between two mesh layers and creates the result as a new layer. The computation uses libigl's CGAL-backed mesh boolean implementation. The result is `First Mesh - Second Mesh`. Both operands should be watertight and consistently oriented.",
+      "tags": [
+        "boolean",
+        "difference",
+        "csg",
+        "libigl",
+        "cgal"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "outputTag": "difference",
+      "outputSource": "first_mesh",
+      "outputSecondSource": "second_mesh",
+      "parameters": [
+        {
+          "id": "first_mesh",
+          "label": "First Mesh",
+          "help": "First operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "second_mesh",
+          "label": "Second Mesh",
+          "help": "Second operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "transfer_face_color",
+          "label": "Transfer face color",
+          "help": "Copy the birth face color to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_face_quality",
+          "label": "Transfer face quality",
+          "help": "Copy the birth face quality to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_color",
+          "label": "Transfer vertex color",
+          "help": "Copy birth vertex colors where possible and average neighboring source colors for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_quality",
+          "label": "Transfer vertex quality",
+          "help": "Copy birth vertex qualities where possible and average neighboring source qualities for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "mesh_symmetric_difference_libigl",
+      "categories": [
+        "Meshing/Boolean"
+      ],
+      "name": "Mesh Symmetric Difference (libigl)",
+      "pythonName": "mesh_symmetric_difference_libigl",
+      "referenceIds": ["libigl"],
+      "shortDescription": "Create the exact symmetric difference of two mesh layers using libigl and CGAL.",
+      "longDescriptionMarkdown": "Executes an exact boolean symmetric difference between two mesh layers and creates the result as a new layer. The computation uses libigl's CGAL-backed mesh boolean implementation. Both operands should be watertight and consistently oriented.",
+      "tags": [
+        "boolean",
+        "xor",
+        "symmetric difference",
+        "csg",
+        "libigl",
+        "cgal"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "outputTag": "xor",
+      "outputSource": "first_mesh",
+      "outputSecondSource": "second_mesh",
+      "parameters": [
+        {
+          "id": "first_mesh",
+          "label": "First Mesh",
+          "help": "First operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "second_mesh",
+          "label": "Second Mesh",
+          "help": "Second operand of the boolean operation.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "transfer_face_color",
+          "label": "Transfer face color",
+          "help": "Copy the birth face color to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_face_quality",
+          "label": "Transfer face quality",
+          "help": "Copy the birth face quality to the result faces when available.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_color",
+          "label": "Transfer vertex color",
+          "help": "Copy birth vertex colors where possible and average neighboring source colors for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "transfer_vert_quality",
+          "label": "Transfer vertex quality",
+          "help": "Copy birth vertex qualities where possible and average neighboring source qualities for newly created vertices.",
+          "group": "attributes",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "parametrize_by_harmonic_map_libigl",
+      "categories": [
+        "Parametrization/UV Creation"
+      ],
+      "name": "Parametrize by Harmonic Map (libigl)",
+      "pythonName": "parametrize_by_harmonic_map_libigl",
+      "referenceIds": ["libigl"],
+      "shortDescription": "Compute a single-patch fixed-boundary harmonic UV parametrization using libigl.",
+      "longDescriptionMarkdown": "Computes a single-patch fixed-boundary harmonic parametrization of the current mesh and stores the result as per-vertex texture coordinates. The mesh must have a boundary. If the mesh already has per-wedge texture coordinates, they are synchronized from the new per-vertex coordinates so the result is immediately visible in texture and UV views.",
+      "tags": [
+        "texture",
+        "uv",
+        "parametrization",
+        "harmonic",
+        "libigl"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "inputPrepare": [
+        "VTex"
+      ],
+      "parameters": [
+        {
+          "id": "harm_function",
+          "label": "N-harmonic function",
+          "help": "Order of the harmonic function. `1` is harmonic, `2` is biharmonic, `3` is triharmonic, and so on.",
+          "group": "main",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 16
+        }
+      ],
+      "outputModifies": [
+        "VT",
+        "WT"
+      ]
+    },
+    {
+      "id": "parametrize_by_least_squares_conformal_maps_libigl",
+      "categories": [
+        "Parametrization/UV Creation"
+      ],
+      "name": "Parametrize by Least Squares Conformal Maps (libigl)",
+      "pythonName": "parametrize_by_least_squares_conformal_maps_libigl",
+      "referenceIds": ["libigl"],
+      "shortDescription": "Compute a Least Squares Conformal Maps UV parametrization using libigl.",
+      "longDescriptionMarkdown": "Computes a Least Squares Conformal Maps parametrization of the current mesh and stores the result as per-vertex texture coordinates. The mesh must have a boundary. If the mesh already has per-wedge texture coordinates, they are synchronized from the new per-vertex coordinates so the result is immediately visible in texture and UV views.",
+      "tags": [
+        "texture",
+        "uv",
+        "parametrization",
+        "lscm",
+        "libigl"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "inputPrepare": [
+        "VTex"
+      ],
+      "parameters": [],
+      "outputModifies": [
+        "VT",
+        "WT"
+      ]
+    },
+    {
+      "id": "compute_gaussian_curvature_libigl",
+      "categories": ["Attribute/Curvature", "Attribute/Scalar"],
+      "name": "Compute Gaussian Curvature (libigl)",
+      "pythonName": "compute_gaussian_curvature_libigl",
+      "referenceIds": ["libigl", "meyer2003discrete"],
+      "shortDescription": "Compute the integrated Gaussian curvature at each vertex with libigl.",
+      "longDescriptionMarkdown": "Computes libigl's discrete **angle deficit** at every face-referenced vertex and stores it in **vertex scalar**:\n\n$$K_i = 2\\pi - \\sum_{f \\ni} \\theta_{if}.$$\n\nThis is integrated Gaussian curvature, not curvature divided by a vertex area. On a closed manifold mesh its sum is governed by Gauss-Bonnet. At boundary vertices the expression is not an intrinsic Gaussian-curvature estimate; the reported value still uses $2\\pi$, so interpret boundary values with care. Faux-edge polygon groups are processed through their stored triangle representation. No colors are baked into the mesh; MeshLab switches to vertex-scalar visualization after completion.",
+      "tags": ["curvature", "gaussian", "angle deficit", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [],
+      "outputModifies": ["VQ"]
+    },
+    {
+      "id": "compute_principal_curvature_directions_libigl",
+      "categories": ["Attribute/Curvature", "Attribute/Scalar"],
+      "name": "Compute Principal Curvature Directions (libigl)",
+      "pythonName": "compute_principal_curvature_directions_libigl",
+      "referenceIds": ["libigl", "panozzo2010curvature"],
+      "shortDescription": "Estimate principal curvature values and directions with libigl's multi-scale fitting method.",
+      "longDescriptionMarkdown": "Estimates the two principal curvatures and their tangent directions using libigl's multi-scale local fitting implementation. The maximal and minimal values are stored in the mesh curvature component as $k_1$ and $k_2$, with their corresponding directions. **Quality Mapping** also stores one derived value in **vertex scalar** for immediate visualization.\n\n**Neighborhood Radius** is measured in vertex rings when **Use K-ring Neighborhood** is enabled. Otherwise libigl interprets it relative to average edge length. Larger neighborhoods suppress noise but also smooth small features. Vertices for which libigl cannot form a valid fit are reported and assigned zero curvature and zero directions. Faux-edge polygon groups are processed through their stored triangle representation.",
+      "tags": ["curvature", "principal directions", "multi-scale", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "inputPrepare": ["CurvDir"],
+      "parameters": [
+        {
+          "id": "neighborhood_radius",
+          "label": "Neighborhood Radius",
+          "help": "Neighborhood size passed to libigl. With K-ring mode it is the number of adjacent vertex rings; otherwise it is relative to average edge length.",
+          "group": "main",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 50
+        },
+        {
+          "id": "use_k_ring",
+          "label": "Use K-ring Neighborhood",
+          "help": "Use a topological K-ring neighborhood. Disable it to use libigl's metric ball neighborhood.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "quality_mapping",
+          "label": "Quality Mapping",
+          "help": "Choose the curvature value also stored in vertex scalar and shown after completion.",
+          "group": "main",
+          "type": "enum",
+          "default": "mean",
+          "enumOptions": [
+            { "id": "mean", "label": "Mean Curvature" },
+            { "id": "gaussian", "label": "Gaussian Curvature" },
+            { "id": "min", "label": "Minimum Curvature" },
+            { "id": "max", "label": "Maximum Curvature" }
+          ]
+        }
+      ],
+      "outputModifies": ["VA", "VQ"]
+    },
+    {
+      "id": "compute_exact_geodesic_distance_from_selection_libigl",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute Exact Geodesic Distance from Selection (libigl)",
+      "pythonName": "compute_exact_geodesic_distance_from_selection_libigl",
+      "referenceIds": ["libigl", "mitchell1987geodesic"],
+      "shortDescription": "Compute exact surface distance from selected vertices with libigl.",
+      "longDescriptionMarkdown": "Computes the exact polyhedral geodesic distance from the nearest selected, face-referenced vertex to every face-referenced vertex and stores it in **vertex scalar**. Distances follow the piecewise-linear triangle surface, not only mesh edges. Faux edges therefore remain ordinary edges of the stored surface triangulation.\n\nThis implementation is substantially more expensive than graph or heat-method approximations and is intended when exact distances are required. At least one face-referenced vertex must be selected. No colors are baked into the mesh; MeshLab switches to vertex-scalar visualization after completion.",
+      "tags": ["geodesic", "distance", "exact", "selection", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [],
+      "outputModifies": ["VQ"]
+    },
+    {
+      "id": "compute_heat_geodesic_distance_from_selection_libigl",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute Heat Geodesic Distance from Selection (libigl)",
+      "pythonName": "compute_heat_geodesic_distance_from_selection_libigl",
+      "referenceIds": ["libigl", "crane2013heat"],
+      "shortDescription": "Approximate surface distance from selected vertices with libigl's heat method.",
+      "longDescriptionMarkdown": "Approximates geodesic distance from the nearest selected, face-referenced vertex with the heat method and stores it in **vertex scalar**. The method diffuses heat for a short time, normalizes its gradient, and solves a Poisson equation. It is generally much faster than the exact method for large source-to-all queries.\n\nThe timestep is $t = m h^2$, where $h$ is average edge length and **Time Step Multiplier** is $m$. Smaller values preserve finer detail but may be less stable. **Intrinsic Delaunay Operators** uses libigl's intrinsic Delaunay cotangent, mass, and gradient operators, reducing sensitivity to poor input triangulations without changing connectivity. At least one face-referenced vertex must be selected. Faux-edge polygon groups are processed through their stored triangle representation.",
+      "tags": ["geodesic", "distance", "heat method", "selection", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "time_step_multiplier",
+          "label": "Time Step Multiplier",
+          "help": "Multiplier m in t = m h², where h is average edge length. Smaller values are more local but can be less stable.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.001,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "use_intrinsic_delaunay",
+          "label": "Intrinsic Delaunay Operators",
+          "help": "Build the heat-method operators from libigl's intrinsic Delaunay triangulation. This often improves robustness on poorly shaped triangles.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": ["VQ"]
+    },
+    {
+      "id": "parametrize_by_as_rigid_as_possible_libigl",
+      "categories": ["Parametrization/UV Creation"],
+      "name": "Parametrize by As-Rigid-As-Possible (libigl)",
+      "pythonName": "parametrize_by_as_rigid_as_possible_libigl",
+      "referenceIds": ["libigl", "sorkine2007arap"],
+      "shortDescription": "Optimize a harmonic UV map with libigl's ARAP local-global solver.",
+      "longDescriptionMarkdown": "Computes an **as-rigid-as-possible (ARAP)** UV parametrization. A harmonic map with a circular boundary supplies the initial guess; libigl's local-global solver then reduces local metric distortion without fixing the boundary. The input must be a connected disk-like triangle surface with at least one interior vertex.\n\n**Iterations** limits the nonlinear optimization. More iterations generally improve convergence at additional cost. ARAP strongly favors locally rigid maps but does not guarantee a globally injective result; use SLIM when preventing flipped triangles is the primary goal. The result is stored as per-vertex texture coordinates and synchronized to existing per-wedge coordinates.",
+      "tags": ["texture", "uv", "parametrization", "arap", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireFaces": true },
+      "inputPrepare": ["VTex"],
+      "parameters": [
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "Maximum number of ARAP local-global iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 50,
+          "min": 1,
+          "max": 1000
+        }
+      ],
+      "outputModifies": ["VT", "WT"]
+    },
+    {
+      "id": "parametrize_by_slim_libigl",
+      "categories": ["Parametrization/UV Creation"],
+      "name": "Parametrize by SLIM (libigl)",
+      "pythonName": "parametrize_by_slim_libigl",
+      "referenceIds": ["libigl", "rabinovich2017slim"],
+      "shortDescription": "Optimize a flip-preventing UV map with libigl's SLIM solver.",
+      "longDescriptionMarkdown": "Computes a UV parametrization with **Scalable Locally Injective Mappings (SLIM)**. The filter starts from a circular-boundary harmonic map and minimizes the selected distortion energy through SLIM's flip-preventing local-global iterations. If the cotangent harmonic initializer contains flips, a uniform-weight harmonic map is tried instead. The input must be a connected disk-like triangle surface with at least one interior vertex.\n\n**Symmetric Dirichlet** balances angle and area distortion and is the recommended default. **ARAP** emphasizes local rigidity; **Conformal** emphasizes angle preservation. SLIM preserves injectivity when supplied with an injective initial map, but cannot repair an initializer that remains folded. The result is stored as per-vertex texture coordinates and synchronized to existing per-wedge coordinates.",
+      "tags": ["texture", "uv", "parametrization", "slim", "injective", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireFaces": true },
+      "inputPrepare": ["VTex"],
+      "parameters": [
+        {
+          "id": "energy",
+          "label": "Distortion Energy",
+          "help": "Distortion energy minimized by SLIM.",
+          "group": "main",
+          "type": "enum",
+          "default": "symmetric_dirichlet",
+          "enumOptions": [
+            { "id": "symmetric_dirichlet", "label": "Symmetric Dirichlet" },
+            { "id": "arap", "label": "ARAP" },
+            { "id": "conformal", "label": "Conformal" }
+          ]
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "Number of SLIM optimization iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000
+        }
+      ],
+      "outputModifies": ["VT", "WT"]
+    },
+    {
+      "id": "compute_generalized_winding_number_libigl",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute Generalized Winding Number (libigl)",
+      "pythonName": "compute_generalized_winding_number_libigl",
+      "referenceIds": ["libigl", "jacobson2013winding", "barill2018fastwinding"],
+      "shortDescription": "Evaluate another layer's generalized winding-number field at every current-layer vertex.",
+      "longDescriptionMarkdown": "Evaluates the oriented **Surface Mesh** winding-number field at every vertex of the current mesh or point cloud and stores it in **vertex scalar**. Layer transforms are applied before evaluation. For a consistently oriented closed surface, values are approximately $1$ inside and $0$ outside; reversing its orientation reverses the sign. On open, self-intersecting, or non-manifold triangle soups the field remains continuous and useful, but the value $0.5$ is only a conventional classification threshold.\n\n**Fast Approximation** builds libigl's second-order hierarchy and is the practical default for large inputs. **Exact** directly accumulates triangle solid angles and can be prohibitively expensive because its work grows with both surface triangles and query vertices.",
+      "tags": ["winding number", "inside outside", "classification", "triangle soup", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        {
+          "id": "surface_mesh",
+          "label": "Surface Mesh",
+          "help": "Oriented triangle surface whose winding-number field is evaluated.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": { "requireVertices": true, "requireFaces": true }
+        },
+        {
+          "id": "method",
+          "label": "Method",
+          "help": "Use the hierarchical approximation for speed or direct solid-angle accumulation for exact values.",
+          "group": "main",
+          "type": "enum",
+          "default": "fast",
+          "enumOptions": [
+            { "id": "fast", "label": "Fast Approximation" },
+            { "id": "exact", "label": "Exact" }
+          ]
+        }
+      ],
+      "outputModifies": ["VQ"]
+    },
+    {
+      "id": "smooth_vertex_scalar_by_hessian_energy_libigl",
+      "categories": ["Attribute/Scalar"],
+      "name": "Smooth Vertex Scalar by Hessian Energy (libigl)",
+      "pythonName": "smooth_vertex_scalar_by_hessian_energy_libigl",
+      "referenceIds": ["libigl", "stein2018natural"],
+      "shortDescription": "Smooth vertex scalar values with Hessian energy and natural boundary conditions.",
+      "longDescriptionMarkdown": "Smooths the current **vertex scalar** field by minimizing\n\n$$\\alpha\\,u^T H u + (1-\\alpha)(u-f)^T M(u-f),$$\n\nwhere $f$ is the input scalar field, $H$ is libigl's mixed finite-element Hessian-energy matrix, and $M$ is the Voronoi mass matrix. Unlike a squared-Laplacian construction, Hessian energy supplies natural high-order boundary conditions, so the geometric shape of an open boundary does not impose the usual low-order boundary bias.\n\n**Smoothing Weight** is $\\alpha$: zero preserves the input and values near one favor an affine field. Its effect depends on mesh scale because the two energy terms have different physical dimensions. The filter changes scalar values only, not geometry or colors.",
+      "tags": ["scalar", "smoothing", "hessian", "natural boundary", "libigl"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireVertexQuality": true
+      },
+      "parameters": [
+        {
+          "id": "smoothing_weight",
+          "label": "Smoothing Weight",
+          "help": "Tradeoff alpha between Hessian smoothness and fidelity to the input scalar values.",
+          "group": "main",
+          "type": "double",
+          "default": 0.01,
+          "min": 0.0,
+          "max": 0.999,
+          "decimals": 4
+        }
+      ],
+      "outputModifies": ["VQ"]
+    }
+  ]
+}
