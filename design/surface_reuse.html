@@ -282,7 +282,7 @@ The default is a newly created temporary directory, which is left on disk.</p>
 <h2>Implemented pipeline<a class="headerlink" href="#implemented-pipeline" title="Link to this heading">¶</a></h2>
 <ol class="arabic simple">
 <li><p>Require one connected source surface and generate relaxed Voronoi seeds.
-The existing filter exposes seeds through vertex selection, but not region
+The existing filter returns the seeds as its samples layer, but not region
 labels. Run vcglib’s geodesic-distance filter for each seed and assign each
 triangle to the seed with the lowest mean corner distance. This partitions
 the original triangles along their edges, without replacing curved cells
