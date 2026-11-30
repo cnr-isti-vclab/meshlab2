@@ -3,6 +3,7 @@
 #include "document.h"
 #include "preferences.h"
 #include "meshfilterpluginmanager.h"
+#include "environmentmap.h"
 #include <QMatrix4x4>
 #include <QVector3D>
 #include <wrap/embree/EmbreeAdaptor.h>
@@ -54,22 +55,142 @@ MeshFilterRunResult qualityResult(
     return result;
 }
 
-std::vector<vcg::Point3f> ambientDirections(
-    int rays,
-    float directionalBias,
-    const vcg::Point3f &coneDirection,
-    float coneAngleDegrees)
+// The light the ambient occlusion filters weigh their rays with. Uniform: every direction
+// alike. Cone: a share of the rays also sent within a cone, so that what blocks it counts
+// more -- a sky overhead, say. Environment: every direction weighed by the luminance an
+// environment map sends from it, and its color kept to sum the light that reaches a point.
+struct AmbientLighting
 {
-    const int coneRays = std::clamp(int(std::lround(rays * directionalBias)), 0, rays);
-    std::vector<vcg::Point3f> directions;
-    vcg::GenNormal<float>::Fibonacci(rays - coneRays, directions);
-    if (coneRays > 0) {
-        std::vector<vcg::Point3f> coneDirections;
-        vcg::GenNormal<float>::UniformCone(
-            coneRays, coneDirections, vcg::math::ToRad(coneAngleDegrees), coneDirection);
-        directions.insert(directions.end(), coneDirections.begin(), coneDirections.end());
+    std::vector<vcg::Point3f> directions;  // in the layer's own frame
+    std::vector<float> weight;             // per direction
+    std::vector<std::array<float, 3>> radiance; // per direction, environment only
+    bool environment = false;
+    QString description;
+};
+
+std::optional<AmbientLighting> ambientLighting(
+    const FilterParams &params, int rays, const QMatrix4x4 &layerToWorld, QString &error)
+{
+    AmbientLighting lighting;
+    const QString mode = params.getEnum(QStringLiteral("lighting"));
+    if (mode == QStringLiteral("cone")) {
+        const QVector3D dv = params.getPoint3f(QStringLiteral("cone_direction"));
+        const vcg::Point3f coneDirection(float(dv.x()), float(dv.y()), float(dv.z()));
+        if (coneDirection.SquaredNorm() <= 1e-20f) {
+            error = QObject::tr("The cone direction must be non-zero.");
+            return std::nullopt;
+        }
+        const float share = std::clamp(float(params.getDouble(QStringLiteral("cone_weight"))), 0.0f, 1.0f);
+        const float angle = std::clamp(float(params.getDouble(QStringLiteral("cone_half_angle"))), 0.0f, 180.0f);
+        const int coneRays = std::clamp(int(std::lround(rays * share)), 0, rays);
+        vcg::GenNormal<float>::Fibonacci(rays - coneRays, lighting.directions);
+        if (coneRays > 0) {
+            std::vector<vcg::Point3f> cone;
+            vcg::GenNormal<float>::UniformCone(coneRays, cone, vcg::math::ToRad(angle), coneDirection);
+            lighting.directions.insert(lighting.directions.end(), cone.begin(), cone.end());
+        }
+        lighting.description = QObject::tr("cone lighting");
+    } else {
+        vcg::GenNormal<float>::Fibonacci(rays, lighting.directions);
+        lighting.description = QObject::tr("uniform lighting");
     }
-    return directions;
+    lighting.weight.assign(lighting.directions.size(), 1.0f);
+    if (mode != QStringLiteral("environment"))
+        return lighting;
+
+    EnvironmentRegistry &registry = EnvironmentRegistry::instance();
+    const QString id = params.getEnum(QStringLiteral("environment"));
+    const EnvironmentMapInfo *map = id.isEmpty() ? nullptr : registry.info(id);
+    if (!map) {
+        error = id.isEmpty()
+            ? QObject::tr("Environment lighting needs an environment map, and none is installed.")
+            : QObject::tr("The environment map '%1' is not installed.").arg(id);
+        return std::nullopt;
+    }
+    EnvironmentImage image;
+    QString loadError;
+    if (!loadEnvironmentImage(map->path, image, &loadError)) {
+        error = QObject::tr("The environment map '%1' %2.").arg(map->path, loadError);
+        return std::nullopt;
+    }
+    const EnvironmentSampler sampler(image);
+    // Each ray stands for an equal share of the sphere, and reads the map averaged over it, so
+    // that a small bright source is not missed by every ray or caught by one.
+    const float rayShare = 4.0f * 3.14159265f / float(lighting.directions.size());
+    // The map is fixed to the scene: a ray in the layer's frame goes to the world, then is
+    // turned as the view turns the map (RenderWidget, environmentRotation about +Y).
+    QMatrix4x4 toMap;
+    toMap.rotate(-float(params.getDouble(QStringLiteral("environment_rotation"))), 0.0f, 1.0f, 0.0f);
+    toMap = toMap * layerToWorld;
+    double total = 0.0;
+    lighting.radiance.resize(lighting.directions.size());
+    for (size_t k = 0; k < lighting.directions.size(); ++k) {
+        const vcg::Point3f &d = lighting.directions[k];
+        const QVector3D w = toMap.mapVector(QVector3D(d.X(), d.Y(), d.Z())).normalized();
+        lighting.radiance[k] = sampler.radiance({ w.x(), w.y(), w.z() }, rayShare);
+        const auto &c = lighting.radiance[k];
+        lighting.weight[k] = 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2];
+        total += lighting.weight[k];
+    }
+    if (!(total > 0.0)) {
+        error = QObject::tr("The environment map '%1' is black: it sends no light to weigh the rays with.").arg(id);
+        return std::nullopt;
+    }
+    lighting.environment = true;
+    lighting.description = QObject::tr("the environment map '%1'").arg(map->name);
+    return lighting;
+}
+
+// What the rays of one element add up to: the weighted cosine of those that escape, the
+// weighted cosine of all of them (the same with nothing in the way), and, under an
+// environment, the light that escapes, in color.
+struct AmbientSums
+{
+    std::vector<float> open;
+    std::vector<float> all;
+    std::vector<vcg::Point3f> light;
+
+    explicit AmbientSums(size_t count) : open(count, 0.0f), all(count, 0.0f), light(count, vcg::Point3f(0, 0, 0)) {}
+
+    // vcg::EmbreeAdaptor's per-ray callback, for the element at `index`
+    void add(size_t index, const AmbientLighting &lighting, int k, float cosine, bool escaped)
+    {
+        const float w = lighting.weight[size_t(k)] * cosine;
+        all[index] += w;
+        if (!escaped)
+            return;
+        open[index] += w;
+        if (lighting.environment) {
+            const auto &c = lighting.radiance[size_t(k)];
+            light[index] += vcg::Point3f(c[0], c[1], c[2]) * cosine;
+        }
+    }
+
+    // The share of the light that reaches the element, 0 to 1
+    float visibility(size_t index) const { return all[index] > 0.0f ? open[index] / all[index] : 0.0f; }
+};
+
+vcg::Color4b displayColor(const vcg::Point3f &linear)
+{
+    const auto byte = [](float v) { return (unsigned char)(std::lround(255.0f * linearToDisplay(v))); };
+    return vcg::Color4b(byte(linear.X()), byte(linear.Y()), byte(linear.Z()), 255);
+}
+
+// Ambient occlusion is mostly wanted as a color, so both filters write it per vertex too: under
+// uniform or cone lighting the visibility as a gray, 0 black and 1 white; under an environment
+// the light that reaches the surface, as a white diffuse surface would show it in the view at
+// exposure 0 (the diffuse radiance, tone mapped and encoded as the view does).
+void bakeAmbientColor(Document::MeshEntry &entry, const AmbientLighting &lighting,
+                      const std::vector<vcg::Point3f> &vertexLight)
+{
+    if (lighting.environment) {
+        for (size_t i = 0; i < entry.mesh.vert.size(); ++i)
+            if (!entry.mesh.vert[i].IsD())
+                entry.mesh.vert[i].C() = displayColor(vertexLight[i]);
+    } else {
+        vcg::tri::UpdateColor<VCGMesh>::PerVertexQualityGray(entry.mesh, 0.0f, 1.0f);
+    }
+    entry.ioMask |= vcg::tri::io::Mask::IOM_VERTCOLOR;
 }
 
 bool hasValidVertexNormals(const VCGMesh &mesh)
@@ -83,19 +204,6 @@ bool hasValidVertexNormals(const VCGMesh &mesh)
             return false;
     }
     return mesh.VN() > 0;
-}
-
-// Ambient occlusion is mostly wanted as a color, so both AO filters also write it as a
-// per-vertex gray. The ramp starts at 0 rather than at the smallest value, so that black
-// means fully occluded and the shading keeps the contrast the scalar actually has.
-void bakeAmbientOcclusionGray(Document::MeshEntry &entry)
-{
-    float maxQ = 0.0f;
-    for (const VCGVertex &v : entry.mesh.vert)
-        if (!v.IsD())
-            maxQ = std::max(maxQ, v.cQ());
-    vcg::tri::UpdateColor<VCGMesh>::PerVertexQualityGray(entry.mesh, 0.0f, maxQ > 0.0f ? maxQ : 1.0f);
-    entry.ioMask |= vcg::tri::io::Mask::IOM_VERTCOLOR;
 }
 
 vcg::Matrix44f qtToVcg(const QMatrix4x4 &m)
@@ -139,37 +247,56 @@ MeshFilterRunResult EmbreeFilterPlugin::runFilter(
     const bool meshAmbient = filterId == QString::fromLatin1(kFilterMeshAmbientOcclusion);
     const bool pointAmbient = filterId == QString::fromLatin1(kFilterPointCloudAmbientOcclusion);
     if (meshAmbient || pointAmbient) {
-        const float bias = std::clamp(
-            float(params.getDouble(QStringLiteral("directional_bias"))), 0.0f, 1.0f);
-        const QVector3D dv = params.getPoint3f(QStringLiteral("cone_direction"));
-        const vcg::Point3f coneDirection(float(dv.x()), float(dv.y()), float(dv.z()));
-        if (bias > 0.0f && coneDirection.SquaredNorm() <= 1e-20f)
-            return { false, false, QObject::tr("Lighting direction must be non-zero.") };
-        const float coneAngle = std::clamp(
-            float(params.getDouble(QStringLiteral("cone_half_angle"))), 0.0f, 180.0f);
-        const std::vector<vcg::Point3f> directions =
-            ambientDirections(rays, bias, coneDirection, coneAngle);
+        const std::optional<AmbientLighting> lighting =
+            ambientLighting(params, rays, entry.transform, errorMessage);
+        if (!lighting)
+            return { false, false, errorMessage };
+        const std::vector<vcg::Point3f> &directions = lighting->directions;
 
         if (meshAmbient) {
             if (entry.mesh.FN() <= 0)
                 return { false, false, QObject::tr("Current mesh has no faces.") };
 
-            vcg::EmbreeAdaptor<VCGMesh> adaptor(entry.mesh);
+            VCGMesh &mesh = entry.mesh;
+            AmbientSums sums(mesh.face.size());
+            vcg::EmbreeAdaptor<VCGMesh> adaptor(mesh);
             adaptor.callbackChunkCount =
                 Preferences::instance().intValue(QStringLiteral("advanced.rayCallbackChunks"));
-            adaptor.computeAmbientOcclusion(entry.mesh, directions, cb);
+            adaptor.computeAmbientOcclusion(
+                mesh, directions, cb, [&](VCGFace &f, int k, float cosine, bool escaped) {
+                    sums.add(size_t(&f - &mesh.face[0]), *lighting, k, cosine, escaped);
+                });
             if (doc.isOperationCancelRequested())
                 return interruptedResult();
 
-            vcg::tri::UpdateQuality<VCGMesh>::VertexFromFace(entry.mesh);
+            // Each vertex takes the mean of its faces, for the scalar and for the light
+            std::vector<vcg::Point3f> vertexLight(mesh.vert.size(), vcg::Point3f(0, 0, 0));
+            std::vector<int> vertexFaces(mesh.vert.size(), 0);
+            const float lightScale = 4.0f / float(directions.size()); // the sum over rays, to E / pi
+            for (size_t fi = 0; fi < mesh.face.size(); ++fi) {
+                VCGFace &f = mesh.face[fi];
+                if (f.IsD())
+                    continue;
+                f.Q() = sums.visibility(fi);
+                for (int c = 0; c < 3; ++c) {
+                    const size_t vi = size_t(f.V(c) - &mesh.vert[0]);
+                    vertexLight[vi] += sums.light[fi] * lightScale;
+                    ++vertexFaces[vi];
+                }
+            }
+            for (size_t vi = 0; vi < mesh.vert.size(); ++vi)
+                if (vertexFaces[vi] > 0)
+                    vertexLight[vi] /= float(vertexFaces[vi]);
+            vcg::tri::UpdateQuality<VCGMesh>::VertexFromFace(mesh);
             entry.ioMask |= Mask::IOM_FACEQUALITY | Mask::IOM_VERTQUALITY;
-            bakeAmbientOcclusionGray(entry);
+            bakeAmbientColor(entry, *lighting, vertexLight);
             doc.markMeshGeometryChanged(
                 current->index,
                 QObject::tr("Computed mesh ambient occlusion for '%1'").arg(entry.name));
             return qualityResult(
                 current->index, MeshFilterVisualizationAttribute::VertexColor,
-                { QObject::tr("Computed mesh ambient occlusion using %1 rays").arg(rays) });
+                { QObject::tr("Computed mesh ambient occlusion using %1 rays under %2")
+                      .arg(directions.size()).arg(lighting->description) });
         }
 
         if (entry.mesh.FN() > 0) {
@@ -203,32 +330,49 @@ MeshFilterRunResult EmbreeFilterPlugin::runFilter(
         adaptor.callbackChunkCount =
             Preferences::instance().intValue(QStringLiteral("advanced.rayCallbackChunks"));
 
+        VCGMesh &points = entry.mesh;
+        AmbientSums sums(points.vert.size());
+        const auto onRay = [&](VCGVertex &v, int k, float cosine, bool escaped) {
+            sums.add(size_t(&v - &points.vert[0]), *lighting, k, cosine, escaped);
+        };
+        const bool spherical = normalSource == QStringLiteral("no_normal_spherical");
         if (normalSource == QStringLiteral("point_normals")) {
-            adaptor.computeAmbientOcclusionPerVertex(entry.mesh, directions, cb);
+            adaptor.computeAmbientOcclusionPerVertex(points, directions, cb, onRay);
         } else if (normalSource == QStringLiteral("closest_occluder_surface")) {
             auto closestSurfaceNormal = [&adaptor](const VCGVertex &vertex) {
                 return adaptor.closestFaceNormal(vcg::Point3f::Construct(vertex.cP()));
             };
             adaptor.computeAmbientOcclusionPerVertex(
-                entry.mesh, directions, closestSurfaceNormal, cb);
-        } else if (normalSource == QStringLiteral("no_normal_spherical")) {
-            adaptor.computeSphericalOcclusionPerVertex(entry.mesh, directions, cb);
+                points, directions, closestSurfaceNormal, cb, onRay);
+        } else if (spherical) {
+            adaptor.computeSphericalOcclusionPerVertex(points, directions, cb, onRay);
         } else {
             return { false, false, QObject::tr("Unknown point-cloud normal source.") };
         }
         if (doc.isOperationCancelRequested())
             return interruptedResult();
 
+        // Over a hemisphere the sum over rays becomes the irradiance over pi; without a normal
+        // every ray weighs 1 and it becomes the mean radiance around the point.
+        const float lightScale = (spherical ? 1.0f : 4.0f) / float(directions.size());
+        std::vector<vcg::Point3f> vertexLight(points.vert.size());
+        for (size_t vi = 0; vi < points.vert.size(); ++vi) {
+            if (points.vert[vi].IsD())
+                continue;
+            points.vert[vi].Q() = sums.visibility(vi);
+            vertexLight[vi] = sums.light[vi] * lightScale;
+        }
         entry.ioMask |= Mask::IOM_VERTQUALITY;
-        bakeAmbientOcclusionGray(entry);
+        bakeAmbientColor(entry, *lighting, vertexLight);
         doc.markMeshGeometryChanged(
             current->index,
             QObject::tr("Computed point-cloud ambient occlusion for '%1'").arg(entry.name));
         return qualityResult(
             current->index, MeshFilterVisualizationAttribute::VertexColor,
-            { QObject::tr("Computed point-cloud ambient occlusion using %1 rays against '%2'")
-                  .arg(rays)
-                  .arg(occluder.name) });
+            { QObject::tr("Computed point-cloud ambient occlusion using %1 rays against '%2' under %3")
+                  .arg(directions.size())
+                  .arg(occluder.name)
+                  .arg(lighting->description) });
     }
 
     if (entry.mesh.FN() <= 0)

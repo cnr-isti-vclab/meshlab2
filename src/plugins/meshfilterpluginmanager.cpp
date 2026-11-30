@@ -719,10 +719,12 @@ QVariant defaultValueForParameter(const MeshFilterParameterDescriptor &parameter
     case MeshFilterParameterType::RenderState:
     case MeshFilterParameterType::VisibilitySet:
         return QString();
-    case MeshFilterParameterType::Enum:
-        if (!parameter.enumOptions.empty())
-            return parameter.enumOptions.front().id;
+    case MeshFilterParameterType::Enum: {
+        const std::vector<MeshFilterEnumOption> options = resolvedEnumOptions(parameter);
+        if (!options.empty())
+            return options.front().id;
         return QString();
+    }
     case MeshFilterParameterType::Color:
         return QColor(Qt::white);
     case MeshFilterParameterType::Point3f:
@@ -1543,10 +1545,13 @@ bool MeshFilterPluginManager::convertParameterValue(
         return true;
     case MeshFilterParameterType::Enum: {
         const QString value = inputValue.toString();
-        const bool valid =
-            std::any_of(parameter.enumOptions.begin(),
-                        parameter.enumOptions.end(),
-                        [&value](const MeshFilterEnumOption &option) { return option.id == value; });
+        const std::vector<MeshFilterEnumOption> options = resolvedEnumOptions(parameter);
+        // A source with nothing to list (no environment map installed) takes the empty value,
+        // so the filter can still run whenever the parameter does not matter, and says so
+        // itself when it does.
+        const bool valid = (options.empty() && !parameter.enumOptionsSource.isEmpty() && value.isEmpty())
+            || std::any_of(options.begin(), options.end(),
+                           [&value](const MeshFilterEnumOption &option) { return option.id == value; });
         if (!valid) {
             errorMessage = QObject::tr("%1 has invalid option '%2'.").arg(prefix, value);
             return false;

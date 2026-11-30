@@ -232,10 +232,11 @@ QString formatFilterParameterDetails(const MeshFilterDescriptor &descriptor)
         html += QStringLiteral("<div style=\"margin-top:1px;\">%1</div>")
                     .arg(summaryParts.join(QStringLiteral(" &nbsp;&middot;&nbsp; ")));
 
-        if (param.type == MeshFilterParameterType::Enum && !param.enumOptions.empty()) {
+        const std::vector<MeshFilterEnumOption> enumOptions = resolvedEnumOptions(param);
+        if (param.type == MeshFilterParameterType::Enum && !enumOptions.empty()) {
             QStringList options;
-            options.reserve(static_cast<int>(param.enumOptions.size()));
-            for (const MeshFilterEnumOption &option : param.enumOptions) {
+            options.reserve(static_cast<int>(enumOptions.size()));
+            for (const MeshFilterEnumOption &option : enumOptions) {
                 options.push_back(option.label.trimmed().isEmpty() ? option.id : option.label);
             }
             html += QStringLiteral("<div style=\"margin-top:2px;\">%1</div>")

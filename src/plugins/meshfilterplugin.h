@@ -102,7 +102,11 @@ struct MeshFilterParameterDescriptor
     QVariant minValue;
     QVariant maxValue;
     int decimals = 3;
+    // An enum's options: listed in the descriptor, or, when `enumOptionsSource` names one
+    // (`"enumOptions": "@environmentMaps"`), read at the time they are needed, since what is
+    // installed can change while MeshLab runs. Read them through resolvedEnumOptions().
     std::vector<MeshFilterEnumOption> enumOptions;
+    QString enumOptionsSource;
     // FileOpen/FileSave are raw external paths. Mesh-associated texture slots
     // should use TextureRef/TextureOutputRef instead.
     QString fileDialogTitle;
@@ -142,6 +146,11 @@ struct MeshFilterParameterDescriptor
         return group.startsWith(QStringLiteral("advanced"), Qt::CaseInsensitive);
     }
 };
+
+// The options of an enum parameter: its own, or those its source lists now. The sources:
+// "@environmentMaps", the installed environment maps (EnvironmentRegistry), the default first.
+std::vector<MeshFilterEnumOption> resolvedEnumOptions(const MeshFilterParameterDescriptor &parameter);
+bool isKnownEnumOptionsSource(const QString &source);
 
 // Whether two parameter values are the same setting. Numbers compare by value with a
 // small tolerance, so an int editor against a default the JSON parsed as a double, or a

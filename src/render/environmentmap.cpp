@@ -245,6 +245,27 @@ void prefilterTexel(const std::vector<EnvironmentImage> &pyramid, const std::arr
 
 } // namespace
 
+EnvironmentSampler::EnvironmentSampler(const EnvironmentImage &image)
+    : m_pyramid(equirectPyramid(image))
+    , m_texelSolidAngle(4.0f * kPi / float(std::max(1, image.width * image.height)))
+{
+}
+
+std::array<float, 3> EnvironmentSampler::radiance(const std::array<float, 3> &direction, float solidAngle) const
+{
+    std::array<float, 3> rgb {};
+    const float lod = std::max(0.0f, 0.5f * std::log2(solidAngle / m_texelSolidAngle));
+    samplePyramid(m_pyramid, direction.data(), lod, rgb.data());
+    return rgb;
+}
+
+float linearToDisplay(float x)
+{
+    x = std::max(x, 0.0f);
+    x = std::clamp((x * (2.51f * x + 0.03f)) / (x * (2.43f * x + 0.59f) + 0.14f), 0.0f, 1.0f);
+    return std::pow(x, 1.0f / 2.2f);
+}
+
 std::array<float, 9> shIrradianceBasis(float x, float y, float z)
 {
     return { 0.282095f,

@@ -1,5 +1,6 @@
 #include "meshfilterplugin.h"
 #include "filterdescriptorloader.h"
+#include "environmentmap.h"
 
 #include <QColor>
 
@@ -235,4 +236,33 @@ bool sameParameterValue(const QVariant &a, const QVariant &b)
             return x.rgba() == y.rgba();
     }
     return a == b;
+}
+
+namespace {
+const QString kEnvironmentMapsSource = QStringLiteral("@environmentMaps");
+}
+
+bool isKnownEnumOptionsSource(const QString &source)
+{
+    return source == kEnvironmentMapsSource;
+}
+
+std::vector<MeshFilterEnumOption> resolvedEnumOptions(const MeshFilterParameterDescriptor &parameter)
+{
+    if (parameter.enumOptionsSource.isEmpty())
+        return parameter.enumOptions;
+    std::vector<MeshFilterEnumOption> options;
+    if (parameter.enumOptionsSource == kEnvironmentMapsSource) {
+        EnvironmentRegistry &registry = EnvironmentRegistry::instance();
+        const QString preferred = registry.resolve(QString());
+        for (const QString &id : registry.ids()) {
+            const EnvironmentMapInfo *map = registry.info(id);
+            MeshFilterEnumOption option { id, map->name, map->attribution };
+            if (id == preferred)
+                options.insert(options.begin(), std::move(option));
+            else
+                options.push_back(std::move(option));
+        }
+    }
+    return options;
 }

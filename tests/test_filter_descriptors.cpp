@@ -470,7 +470,12 @@ void FilterDescriptorTests::checkParameters(const MeshFilterDescriptor &d,
         if (p.helpMarkdown.trimmed().isEmpty())
             problems << QStringLiteral("parameter '%1' has no help text").arg(p.id);
 
-        if (p.type == MeshFilterParameterType::Enum) {
+        if (p.type == MeshFilterParameterType::Enum && !p.enumOptionsSource.isEmpty()) {
+            // Listed at run time: the source must be one the framework knows
+            if (!isKnownEnumOptionsSource(p.enumOptionsSource))
+                problems << QStringLiteral("enum parameter '%1' names an unknown options source '%2'")
+                                .arg(p.id, p.enumOptionsSource);
+        } else if (p.type == MeshFilterParameterType::Enum) {
             if (p.enumOptions.empty()) {
                 problems << QStringLiteral("enum parameter '%1' declares no options").arg(p.id);
             } else {
@@ -519,14 +524,34 @@ void FilterDescriptorTests::checkParameters(const MeshFilterDescriptor &d,
         }
     }
 
-    // enabledWhen names the bool parameter that gates the editor; a typo silently
-    // leaves the control permanently enabled.
+    // enabledWhen names the bool parameter that gates the editor (`flag`, `!flag`), or an enum
+    // and the options it is enabled for (`mode=a|b`); a typo silently leaves the control
+    // permanently enabled.
     for (const auto &p : d.parameters) {
         QString gate = p.enabledWhen;
         if (gate.startsWith(QLatin1Char('!')))
             gate = gate.mid(1);
         if (gate.isEmpty())
             continue;
+        if (const int equals = gate.indexOf(QLatin1Char('=')); equals > 0) {
+            const QString enumId = gate.left(equals);
+            const auto it = std::find_if(d.parameters.begin(), d.parameters.end(),
+                                         [&](const auto &q) { return q.id == enumId; });
+            if (it == d.parameters.end() || it->type != MeshFilterParameterType::Enum) {
+                problems << QStringLiteral("parameter '%1' is gated on '%2', which is not an enum "
+                                           "it declares").arg(p.id, enumId);
+                continue;
+            }
+            for (const QString &option : gate.mid(equals + 1).split(QLatin1Char('|'))) {
+                const bool listed = std::any_of(it->enumOptions.begin(), it->enumOptions.end(),
+                                                [&](const auto &o) { return o.id == option; });
+                if (!listed) {
+                    problems << QStringLiteral("parameter '%1' is gated on option '%2', which "
+                                               "'%3' does not offer").arg(p.id, option, enumId);
+                }
+            }
+            continue;
+        }
         if (!ids.contains(gate)) {
             problems << QStringLiteral("parameter '%1' is gated on '%2', which it does not "
                                        "declare").arg(p.id, gate);

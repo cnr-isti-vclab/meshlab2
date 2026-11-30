@@ -421,9 +421,9 @@ QVariantMap MeshSetCore::filterDescriptor(const std::string &filterNameOrKey) co
             param.insert(QStringLiteral("max"), value(p.maxValue, p.type));
         if (!p.enabledWhen.isEmpty())
             param.insert(QStringLiteral("enabledWhen"), p.enabledWhen);
-        if (!p.enumOptions.empty()) {
+        if (const std::vector<MeshFilterEnumOption> resolved = resolvedEnumOptions(p); !resolved.empty()) {
             QVariantList options;
-            for (const MeshFilterEnumOption &o : p.enumOptions)
+            for (const MeshFilterEnumOption &o : resolved)
                 options << QVariantMap{ { QStringLiteral("id"), o.id },
                                         { QStringLiteral("label"), o.label },
                                         { QStringLiteral("help"), o.helpMarkdown } };

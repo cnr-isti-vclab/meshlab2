@@ -272,7 +272,7 @@ QString formatValue(const MeshFilterParameterDescriptor &parameter, const QVaria
     case MeshFilterParameterType::AbsPerc:
         return QString::number(value.toDouble(), 'g', 4);
     case MeshFilterParameterType::Enum:
-        for (const MeshFilterEnumOption &option : parameter.enumOptions)
+        for (const MeshFilterEnumOption &option : resolvedEnumOptions(parameter))
             if (option.id == value.toString())
                 return option.label;
         break;

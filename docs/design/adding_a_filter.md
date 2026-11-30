@@ -219,9 +219,16 @@ than only in its help text:
 ```
 
 `enabledWhen` names a **bool** parameter in the same filter; the editor greys out while
-that bool is false, and a leading `!` inverts it. An unknown or non-bool id leaves the
-row enabled, so a typo cannot strand a control. Conditions on enum choices or numeric
-values are not expressible — keep describing those in `help`.
+that bool is false, and a leading `!` inverts it. It can also name an **enum** and the
+options it is enabled for, separated by `|`: `"enabledWhen": "lighting=cone"`. An unknown
+id, or one of the wrong type, leaves the row enabled, so a typo cannot strand a control;
+`test_filter_descriptors.cpp` catches both. Conditions on numeric values are not
+expressible — keep describing those in `help`.
+
+An enum whose options are not known when the descriptor is written lists them at run time:
+`"enumOptions": "@environmentMaps"` offers the installed environment maps, the default first
+(`resolvedEnumOptions`, `meshfilterplugin.h`). When the source has nothing to list, the
+parameter takes the empty value, and the filter refuses only if it needs it.
 
 `provenance` is optional and declared once for every filter supplied by a
 third-party project. It is shown in the in-app help and generated documentation.

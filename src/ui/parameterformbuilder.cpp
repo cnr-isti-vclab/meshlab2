@@ -940,7 +940,7 @@ QString defaultValueText(const MeshFilterParameterDescriptor &param)
     case MeshFilterParameterType::Bool:
         return param.defaultValue.toBool() ? QObject::tr("on") : QObject::tr("off");
     case MeshFilterParameterType::Enum:
-        for (const MeshFilterEnumOption &option : param.enumOptions) {
+        for (const MeshFilterEnumOption &option : resolvedEnumOptions(param)) {
             if (option.id == param.defaultValue.toString())
                 return option.label;
         }
@@ -1233,7 +1233,7 @@ QWidget *ParameterFormBuilder::createEditor(const MeshFilterParameterDescriptor 
     }
     case MeshFilterParameterType::Enum: {
         auto *w = new QComboBox(m_parentWidget);
-        for (const auto &opt : param.enumOptions)
+        for (const auto &opt : resolvedEnumOptions(param))
             w->addItem(opt.label, opt.id);
         const QString defaultId = param.defaultValue.toString();
         if (!defaultId.isEmpty()) {
@@ -1557,7 +1557,7 @@ bool ParameterFormBuilder::matchesFilter(const Binding &binding) const
         return true;
     const MeshFilterParameterDescriptor &d = binding.descriptor;
     QStringList haystack{ d.label, d.helpMarkdown, groupDisplayName(d.group) };
-    for (const MeshFilterEnumOption &option : d.enumOptions)
+    for (const MeshFilterEnumOption &option : resolvedEnumOptions(d))
         haystack << option.label;
     const QString text = haystack.join(QLatin1Char('\n'));
     return std::all_of(m_filterWords.cbegin(), m_filterWords.cend(), [&text](const QString &word) {
@@ -1647,6 +1647,15 @@ bool ParameterFormBuilder::evaluateEnabledWhen(const QString &expression) const
     QString id = expression.trimmed();
     if (id.isEmpty())
         return true;
+    // `enum=a|b`: enabled while the enum holds one of the options named
+    const int equals = id.indexOf(QLatin1Char('='));
+    if (equals > 0) {
+        const Binding *gate = bindingById(id.left(equals).trimmed());
+        if (!gate || gate->descriptor.type != MeshFilterParameterType::Enum)
+            return true;
+        const QStringList wanted = id.mid(equals + 1).split(QLatin1Char('|'), Qt::SkipEmptyParts);
+        return wanted.contains(readValue(*gate).toString());
+    }
     bool negate = false;
     if (id.startsWith(QLatin1Char('!'))) {
         negate = true;

@@ -76,6 +76,25 @@ std::array<float, 9> shIrradianceBasis(float x, float y, float z);
 // top-left of the face in texels of a face `size` wide. Exposed for its test.
 std::array<float, 3> cubeTexelDirection(int face, float i, float j, int size);
 
+// The radiance of a map in any direction, averaged over a cone of a given solid angle: a
+// lookup that stands for many directions (one of a few dozen rays, say) reads a level of a
+// box-filtered pyramid whose texels are that wide, instead of the one texel the direction hits.
+class EnvironmentSampler
+{
+public:
+    explicit EnvironmentSampler(const EnvironmentImage &image);
+    // `direction` is a unit vector in the map's frame; `solidAngle` in steradians.
+    std::array<float, 3> radiance(const std::array<float, 3> &direction, float solidAngle) const;
+
+private:
+    std::vector<EnvironmentImage> m_pyramid;
+    float m_texelSolidAngle = 0.0f;
+};
+
+// Linear radiance to an 8-bit display value, as the view shows it: Narkowicz's ACES fit, then
+// the 1/2.2 power (shaders/pbr_environment.glsl, linearToDisplay).
+float linearToDisplay(float linear);
+
 EnvironmentLighting computeEnvironmentLighting(
     const EnvironmentImage &image, int faceSize = 128, int levels = 6);
 

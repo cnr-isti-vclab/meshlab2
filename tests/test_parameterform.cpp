@@ -85,6 +85,7 @@ private slots:
     void enabledWhenGatesOnABool();
     void enabledWhenSupportsNegation();
     void enabledWhenIgnoresBadReferences();
+    void enabledWhenGatesOnAnEnumOption();
     void point3fRoleChoosesThePresetList();
     void optionalMeshReferenceOffersNone();
     void textureReferenceNamesItsZeroChoice();
@@ -487,6 +488,31 @@ void ParameterFormTests::enabledWhenSupportsNegation()
     qobject_cast<QCheckBox *>(builder.bindingById(QStringLiteral("automatic"))->editor)
         ->setChecked(false);
     QVERIFY(builder.bindingById(QStringLiteral("manualValue"))->editor->isEnabled());
+}
+
+// `mode=b|c` enables a row while the enum holds one of the options named.
+void ParameterFormTests::enabledWhenGatesOnAnEnumOption()
+{
+    QWidget host;
+    auto *layout = new QFormLayout(&host);
+    ParameterFormBuilder builder(layout, &host);
+
+    auto gate = makeParam(QStringLiteral("mode"), MeshFilterParameterType::Enum, QStringLiteral("a"));
+    gate.enumOptions = { { QStringLiteral("a"), QStringLiteral("Alpha") },
+                         { QStringLiteral("b"), QStringLiteral("Beta") },
+                         { QStringLiteral("c"), QStringLiteral("Gamma") } };
+    auto gated = makeParam(QStringLiteral("detail"), MeshFilterParameterType::Double, 1.0);
+    gated.enabledWhen = QStringLiteral("mode=b|c");
+    builder.build({ gate, gated });
+
+    auto *combo = qobject_cast<QComboBox *>(builder.bindingById(QStringLiteral("mode"))->editor);
+    QVERIFY(combo);
+    QVERIFY(!builder.bindingById(QStringLiteral("detail"))->editor->isEnabled());
+    combo->setCurrentIndex(combo->findData(QStringLiteral("c")));
+    QVERIFY(builder.bindingById(QStringLiteral("detail"))->editor->isEnabled());
+    QVERIFY(builder.bindingById(QStringLiteral("detail"))->formLabel->isEnabled());
+    combo->setCurrentIndex(combo->findData(QStringLiteral("a")));
+    QVERIFY(!builder.bindingById(QStringLiteral("detail"))->editor->isEnabled());
 }
 
 // A typo must not leave a control greyed out with no way to re-enable it.

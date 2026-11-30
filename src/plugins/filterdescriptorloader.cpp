@@ -241,6 +241,8 @@ MeshFilterParameterDescriptor parseParameter(const QJsonObject &obj)
         p.maxValue     = parseJsonValue(obj.value(QStringLiteral("max")));
     }
 
+    if (obj.value(QStringLiteral("enumOptions")).isString())
+        p.enumOptionsSource = obj.value(QStringLiteral("enumOptions")).toString();
     const QJsonArray opts = obj.value(QStringLiteral("enumOptions")).toArray();
     for (const QJsonValue &ov : opts) {
         const QJsonObject oo = ov.toObject();

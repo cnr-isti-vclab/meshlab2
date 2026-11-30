@@ -34,6 +34,7 @@
 #include <vcg/complex/append.h>
 #include <vcg/complex/algorithms/clean.h>
 #include "clipplane.h"
+#include "environmentmap.h"
 
 #include <vcg/complex/algorithms/create/platonic.h>
 #include <vcg/complex/algorithms/refine.h>
@@ -618,6 +619,7 @@ private slots:
     void meshBooleanFiltersRunWhenAvailable();
     void ambientOcclusionIsScaleInvariant();
     void ambientOcclusionSupportsPointCloudsAndDirectionalLighting();
+    void ambientOcclusionWeighsRaysByTheEnvironment();
     void randomSeedMakesSamplingReproducible();
     void randomSeedZeroVariesBetweenRuns();
     void randomSeedControlsExpressionRnd();
@@ -13761,16 +13763,17 @@ void FilterTests::ambientOcclusionSupportsPointCloudsAndDirectionalLighting()
     params.insert(QStringLiteral("occluder_mesh"), 0);
     params.insert(QStringLiteral("normal_source"), QStringLiteral("point_normals"));
     params.insert(QStringLiteral("rays"), 64);
-    params.insert(QStringLiteral("directional_bias"), 1.0);
+    params.insert(QStringLiteral("lighting"), QStringLiteral("cone"));
+    params.insert(QStringLiteral("cone_weight"), 1.0);
     params.insert(QStringLiteral("cone_half_angle"), 5.0);
     params.insert(QStringLiteral("cone_direction"), QVector3D(0.0f, 0.0f, 1.0f));
     MeshFilterRunResult result = doc.runFilter(aoKey, params);
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QCOMPARE(doc.mesh(1).mesh.face.size(), size_t(0));
     QCOMPARE(doc.mesh(1).mesh.vert[0].Q(), 0.0f);
-    QVERIFY(doc.mesh(1).mesh.vert[1].Q() > 1.0f);
-    // The value is also shaded as gray, from black (occluded) to white (most exposed),
-    // and the view is asked to show it.
+    QCOMPARE(doc.mesh(1).mesh.vert[1].Q(), 1.0f);
+    // The value is the share of the light that gets through, 0 to 1, also shaded as gray from
+    // black (fully occluded) to white (fully open), and the view is asked to show it.
     QVERIFY(doc.mesh(1).ioMask & vcg::tri::io::Mask::IOM_VERTCOLOR);
     QCOMPARE(int(doc.mesh(1).mesh.vert[0].C()[0]), 0);
     QCOMPARE(int(doc.mesh(1).mesh.vert[1].C()[0]), 255);
@@ -13793,14 +13796,107 @@ void FilterTests::ambientOcclusionSupportsPointCloudsAndDirectionalLighting()
     result = doc.runFilter(aoKey, params);
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QCOMPARE(doc.mesh(1).mesh.vert[0].Q(), 0.0f);
-    QVERIFY(doc.mesh(1).mesh.vert[1].Q() > 1.0f);
+    QCOMPARE(doc.mesh(1).mesh.vert[1].Q(), 1.0f);
 
+    // Uniform over the whole sphere: the point above the cube sees it below, so part of the
+    // sphere is blocked, the larger part open
     params.insert(QStringLiteral("normal_source"), QStringLiteral("no_normal_spherical"));
-    params.insert(QStringLiteral("directional_bias"), 0.0);
+    params.insert(QStringLiteral("lighting"), QStringLiteral("uniform"));
     result = doc.runFilter(aoKey, params);
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QCOMPARE(doc.mesh(1).mesh.vert[0].Q(), 0.0f);
-    QVERIFY(doc.mesh(1).mesh.vert[1].Q() > 1.0f);
+    QVERIFY(doc.mesh(1).mesh.vert[1].Q() > 0.5f && doc.mesh(1).mesh.vert[1].Q() < 1.0f);
+}
+
+// A wall x = 0.5 to the +X side, or the -X side, of a point facing up, under a map that sends
+// red light from the +X half of the sphere only. Uniform lighting sees the same half-blocked
+// sky either way; weighed by the map, the wall on the +X side takes all the light and the
+// one on the -X side none, and the light that reaches the point is red.
+void FilterTests::ambientOcclusionWeighsRaysByTheEnvironment()
+{
+    Document probe;
+    const QString aoKey = filterKeyForId(probe, QStringLiteral("compute_point_cloud_ambient_occlusion"));
+    if (aoKey.isEmpty())
+        QSKIP("Embree plugin is not available in this build.");
+
+    QTemporaryDir assets;
+    QVERIFY(assets.isValid());
+    QVERIFY(QDir(assets.path()).mkpath(QStringLiteral("environments")));
+    // Flat Radiance file: each pixel's direction by the equirectangular convention of
+    // environmentmap.h, radiance (1, 0, 0) where x > 0 and 0 elsewhere
+    {
+        const int w = 128, h = 64;
+        QFile f(QDir(assets.path()).filePath(QStringLiteral("environments/red_east.hdr")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        QByteArray bytes = QByteArrayLiteral("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 64 +X 128\n");
+        for (int j = 0; j < h; ++j) {
+            for (int i = 0; i < w; ++i) {
+                const float phi = 2.0f * float(M_PI) * ((float(i) + 0.5f) / float(w) - 0.5f);
+                const bool east = std::sin(phi) > 0.0f;
+                bytes.append(char(east ? 128 : 0)).append(char(0)).append(char(0)).append(char(east ? 129 : 0));
+            }
+        }
+        f.write(bytes);
+    }
+    qputenv("MESHLAB2_ASSET_DIR", assets.path().toUtf8());
+    EnvironmentRegistry::instance().reload();
+    const auto restore = qScopeGuard([] {
+        qunsetenv("MESHLAB2_ASSET_DIR");
+        EnvironmentRegistry::instance().reload();
+    });
+
+    const auto run = [&](float wallX, const QString &lighting, float &value, vcg::Color4b &color) {
+        Document doc;
+        VCGMesh wall;
+        vcg::tri::Allocator<VCGMesh>::AddVertices(wall, 4);
+        wall.vert[0].P() = vcg::Point3f(wallX, -50.0f, -50.0f);
+        wall.vert[1].P() = vcg::Point3f(wallX, 50.0f, -50.0f);
+        wall.vert[2].P() = vcg::Point3f(wallX, 50.0f, 50.0f);
+        wall.vert[3].P() = vcg::Point3f(wallX, -50.0f, 50.0f);
+        vcg::tri::Allocator<VCGMesh>::AddFace(wall, &wall.vert[0], &wall.vert[1], &wall.vert[2]);
+        vcg::tri::Allocator<VCGMesh>::AddFace(wall, &wall.vert[0], &wall.vert[2], &wall.vert[3]);
+        vcg::tri::UpdateNormal<VCGMesh>::PerFaceNormalized(wall);
+        if (doc.addMesh(wall, QStringLiteral("Wall"),
+                        vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACENORMAL) != 0)
+            return false;
+        VCGMesh point;
+        vcg::tri::Allocator<VCGMesh>::AddVertices(point, 1);
+        point.vert[0].N() = vcg::Point3f(0.0f, 1.0f, 0.0f);
+        if (doc.addMesh(point, QStringLiteral("Point"),
+                        vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_VERTNORMAL) != 1)
+            return false;
+        doc.setCurrentMeshIndex(1);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("occluder_mesh"), 0);
+        params.insert(QStringLiteral("normal_source"), QStringLiteral("point_normals"));
+        params.insert(QStringLiteral("rays"), 256);
+        params.insert(QStringLiteral("lighting"), lighting);
+        params.insert(QStringLiteral("environment"), QStringLiteral("red_east"));
+        const MeshFilterRunResult result = doc.runFilter(aoKey, params);
+        if (!result.success) {
+            qWarning("%s", qPrintable(result.errorMessage));
+            return false;
+        }
+        value = doc.mesh(1).mesh.vert[0].Q();
+        color = doc.mesh(1).mesh.vert[0].C();
+        return true;
+    };
+
+    float east = -1, west = -1, uniformEast = -1, uniformWest = -1;
+    vcg::Color4b eastColor, westColor, c;
+    QVERIFY(run(0.5f, QStringLiteral("environment"), east, eastColor));
+    QVERIFY(run(-0.5f, QStringLiteral("environment"), west, westColor));
+    QVERIFY(run(0.5f, QStringLiteral("uniform"), uniformEast, c));
+    QVERIFY(run(-0.5f, QStringLiteral("uniform"), uniformWest, c));
+    QVERIFY2(east < 0.05f, qPrintable(QString::number(east)));
+    QVERIFY2(west > 0.95f, qPrintable(QString::number(west)));
+    QVERIFY(std::abs(uniformEast - uniformWest) < 0.05f);
+    QVERIFY(uniformEast > 0.4f && uniformEast < 0.6f);
+    // The light that gets through, as a color: red, and none where the wall takes it
+    QVERIFY2(westColor[0] > 100 && westColor[1] == 0 && westColor[2] == 0,
+             qPrintable(QStringLiteral("%1 %2 %3").arg(westColor[0]).arg(westColor[1]).arg(westColor[2])));
+    // 2.6% of the light gets past the wall, which the display curve lifts to about 24 of 255
+    QVERIFY2(eastColor[0] < westColor[0] / 4, qPrintable(QStringLiteral("east %1 (ratio %2), west %3 (ratio %4)").arg(eastColor[0]).arg(east).arg(westColor[0]).arg(west)));
 }
 
 namespace {
