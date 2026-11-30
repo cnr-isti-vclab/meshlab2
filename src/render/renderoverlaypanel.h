@@ -67,7 +67,7 @@ private:
     void syncViewerSettingsModeUi();
     // Lists the installed environment maps, selecting the one the settings name.
     void refillEnvironmentCombo();
-    // Shows the gradient's rows or the environment's, whichever the background uses.
+    // Shows the gradient's color rows only when the background is the gradient.
     void syncSceneBackgroundRows();
     void syncRenderPassUiState();
     void syncFillPbrUiState();
@@ -110,6 +110,8 @@ private:
     QWidget *m_environmentRow = nullptr;
     QDoubleSpinBox *m_environmentRotationSpin = nullptr;
     QDoubleSpinBox *m_environmentExposureSpin = nullptr;
+    QDoubleSpinBox *m_environmentIntensitySpin = nullptr;
+    QDoubleSpinBox *m_headlightIntensitySpin = nullptr;
     QPushButton *m_decoratorVertexNormalColorButton = nullptr;
     QPushButton *m_decoratorFaceNormalColorButton = nullptr;
     QPushButton *m_decoratorCurvatureDirPD1ColorButton = nullptr;

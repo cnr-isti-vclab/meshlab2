@@ -607,8 +607,27 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     m_environmentExposureSpin->setSuffix(tr(" EV"));
     m_environmentExposureSpin->setValue(m_globalSettings.environmentExposure);
     m_environmentExposureSpin->setToolTip(
-        tr("Brightens or darkens the environment, in stops: +1 doubles it."));
+        tr("Brightens or darkens the environment background and the PBR material, in stops: "
+           "+1 doubles them."));
     currentMeshForm->addRow(tr("Exposure"), m_environmentExposureSpin);
+    m_environmentIntensitySpin = new QDoubleSpinBox(viewer3dPage);
+    m_environmentIntensitySpin->setRange(0.0, 10.0);
+    m_environmentIntensitySpin->setSingleStep(0.1);
+    m_environmentIntensitySpin->setDecimals(2);
+    m_environmentIntensitySpin->setValue(m_globalSettings.environmentIntensity);
+    m_environmentIntensitySpin->setToolTip(
+        tr("How strongly the environment lights the PBR material; 1 as it was captured."));
+    currentMeshForm->addRow(tr("Env. light"), m_environmentIntensitySpin);
+    m_headlightIntensitySpin = new QDoubleSpinBox(viewer3dPage);
+    m_headlightIntensitySpin->setRange(0.0, 10.0);
+    m_headlightIntensitySpin->setSingleStep(0.1);
+    m_headlightIntensitySpin->setDecimals(2);
+    m_headlightIntensitySpin->setValue(m_globalSettings.headlightIntensity);
+    m_headlightIntensitySpin->setToolTip(
+        tr("A directional light added to the environment on the PBR material, from the light "
+           "direction (Ctrl+Shift drag). 1 lights a white surface facing it as much as a "
+           "uniform environment does."));
+    currentMeshForm->addRow(tr("Headlight"), m_headlightIntensitySpin);
     m_viewer3dForm = currentMeshForm;
     refillEnvironmentCombo();
     connect(addEnvironmentButton, &QToolButton::clicked, this, [this] {
@@ -1611,6 +1630,8 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
             [this] { syncSceneBackgroundRows(); });
     bindGlobalFloatSpin(m_environmentRotationSpin, &GlobalRenderSettings::environmentRotation);
     bindGlobalFloatSpin(m_environmentExposureSpin, &GlobalRenderSettings::environmentExposure);
+    bindGlobalFloatSpin(m_environmentIntensitySpin, &GlobalRenderSettings::environmentIntensity);
+    bindGlobalFloatSpin(m_headlightIntensitySpin, &GlobalRenderSettings::headlightIntensity);
     m_globalSyncers.push_back([this] {
         refillEnvironmentCombo();
         syncSceneBackgroundRows();
@@ -2917,10 +2938,8 @@ void RenderOverlayPanel::syncSceneBackgroundRows()
 {
     if (!m_viewer3dForm)
         return;
+    // The environment rows stay: the map lights the PBR material whatever the background.
     const bool gradient = m_globalSettings.sceneBackground == SceneBackground::Gradient;
     m_viewer3dForm->setRowVisible(m_sceneBackgroundTopColorButton->parentWidget(), gradient);
     m_viewer3dForm->setRowVisible(m_sceneBackgroundBottomColorButton->parentWidget(), gradient);
-    m_viewer3dForm->setRowVisible(m_environmentRow, !gradient);
-    m_viewer3dForm->setRowVisible(m_environmentRotationSpin, !gradient);
-    m_viewer3dForm->setRowVisible(m_environmentExposureSpin, !gradient);
 }

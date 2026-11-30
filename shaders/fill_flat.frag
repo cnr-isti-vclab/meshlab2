@@ -26,6 +26,13 @@ layout(std140, binding = 0) uniform buf {
     // offset) for per-vertex values in xy, for per-face values in zw. Written at
     // kUbufQualityMapOffset; the shaders that do not sample the color map leave it out.
     vec4 qualityMap;
+    // Not read here; declared so that pbrMaterial lands at its offset.
+    vec4 edgeQualityMap;
+    // The PBR material's metallic: x the factor; y where it is read, 0 nowhere (the factor
+    // alone), else 1 + the channel of the roughness texture that holds it (1 the mean of R, G
+    // and B, then R, G, B, A), as glTF packs the two in one image. Written at
+    // kUbufPbrMaterialOffset.
+    vec4 pbrMaterial;
 } ub;
 
 layout(location = 0) in vec3 vViewPos;
@@ -133,6 +140,19 @@ vec3 faceNormal()
 
 #include "radiance_scaling.glsl"
 #include "two_sided_lighting.glsl"
+#include "pbr_environment.glsl"
+
+float pbrMetallic(bool hasUv, vec2 uv)
+{
+    float metallic = clamp(ub.pbrMaterial.x, 0.0, 1.0);
+    int channel = int(ub.pbrMaterial.y + 0.5) - 1;
+    if (hasUv && channel >= 0) {
+        vec4 m = texture(roughnessTex, uv);
+        metallic *= channel == 1 ? m.r : channel == 2 ? m.g : channel == 3 ? m.b
+            : channel == 4 ? m.a : dot(m.rgb, vec3(0.3333333));
+    }
+    return metallic;
+}
 
 void main()
 {
@@ -203,18 +223,26 @@ void main()
             ao = mix(1.0, aoSample, ub.materialParams.y);
         }
 
-        const float kAmbient = 0.18;
-        float ambient = kAmbient * ao;
-        float specPower = mix(96.0, 8.0, roughness);
-        float spec = pow(max(dot(N, H), 0.0), specPower);
-        float specStrength = mix(0.18, 0.02, roughness);
-        // The lighting before the albedo: what radiance scaling scales, so that the colour source
-        // stays out of it. The specular term is added unscaled.
-        float shade = ambient + (1.0 - kAmbient) * diff;
-        float scaling = rsEnabled ? rsWarp(shade, rsCurvature()) : 1.0;
-        // The colour of the light is the diffuse part's; the ambient stays white.
-        vec3 lit = vec3(ambient) + ((1.0 - kAmbient) * diff) * sideTint;
-        color = baseColor * (lit * scaling) + vec3(spec * specStrength);
+        if (enablePbr) {
+            // Lit from the side the viewer sees, whichever way the mesh is wound
+            if (dot(N, V) < 0.0)
+                N = -N;
+            color = linearToDisplay(
+                shadePbr(baseColor, N, V, L, roughness, pbrMetallic(hasUv, uv), ao));
+        } else {
+            const float kAmbient = 0.18;
+            float ambient = kAmbient * ao;
+            float specPower = mix(96.0, 8.0, roughness);
+            float spec = pow(max(dot(N, H), 0.0), specPower);
+            float specStrength = mix(0.18, 0.02, roughness);
+            // The lighting before the albedo: what radiance scaling scales, so that the colour
+            // source stays out of it. The specular term is added unscaled.
+            float shade = ambient + (1.0 - kAmbient) * diff;
+            float scaling = rsEnabled ? rsWarp(shade, rsCurvature()) : 1.0;
+            // The colour of the light is the diffuse part's; the ambient stays white.
+            vec3 lit = vec3(ambient) + ((1.0 - kAmbient) * diff) * sideTint;
+            color = baseColor * (lit * scaling) + vec3(spec * specStrength);
+        }
     } else if (rsEnabled) {
         // No lighting to scale: a constant value of one leaves the curvature alone, which is
         // curvature shading.

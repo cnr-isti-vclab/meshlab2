@@ -358,8 +358,16 @@ struct GlobalRenderSettings {
     // Degrees about the scene's up axis (+Y). The environment is fixed to the scene, so it
     // turns with the trackball; this turns it relative to the scene.
     float environmentRotation = 0.0f;
-    // In stops: the radiance is multiplied by 2^exposure before tone mapping.
+    // In stops: the radiance of the environment background and of the PBR material is
+    // multiplied by 2^exposure before tone mapping.
     float environmentExposure = 0.0f;
+    // How strongly the environment lights the PBR material, 1 as captured.
+    float environmentIntensity = 1.0f;
+    // The PBR material's headlight, a directional light from the light direction, added to the
+    // environment: 1 lights a white diffuse surface facing it as a uniform environment of
+    // radiance 1 does. Off by default, as the environment lights the scene from all sides;
+    // without any map the PBR material is lit by a neutral gray and at least 1 of this.
+    float headlightIntensity = 0.0f;
     int qualityHistogramBins = 32;
     QualityHistogramSource qualityHistogramSource = QualityHistogramSource::Auto;
     bool qualityHistogramFixedRange = false;

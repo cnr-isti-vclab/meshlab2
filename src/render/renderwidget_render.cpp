@@ -741,6 +741,17 @@ void RenderWidget::render(QRhiCommandBuffer *cb)
         }
     }
 
+    bool pbrDrawn = false;
+    for (const std::vector<RenderFramePlan> *plans : { &tilePlans, &loupePlans }) {
+        for (const RenderFramePlan &plan : *plans) {
+            for (const SceneFillDrawItem &item : plan.sceneFill.fillItems)
+                pbrDrawn = pbrDrawn || item.meshSettings.fillMaterial == FillMaterial::Pbr;
+        }
+    }
+    if (!u)
+        u = m_rhi->nextResourceUpdateBatch();
+    updateEnvironmentLighting(u, view, pbrDrawn);
+
     bool anySceneDrawItems = false;
     for (const RenderFramePlan &plan : tilePlans)
         anySceneDrawItems = anySceneDrawItems || plan.hasSceneDrawItems();

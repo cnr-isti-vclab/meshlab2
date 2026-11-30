@@ -706,6 +706,11 @@ void RenderWidget::ensureRenderResources()
         m_environmentSampler.reset();
         m_environmentTexturePath.clear();
         m_environmentFailedPath.clear();
+        m_environmentLightUbuf.reset();
+        m_environmentCube.reset();
+        m_environmentCubeSampler.reset();
+        m_environmentCubePath.reset();
+        m_environmentLightingFailedPath.clear();
         m_rasterBackplateUbuf.reset();
         m_rasterBackplateFallbackSrb.reset();
         m_rasterBackplatePipeline.reset();
@@ -920,8 +925,34 @@ void RenderWidget::ensureRenderResources()
 
     ensureCurrentMeshMaskResources(renderTarget()->pixelSize());
 
+    if (!m_environmentLightUbuf) {
+        m_environmentLightUbuf.reset(m_rhi->newBuffer(
+            QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, kEnvironmentLightFloats * sizeof(float)));
+        if (!m_environmentLightUbuf->create())
+            m_environmentLightUbuf.reset();
+    }
+    if (!m_environmentCubeSampler) {
+        m_environmentCubeSampler.reset(
+            m_rhi->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::Linear,
+                              QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge,
+                              QRhiSampler::ClampToEdge));
+        if (!m_environmentCubeSampler->create())
+            m_environmentCubeSampler.reset();
+    }
+    if (!m_environmentCube) {
+        m_environmentCube.reset(m_rhi->newTexture(
+            QRhiTexture::RGBA16F, QSize(kEnvironmentCubeSize, kEnvironmentCubeSize), 1,
+            QRhiTexture::CubeMap | QRhiTexture::MipMapped));
+        if (!m_environmentCube->create())
+            m_environmentCube.reset();
+        m_environmentCubePath.reset();
+    }
+
     if (!m_srb) {
         if (!m_ubuf
+            || !m_environmentLightUbuf
+            || !m_environmentCube
+            || !m_environmentCubeSampler
             || !m_textureSampler
             || !m_qualityColorMapSampler
             || !m_fallbackTexture
@@ -962,7 +993,16 @@ void RenderWidget::ensureRenderResources()
                 5,
                 QRhiShaderResourceBinding::FragmentStage,
                 m_fallbackRoughnessTexture.get(),
-                m_textureSampler.get())
+                m_textureSampler.get()),
+            QRhiShaderResourceBinding::uniformBuffer(
+                6,
+                QRhiShaderResourceBinding::FragmentStage,
+                m_environmentLightUbuf.get()),
+            QRhiShaderResourceBinding::sampledTexture(
+                7,
+                QRhiShaderResourceBinding::FragmentStage,
+                m_environmentCube.get(),
+                m_environmentCubeSampler.get())
         });
         if (!m_srb->create()) {
             m_srb.reset();
@@ -2596,4 +2636,101 @@ void RenderWidget::releaseEnvironmentTexture()
     m_environmentTexture.reset();
     m_environmentTexturePath.clear();
     updateSceneBackgroundBindings();
+}
+
+void RenderWidget::updateEnvironmentLighting(
+    QRhiResourceUpdateBatch *updates, const QMatrix4x4 &view, bool pbrDrawn)
+{
+    if (!m_rhi || !updates || !m_environmentLightUbuf || !m_environmentCube)
+        return;
+
+    // The cube's contents: the selected map's lighting once a PBR fill needs it, the neutral
+    // gray until then (the bindings need something defined from the first frame).
+    std::shared_ptr<const EnvironmentLighting> lighting;
+    QString path;
+    if (pbrDrawn) {
+        EnvironmentRegistry &registry = EnvironmentRegistry::instance();
+        const QString id = registry.resolve(m_renderSettings.environmentId);
+        if (const EnvironmentMapInfo *map = registry.info(id)) {
+            path = map->path;
+            if (path == m_environmentLightingFailedPath) {
+                path.clear();
+            } else if (!m_environmentCubePath || *m_environmentCubePath != path) {
+                QElapsedTimer timer;
+                timer.start();
+                QString error;
+                lighting = registry.lighting(id, &error);
+                if (lighting) {
+                    qInfo("Environment lighting for '%s' computed in %lld ms",
+                          qPrintable(id), static_cast<long long>(timer.elapsed()));
+                } else {
+                    qWarning("Environment map '%s' %s; the PBR material is lit by a neutral gray.",
+                             qPrintable(map->path), qPrintable(error));
+                    m_environmentLightingFailedPath = path;
+                    path.clear();
+                }
+            }
+        }
+    } else if (m_environmentCubePath) {
+        path = *m_environmentCubePath; // keep whatever is there
+    }
+
+    // A uniform gray sky of this radiance stands in when there is no map.
+    constexpr float kNeutralRadiance = 0.5f;
+    if (!m_environmentCubePath || *m_environmentCubePath != path) {
+        QRhiTextureUploadDescription description;
+        std::vector<QRhiTextureUploadEntry> entries;
+        for (int level = 0; level < kEnvironmentCubeLevels; ++level) {
+            const int size = std::max(1, kEnvironmentCubeSize >> level);
+            for (int face = 0; face < 6; ++face) {
+                QByteArray halves(qsizetype(size) * size * 4 * sizeof(qfloat16), Qt::Uninitialized);
+                auto *dst = reinterpret_cast<qfloat16 *>(halves.data());
+                if (lighting && level < lighting->levels && lighting->faceSize == kEnvironmentCubeSize) {
+                    const std::vector<float> &src = lighting->faces[size_t(level) * 6 + face];
+                    qFloatToFloat16(dst, src.data(), qsizetype(src.size()));
+                } else {
+                    for (int k = 0; k < size * size; ++k) {
+                        dst[4 * k + 0] = dst[4 * k + 1] = dst[4 * k + 2] = qfloat16(kNeutralRadiance);
+                        dst[4 * k + 3] = qfloat16(1.0f);
+                    }
+                }
+                entries.emplace_back(face, level, QRhiTextureSubresourceUploadDescription(halves));
+            }
+        }
+        description.setEntries(entries.cbegin(), entries.cend());
+        updates->uploadTexture(m_environmentCube.get(), description);
+        m_environmentSh = {};
+        if (lighting) {
+            m_environmentSh = lighting->sh;
+        } else {
+            // The constant term alone: irradiance / pi equal to the gray radiance everywhere
+            for (int c = 0; c < 3; ++c)
+                m_environmentSh[0][c] = kNeutralRadiance / 0.282095f;
+        }
+        m_environmentCubePath = path;
+    }
+
+    float data[kEnvironmentLightFloats] = {};
+    for (int k = 0; k < 9; ++k)
+        for (int c = 0; c < 3; ++c)
+            data[4 * k + c] = m_environmentSh[size_t(k)][size_t(c)];
+    // View space to the map's frame, as the backdrop turns its rays (writeBackdropRecord)
+    QMatrix4x4 viewRotation;
+    for (int c = 0; c < 3; ++c) {
+        const QVector3D column = QVector3D(view(0, c), view(1, c), view(2, c)).normalized();
+        for (int r = 0; r < 3; ++r)
+            viewRotation(r, c) = column[r];
+    }
+    QMatrix4x4 environmentTurn;
+    environmentTurn.rotate(-m_renderSettings.environmentRotation, 0.0f, 1.0f, 0.0f);
+    const QMatrix4x4 viewToEnvironment = environmentTurn * viewRotation.transposed();
+    std::copy(viewToEnvironment.constData(), viewToEnvironment.constData() + 16, data + 36);
+    const bool neutral = m_environmentCubePath && m_environmentCubePath->isEmpty();
+    data[52] = std::max(0.0f, m_renderSettings.environmentIntensity);
+    // Without a map the headlight is what shows the shape
+    data[53] = neutral ? std::max(1.0f, m_renderSettings.headlightIntensity)
+                       : std::max(0.0f, m_renderSettings.headlightIntensity);
+    data[54] = float(kEnvironmentCubeLevels - 1);
+    data[55] = std::exp2(m_renderSettings.environmentExposure);
+    updates->updateDynamicBuffer(m_environmentLightUbuf.get(), 0, sizeof(data), data);
 }

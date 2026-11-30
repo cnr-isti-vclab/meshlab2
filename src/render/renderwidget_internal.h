@@ -51,7 +51,7 @@ inline QShader loadShader(const QString &path)
     return QShader::fromSerialized(f.readAll());
 }
 
-inline constexpr int kUbufSize = 416; // vec4 qualityMap at 384, vec4 edgeQualityMap at 400
+inline constexpr int kUbufSize = 432; // vec4 qualityMap at 384, edgeQualityMap at 400, pbrMaterial at 416
 inline constexpr int kUbufFloatCount = kUbufSize / sizeof(float);
 inline constexpr int kUbufBBoxColorOffset = 176 / sizeof(float);
 inline constexpr int kUbufPointColorOffset = 192 / sizeof(float);
@@ -78,6 +78,9 @@ inline constexpr int kUbufClipRimOffset = 368 / sizeof(float);
 inline constexpr int kUbufQualityMapOffset = 384 / sizeof(float);
 // The same for per-edge values, in xy; only the edge shaders declare it.
 inline constexpr int kUbufEdgeQualityMapOffset = 400 / sizeof(float);
+// The PBR material's metallic: x the factor, y 0 or 1 + the channel of the roughness texture
+// that holds it (MainUbufMaterialOverrides). Only the fill shaders declare it.
+inline constexpr int kUbufPbrMaterialOffset = 416 / sizeof(float);
 inline constexpr int kFillVertexStrideFloats = 13;
 inline constexpr int kPointsVertexStrideFloats = 11;
 inline constexpr int kMaskMorphUbufSize = 16;
@@ -222,6 +225,10 @@ struct MainUbufMaterialOverrides {
     // The channel a roughness texture is read from (MeshIOTextureChannel: 0 the mean of R, G and
     // B, 1 R, 2 G, 3 B, 4 A), added to the roughness flag as 4 times its value.
     int roughnessChannel = 0;
+    // The material's metallic factor, and the channel of its roughness texture that holds the
+    // metallic too (MeshIOTextureChannel), or -1 when no texture does.
+    float metallicFactor = 0.0f;
+    int metallicChannel = -1;
     QColor fillColorOverride = QColor(); // invalid = no override, use settings.fillColor
 };
 
@@ -310,6 +317,13 @@ inline bool isOrthographicProjection(const QMatrix4x4 &proj)
 constexpr int kBackdropRecordFloats = 32;
 // Loupes beyond these draw their backdrop with the view's record.
 constexpr int kBackdropLoupeRecords = 4;
+
+// The environment lighting the PBR material reads (shaders/pbr_environment.glsl): 9 SH
+// coefficients, a matrix and a vector, at binding 6, and the pre-filtered cube map at binding 7,
+// one mip level per roughness step.
+constexpr int kEnvironmentLightFloats = 9 * 4 + 16 + 4;
+constexpr int kEnvironmentCubeSize = 128;
+constexpr int kEnvironmentCubeLevels = 6;
 
 // A fill below full opacity is drawn after the opaque ones, blended, see FillTransparency.
 inline bool fillIsTransparent(const PerMeshRenderSettings &settings)
@@ -437,6 +451,8 @@ inline void writeMainMaterialOverridesToUbuf(
     ubufData[kUbufMaterialParamsOffset + 1] = overrides.occlusionStrength;
     ubufData[kUbufMaterialParamsOffset + 2] = overrides.roughnessFactor;
     ubufData[kUbufMaterialFlagsOffset + 2] += 4.0f * float(overrides.roughnessChannel);
+    ubufData[kUbufPbrMaterialOffset + 0] = overrides.metallicFactor;
+    ubufData[kUbufPbrMaterialOffset + 1] = float(overrides.metallicChannel + 1);
 }
 
 inline void writeMainUbuf(

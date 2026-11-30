@@ -3,13 +3,11 @@
 Image-based lighting for the PBR fill material: a high-dynamic-range environment map lights
 the surface and can be shown behind it, and the PBR material becomes a real
 metallic-roughness model. It also adds a per-user asset folder and a download catalogue,
-which other proposals that need downloaded files can share. **Stage 1 implemented
-(2026-11-30)**: the asset folders, the registry, the five shipped maps and the environment
-background, as described in [Rendering](../rendering.md); its departures from this plan are
-listed in §7. Stages 2 and 3 are not implemented. Today the
-PBR material is Blinn-Phong: roughness only sets the highlight's size, and there is no
-Fresnel, no metallic and only a constant ambient (`shaders/fill_smooth.frag`, the
-`lightingParams.w` branch). MeshLab has no network code (`find_package(Qt6 ...)` at
+which other proposals that need downloaded files can share. **Stages 1 and 2 implemented
+(2026-11-30)**: the asset folders, the registry, the five shipped maps, the environment
+background, and the PBR material lit by the map, as described in [Rendering](../rendering.md);
+the departures from this plan are listed in §7. Stage 3 (downloads) is not implemented.
+MeshLab has no network code (`find_package(Qt6 ...)` at
 `CMakeLists.txt:155` does not include `Network`), and has no folder of its own for
 per-user data.
 
@@ -241,6 +239,27 @@ blends the tone-mapped values, which is acceptable for its purpose.
    entries, TLS packaging.
 
 Each stage ships on its own. Stage 3 is independent of stage 2.
+
+**Stage 2 as built (2026-11-30)**, where it differs from the plan above:
+- No disk cache: computing a shipped map's lighting takes 22 ms (Release build, the maintainer's Mac), so it
+  is computed on first use and kept in memory for the session, shared by every view.
+- The diffuse projection is written out (a sum over the map's texels with their solid
+  angles) rather than through vcglib's `SphericalHarmonics::Project`, which samples a
+  functor at random and leaves the basis order and constants to match by hand; the
+  shader's evaluation and the projection share one basis function, `shIrradianceBasis`.
+- The pre-filtered levels are computed in `environmentmap.cpp` beside the loader, not in a
+  separate file.
+- Exposure is one setting, `environmentExposure`, for the background and the material.
+- Metallic is drawn from a texture only when it shares the roughness image (glTF); a
+  separate metallic image (USD) contributes its factor alone. The panel has no metallic
+  control.
+- The glTF importer keeps only materials with a base-color texture (its slots are indexed by
+  base-color image), so an untextured glTF material, its metallic and roughness included,
+  is not drawn. That is the importer's model, not this stage's, and is left as it is.
+- Without any map (the Python wheel) the material is lit by a gray of radiance 0.5 and the
+  headlight at least 1.
+- Radiance scaling stays a plain-material option; the back-lighting modes do not apply to
+  PBR, whose normal is turned towards the viewer.
 
 **Stage 1 as built (2026-11-30)**, where it differs from the plan above:
 - The catalogue sits beside the maps it lists (`environments/environments.json`), and for now

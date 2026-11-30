@@ -22,6 +22,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <functional>
 #include <map>
 #include <unordered_map>
@@ -752,6 +753,9 @@ struct SceneRasterProjectedDrawItem {
     void processCurrentMeshMask(QRhiCommandBuffer *cb, const QSize &pixelSize);
     void drawCurrentMeshDebugView(QRhiCommandBuffer *cb, const QSize &pixelSize);
     void drawCurrentMeshOutline(QRhiCommandBuffer *cb, const QSize &pixelSize);
+    // Writes the frame's environment lighting (binding 6) and, when a PBR fill is drawn and the
+    // selected map changed, uploads the map's lighting into the cube map.
+    void updateEnvironmentLighting(QRhiResourceUpdateBatch *updates, const QMatrix4x4 &view, bool pbrDrawn);
     // Loads the selected environment map into m_environmentTexture if it is not there already;
     // false when there is no usable map, and the background falls back to the gradient.
     bool ensureEnvironmentTexture(QRhiResourceUpdateBatch *updates);
@@ -914,6 +918,17 @@ struct SceneRasterProjectedDrawItem {
     QString m_environmentTexturePath;
     // A map that failed to load is not retried every frame.
     QString m_environmentFailedPath;
+    // What the PBR material is lit by: the selected map's pre-filtered cube map and its SH
+    // irradiance (EnvironmentRegistry::lighting), or a neutral gray when there is no map. The
+    // texture is made once and only its contents change, so the bindings that hold it stay valid.
+    std::unique_ptr<QRhiBuffer> m_environmentLightUbuf;
+    std::unique_ptr<QRhiTexture> m_environmentCube;
+    std::unique_ptr<QRhiSampler> m_environmentCubeSampler;
+    // The map the cube holds; empty for the neutral gray, null until anything is uploaded.
+    std::optional<QString> m_environmentCubePath;
+    std::array<std::array<float, 3>, 9> m_environmentSh {};
+    // A map whose lighting could not be computed is not tried again every frame.
+    QString m_environmentLightingFailedPath;
     std::unique_ptr<QRhiBuffer> m_rasterBackplateUbuf;
     std::unique_ptr<QRhiShaderResourceBindings> m_rasterBackplateFallbackSrb;
     std::unique_ptr<QRhiGraphicsPipeline> m_rasterBackplatePipeline;

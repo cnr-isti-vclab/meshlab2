@@ -939,6 +939,9 @@ QRhiShaderResourceBindings *RenderWidget::shaderResourcesForFillTextures(
 {
     if (!m_rhi
         || !m_ubuf
+        || !m_environmentLightUbuf
+        || !m_environmentCube
+        || !m_environmentCubeSampler
         || !m_textureSampler
         || !m_textureSamplerNearest
         || !m_qualityColorMapSampler
@@ -1001,7 +1004,16 @@ QRhiShaderResourceBindings *RenderWidget::shaderResourcesForFillTextures(
             5,
             QRhiShaderResourceBinding::FragmentStage,
             resolvedRoughness,
-            sampler)
+            sampler),
+        QRhiShaderResourceBinding::uniformBuffer(
+            6,
+            QRhiShaderResourceBinding::FragmentStage,
+            m_environmentLightUbuf.get()),
+        QRhiShaderResourceBinding::sampledTexture(
+            7,
+            QRhiShaderResourceBinding::FragmentStage,
+            m_environmentCube.get(),
+            m_environmentCubeSampler.get())
     });
     if (!textureSrb->create())
         return m_srb.get();

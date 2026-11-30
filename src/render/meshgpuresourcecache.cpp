@@ -192,6 +192,8 @@ struct MeshGpuResourceCache::CacheState
         float occlusionStrength = 1.0f;
         float roughnessFactor = 1.0f;
         int roughnessChannel = 0;
+        float metallicFactor = 0.0f;
+        int metallicChannel = -1;
         int vertexCount = 0;
         int indexCount = 0;
         int textureGroupIndex = -1;
@@ -642,6 +644,18 @@ MeshGpuResourceCache::EnsureStats MeshGpuResourceCache::ensureMeshResources(
                         batch.occlusionStrength = slot->occlusionStrength;
                         batch.roughnessFactor = slot->roughnessFactor;
                         batch.roughnessChannel = int(slot->roughnessTexture.channel);
+                        batch.metallicFactor = slot->metallicFactor;
+                        // Drawn from a texture only when it is the roughness image too, as glTF
+                        // packs them (roughness in green, metallic in blue); a metallic image of
+                        // its own (USD) is not bound, and its factor alone applies.
+                        const MeshIOMaterialTextureRef &metal = slot->metallicTexture;
+                        const MeshIOMaterialTextureRef &rough = slot->roughnessTexture;
+                        const bool sharedImage = metal.isValid() && rough.isValid()
+                            && (metal.assetIndex >= 0
+                                    ? metal.assetIndex == rough.assetIndex
+                                    : metal.filePath.trimmed() == rough.filePath.trimmed()
+                                        && metal.fileName.trimmed() == rough.fileName.trimmed());
+                        batch.metallicChannel = sharedImage ? int(metal.channel) : -1;
                         if (batch.normalTexturePath.isEmpty())
                             batch.normalTexturePath = slot->normalTexture.filePath.trimmed();
                         if (batch.occlusionTexturePath.isEmpty())
@@ -1937,6 +1951,8 @@ MeshGpuResourceCache::FillPassView MeshGpuResourceCache::fillPassView(
             batch.occlusionStrength,
             batch.roughnessFactor,
             batch.roughnessChannel,
+            batch.metallicFactor,
+            batch.metallicChannel,
             batch.vertexCount,
             batch.indexCount,
             batch.textureGroupIndex

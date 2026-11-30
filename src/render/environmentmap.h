@@ -1,13 +1,16 @@
 #pragma once
 
+#include <QHash>
 #include <QString>
 #include <QStringList>
 #include <QVector>
 
+#include <array>
+#include <memory>
 #include <vector>
 
 // An environment map: a high-dynamic-range picture of everything around the scene, drawn
-// behind it and (later) lighting it. Files are Radiance .hdr images, either
+// behind it and lighting the PBR material. Files are Radiance .hdr images, either
 // equirectangular (latitude-longitude, twice as wide as tall) or angular maps (Debevec's
 // light-probe format, square), which are converted on load.
 //
@@ -45,6 +48,37 @@ bool loadEnvironmentImage(const QString &path, EnvironmentImage &out, QString *e
 // image `outHeight` rows tall. Exposed for its test.
 EnvironmentImage equirectangularFromAngularMap(const EnvironmentImage &angular, int outHeight);
 
+// What the PBR material is lit with, computed once per map (computeEnvironmentLighting):
+//
+// - Diffuse: the irradiance as 9 spherical-harmonic coefficients (bands 0 to 2), already
+//   convolved with the clamped cosine and divided by pi, so that sum_k sh[k] * Y_k(n) is the
+//   radiance a white Lambertian surface facing n sends back. Y_k are the real basis functions
+//   in the order 1, y, z, x, xy, yz, 3z^2 - 1, xz, x^2 - y^2 with their usual constants
+//   (shIrradianceBasis), in the map's own frame.
+// - Specular: a cubemap whose mip level m is the map pre-filtered with the GGX lobe of
+//   perceptual roughness m / (levels - 1), with the normal, the view and the reflection taken
+//   equal (the split-sum approximation). Level 0 is the map itself, resampled.
+//
+// Faces are in QRhi's layer order +X, -X, +Y, -Y, +Z, -Z, each RGBA, rows from the top, laid
+// out as a GPU samples a cube map (cubeTexelDirection).
+struct EnvironmentLighting {
+    std::array<std::array<float, 3>, 9> sh {};
+    int faceSize = 0;
+    int levels = 0;
+    // faces[level * 6 + face], (faceSize >> level)^2 texels each.
+    std::vector<std::vector<float>> faces;
+};
+
+// The 9 basis functions of EnvironmentLighting::sh at the unit direction (x, y, z).
+std::array<float, 9> shIrradianceBasis(float x, float y, float z);
+
+// The direction a cube map's texel (i, j) of `face` looks along, (i, j) counted from the
+// top-left of the face in texels of a face `size` wide. Exposed for its test.
+std::array<float, 3> cubeTexelDirection(int face, float i, float j, int size);
+
+EnvironmentLighting computeEnvironmentLighting(
+    const EnvironmentImage &image, int faceSize = 128, int levels = 6);
+
 // The maps MeshLab knows about: the shipped ones (AssetFolders::shippedDir("environments"),
 // named by the catalogue environments.json beside them), then the user's
 // (AssetFolders::userDir("environments")), which replace a shipped map of the same id.
@@ -68,6 +102,10 @@ public:
     // Diagnostics from scanning, drained by whoever can show them (see ColorMapRegistry).
     QVector<EnvironmentLoadIssue> takeLoadIssues();
 
+    // The lighting of map `id`, computed on first use and kept, so that every view and every
+    // capture shares it; null, with `error` set, when the file cannot be read.
+    std::shared_ptr<const EnvironmentLighting> lighting(const QString &id, QString *error = nullptr);
+
 private:
     EnvironmentRegistry() = default;
     void ensureLoaded() const;
@@ -75,5 +113,7 @@ private:
 
     mutable bool m_loaded = false;
     QVector<EnvironmentMapInfo> m_maps;
+    // By file path: an id names another file once the user adds one of the same name.
+    QHash<QString, std::shared_ptr<const EnvironmentLighting>> m_lighting;
     QVector<EnvironmentLoadIssue> m_loadIssues;
 };

@@ -7,6 +7,7 @@
 #include <QTemporaryDir>
 
 #include <cmath>
+#include <functional>
 
 namespace {
 
@@ -55,6 +56,9 @@ private slots:
     void registryListsUserMapsAndReportsInvalidOnes();
     void unknownIdResolvesToAnInstalledMap();
     void addFileCopiesIntoTheUserFolder();
+    void constantEnvironmentLightsEverywhereAlike();
+    void upperHemisphereIrradianceIsTheCosineLobe();
+    void cubeTexelsLookWhereTheEquirectangularMapDoes();
 
 private:
     std::unique_ptr<QTemporaryDir> m_assets;
@@ -187,6 +191,103 @@ void EnvironmentMapTests::addFileCopiesIntoTheUserFolder()
     QVERIFY(registry.addFile(bad, &error).isEmpty());
     QVERIFY(error.contains(QStringLiteral("24 x 8")));
     QVERIFY(!QFile::exists(QDir(m_assets->path()).filePath(QStringLiteral("environments/wide.hdr"))));
+}
+
+namespace {
+
+EnvironmentImage imageFrom(int width, int height, const std::function<void(float, float, float, float *)> &radiance)
+{
+    EnvironmentImage img;
+    img.width = width;
+    img.height = height;
+    img.rgba.resize(size_t(width) * height * 4);
+    const float pi = 3.14159265358979f;
+    for (int j = 0; j < height; ++j) {
+        const float theta = pi * (float(j) + 0.5f) / float(height);
+        for (int i = 0; i < width; ++i) {
+            const float phi = 2.0f * pi * ((float(i) + 0.5f) / float(width) - 0.5f);
+            float *t = &img.rgba[(size_t(j) * width + i) * 4];
+            radiance(std::sin(theta) * std::sin(phi), std::cos(theta), -std::sin(theta) * std::cos(phi), t);
+            t[3] = 1.0f;
+        }
+    }
+    return img;
+}
+
+float irradiance(const EnvironmentLighting &lighting, float x, float y, float z, int channel = 0)
+{
+    const std::array<float, 9> basis = shIrradianceBasis(x, y, z);
+    float sum = 0.0f;
+    for (int k = 0; k < 9; ++k)
+        sum += lighting.sh[k][channel] * basis[k];
+    return sum;
+}
+
+} // namespace
+
+// The furnace: under a uniform environment of radiance 1, a white diffuse surface sends back
+// 1 whichever way it faces, and every pre-filtered level is 1 too.
+void EnvironmentMapTests::constantEnvironmentLightsEverywhereAlike()
+{
+    const EnvironmentImage img = imageFrom(128, 64, [](float, float, float, float *t) {
+        t[0] = t[1] = t[2] = 1.0f;
+    });
+    const EnvironmentLighting lighting = computeEnvironmentLighting(img, 16, 4);
+    for (const auto &d : { std::array<float, 3> { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0.6f, -0.8f, 0 } })
+        QVERIFY(std::abs(irradiance(lighting, d[0], d[1], d[2]) - 1.0f) < 0.01f);
+    QCOMPARE(lighting.faces.size(), size_t(4 * 6));
+    for (size_t f = 0; f < lighting.faces.size(); ++f) {
+        for (size_t k = 0; k < lighting.faces[f].size(); k += 4)
+            QVERIFY2(std::abs(lighting.faces[f][k] - 1.0f) < 0.01f,
+                     qPrintable(QStringLiteral("level %1 face %2: %3").arg(f / 6).arg(f % 6).arg(lighting.faces[f][k])));
+    }
+}
+
+// Radiance 1 from above, 0 from below: the irradiance of a white surface is 0.5 + 0.5 cos of
+// its angle from up, which bands 0 and 1 hold exactly.
+void EnvironmentMapTests::upperHemisphereIrradianceIsTheCosineLobe()
+{
+    const EnvironmentImage img = imageFrom(256, 128, [](float, float y, float, float *t) {
+        t[0] = t[1] = t[2] = y > 0.0f ? 1.0f : 0.0f;
+    });
+    const EnvironmentLighting lighting = computeEnvironmentLighting(img, 4, 1);
+    QVERIFY(std::abs(irradiance(lighting, 0, 1, 0) - 1.0f) < 0.01f);
+    QVERIFY(std::abs(irradiance(lighting, 0, -1, 0)) < 0.01f);
+    QVERIFY(std::abs(irradiance(lighting, 1, 0, 0) - 0.5f) < 0.01f);
+    QVERIFY(std::abs(irradiance(lighting, 0, 0.5f, 0.866f) - 0.75f) < 0.01f);
+}
+
+// Each channel of the map holds a coordinate of the direction it is seen from, so a texel of
+// the unfiltered level must read back its own direction.
+void EnvironmentMapTests::cubeTexelsLookWhereTheEquirectangularMapDoes()
+{
+    const EnvironmentImage img = imageFrom(512, 256, [](float x, float y, float z, float *t) {
+        t[0] = x + 2.0f;
+        t[1] = y + 2.0f;
+        t[2] = z + 2.0f;
+    });
+    const int size = 8;
+    const EnvironmentLighting lighting = computeEnvironmentLighting(img, size, 1);
+    for (int face = 0; face < 6; ++face) {
+        for (int j = 0; j < size; ++j) {
+            for (int i = 0; i < size; ++i) {
+                const std::array<float, 3> d = cubeTexelDirection(face, float(i), float(j), size);
+                const float *t = &lighting.faces[size_t(face)][(size_t(j) * size + i) * 4];
+                for (int c = 0; c < 3; ++c)
+                    QVERIFY2(std::abs(t[c] - 2.0f - d[c]) < 0.03f,
+                             qPrintable(QStringLiteral("face %1 texel %2,%3 channel %4: %5 for %6")
+                                            .arg(face).arg(i).arg(j).arg(c).arg(t[c] - 2.0f).arg(d[c])));
+            }
+        }
+    }
+    // The face table itself: each face's centre looks along its own axis
+    const std::array<std::array<float, 3>, 6> axes { { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 },
+                                                       { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } };
+    for (int face = 0; face < 6; ++face) {
+        const std::array<float, 3> d = cubeTexelDirection(face, 3.5f, 3.5f, 8);
+        for (int c = 0; c < 3; ++c)
+            QVERIFY(std::abs(d[c] - axes[size_t(face)][c]) < 1e-5f);
+    }
 }
 
 QTEST_GUILESS_MAIN(EnvironmentMapTests)

@@ -29,6 +29,8 @@ layout(std140, binding = 0) uniform buf {
     // Read by the paired fragment shader (see there); a linked stage must declare the
     // block the same way.
     vec4 qualityMap;
+    vec4 edgeQualityMap;
+    vec4 pbrMaterial;
 };
 
 layout(location = 0) out vec3 v_normal;

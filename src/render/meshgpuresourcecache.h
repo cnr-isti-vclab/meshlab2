@@ -82,6 +82,10 @@ public:
         float roughnessFactor = 1.0f;
         // The channel the roughness texture is read from (MeshIOTextureChannel as an int).
         int roughnessChannel = 0;
+        // The metallic factor, and the channel of the roughness texture that also holds the
+        // metallic (MeshIOTextureChannel as an int), -1 when none does.
+        float metallicFactor = 0.0f;
+        int metallicChannel = -1;
         int vertexCount = 0;
         int indexCount = 0;
         int textureGroupIndex = -1;

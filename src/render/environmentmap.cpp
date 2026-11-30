@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
 #include <utility>
 
 #if defined(MESHLAB2_HAS_STB_IMAGE)
@@ -103,7 +104,238 @@ QString displayNameFromId(const QString &id)
     return name;
 }
 
+constexpr float kPi = 3.14159265358979f;
+
+void directionToEquirect(const float *d, float &u, float &v)
+{
+    u = 0.5f + std::atan2(d[0], -d[2]) / (2.0f * kPi);
+    v = std::acos(std::clamp(d[1], -1.0f, 1.0f)) / kPi;
+}
+
+// Bilinear, wrapping around the horizon and clamped at the poles.
+void sampleEquirect(const EnvironmentImage &img, float u, float v, float *rgb)
+{
+    const float x = u * float(img.width) - 0.5f;
+    const float y = std::clamp(v * float(img.height) - 0.5f, 0.0f, float(img.height - 1));
+    const int x0 = int(std::floor(x));
+    const int y0 = int(y);
+    const float fx = x - float(x0), fy = y - float(y0);
+    const int y1 = std::min(y0 + 1, img.height - 1);
+    const auto wrap = [&](int tx) { return ((tx % img.width) + img.width) % img.width; };
+    const float *t00 = &img.rgba[(size_t(y0) * img.width + wrap(x0)) * 4];
+    const float *t10 = &img.rgba[(size_t(y0) * img.width + wrap(x0 + 1)) * 4];
+    const float *t01 = &img.rgba[(size_t(y1) * img.width + wrap(x0)) * 4];
+    const float *t11 = &img.rgba[(size_t(y1) * img.width + wrap(x0 + 1)) * 4];
+    for (int c = 0; c < 3; ++c) {
+        const float top = t00[c] * (1 - fx) + t10[c] * fx;
+        const float bottom = t01[c] * (1 - fx) + t11[c] * fx;
+        rgb[c] = top * (1 - fy) + bottom * fy;
+    }
+}
+
+// The map halved again and again (2 x 2 box), for filtered lookups: a lookup that stands for a
+// wide cone reads a level whose texels are that wide, instead of aliasing on the full map.
+std::vector<EnvironmentImage> equirectPyramid(const EnvironmentImage &image)
+{
+    std::vector<EnvironmentImage> levels { image };
+    while (levels.back().width > 8 && levels.back().height > 4) {
+        const EnvironmentImage &src = levels.back();
+        EnvironmentImage dst;
+        dst.width = src.width / 2;
+        dst.height = src.height / 2;
+        dst.rgba.resize(size_t(dst.width) * dst.height * 4);
+        for (int j = 0; j < dst.height; ++j) {
+            for (int i = 0; i < dst.width; ++i) {
+                for (int c = 0; c < 4; ++c) {
+                    float sum = 0.0f;
+                    for (int dj = 0; dj < 2; ++dj)
+                        for (int di = 0; di < 2; ++di)
+                            sum += src.rgba[(size_t(2 * j + dj) * src.width + 2 * i + di) * 4 + c];
+                    dst.rgba[(size_t(j) * dst.width + i) * 4 + c] = 0.25f * sum;
+                }
+            }
+        }
+        levels.push_back(std::move(dst));
+    }
+    return levels;
+}
+
+void samplePyramid(const std::vector<EnvironmentImage> &pyramid, const float *dir, float lod, float *rgb)
+{
+    float u = 0.0f, v = 0.0f;
+    directionToEquirect(dir, u, v);
+    lod = std::clamp(lod, 0.0f, float(pyramid.size() - 1));
+    const int l0 = int(lod);
+    const int l1 = std::min(l0 + 1, int(pyramid.size()) - 1);
+    const float f = lod - float(l0);
+    float a[3], b[3];
+    sampleEquirect(pyramid[size_t(l0)], u, v, a);
+    sampleEquirect(pyramid[size_t(l1)], u, v, b);
+    for (int c = 0; c < 3; ++c)
+        rgb[c] = a[c] * (1.0f - f) + b[c] * f;
+}
+
+std::array<float, 3> normalized(float x, float y, float z)
+{
+    const float len = std::sqrt(x * x + y * y + z * z);
+    return { x / len, y / len, z / len };
+}
+
+float radicalInverse(unsigned bits)
+{
+    bits = (bits << 16u) | (bits >> 16u);
+    bits = ((bits & 0x55555555u) << 1u) | ((bits & 0xAAAAAAAAu) >> 1u);
+    bits = ((bits & 0x33333333u) << 2u) | ((bits & 0xCCCCCCCCu) >> 2u);
+    bits = ((bits & 0x0F0F0F0Fu) << 4u) | ((bits & 0xF0F0F0F0u) >> 4u);
+    bits = ((bits & 0x00FF00FFu) << 8u) | ((bits & 0xFF00FF00u) >> 8u);
+    return float(bits) * 2.3283064365386963e-10f;
+}
+
+// One texel of a pre-filtered level: the map seen through the GGX lobe of `alpha` (the
+// squared perceptual roughness) about n, with the view along n. Importance-sampled, each
+// sample read from the pyramid level as wide as the solid angle it stands for (Colbert and
+// Krivanek, GPU Gems 3, ch. 20), which keeps 64 samples free of sparkles.
+void prefilterTexel(const std::vector<EnvironmentImage> &pyramid, const std::array<float, 3> &n,
+                    float alpha, float sourceTexelSolidAngle, float *rgb)
+{
+    constexpr unsigned kSamples = 64;
+    // A tangent frame about n
+    const std::array<float, 3> up = std::abs(n[1]) < 0.999f ? std::array<float, 3> { 0, 1, 0 }
+                                                             : std::array<float, 3> { 1, 0, 0 };
+    const std::array<float, 3> t = normalized(up[1] * n[2] - up[2] * n[1],
+                                              up[2] * n[0] - up[0] * n[2],
+                                              up[0] * n[1] - up[1] * n[0]);
+    const std::array<float, 3> b { n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2],
+                                   n[0] * t[1] - n[1] * t[0] };
+    const float a2 = alpha * alpha;
+    float sum[3] = { 0, 0, 0 };
+    float weight = 0.0f;
+    for (unsigned s = 0; s < kSamples; ++s) {
+        const float xi1 = (float(s) + 0.5f) / float(kSamples);
+        const float xi2 = radicalInverse(s);
+        const float phi = 2.0f * kPi * xi1;
+        const float cosTheta = std::sqrt((1.0f - xi2) / (1.0f + (a2 - 1.0f) * xi2));
+        const float sinTheta = std::sqrt(std::max(0.0f, 1.0f - cosTheta * cosTheta));
+        float h[3];
+        for (int c = 0; c < 3; ++c)
+            h[c] = t[c] * (sinTheta * std::cos(phi)) + b[c] * (sinTheta * std::sin(phi)) + n[c] * cosTheta;
+        // The reflection of the view (n) about h
+        const float nDotH = cosTheta;
+        float l[3];
+        for (int c = 0; c < 3; ++c)
+            l[c] = 2.0f * nDotH * h[c] - n[c];
+        const float nDotL = n[0] * l[0] + n[1] * l[1] + n[2] * l[2];
+        if (nDotL <= 0.0f)
+            continue;
+        // pdf of l: D(h) (n.h) / (4 v.h), and v = n
+        const float denom = nDotH * nDotH * (a2 - 1.0f) + 1.0f;
+        const float d = a2 / (kPi * denom * denom);
+        const float pdf = std::max(d * 0.25f, 1e-6f);
+        const float sampleSolidAngle = 1.0f / (float(kSamples) * pdf);
+        const float lod = 0.5f * std::log2(sampleSolidAngle / sourceTexelSolidAngle) + 1.0f;
+        float c3[3];
+        samplePyramid(pyramid, l, lod, c3);
+        for (int c = 0; c < 3; ++c)
+            sum[c] += c3[c] * nDotL;
+        weight += nDotL;
+    }
+    for (int c = 0; c < 3; ++c)
+        rgb[c] = weight > 0.0f ? sum[c] / weight : 0.0f;
+}
+
 } // namespace
+
+std::array<float, 9> shIrradianceBasis(float x, float y, float z)
+{
+    return { 0.282095f,
+             0.488603f * y, 0.488603f * z, 0.488603f * x,
+             1.092548f * x * y, 1.092548f * y * z, 0.315392f * (3.0f * z * z - 1.0f),
+             1.092548f * x * z, 0.546274f * (x * x - y * y) };
+}
+
+std::array<float, 3> cubeTexelDirection(int face, float i, float j, int size)
+{
+    // The face coordinates, -1 to 1, of the texel's centre; the table is the one every GPU
+    // API shares (sc, tc against the major axis).
+    const float sc = 2.0f * (i + 0.5f) / float(size) - 1.0f;
+    const float tc = 2.0f * (j + 0.5f) / float(size) - 1.0f;
+    switch (face) {
+    case 0: return normalized(1.0f, -tc, -sc);   // +X
+    case 1: return normalized(-1.0f, -tc, sc);   // -X
+    case 2: return normalized(sc, 1.0f, tc);     // +Y
+    case 3: return normalized(sc, -1.0f, -tc);   // -Y
+    case 4: return normalized(sc, -tc, 1.0f);    // +Z
+    default: return normalized(-sc, -tc, -1.0f); // -Z
+    }
+}
+
+EnvironmentLighting computeEnvironmentLighting(const EnvironmentImage &image, int faceSize, int levels)
+{
+    EnvironmentLighting out;
+    if (image.width <= 0 || image.height <= 0)
+        return out;
+
+    // Diffuse: project the radiance on the basis, each texel weighted by its solid angle,
+    // then convolve with the clamped cosine (pi, 2pi/3, pi/4 per band) and divide by pi.
+    std::array<std::array<double, 3>, 9> projected {};
+    const double texelArea = (2.0 * double(kPi) / image.width) * (double(kPi) / image.height);
+    for (int j = 0; j < image.height; ++j) {
+        const float theta = kPi * (float(j) + 0.5f) / float(image.height);
+        const double solidAngle = texelArea * std::sin(theta);
+        for (int i = 0; i < image.width; ++i) {
+            const float phi = 2.0f * kPi * ((float(i) + 0.5f) / float(image.width) - 0.5f);
+            const float x = std::sin(theta) * std::sin(phi);
+            const float y = std::cos(theta);
+            const float z = -std::sin(theta) * std::cos(phi);
+            const std::array<float, 9> basis = shIrradianceBasis(x, y, z);
+            const float *t = &image.rgba[(size_t(j) * image.width + i) * 4];
+            for (int k = 0; k < 9; ++k)
+                for (int c = 0; c < 3; ++c)
+                    projected[k][c] += double(t[c]) * basis[k] * solidAngle;
+        }
+    }
+    const float band[9] = { 1.0f, 2.0f / 3.0f, 2.0f / 3.0f, 2.0f / 3.0f,
+                            0.25f, 0.25f, 0.25f, 0.25f, 0.25f };
+    for (int k = 0; k < 9; ++k)
+        for (int c = 0; c < 3; ++c)
+            out.sh[k][c] = float(projected[k][c]) * band[k];
+
+    // Specular
+    out.faceSize = faceSize;
+    out.levels = std::max(1, levels);
+    out.faces.resize(size_t(out.levels) * 6);
+    const std::vector<EnvironmentImage> pyramid = equirectPyramid(image);
+    const float sourceTexelSolidAngle = 4.0f * kPi / float(image.width * image.height);
+    std::vector<std::thread> workers;
+    for (int face = 0; face < 6; ++face) {
+        workers.emplace_back([&, face] {
+            for (int level = 0; level < out.levels; ++level) {
+                const int size = std::max(1, faceSize >> level);
+                const float roughness = out.levels > 1 ? float(level) / float(out.levels - 1) : 0.0f;
+                std::vector<float> &texels = out.faces[size_t(level) * 6 + face];
+                texels.resize(size_t(size) * size * 4);
+                const float faceTexelSolidAngle = 4.0f * kPi / (6.0f * float(size * size));
+                for (int j = 0; j < size; ++j) {
+                    for (int i = 0; i < size; ++i) {
+                        const std::array<float, 3> n = cubeTexelDirection(face, float(i), float(j), size);
+                        float *rgba = &texels[(size_t(j) * size + i) * 4];
+                        if (level == 0) {
+                            samplePyramid(pyramid, n.data(),
+                                          std::max(0.0f, 0.5f * std::log2(faceTexelSolidAngle / sourceTexelSolidAngle)),
+                                          rgba);
+                        } else {
+                            prefilterTexel(pyramid, n, roughness * roughness, sourceTexelSolidAngle, rgba);
+                        }
+                        rgba[3] = 1.0f;
+                    }
+                }
+            }
+        });
+    }
+    for (std::thread &worker : workers)
+        worker.join();
+    return out;
+}
 
 EnvironmentImage equirectangularFromAngularMap(const EnvironmentImage &angular, int outHeight)
 {
@@ -297,8 +529,29 @@ QString EnvironmentRegistry::addFile(const QString &sourcePath, QString *error)
         if (!QFile::copy(sourcePath, target))
             return fail(QObject::tr("'%1' cannot be copied to '%2'.").arg(sourcePath, dirPath));
     }
+    // A file of the same name replaced: its lighting is computed again
+    m_lighting.remove(QFileInfo(target).absoluteFilePath());
     reload();
     return QFileInfo(target).completeBaseName();
+}
+
+std::shared_ptr<const EnvironmentLighting> EnvironmentRegistry::lighting(const QString &id, QString *error)
+{
+    const EnvironmentMapInfo *map = info(id);
+    if (!map) {
+        if (error)
+            *error = QObject::tr("is not installed");
+        return {};
+    }
+    auto cached = m_lighting.constFind(map->path);
+    if (cached != m_lighting.constEnd())
+        return *cached;
+    EnvironmentImage image;
+    if (!loadEnvironmentImage(map->path, image, error))
+        return {};
+    auto computed = std::make_shared<const EnvironmentLighting>(computeEnvironmentLighting(image));
+    m_lighting.insert(map->path, computed);
+    return computed;
 }
 
 QVector<EnvironmentLoadIssue> EnvironmentRegistry::takeLoadIssues()

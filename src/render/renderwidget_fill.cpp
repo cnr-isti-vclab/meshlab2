@@ -200,7 +200,9 @@ public:
                 pbr.normalScale * batch.normalScale,
                 pbr.occlusionStrength * batch.occlusionStrength,
                 pbr.roughnessFactor * batch.roughnessFactor,
-                batch.roughnessChannel },
+                batch.roughnessChannel,
+                batch.metallicFactor,
+                batch.metallicChannel },
             ubufOffset);
         frame.services.setShaderResourcesWithOffset(
             frame.cb,
