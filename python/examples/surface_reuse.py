@@ -60,11 +60,10 @@ def _partition(source, directory, pieces, seed):
         raise ValueError("Use a single connected source surface (split it first).")
     _remove_after(work, 1)
     work.set_current_mesh(0)
-    _run(work, "sample_surface_by_voronoi_relaxation", sampleNum=pieces,
-         iterNum=5, preprocessFlag=False, randomSeed=seed)
-    work.set_current_mesh(0)
-    seeds_index = _run(work, "extract_selected_vertices",
-                       DeleteOriginal=False).new_mesh_indices[0]
+    # The relaxed seeds are the samples layer, which the filter adds last.
+    seeds_index = _run(work, "sample_surface_by_voronoi_relaxation",
+                       sampleNum=pieces, iterNum=5, preprocessFlag=False,
+                       randomSeed=seed).new_mesh_indices[-1]
     seeds = work.mesh(seeds_index).vertex_matrix()
     vertices = work.mesh(0).vertex_matrix()
     faces = work.mesh(0).face_matrix()

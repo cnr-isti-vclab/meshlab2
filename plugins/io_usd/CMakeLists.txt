@@ -26,6 +26,12 @@ foreach(_opt
 endforeach()
 set(LIGHTUSD_PRODUCTION_BUILD ON CACHE BOOL "Set by MeshLab's io_usd" FORCE)
 set(LIGHTUSD_NATIVE_PRODUCT next CACHE STRING "Set by MeshLab's io_usd" FORCE)
+# The root turns AUTOMOC on for the whole tree, and it reaches LightUSD's targets too. That gives
+# the pure-C lightusd_tinyvdb a generated C++ source, and Visual Studio generators then evaluate
+# its $<COMPILE_LANGUAGE:C> option (/experimental:c11atomics) for the linker language, C++, and
+# drop it: <stdatomic.h> refuses to compile. Ninja applies it per source, which is why only the
+# wheel build (Visual Studio) failed. Nothing in this directory needs moc, the plugin included.
+set(CMAKE_AUTOMOC OFF)
 add_subdirectory(${_lightusd_dir} ${CMAKE_CURRENT_BINARY_DIR}/lightusd EXCLUDE_FROM_ALL)
 
 add_library(MeshLab2PluginIOUSD STATIC

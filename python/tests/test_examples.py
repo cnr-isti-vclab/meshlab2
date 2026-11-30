@@ -80,7 +80,11 @@ def test_inventory_example(tmp_path: Path):
     module = _example("inventory")
 
     listed = module.main([str(data), "-o", str(report)])
-    assert len(listed) == 5
+    # Every mesh file under tests/data, which grows as formats gain fixtures.
+    expected = sorted(p.relative_to(data).as_posix() for p in data.rglob("*")
+                      if p.suffix.lower().lstrip(".") in module.MESH_EXTENSIONS)
+    assert len(expected) >= 5
+    assert sorted(entry.path for entry in listed) == expected
     assert all(not entry.values for entry in listed)  # list mode never opens a mesh
 
     measured = module.main([str(data), "-o", str(report), "--geometry", "--topology"])
