@@ -175,9 +175,13 @@ RenderWidget::MeshRenderMode RenderWidget::defaultRenderModeForMesh(int meshInde
             ? FillPbrTextureSource::Texture
             : FillPbrTextureSource::Constant;
         mode.fillPbr.roughnessIndex = defaultRoughnessTextureIndex >= 0 ? -1 : defaultRoughnessTextureIndex;
+        // PBR shades smooth whenever the mesh says how: a normal map is baked against the
+        // interpolated vertex normals, and normals read from the file carry the hard edges the
+        // author wanted. Flat, as glTF prescribes, only for a mesh with neither.
         if (faceCount < flatShadingMaxFaces) {
             mode.fillPlain.shading = FillShading::Flat;
-            mode.fillPbr.shading   = FillShading::Flat;
+            if (!hasVertexNormals && defaultNormalTextureIndex < 0)
+                mode.fillPbr.shading = FillShading::Flat;
         }
         mode.pointLighting = false;
         mode.wireLighting = false;

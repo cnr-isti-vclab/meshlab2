@@ -304,7 +304,7 @@
     {
       "id": "render.flatShadingMaxFaces",
       "label": "Flat shading up to",
-      "help": "Newly loaded meshes use flat shading when they have fewer faces than this, so the tessellation stays visible; above it they use smooth shading. Independent of the wireframe threshold. Faces.",
+      "help": "Newly loaded meshes use flat shading when they have fewer faces than this, so the tessellation stays visible; above it they use smooth shading. The PBR material is flat only for a mesh with neither normals of its own nor a normal map. Independent of the wireframe threshold. Faces.",
       "group": "render",
       "type": "int",
       "default": 5000000,
