@@ -53,6 +53,8 @@ constexpr QLatin1StringView kFilterScatterPerMesh("set_random_layer_color");
 constexpr QLatin1StringView kFilterSetMeshColor("set_mesh_color");
 constexpr QLatin1StringView kFilterClampQuality("clamp_vertex_scalar");
 constexpr QLatin1StringView kFilterSaturateQuality("clamp_vertex_scalar_gradient");
+constexpr QLatin1StringView kFilterNormalizeVQuality("normalize_vertex_scalar");
+constexpr QLatin1StringView kFilterNormalizeFQuality("normalize_face_scalar");
 constexpr QLatin1StringView kFilterMapVQuality("colorize_vertices_by_scalar");
 constexpr QLatin1StringView kFilterMapFQuality("colorize_faces_by_scalar");
 constexpr QLatin1StringView kFilterMapEQuality("colorize_edges_by_scalar");
@@ -607,6 +609,43 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
         ensureVertexQuality(entry);
         doc.markMeshScalarChanged(meshIndex, QObject::tr("Clamped vertex quality of '%1'").arg(meshLabel(entry, meshIndex)));
         return qualitySuccess(meshIndex, MeshFilterVisualizationAttribute::VertexQuality);
+    }
+
+    if (filterId == QString::fromLatin1(kFilterNormalizeVQuality)
+        || filterId == QString::fromLatin1(kFilterNormalizeFQuality)) {
+        const bool faces = filterId == QString::fromLatin1(kFilterNormalizeFQuality);
+        const QString elements = faces ? QObject::tr("face") : QObject::tr("vertex");
+        Histogramf hist;
+        if (faces)
+            vcg::tri::Stat<VCGMesh>::ComputePerFaceQualityHistogram(mesh, hist);
+        else
+            vcg::tri::Stat<VCGMesh>::ComputePerVertexQualityHistogram(mesh, hist);
+        const Scalar perc = Scalar(params.getDouble(QStringLiteral("perc"), 0.0));
+        const Scalar lo = perc > 0 ? Scalar(hist.Percentile(perc / 100.0f)) : Scalar(hist.MinV());
+        const Scalar hi = perc > 0 ? Scalar(hist.Percentile(1.0f - perc / 100.0f)) : Scalar(hist.MaxV());
+        if (!std::isfinite(lo) || !std::isfinite(hi))
+            return fail(QObject::tr("Cannot normalize the %1 scalar: its range is not finite.").arg(elements));
+        if (!(hi > lo)) {
+            return fail(QObject::tr("Every %1 has the same scalar (%2), so there is no range to normalize.")
+                            .arg(elements).arg(lo));
+        }
+        // Cropped first, so that the rescaling spans what is left: vcglib's normalization maps the
+        // values' own extremes, which after the clamp are the crop's.
+        if (faces) {
+            vcg::tri::UpdateQuality<VCGMesh>::FaceClamp(mesh, lo, hi);
+            vcg::tri::UpdateQuality<VCGMesh>::FaceNormalize(mesh, 0.0f, 1.0f);
+            ensureFaceQuality(entry);
+        } else {
+            vcg::tri::UpdateQuality<VCGMesh>::VertexClamp(mesh, lo, hi);
+            vcg::tri::UpdateQuality<VCGMesh>::VertexNormalize(mesh, 0.0f, 1.0f);
+            ensureVertexQuality(entry);
+        }
+        doc.markMeshScalarChanged(meshIndex, QObject::tr("Normalized the %1 scalar of '%2'")
+                                                 .arg(elements, meshLabel(entry, meshIndex)));
+        return qualitySuccess(
+            meshIndex,
+            faces ? MeshFilterVisualizationAttribute::FaceQuality : MeshFilterVisualizationAttribute::VertexQuality,
+            { QObject::tr("Mapped %1 .. %2 onto 0 .. 1.").arg(lo).arg(hi) });
     }
 
     if (filterId == QString::fromLatin1(kFilterMapEQuality)) {

@@ -563,6 +563,8 @@ private slots:
     void geodesicQualityFilterDoesNotBakeVertexColors();
     void triOptimizeFiltersRunOnLoadedMesh();
     void smoothFaceScalarAveragesAcrossEdges();
+    void normalizeVertexScalarMapsTheRangeOntoZeroToOne();
+    void normalizeFaceScalarMapsTheRangeOntoZeroToOne();
     void smoothEdgeScalarAveragesAcrossVertices();
     void voronoiSurfaceSamplingRunsOnCube();
     void voronoiSurfaceSamplingCellsCloseAndFaceOutOnSharpCorners();
@@ -10040,6 +10042,81 @@ void FilterTests::triOptimizeFiltersRunOnLoadedMesh()
 // One face holds 1, the rest 0. A step gives each face the mean of itself and its edge
 // neighbours: the spike drops to 1/4 and its three neighbours rise to 1/4. With a selection,
 // only the selected face changes.
+// 101 vertices holding 0..100 and one outlier at 1000. Without a crop the outlier becomes 1 and
+// everything else is squeezed below 0.1; a 1% crop clamps it to the 99th percentile first, so
+// the value 50 lands near the middle.
+void FilterTests::normalizeVertexScalarMapsTheRangeOntoZeroToOne()
+{
+    for (const double perc : { 0.0, 1.0 }) {
+        Document doc;
+        VCGMesh line;
+        vcg::tri::Allocator<VCGMesh>::AddVertices(line, 102);
+        for (int i = 0; i < 101; ++i) {
+            line.vert[i].P() = vcg::Point3f(float(i), 0.0f, 0.0f);
+            line.vert[i].Q() = float(i);
+        }
+        line.vert[101].Q() = 1000.0f;
+        QCOMPARE(doc.addMesh(line, QStringLiteral("Line"),
+                             vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_VERTQUALITY),
+                 0);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("perc"), perc);
+        const MeshFilterRunResult result =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("normalize_vertex_scalar")), params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+
+        const VCGMesh &m = doc.mesh(0).mesh;
+        QCOMPARE(m.vert[0].cQ(), 0.0f);
+        QCOMPARE(m.vert[101].cQ(), 1.0f);
+        if (perc == 0.0) {
+            QVERIFY(std::abs(m.vert[50].cQ() - 0.05f) < 1e-6f);
+        } else {
+            QVERIFY2(std::abs(m.vert[50].cQ() - 0.5f) < 0.03f, qPrintable(QString::number(m.vert[50].cQ())));
+            QCOMPARE(m.vert[100].cQ(), 1.0f);
+        }
+        for (int i = 1; i < 101; ++i)
+            QVERIFY(m.vert[i].cQ() >= m.vert[i - 1].cQ());
+    }
+
+    // A scalar that is the same everywhere has no range: refused, values untouched
+    Document doc;
+    VCGMesh flat;
+    vcg::tri::Allocator<VCGMesh>::AddVertices(flat, 3);
+    for (auto &v : flat.vert)
+        v.Q() = 2.0f;
+    QCOMPARE(doc.addMesh(flat, QStringLiteral("Flat"),
+                         vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_VERTQUALITY),
+             0);
+    const MeshFilterRunResult refused =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("normalize_vertex_scalar")), {});
+    QVERIFY(!refused.success);
+    QVERIFY(refused.errorMessage.contains(QStringLiteral("same scalar")));
+    QCOMPARE(doc.mesh(0).mesh.vert[0].cQ(), 2.0f);
+}
+
+// The cube's six faces holding -5, -2, 1, 4, 7, 10 end at 0, 0.2, 0.4, 0.6, 0.8, 1; undo puts
+// them back.
+void FilterTests::normalizeFaceScalarMapsTheRangeOntoZeroToOne()
+{
+    Document doc;
+    VCGMesh cube;
+    makeCubeMesh(cube, 0.0f, 0.0f, 0.0f);
+    for (size_t i = 0; i < cube.face.size(); ++i)
+        cube.face[i].Q() = 3.0f * float(i / 2) - 5.0f;
+    QCOMPARE(doc.addMesh(cube, QStringLiteral("Cube"),
+                         vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEQUALITY),
+             0);
+    const MeshFilterRunResult result =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("normalize_face_scalar")), {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    const VCGMesh &m = doc.mesh(0).mesh;
+    for (size_t i = 0; i < m.face.size(); ++i)
+        QVERIFY2(std::abs(m.face[i].cQ() - 0.2f * float(i / 2)) < 1e-6f,
+                 qPrintable(QStringLiteral("face %1: %2").arg(i).arg(m.face[i].cQ())));
+    doc.undo();
+    QCOMPARE(doc.mesh(0).mesh.face[0].cQ(), -5.0f);
+}
+
 void FilterTests::smoothFaceScalarAveragesAcrossEdges()
 {
     for (int selectedOnly = 0; selectedOnly < 2; ++selectedOnly) {
