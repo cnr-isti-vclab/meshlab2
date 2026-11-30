@@ -553,7 +553,8 @@ void RenderWidget::ensureRsGradResources(const QSize &pixelSize)
         { 0, 0, QRhiVertexInputAttribute::Float3, 0 },                   // position
         { 0, 1, QRhiVertexInputAttribute::Float3, 3 * sizeof(float) },   // normal
         { 0, 2, QRhiVertexInputAttribute::Float4, 6 * sizeof(float) },   // meshColor
-        { 0, 3, QRhiVertexInputAttribute::Float3, 10 * sizeof(float) }   // texInfo
+        { 0, 3, QRhiVertexInputAttribute::Float3, 10 * sizeof(float) },  // texInfo
+        { 0, 4, QRhiVertexInputAttribute::Float, 13 * sizeof(float) }    // PBR scalar
     });
     m_rsGradPipeline->setVertexInputLayout(inputLayout);
     m_rsGradPipeline->setShaderResourceBindings(m_rsGradSrb.get());

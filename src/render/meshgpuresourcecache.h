@@ -22,8 +22,17 @@ public:
         PerFace = 2,
         PerVertexQuality = 3,
         PerFaceQuality = 4,
-        Texture = 5
+        Texture = 5,
+        // The PBR material's: the texture layout, with the colors of the vertices (or of the
+        // faces) in the color slot and the layer's scalar in the scalar slot, per vertex when
+        // it has one, else per face. The color slot's flag is 0, so a reader that mixes the
+        // color in by its flag, as the plain material does, sees none.
+        PbrPerVertex = 6,
+        PbrPerFace = 7
     };
+    // A fill vertex: position 3, normal 3, color 4 (rgb and a flag, or a raw scalar and its
+    // flag), texture coordinates and a has-texture flag 3, and the PBR scalar 1.
+    static constexpr int kFillVertexStrideFloats = 14;
 
     enum class PointVariant : int {
         Constant = 0,

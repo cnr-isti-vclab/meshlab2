@@ -75,8 +75,10 @@ private:
     void syncQualityHistogramUiState();
     void syncEdgeColorUiState();
     void rebuildFillPbrSourceCombos();
+    // The sources `combo` offers: `fixedItems`, then the textures.
     void rebuildFillPbrSourceCombo(
         QComboBox *combo,
+        const QList<QPair<QString, FillPbrTextureSource>> &fixedItems,
         FillPbrTextureSource currentSource,
         int currentTextureIndex);
     void syncFillPbrSourceCombo(
@@ -105,6 +107,7 @@ private:
     QPushButton *m_sceneBackgroundTopColorButton = nullptr;
     QPushButton *m_sceneBackgroundBottomColorButton = nullptr;
     QFormLayout *m_viewer3dForm = nullptr;
+    QFormLayout *m_fillDisplayForm = nullptr;
     QComboBox *m_sceneBackgroundCombo = nullptr;
     QComboBox *m_environmentCombo = nullptr;
     QWidget *m_environmentRow = nullptr;

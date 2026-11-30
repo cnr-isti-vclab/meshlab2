@@ -884,6 +884,25 @@ target_link_libraries(MeshLab2ToolStripTests PRIVATE
 
 add_test(NAME MeshLab2ToolStripTests COMMAND MeshLab2ToolStripTests)
 
+# The render settings panel, compiled into its test with the Core it reads (preferences, color
+# maps, environment maps); Preferences reaches the plugin registries, hence MeshLab2Plugins.
+qt_add_executable(MeshLab2RenderOverlayPanelTests
+    tests/test_renderoverlaypanel.cpp
+    src/render/renderoverlaypanel.h src/render/renderoverlaypanel.cpp
+)
+
+target_include_directories(MeshLab2RenderOverlayPanelTests PRIVATE
+    ${MESHLAB2_SOURCE_DIR}/src/render
+)
+
+target_link_libraries(MeshLab2RenderOverlayPanelTests PRIVATE
+    MeshLab2Plugins
+    Qt6::Test
+    Qt6::Widgets
+)
+
+add_test(NAME MeshLab2RenderOverlayPanelTests COMMAND MeshLab2RenderOverlayPanelTests)
+
 # OpenGL links a pipeline's two stages into one program, and refuses it when they declare a
 # shared uniform differently -- which the other backends never check. This reads the GLSL the
 # build baked for the application's shaders, so it runs after the application is built.

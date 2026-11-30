@@ -196,15 +196,21 @@ public:
             frame.pixelSize,
             true,
             frame.lightDir,
+            // The panel's number is the value itself for a constant, and multiplies what the
+            // material holds, or the layer's scalar, otherwise; the material's own factors only
+            // apply where the material is read.
             MainUbufMaterialOverrides {
                 pbr.normalScale * batch.normalScale,
-                pbr.occlusionStrength * batch.occlusionStrength,
-                pbr.roughnessFactor * batch.roughnessFactor,
+                pbr.occlusionSource == FillPbrTextureSource::Texture
+                    ? pbr.occlusionStrength * batch.occlusionStrength : pbr.occlusionStrength,
+                pbr.roughnessSource == FillPbrTextureSource::Texture
+                    ? pbr.roughnessFactor * batch.roughnessFactor : pbr.roughnessFactor,
                 batch.roughnessChannel,
                 pbr.metallicSource == FillPbrTextureSource::Texture ? pbr.metallicFactor * batch.metallicFactor
-                    : pbr.metallicSource == FillPbrTextureSource::Constant ? pbr.metallicFactor
-                    : 0.0f,
-                pbr.metallicSource == FillPbrTextureSource::Texture ? batch.metallicChannel : -1 },
+                    : pbr.metallicSource == FillPbrTextureSource::None ? 0.0f
+                    : pbr.metallicFactor,
+                pbr.metallicSource == FillPbrTextureSource::Texture ? batch.metallicChannel : -1,
+                pbr.metallicSource == FillPbrTextureSource::Scalar },
             ubufOffset);
         frame.services.setShaderResourcesWithOffset(
             frame.cb,

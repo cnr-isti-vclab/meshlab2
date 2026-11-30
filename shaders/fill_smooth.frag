@@ -13,7 +13,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 fillColor;
     vec4 lightingParams;
     vec4 edgeColor;
-    vec4 materialFlags;  // x=normalMode (2=tangent, 3=object), y=aoMode, z=roughnessMode + 4*channel, w=albedoMode
+    vec4 materialFlags;  // x=normalMode (2=tangent, 3=object), y=aoMode, z=roughnessMode + 8*channel, w=albedoMode
     vec4 materialParams; // x=param0 (normalScale/enhancement), y=occlusionStrength, z=roughnessFactor, w=material-id
     vec4 lightDir;        // view-space light direction (w unused)
     // Mesh-LOCAL clipping plane: a vertex survives when dot(vec4(pos,1), clipPlane) >= 0.
@@ -30,8 +30,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 edgeQualityMap;
     // The PBR material's metallic: x the factor; y where it is read, 0 nowhere (the factor
     // alone), else 1 + the channel of the roughness texture that holds it (1 the mean of R, G
-    // and B, then R, G, B, A), as glTF packs the two in one image. Written at
-    // kUbufPbrMaterialOffset.
+    // and B, then R, G, B, A), as glTF packs the two in one image; z 1 when the layer's scalar
+    // multiplies it. Written at kUbufPbrMaterialOffset.
     vec4 pbrMaterial;
 } ub;
 
@@ -40,6 +40,7 @@ layout(location = 1) in vec4 v_meshColor;
 layout(location = 2) in vec3 v_texInfo;
 layout(location = 3) in vec3 v_viewPos;
 layout(location = 4) in float v_clipDistance;
+layout(location = 5) in float v_scalar;
 
 layout(binding = 1) uniform sampler2D albedoTex;
 layout(binding = 2) uniform sampler2D qualityLutTex;
@@ -140,6 +141,8 @@ float pbrMetallic(bool hasUv, vec2 uv)
         metallic *= channel == 1 ? m.r : channel == 2 ? m.g : channel == 3 ? m.b
             : channel == 4 ? m.a : dot(m.rgb, vec3(0.3333333));
     }
+    if (ub.pbrMaterial.z > 0.5)
+        metallic *= clamp(v_scalar, 0.0, 1.0);
     return metallic;
 }
 
@@ -158,11 +161,15 @@ void main()
     int albedoMode = int(ub.materialFlags.w + 0.5);
     int normalMode = int(ub.materialFlags.x + 0.5);
     int aoMode = int(ub.materialFlags.y + 0.5);
-    // materialFlags.z: the roughness source (0 none, 1 constant, 2 texture) plus 4 times the
-    // channel the material reads the texture from (0 the mean of R, G and B, 1 R, 2 G, 3 B, 4 A).
+    // materialFlags: each input's FillPbrTextureSource (0 none, 1 constant, 2 texture, 3 per
+    // vertex, 4 per face, 5 scalar); the normal's 3 is an object-space map. z, the roughness,
+    // adds 8 times the channel the material reads the texture from (0 the mean of R, G and B,
+    // 1 R, 2 G, 3 B, 4 A).
     int roughnessFlags = int(ub.materialFlags.z + 0.5);
-    int roughnessMode = roughnessFlags % 4;
-    int roughnessChannel = roughnessFlags / 4;
+    int roughnessMode = roughnessFlags % 8;
+    int roughnessChannel = roughnessFlags / 8;
+    // The layer's scalar, for the inputs that read it: clamped, not remapped
+    float scalarInput = clamp(v_scalar, 0.0, 1.0);
     // materialParams.w: 0 plain, 1 PBR, 2 plain with radiance scaling.
     bool enablePbr = ub.materialParams.w > 0.5 && ub.materialParams.w < 1.5;
     const bool rsEnabled = ub.materialParams.w > 1.5;
@@ -171,6 +178,8 @@ void main()
         // per-vertex / per-face / quality colour when in plain fill mode.
         if (albedoMode == 0)
             baseColor = vec3(1.0);
+        else if (albedoMode == 3 || albedoMode == 4)
+            baseColor = v_meshColor.rgb; // the layer's colors, packed by the PBR variants
         else if (hasUv && albedoMode == 2)
             baseColor = texture(albedoTex, uv).rgb;
     } else if (hasUv && albedoMode == 2) {
@@ -203,6 +212,8 @@ void main()
                 : dot(roughSample.rgb, vec3(0.3333333));
             roughness *= clamp(roughValue, 0.0, 1.0);
             roughness = clamp(roughness, 0.02, 1.0);
+        } else if (roughnessMode == 5) {
+            roughness = clamp(ub.materialParams.z * scalarInput, 0.02, 1.0);
         }
 
         float ao = 1.0;
@@ -211,6 +222,8 @@ void main()
         } else if (hasUv && aoMode == 2) {
             float aoSample = clamp(texture(occlusionTex, uv).r, 0.0, 1.0);
             ao = mix(1.0, aoSample, ub.materialParams.y);
+        } else if (aoMode == 5) {
+            ao = mix(1.0, scalarInput, ub.materialParams.y);
         }
 
         if (enablePbr) {

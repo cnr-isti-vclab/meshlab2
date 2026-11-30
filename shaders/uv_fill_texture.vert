@@ -30,6 +30,8 @@ layout(location = 3) out vec3 v_viewPos;
 // with no gradient across it fwidth() is zero and no rim is drawn. Leaving it unwritten
 // makes Metal refuse the whole pipeline.
 layout(location = 4) out float v_clipDistance;
+// Read by fill_smooth.frag's PBR inputs, which the UV view does not use
+layout(location = 5) out float v_scalar;
 
 void main()
 {
@@ -40,5 +42,6 @@ void main()
     v_texInfo = vec3(texInfo.xy, 1.0);
     v_viewPos = viewPos.xyz;
     v_clipDistance = 1.0;
+    v_scalar = 0.0;
     gl_Position = mvp * vec4(uvPos, 1.0);
 }

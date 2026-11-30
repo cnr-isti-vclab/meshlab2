@@ -593,12 +593,21 @@ void RenderWidget::refreshColorSourceAvailability()
 
 int RenderWidget::fillGpuVariantIndexForSettings(const PerMeshRenderSettings &settings) const
 {
-    // PBR relies on UV/material textures for normal/occlusion/roughness maps regardless
-    // of whether albedo comes from texture or a plain color.
-    FillColorSource source = (settings.fillMaterial == FillMaterial::Pbr)
-        ? FillColorSource::Texture
-        : settings.fillPlain.colorSource;
-    switch (source) {
+    // PBR always needs the texture layout, for its maps; the layer's colors or scalar only
+    // when an input reads them.
+    if (settings.fillMaterial == FillMaterial::Pbr) {
+        const PbrFillParams &pbr = settings.fillPbr;
+        using Variant = MeshGpuResourceCache::FillVariant;
+        if (pbr.albedoSource == FillPbrTextureSource::PerFace)
+            return static_cast<int>(Variant::PbrPerFace);
+        const bool scalar = pbr.metallicSource == FillPbrTextureSource::Scalar
+            || pbr.roughnessSource == FillPbrTextureSource::Scalar
+            || pbr.occlusionSource == FillPbrTextureSource::Scalar;
+        if (pbr.albedoSource == FillPbrTextureSource::PerVertex || scalar)
+            return static_cast<int>(Variant::PbrPerVertex);
+        return static_cast<int>(Variant::Texture);
+    }
+    switch (settings.fillPlain.colorSource) {
     case FillColorSource::PerVertex: return static_cast<int>(MeshGpuResourceCache::FillVariant::PerVertex);
     case FillColorSource::PerFace: return static_cast<int>(MeshGpuResourceCache::FillVariant::PerFace);
     case FillColorSource::PerVertexQuality:
@@ -765,14 +774,16 @@ QRhiGraphicsPipeline *RenderWidget::fillPipelineForSettings(
         inputLayout.setAttributes({
             { 0, 0, QRhiVertexInputAttribute::Float3, 0 },
             { 0, 1, QRhiVertexInputAttribute::Float4, 6 * sizeof(float) },
-            { 0, 2, QRhiVertexInputAttribute::Float3, 10 * sizeof(float) }
+            { 0, 2, QRhiVertexInputAttribute::Float3, 10 * sizeof(float) },
+            { 0, 3, QRhiVertexInputAttribute::Float, 13 * sizeof(float) }
         });
     } else {
         inputLayout.setAttributes({
             { 0, 0, QRhiVertexInputAttribute::Float3, 0 },
             { 0, 1, QRhiVertexInputAttribute::Float3, 3 * sizeof(float) },
             { 0, 2, QRhiVertexInputAttribute::Float4, 6 * sizeof(float) },
-            { 0, 3, QRhiVertexInputAttribute::Float3, 10 * sizeof(float) }
+            { 0, 3, QRhiVertexInputAttribute::Float3, 10 * sizeof(float) },
+            { 0, 4, QRhiVertexInputAttribute::Float, 13 * sizeof(float) }
         });
     }
     pipeline->setVertexInputLayout(inputLayout);

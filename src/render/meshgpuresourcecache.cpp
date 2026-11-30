@@ -63,7 +63,7 @@ static_assert(
     offsetof(FatEdgeVertexGpu, edgeColor)
     == MeshGpuResourceCache::kFatEdgeColorOffsetBytes);
 
-constexpr int kFillVertexStrideFloats = 13;
+constexpr int kFillVertexStrideFloats = MeshGpuResourceCache::kFillVertexStrideFloats;
 constexpr int kPointsVertexStrideFloats = 11;
 constexpr size_t kMaxExpandedFillBatchBytes = 256u * 1024u * 1024u;
 constexpr size_t kExpandedFillTriangleBytes =
@@ -82,6 +82,8 @@ int fillVariantIndex(MeshGpuResourceCache::FillVariant variant)
     case MeshGpuResourceCache::FillVariant::PerVertexQuality: return 3;
     case MeshGpuResourceCache::FillVariant::PerFaceQuality: return 4;
     case MeshGpuResourceCache::FillVariant::Texture: return 5;
+    case MeshGpuResourceCache::FillVariant::PbrPerVertex: return 6;
+    case MeshGpuResourceCache::FillVariant::PbrPerFace: return 7;
     }
     return 0;
 }
@@ -129,6 +131,9 @@ std::uint64_t colorSourceRevision(const MeshGpuResourceCache::MeshSource &source
     if (points)
         return variantIndex == int(Point::PerVertex) ? source.colorRevision
              : variantIndex == int(Point::PerVertexQuality) ? source.scalarRevision : 0;
+    // Revisions come from one monotonic counter, so the larger of two moves when either does
+    if (variantIndex == int(Fill::PbrPerVertex) || variantIndex == int(Fill::PbrPerFace))
+        return std::max(source.colorRevision, source.scalarRevision);
     return variantIndex == int(Fill::PerVertex) || variantIndex == int(Fill::PerFace) ? source.colorRevision
          : variantIndex == int(Fill::PerVertexQuality) || variantIndex == int(Fill::PerFaceQuality)
              ? source.scalarRevision : 0;
@@ -282,7 +287,7 @@ struct MeshGpuResourceCache::CacheState
     };
 
     struct MeshGpu {
-        std::array<FillVariantGpu, 6> fill;
+        std::array<FillVariantGpu, 8> fill;
         std::array<PointsVariantGpu, 3> points;
         WireGpu wire;
         EdgeGpu edges;
@@ -444,17 +449,24 @@ MeshGpuResourceCache::EnsureStats MeshGpuResourceCache::ensureMeshResources(
                 (source.ioMask & vcg::tri::io::Mask::IOM_WEDGTEXCOORD) != 0
                 && vcg::tri::HasPerWedgeTexCoord(meshData);
 
-            const bool useFaceColor = (variant == FillVariant::PerFace) && meshHasFaceColor;
-            const bool useVertexColor = (variant == FillVariant::PerVertex) && meshHasVertexColor;
+            const bool pbrVariant =
+                variant == FillVariant::PbrPerVertex || variant == FillVariant::PbrPerFace;
+            const bool useFaceColor =
+                (variant == FillVariant::PerFace || variant == FillVariant::PbrPerFace) && meshHasFaceColor;
+            const bool useVertexColor =
+                (variant == FillVariant::PerVertex || variant == FillVariant::PbrPerVertex) && meshHasVertexColor;
+            // The PBR scalar: the layer's per-vertex one when it has one, else its per-face one
+            const bool pbrVertexScalar = pbrVariant && meshHasVertexQuality;
+            const bool pbrFaceScalar = pbrVariant && !meshHasVertexQuality && meshHasFaceQuality;
             const bool useVertexQuality = isPerVertexQualityFillVariant(variant) && meshHasVertexQuality;
             const bool useFaceQuality = isPerFaceQualityFillVariant(variant) && meshHasFaceQuality;
             const bool hasTextureCoords = meshHasWedgeTexcoord || meshHasVertexTexcoord;
             const int textureAssociationCount = std::max(int(texturePaths.size()), int(textureAssets.size()));
             const bool hasTextureSlots = hasTextureCoords && textureAssociationCount > 0;
-            const bool useTextureColor = (variant == FillVariant::Texture) && hasTextureSlots;
+            const bool useTextureColor = (variant == FillVariant::Texture || pbrVariant) && hasTextureSlots;
             const bool useVertexStyleColor = useVertexColor || useVertexQuality;
             const bool useFaceStyleColor = useFaceColor || useFaceQuality;
-            const bool expandTriangles = useFaceStyleColor || useTextureColor;
+            const bool expandTriangles = useFaceStyleColor || useTextureColor || pbrFaceScalar;
 
             if (expandTriangles) {
                 struct PreparedTexture {
@@ -698,7 +710,13 @@ MeshGpuResourceCache::EnsureStats MeshGpuResourceCache::ensureMeshResources(
                             groupData[base + 3] = vertex->cN()[0];
                             groupData[base + 4] = vertex->cN()[1];
                             groupData[base + 5] = vertex->cN()[2];
-                            if (useFaceQuality) {
+                            if (pbrVariant) {
+                                const QVector3D rgb = useFaceColor ? faceRgb : vertexRgb;
+                                groupData[base + 6] = rgb.x();
+                                groupData[base + 7] = rgb.y();
+                                groupData[base + 8] = rgb.z();
+                                groupData[base + 9] = 0.0f;
+                            } else if (useFaceQuality) {
                                 writeQualitySlots(&groupData[base + 6], float(f.cQ()), true);
                             } else if (useVertexQuality) {
                                 writeQualitySlots(&groupData[base + 6], float(vertex->cQ()), false);
@@ -735,6 +753,10 @@ MeshGpuResourceCache::EnsureStats MeshGpuResourceCache::ensureMeshResources(
                                 groupData[base + 11] = 0.0f;
                                 groupData[base + 12] = 0.0f;
                             }
+                            const float scalar = pbrVertexScalar ? float(vertex->cQ())
+                                : pbrFaceScalar                  ? float(f.cQ())
+                                                                 : 0.0f;
+                            groupData[base + 13] = std::isfinite(scalar) ? scalar : 0.0f;
                         }
                     };
 
@@ -880,11 +902,13 @@ MeshGpuResourceCache::EnsureStats MeshGpuResourceCache::ensureMeshResources(
                         out[6] = vertexRgb.x();
                         out[7] = vertexRgb.y();
                         out[8] = vertexRgb.z();
-                        out[9] = useMeshColor;
+                        out[9] = pbrVariant ? 0.0f : useMeshColor;
                     }
                     out[10] = 0.0f;
                     out[11] = 0.0f;
                     out[12] = 0.0f;
+                    const float scalar = pbrVertexScalar ? float(v.cQ()) : 0.0f;
+                    out[13] = std::isfinite(scalar) ? scalar : 0.0f;
                 };
 
                 // One vertex buffer for the whole mesh wrapped its quint32 size above about 82M

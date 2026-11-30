@@ -1,5 +1,6 @@
 #pragma once
 
+#include "meshgpuresourcecache.h"
 #include "renderingsettings.h"
 #include "vcgmesh.h"
 #include <QFile>
@@ -81,7 +82,7 @@ inline constexpr int kUbufEdgeQualityMapOffset = 400 / sizeof(float);
 // The PBR material's metallic: x the factor, y 0 or 1 + the channel of the roughness texture
 // that holds it (MainUbufMaterialOverrides). Only the fill shaders declare it.
 inline constexpr int kUbufPbrMaterialOffset = 416 / sizeof(float);
-inline constexpr int kFillVertexStrideFloats = 13;
+inline constexpr int kFillVertexStrideFloats = MeshGpuResourceCache::kFillVertexStrideFloats;
 inline constexpr int kPointsVertexStrideFloats = 11;
 inline constexpr int kMaskMorphUbufSize = 16;
 inline constexpr int kMaskDebugUbufSize = 16;
@@ -223,12 +224,14 @@ struct MainUbufMaterialOverrides {
     float occlusionStrength = 1.0f;
     float roughnessFactor = 1.0f;
     // The channel a roughness texture is read from (MeshIOTextureChannel: 0 the mean of R, G and
-    // B, 1 R, 2 G, 3 B, 4 A), added to the roughness flag as 4 times its value.
+    // B, 1 R, 2 G, 3 B, 4 A), added to the roughness flag as 8 times its value (the source takes 0 to 5).
     int roughnessChannel = 0;
     // The material's metallic factor, and the channel of its roughness texture that holds the
     // metallic too (MeshIOTextureChannel), or -1 when no texture does.
     float metallicFactor = 0.0f;
     int metallicChannel = -1;
+    // The layer's scalar multiplies the metallic (FillPbrTextureSource::Scalar)
+    bool metallicFromScalar = false;
     QColor fillColorOverride = QColor(); // invalid = no override, use settings.fillColor
 };
 
@@ -450,9 +453,10 @@ inline void writeMainMaterialOverridesToUbuf(
     ubufData[kUbufMaterialParamsOffset + 0] = overrides.normalScale;
     ubufData[kUbufMaterialParamsOffset + 1] = overrides.occlusionStrength;
     ubufData[kUbufMaterialParamsOffset + 2] = overrides.roughnessFactor;
-    ubufData[kUbufMaterialFlagsOffset + 2] += 4.0f * float(overrides.roughnessChannel);
+    ubufData[kUbufMaterialFlagsOffset + 2] += 8.0f * float(overrides.roughnessChannel);
     ubufData[kUbufPbrMaterialOffset + 0] = overrides.metallicFactor;
     ubufData[kUbufPbrMaterialOffset + 1] = float(overrides.metallicChannel + 1);
+    ubufData[kUbufPbrMaterialOffset + 2] = overrides.metallicFromScalar ? 1.0f : 0.0f;
 }
 
 inline void writeMainUbuf(

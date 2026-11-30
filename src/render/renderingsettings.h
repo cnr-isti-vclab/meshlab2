@@ -73,10 +73,18 @@ enum class FillMaterial {
     Pbr
 };
 
+// Where one input of the PBR material comes from. Not every input takes every source: the base
+// color takes Constant (the fill color), PerVertex, PerFace (the layer's colors) and Texture;
+// metallic, roughness and occlusion take Scalar, the layer's scalar clamped to [0, 1] (per
+// vertex when it has one, else per face); the normal takes None and Texture. The panel lists
+// for each the sources it takes.
 enum class FillPbrTextureSource {
     None = 0,
     Constant,
-    Texture
+    Texture,
+    PerVertex,
+    PerFace,
+    Scalar
 };
 
 enum class FillPbrNormalMapSpace {

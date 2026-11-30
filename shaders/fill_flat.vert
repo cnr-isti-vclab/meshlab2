@@ -3,6 +3,8 @@
 layout(location = 0) in vec3 inPos;
 layout(location = 1) in vec4 meshColor;
 layout(location = 2) in vec3 texInfo;
+// The PBR material's scalar input (MeshGpuResourceCache::FillVariant::PbrPerVertex), 0 otherwise
+layout(location = 3) in float scalar;
 
 layout(std140, binding = 0) uniform buf {
     mat4 mvp;
@@ -38,11 +40,13 @@ layout(location = 2) out vec3 v_texInfo;
 // The clipping plane's own distance, so the fragment stage can draw the band
 // where this surface runs into it.
 layout(location = 3) out float v_clipDistance;
+layout(location = 4) out float v_scalar;
 
 void main()
 {
     gl_ClipDistance[0] = dot(vec4(inPos, 1.0), ub.clipPlane);
     v_clipDistance = gl_ClipDistance[0];
+    v_scalar = scalar;
     vec4 vp = ub.modelView * vec4(inPos, 1.0);
     vViewPos = vp.xyz;
     v_meshColor = meshColor;
