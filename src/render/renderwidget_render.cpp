@@ -739,12 +739,17 @@ void RenderWidget::render(QRhiCommandBuffer *cb)
     const auto drawLayers = [&](const std::vector<RenderFramePlan> &plans) {
         for (const RenderFramePlan &plan : plans) {
             if (plan.hasFillPass())
-                renderSceneFillPass(cb, plan);
+                renderSceneFillPass(cb, plan, false);
         }
         // After every fill, because the cap is depth-tested against the whole scene.
         for (const RenderFramePlan &plan : plans) {
             if (plan.hasFillPass())
                 renderSceneSolidCut(cb, plan);
+        }
+        // Over everything opaque, which they must show through, caps included.
+        for (const RenderFramePlan &plan : plans) {
+            if (plan.hasFillPass())
+                renderSceneFillPass(cb, plan, true);
         }
         for (const RenderFramePlan &plan : plans)
             renderSceneBufferItems(cb, plan, plan.wireItems);

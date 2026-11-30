@@ -653,9 +653,11 @@ struct SceneRasterProjectedDrawItem {
     void renderRadianceScalingPrepass(
         QRhiCommandBuffer *cb,
         const std::vector<RenderFramePlan> &plans);
+    // The opaque fills, or (transparent) those below full opacity, drawn after them.
     void renderSceneFillPass(
         QRhiCommandBuffer *cb,
-        const RenderFramePlan &plan);
+        const RenderFramePlan &plan,
+        bool transparent);
     void renderSceneRasterBackplates(
         QRhiCommandBuffer *cb,
         const RenderFramePlan &plan);
@@ -700,7 +702,9 @@ struct SceneRasterProjectedDrawItem {
     void onLayersChanged(bool refitUv);
     int fillGpuVariantIndexForSettings(const PerMeshRenderSettings &settings) const;
     int pointGpuVariantIndexForSettings(const PerMeshRenderSettings &settings) const;
-    QRhiGraphicsPipeline *fillPipelineForSettings(const PerMeshRenderSettings &settings);
+    // farSideOnly culls the front faces instead: the first of the two draws of a blended fill.
+    QRhiGraphicsPipeline *fillPipelineForSettings(
+        const PerMeshRenderSettings &settings, bool farSideOnly = false);
     QRhiGraphicsPipeline *wirePipelineForSettings(const PerMeshRenderSettings &settings);
     QRhiGraphicsPipeline *edgesPipelineForSettings(const PerMeshRenderSettings &settings);
     QRhiGraphicsPipeline *fatEdgesPipelineForSettings(const PerMeshRenderSettings &settings);

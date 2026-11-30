@@ -37,6 +37,17 @@ enum class FillBackLighting {
     Fancy
 };
 
+// How a fill with an opacity below one is combined with what is behind it. Neither needs the
+// triangles sorted: the fill is drawn after every opaque one, tested against their depth and
+// writing none of its own, so all of its layers show. Blend puts it over what is behind
+// (a layer of opacity a keeps 1 - a of it), exact whatever the order where the layers share
+// one color, and off only by the differences in their shading. Additive adds it, which never
+// depends on the order and brightens where layers pile up: an x-ray look.
+enum class FillTransparency {
+    Blend = 0,
+    Additive
+};
+
 enum class FillColorSource {
     Constant = 0,
     PerVertex,
@@ -243,6 +254,12 @@ struct PerMeshRenderSettings {
     bool fillLighting = true;
     bool fillBackfaceCulling = false;
     FillBackLighting fillBackLighting = FillBackLighting::Single;
+    // Whether the fill samples its textures with the nearest texel instead of filtering, to see
+    // the texels themselves. Per mesh, and shared by both materials, as lighting and culling are.
+    bool fillTextureNearestSampling = false;
+    // 1 draws the fill opaque; below it, the fill shows what is behind it, see FillTransparency.
+    float fillOpacity = 1.0f;
+    FillTransparency fillTransparency = FillTransparency::Blend;
     FillMaterial fillMaterial = FillMaterial::Plain;
     PbrFillParams fillPbr;
     PlainFillParams fillPlain;
@@ -324,7 +341,6 @@ struct GlobalRenderSettings {
     bool uvShowFullTexture = false;
     int uvTextureChannel = 0;
     bool uvTextureNearestSampling = false;
-    bool fillTextureNearestSampling = false;
     QColor sceneBackgroundTopColor = QColor(0, 0, 0);
     QColor sceneBackgroundBottomColor = QColor(128, 128, 255);
     int qualityHistogramBins = 32;

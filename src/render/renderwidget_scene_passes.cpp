@@ -73,7 +73,7 @@ void RenderWidget::renderScenePointItems(
             if (m_rsGradTexture) {
                 srb = shaderResourcesForFillTextures(
                     nullptr, m_rsGradTexture.get(), nullptr, nullptr,
-                    m_renderSettings.fillTextureNearestSampling);
+                    settings.fillTextureNearestSampling);
             } else {
                 settings.fillPlain.radianceScaling = false;
             }

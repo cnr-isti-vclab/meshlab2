@@ -210,6 +210,8 @@ private:
     QComboBox *m_uvTextureChannelCombo = nullptr;
     QCheckBox *m_uvTextureNearestCheck = nullptr;
     QCheckBox *m_fillTextureNearestCheck = nullptr;
+    QDoubleSpinBox *m_fillOpacitySpin = nullptr;
+    QComboBox *m_fillTransparencyCombo = nullptr;
     QPushButton *m_uvFillColorButton = nullptr;
     QComboBox *m_uvFillColorSourceCombo = nullptr;
     QComboBox *m_fillShadingCombo = nullptr;

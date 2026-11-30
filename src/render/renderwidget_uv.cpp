@@ -953,6 +953,7 @@ void RenderWidget::renderParametrization(QRhiCommandBuffer *cb)
             fillSettings.fillMaterial = FillMaterial::Plain;
             fillSettings.fillLighting = false;
             fillSettings.fillBackfaceCulling = false;
+            fillSettings.fillOpacity = 1.0f;
             QRhiGraphicsPipeline *fillPipeline = fillPipelineForSettings(fillSettings);
             const MeshGpuResourceCache::FillPassView fillView =
                 cache.fillPassView(m_rhi, layoutId, uvFillVariant);

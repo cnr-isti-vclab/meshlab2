@@ -306,6 +306,12 @@ inline bool isOrthographicProjection(const QMatrix4x4 &proj)
     return std::abs(proj(3, 3)) > 0.5f;
 }
 
+// A fill below full opacity is drawn after the opaque ones, blended, see FillTransparency.
+inline bool fillIsTransparent(const PerMeshRenderSettings &settings)
+{
+    return settings.fillOpacity < 1.0f;
+}
+
 // Radiance scaling belongs to the plain material; PBR does not use it. It is the same switch for
 // a layer's filled surface and its points.
 inline bool usesRadianceScaling(const PerMeshRenderSettings &settings)

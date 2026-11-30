@@ -702,7 +702,8 @@ static std::pair<QString, QString> fillShaderPaths(FillMaterial material, FillSh
              QStringLiteral(":/shaders/fill_smooth.frag.qsb") };
 }
 
-QRhiGraphicsPipeline *RenderWidget::fillPipelineForSettings(const PerMeshRenderSettings &settings)
+QRhiGraphicsPipeline *RenderWidget::fillPipelineForSettings(
+    const PerMeshRenderSettings &settings, bool farSideOnly)
 {
     if (!m_rhi || !m_srb || !renderTarget())
         return nullptr;
@@ -712,8 +713,13 @@ QRhiGraphicsPipeline *RenderWidget::fillPipelineForSettings(const PerMeshRenderS
         ? settings.fillPbr.shading
         : settings.fillPlain.shading;
 
-    // Key encodes: material * 4 + shading * 2 + backfaceCulling
-    const int key = int(settings.fillMaterial) * 4
+    // Key encodes: farSideOnly * 32 + blending * 8 + material * 4 + shading * 2 + backfaceCulling,
+    // where blending is 0 opaque, else 1 + FillTransparency.
+    const bool transparent = fillIsTransparent(settings);
+    const int blending = transparent ? 1 + int(settings.fillTransparency) : 0;
+    const int key = (farSideOnly ? 32 : 0)
+                  + blending * 8
+                  + int(settings.fillMaterial) * 4
                   + int(effectiveShading) * 2
                   + (settings.fillBackfaceCulling ? 1 : 0);
     auto it = m_fillPipelinesByKey.find(key);
@@ -732,11 +738,24 @@ QRhiGraphicsPipeline *RenderWidget::fillPipelineForSettings(const PerMeshRenderS
         { QRhiShaderStage::Fragment, fs }
     });
     pipeline->setDepthTest(true);
-    pipeline->setDepthWrite(true);
+    // A transparent fill writes no depth, so that its own layers behind the front one still
+    // show. Its opacity is the blend constant's alpha, set at each draw: no shader reads it.
+    pipeline->setDepthWrite(!transparent);
+    if (transparent) {
+        QRhiGraphicsPipeline::TargetBlend blend;
+        blend.enable = true;
+        blend.srcColor = QRhiGraphicsPipeline::ConstantAlpha;
+        blend.srcAlpha = QRhiGraphicsPipeline::ConstantAlpha;
+        const bool additive = settings.fillTransparency == FillTransparency::Additive;
+        blend.dstColor = additive ? QRhiGraphicsPipeline::One : QRhiGraphicsPipeline::OneMinusConstantAlpha;
+        blend.dstAlpha = blend.dstColor;
+        pipeline->setTargetBlends({ blend });
+        pipeline->setFlags(QRhiGraphicsPipeline::UsesBlendConstants);
+    }
     pipeline->setCullMode(
-        settings.fillBackfaceCulling
-            ? QRhiGraphicsPipeline::Back
-            : QRhiGraphicsPipeline::None);
+        farSideOnly ? QRhiGraphicsPipeline::Front
+        : settings.fillBackfaceCulling ? QRhiGraphicsPipeline::Back
+                                       : QRhiGraphicsPipeline::None);
 
     // Flat layout has no per-vertex normal attribute; RS always uses the smooth layout.
     const bool useFlatLayout = (effectiveShading == FillShading::Flat);

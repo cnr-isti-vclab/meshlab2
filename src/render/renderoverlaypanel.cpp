@@ -889,6 +889,34 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     m_fillBackfaceCullingCheck->setChecked(m_meshSettings.fillBackfaceCulling);
     m_fillLightingCheck = new QCheckBox(fillPage);
     m_fillLightingCheck->setChecked(m_meshSettings.fillLighting);
+    m_fillTextureNearestCheck = new QCheckBox(fillPage);
+    m_fillTextureNearestCheck->setChecked(m_meshSettings.fillTextureNearestSampling);
+    // Options of the fill pass rather than of a material: above the material pages, so that
+    // what they change in one material they visibly change in the other.
+    fillForm->insertRow(
+        1, tr("Lighting"), makeCenteredFieldContainer(m_fillLightingCheck, fillPage));
+    fillForm->addRow(
+        tr("Backface culling"),
+        makeCenteredFieldContainer(m_fillBackfaceCullingCheck, fillPage));
+    fillForm->addRow(
+        tr("Nearest sampling"),
+        makeCenteredFieldContainer(m_fillTextureNearestCheck, fillPage));
+    m_fillOpacitySpin = new QDoubleSpinBox(fillPage);
+    m_fillOpacitySpin->setRange(0.0, 1.0);
+    m_fillOpacitySpin->setSingleStep(0.05);
+    m_fillOpacitySpin->setDecimals(2);
+    m_fillOpacitySpin->setValue(m_meshSettings.fillOpacity);
+    m_fillOpacitySpin->setToolTip(
+        tr("Below 1 the surface shows what is behind it: other layers, and its own hidden parts."));
+    fillForm->addRow(tr("Opacity"), m_fillOpacitySpin);
+    m_fillTransparencyCombo = new QComboBox(fillPage);
+    m_fillTransparencyCombo->addItem(tr("Blend"), static_cast<int>(FillTransparency::Blend));
+    m_fillTransparencyCombo->addItem(tr("Additive"), static_cast<int>(FillTransparency::Additive));
+    m_fillTransparencyCombo->setToolTip(
+        tr("How a surface below full opacity combines with what is behind it. Blend: laid over "
+           "it, as tinted glass. Additive: added to it, brightening where layers pile up, as an "
+           "x-ray."));
+    fillForm->addRow(tr("Transparency"), m_fillTransparencyCombo);
     m_fillNormalScaleSpin = new QDoubleSpinBox(fillPage);
     m_fillNormalScaleSpin->setRange(-2.0, 2.0);
     m_fillNormalScaleSpin->setSingleStep(0.05);
@@ -918,21 +946,10 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     m_fillPlainForm->addRow(tr("Color source"), m_fillColorSourceCombo);
     m_fillPlainTextureCombo = new QComboBox(fillPage);
     m_fillPlainForm->addRow(tr("Texture"), m_fillPlainTextureCombo);
-    m_fillTextureNearestCheck = new QCheckBox(fillPage);
-    m_fillTextureNearestCheck->setChecked(m_globalSettings.fillTextureNearestSampling);
-    m_fillPlainForm->addRow(
-        tr("Nearest sampling"),
-        makeCenteredFieldContainer(m_fillTextureNearestCheck, fillPage));
     m_fillPlainForm->addRow(
         tr("Fill color"),
         makeCenteredFieldContainer(m_fillColorButton, fillPage));
     m_fillPlainForm->addRow(tr("Shading"), m_fillShadingCombo);
-    m_fillPlainForm->addRow(
-        tr("Backface culling"),
-        makeCenteredFieldContainer(m_fillBackfaceCullingCheck, fillPage));
-    m_fillPlainForm->addRow(
-        tr("Lighting"),
-        makeCenteredFieldContainer(m_fillLightingCheck, fillPage));
     m_fillRs = buildRadianceScalingRows(m_fillPlainForm, fillPage);
     applyUniformFormRowHeights(m_fillPlainForm);
     fillPlainLayout->addLayout(m_fillPlainForm);
@@ -966,7 +983,7 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     fillPbrForm->addRow(tr("AO Map"), m_fillPbrOcclusionCombo);
     fillPbrForm->addRow(tr("Roughness Map"), m_fillPbrRoughnessCombo);
     fillPbrForm->addRow(
-        tr("Albedo color"),
+        tr("Fill color"),
         makeCenteredFieldContainer(m_fillPbrColorButton, fillPage));
     fillPbrForm->addRow(tr("Normal scale"), m_fillNormalScaleSpin);
     fillPbrForm->addRow(tr("AO strength"), m_fillOcclusionStrengthSpin);
@@ -1484,7 +1501,6 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     connect(m_clipPlaneApplyButton, &QPushButton::clicked, this, [this]() {
         emit clipPlaneApplyToCurrentLayerRequested();
     });
-    bindGlobalCheckBox(m_fillTextureNearestCheck, &GlobalRenderSettings::fillTextureNearestSampling);
     bindGlobalColorButton(
         m_currentMeshOutlineColorButton,
         &GlobalRenderSettings::currentMeshOutlineColor,
@@ -1671,6 +1687,9 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     bindMeshCheckBox(m_fillBackfaceCullingCheck, &PerMeshRenderSettings::fillBackfaceCulling);
     bindMeshEnumCombo(m_fillBackLightingCombo, &PerMeshRenderSettings::fillBackLighting);
     bindMeshCheckBox(m_fillLightingCheck, &PerMeshRenderSettings::fillLighting);
+    bindMeshCheckBox(m_fillTextureNearestCheck, &PerMeshRenderSettings::fillTextureNearestSampling);
+    bindMeshFloatSpin(m_fillOpacitySpin, &PerMeshRenderSettings::fillOpacity);
+    bindMeshEnumCombo(m_fillTransparencyCombo, &PerMeshRenderSettings::fillTransparency);
     connect(m_fillPlainTextureCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int idx) {
         if (!m_fillPlainTextureCombo) return;
         const int texIndex = m_fillPlainTextureCombo->itemData(idx).toInt();

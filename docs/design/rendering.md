@@ -106,7 +106,8 @@ One instance per mesh id in `RenderWidget::m_meshRenderModes`. Holds:
 
 - pass toggles: `showFill`, `showWire`, `showEdges`, `showPoints`, `showBoundingBox`, `showSelection`, `showSelectionFaces`, `showSelectionVertices`
 - decorator toggles: `decoratorVertexNormals`, `decoratorFaceNormals`, `decoratorBoundaryEdges`, `decoratorTextureSeams`, `decoratorNonManifoldEdges`, `decoratorNonManifoldVertices`, `decoratorCurvatureDir`
-- lighting/culling flags: `fillLighting`, `fillBackfaceCulling`, `wireLighting`, `wireBackfaceCulling`, `wireRespectFaux`, `pointLighting`
+- fill-pass options, shared by both materials and shown above their pages in the panel: `fillLighting`, `fillBackLighting`, `fillBackfaceCulling`, `fillTextureNearestSampling`, `fillOpacity`/`fillTransparency` (see [Fill](#scene3d-pass-details))
+- lighting/culling flags of the other passes: `wireLighting`, `wireBackfaceCulling`, `wireRespectFaux`, `pointLighting`
 - fill material: `fillMaterial` (`Plain` / `Pbr`) + sub-structs `fillPlain` (`PlainFillParams`, including the radiance-scaling option: `radianceScaling`, `rsEnhancement`, `rsResolutionBias`) and `fillPbr` (`PbrFillParams`, including PBR texture sources, normal-map space, normal scale, AO strength, roughness factor)
 - colors and sizes: `fillColor`, `wireColor`/`wireSize`, `edgeColor`/`edgeSize`, `pointColor`/`pointSize`, `bboxWireColor`, decorator colors, `decoratorBoundaryWidth`
 - `pointColorSource`: `Constant` / `PerVertex` / `PerVertexQuality`
@@ -324,7 +325,7 @@ MoltenVK and the other backends let it pass. The validation layer reports it as
 `VUID-vkCmdDraw-None-07832`; see [Diagnosing Another Machine](#diagnosing-another-machine)
 for running with it.
 
-Main pass draw order: scene background · fill · solid cut · wire · edges · bbox · points · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (`RasterImage` mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.
+Main pass draw order: scene background · opaque fill · solid cut · transparent fill · wire · edges · bbox · points · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (`RasterImage` mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.
 
 ## `Scene3D` Pass Details
 
@@ -333,6 +334,8 @@ Main pass draw order: scene background · fill · solid cut · wire · edges · 
 **Fill**: Fill planning and execution are isolated in `renderwidget_fill.cpp`. `SceneFillFramePlan` contains fill draw items, each with a material renderer selected from `PlainFillRenderer` or `PbrFillRenderer`. Shared behavior such as UBO upload, texture SRB resolution, selected PBR texture lookup, and radiance-scaling gradient resource access goes through `FillRenderServices`.
 
 Smooth/Flat shading use distinct shader pairs. Depth test+write on; `fillBackfaceCulling` controls culling. Quality variants LUT-sample from the per-view colormap texture, including optional isoline stripes. Quality normalization happens in the shader, through the `qualityMap` uniform. PBR binds base/normal/occlusion/roughness per batch. Tangent-space normal maps derive TBN from screen-space derivatives of view position and UV — of the file's v, not the flipped sampling one, so the bitangent follows +v as MikkTSpace bakers expect, and with both derivative pairs brought to unit size so the degeneracy test does not depend on the distance to the eye; object-space normal maps are transformed by the normal matrix and blended with the base normal using `normalScale`. Radiance scaling has [its own section](#radiance-scaling).
+
+**Transparent fill**: a layer with `fillOpacity` below 1 is drawn after every opaque fill and the solid cut, depth-tested against them and writing no depth, so it shows the layers behind it and its own hidden parts. Nothing is sorted. The opacity is the blend constant's alpha (`UsesBlendConstants`), so no shader or uniform carries it and both materials get it. `fillTransparency` picks the blend: `Blend` (over, `ConstantAlpha`/`OneMinusConstantAlpha`) or `Additive` (`ConstantAlpha`/`One`, order-independent, an x-ray look). Over depends on the order of the layers, and the far side of a surface is shaded unlike the near one, so without backface culling a `Blend` fill draws twice, front faces culled and then back faces: exact for a closed convex surface, close for others. The transparent layer still writes the depth-pick target, so a double click finds it rather than what shows through it. The radiance-scaling prepass draws it like an opaque layer.
 
 **Wireframe**: barycentric triangles + fragment edge test; depth `LessOrEqual`, no depth write; alpha blending; `wireBackfaceCulling`; optional `wireRespectFaux` controls faux polygon edge handling in the cached wire data.
 

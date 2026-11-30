@@ -12,7 +12,6 @@ public:
     explicit FillRenderServices(RenderWidget &widget) : m_widget(widget) {}
 
     const Document *document() const { return m_widget.m_doc; }
-    bool fillTextureNearestSampling() const { return m_widget.m_renderSettings.fillTextureNearestSampling; }
 
     void uploadMainUbufForMesh(
         QRhiCommandBuffer *cb,
@@ -154,7 +153,7 @@ public:
             frame.cb,
             frame.services.shaderResourcesForFillTextures(
                 albedo, gradientTexture, nullptr, nullptr,
-                frame.services.fillTextureNearestSampling()),
+                item.meshSettings.fillTextureNearestSampling),
             ubufOffset);
         drawBatchGeometry(frame.cb, batch);
     }
@@ -210,7 +209,7 @@ public:
                 resolvedNormal,
                 occlusion ? occlusion : batch.occlusionTexture,
                 roughness ? roughness : batch.roughnessTexture,
-                frame.services.fillTextureNearestSampling()),
+                item.meshSettings.fillTextureNearestSampling),
             ubufOffset);
         drawBatchGeometry(frame.cb, batch);
     }
@@ -337,7 +336,8 @@ void RenderWidget::renderRadianceScalingPrepass(
 
 void RenderWidget::renderSceneFillPass(
     QRhiCommandBuffer *cb,
-    const RenderFramePlan &plan)
+    const RenderFramePlan &plan,
+    bool transparent)
 {
     const SceneFillFramePlan &fillPlan = plan.sceneFill;
     const FillRenderServices services(*this);
@@ -354,16 +354,39 @@ void RenderWidget::renderSceneFillPass(
 
     cb->setViewport(plan.rhiViewport());
     for (const SceneFillDrawItem &item : fillPlan.fillItems) {
-        cb->setGraphicsPipeline(item.pipeline);
+        if (fillIsTransparent(item.meshSettings) != transparent)
+            continue;
         const SceneFillDrawContext fillCtx {
             frameCtx,
             item
         };
-        for (int bi = 0; bi < item.fillView.batchCount; ++bi) {
-            const auto &batch = item.fillView.batches[bi];
-            if (!hasDrawableBatchGeometry(batch))
-                continue;
-            item.materialRenderer->drawBatch(fillCtx, batch);
+        const QColor opacity = QColor::fromRgbF(
+            0.0f, 0.0f, 0.0f, std::clamp(item.meshSettings.fillOpacity, 0.0f, 1.0f));
+        const auto drawWith = [&](QRhiGraphicsPipeline *pipeline) {
+            if (!pipeline)
+                return;
+            cb->setGraphicsPipeline(pipeline);
+            if (transparent)
+                cb->setBlendConstants(opacity);
+            for (int bi = 0; bi < item.fillView.batchCount; ++bi) {
+                const auto &batch = item.fillView.batches[bi];
+                if (!hasDrawableBatchGeometry(batch))
+                    continue;
+                item.materialRenderer->drawBatch(fillCtx, batch);
+            }
+        };
+        // Blending over depends on the order of the layers, and the far side of a surface is
+        // shaded differently from the near one: drawn in whatever order its triangles come, it
+        // showed through in patches. The faces turned away are drawn first, then the others, so
+        // a closed convex surface is exact and any other much closer to it, still unsorted.
+        if (transparent && item.meshSettings.fillTransparency == FillTransparency::Blend
+            && !item.meshSettings.fillBackfaceCulling) {
+            PerMeshRenderSettings nearSide = item.meshSettings;
+            nearSide.fillBackfaceCulling = true;
+            drawWith(fillPipelineForSettings(item.meshSettings, true));
+            drawWith(fillPipelineForSettings(nearSide));
+        } else {
+            drawWith(item.pipeline);
         }
     }
 }

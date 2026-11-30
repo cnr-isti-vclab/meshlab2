@@ -2167,6 +2167,10 @@ void RenderWidget::createOverlayButtons()
                 dst.fillColor      = meshSettings.fillColor;
                 dst.fillLighting   = meshSettings.fillLighting;
                 dst.fillBackfaceCulling = meshSettings.fillBackfaceCulling;
+                dst.fillBackLighting = meshSettings.fillBackLighting;
+                dst.fillTextureNearestSampling = meshSettings.fillTextureNearestSampling;
+                dst.fillOpacity    = meshSettings.fillOpacity;
+                dst.fillTransparency = meshSettings.fillTransparency;
                 dst.fillMaterial   = meshSettings.fillMaterial;
                 dst.fillPlain      = meshSettings.fillPlain;
                 dst.fillPbr        = meshSettings.fillPbr;
