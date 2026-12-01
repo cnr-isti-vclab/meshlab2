@@ -2639,6 +2639,24 @@ void RenderWidget::releaseEnvironmentTexture()
     updateSceneBackgroundBindings();
 }
 
+QQuaternion RenderWidget::viewRotation(const QMatrix4x4 &view)
+{
+    QMatrix3x3 rotation;
+    for (int c = 0; c < 3; ++c) {
+        const QVector3D column = QVector3D(view(0, c), view(1, c), view(2, c)).normalized();
+        for (int r = 0; r < 3; ++r)
+            rotation(r, c) = column[r];
+    }
+    return QQuaternion::fromRotationMatrix(rotation).normalized();
+}
+
+QMatrix4x4 RenderWidget::viewToEnvironment(const QMatrix4x4 &view) const
+{
+    QMatrix4x4 m;
+    m.rotate((viewRotation(view) * m_renderSettings.environmentOrientation.normalized()).inverted());
+    return m;
+}
+
 void RenderWidget::updateEnvironmentLighting(
     QRhiResourceUpdateBatch *updates, const QMatrix4x4 &view, bool pbrDrawn)
 {
@@ -2716,16 +2734,8 @@ void RenderWidget::updateEnvironmentLighting(
         for (int c = 0; c < 3; ++c)
             data[4 * k + c] = m_environmentSh[size_t(k)][size_t(c)];
     // View space to the map's frame, as the backdrop turns its rays (writeBackdropRecord)
-    QMatrix4x4 viewRotation;
-    for (int c = 0; c < 3; ++c) {
-        const QVector3D column = QVector3D(view(0, c), view(1, c), view(2, c)).normalized();
-        for (int r = 0; r < 3; ++r)
-            viewRotation(r, c) = column[r];
-    }
-    QMatrix4x4 environmentTurn;
-    environmentTurn.rotate(-m_renderSettings.environmentRotation, 0.0f, 1.0f, 0.0f);
-    const QMatrix4x4 viewToEnvironment = environmentTurn * viewRotation.transposed();
-    std::copy(viewToEnvironment.constData(), viewToEnvironment.constData() + 16, data + 36);
+    const QMatrix4x4 toEnvironment = viewToEnvironment(view);
+    std::copy(toEnvironment.constData(), toEnvironment.constData() + 16, data + 36);
     const bool neutral = m_environmentCubePath && m_environmentCubePath->isEmpty();
     data[52] = std::max(0.0f, m_renderSettings.environmentIntensity);
     // Without a map the headlight is what shows the shape

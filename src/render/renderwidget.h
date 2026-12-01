@@ -440,8 +440,15 @@ struct SceneRasterProjectedDrawItem {
     void layoutOverlayButtons();
     // Move the camera onto the given world axis, keeping center and distance.
     void snapCameraToAxis(const QVector3D &axis);
-    // The light gizmo for the current light, lit under the current layer's back-lighting mode.
+    // The light gizmo for the current light, lit under the current layer's back-lighting mode,
+    // or, while the drag turns the environment, the environment as a mirror ball.
     void showLightGizmo();
+    // The view-space rotation a light drag by `delta` pixels applies: the widget as a trackball
+    // of radius min(w, h) / 2, the turned thing following the cursor.
+    QQuaternion lightDragRotation(const QPointF &delta) const;
+    // Whether a Ctrl+Shift drag turns the environment rather than the headlight: when the current
+    // layer is drawn with the PBR material, which the environment lights. Alt swaps the two.
+    bool lightDragTurnsEnvironment(Qt::KeyboardModifiers modifiers) const;
     void beginGizmoOrbit(const QPointF &pos);
     void updateGizmoOrbit(const QPointF &pos);
     void endGizmoOrbit();
@@ -756,6 +763,12 @@ struct SceneRasterProjectedDrawItem {
     // Writes the frame's environment lighting (binding 6) and, when a PBR fill is drawn and the
     // selected map changed, uploads the map's lighting into the cube map.
     void updateEnvironmentLighting(QRhiResourceUpdateBatch *updates, const QMatrix4x4 &view, bool pbrDrawn);
+    // The rotation part of a view matrix, from the scene's frame to view space, its scale and
+    // translation dropped.
+    static QQuaternion viewRotation(const QMatrix4x4 &view);
+    // From view space to the environment map's frame: the inverse of `view`'s rotation alone
+    // (the map is infinitely far, and fixed to the scene), then of environmentOrientation.
+    QMatrix4x4 viewToEnvironment(const QMatrix4x4 &view) const;
     // Loads the selected environment map into m_environmentTexture if it is not there already;
     // false when there is no usable map, and the background falls back to the gradient.
     bool ensureEnvironmentTexture(QRhiResourceUpdateBatch *updates);
@@ -1103,6 +1116,7 @@ struct SceneRasterProjectedDrawItem {
     // Headlight rotation state
     QQuaternion m_lightRotation;     // rotates view-space (0,0,1) to current light dir
     bool m_lightDragActive = false;
+    bool m_environmentDragActive = false;   // the same drag, turning the environment
     QPointF m_lightDragLastPos;
     bool m_clipPlaneDragActive = false;
     QPointF m_clipPlaneDragLastPos;

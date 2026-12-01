@@ -11,6 +11,7 @@
 #include "clipplane.h"
 #include "renderoverlaypanel.h"
 #include "viewaxisgizmo.h"
+#include "environmentmap.h"
 #include "lightgizmo.h"
 #include "viewgridlayout.h"
 #include <wrap/io_trimesh/io_mask.h>
@@ -2526,8 +2527,38 @@ void RenderWidget::layoutOverlayButtons()
 
 void RenderWidget::showLightGizmo()
 {
+    if (m_environmentDragActive) {
+        // Computed on first use and kept by the registry; normally already there, as the PBR
+        // fill that makes the drag turn the environment needed it to be drawn.
+        EnvironmentRegistry &registry = EnvironmentRegistry::instance();
+        const QString id = registry.resolve(m_renderSettings.environmentId);
+        const std::shared_ptr<const EnvironmentLighting> lighting =
+            id.isEmpty() ? nullptr : registry.lighting(id);
+        m_lightGizmo->setEnvironment(lighting.get(), viewToEnvironment(m_trackball.viewMatrix()),
+                                     std::exp2(m_renderSettings.environmentExposure));
+        return;
+    }
     m_lightGizmo->setLight(m_lightRotation.rotatedVector(QVector3D(0.0f, 0.0f, 1.0f)),
                            renderModeForMesh(m_doc ? m_doc->currentMeshIndex() : -1).fillBackLighting);
+}
+
+QQuaternion RenderWidget::lightDragRotation(const QPointF &delta) const
+{
+    const float r = float(qMin(qMax(1, width()), qMax(1, height()))) * 0.5f;
+    // The axis is perpendicular to the delta, in view space (y up, so the pixel dy changes
+    // sign): what is turned follows the cursor, as the trackball turns the model under it.
+    QVector3D axis(float(delta.y()) / r, float(delta.x()) / r, 0.0f);
+    const float angle = axis.length() * 90.0f; // degrees
+    if (angle <= 1e-5f)
+        return QQuaternion();
+    return QQuaternion::fromAxisAndAngle(axis.normalized(), angle);
+}
+
+bool RenderWidget::lightDragTurnsEnvironment(Qt::KeyboardModifiers modifiers) const
+{
+    const bool pbr = m_doc
+        && renderModeForMesh(m_doc->currentMeshIndex()).fillMaterial == FillMaterial::Pbr;
+    return pbr != bool(modifiers & Qt::AltModifier);
 }
 
 // The gizmo drag is fed through the same ViewTrackball arcball as a viewport
@@ -3804,15 +3835,19 @@ void RenderWidget::mousePressEvent(QMouseEvent *e)
         e->accept();
         return;
     }
-    // Ctrl+Shift+Left → rotate headlight
+    // Ctrl+Shift+Left → rotate the headlight, or turn the environment where that is what
+    // lights the current layer; Alt swaps the two.
     if (e
         && e->button() == Qt::LeftButton
         && (e->modifiers() & Qt::ShiftModifier)
         && (e->modifiers() & Qt::ControlModifier)) {
         m_lightDragActive = true;
+        m_environmentDragActive = lightDragTurnsEnvironment(e->modifiers());
         m_lightDragLastPos = e->position();
         showLightGizmo();
-        showInteractionStatusOverlay(tr("Rotating light — Ctrl+Shift+drag"));
+        showInteractionStatusOverlay(m_environmentDragActive
+                                         ? tr("Turning the environment — Ctrl+Shift+drag")
+                                         : tr("Rotating light — Ctrl+Shift+drag"));
         e->accept();
         return;
     }
@@ -3945,6 +3980,7 @@ void RenderWidget::mouseReleaseEvent(QMouseEvent *e)
     }
     if (m_lightDragActive && e && e->buttons() == Qt::NoButton) {
         m_lightDragActive = false;
+        m_environmentDragActive = false;
         m_lightGizmo->fadeOut();
         update();
     }
@@ -4023,23 +4059,20 @@ void RenderWidget::mouseMoveEvent(QMouseEvent *e)
             const QPointF pos = e->position();
             const QPointF delta = pos - m_lightDragLastPos;
             m_lightDragLastPos = pos;
-            if (!delta.isNull()) {
-                // Map pixel delta to rotation: treat the widget as a trackball of radius min(w,h)/2
-                const float r = float(qMin(qMax(1, width()), qMax(1, height()))) * 0.5f;
-                const float dx = float(delta.x()) / r;
-                const float dy = float(delta.y()) / r;
-                // Rotation axis is perpendicular to delta, in view space (y up, so the pixel
-                // dy changes sign): the light follows the cursor, as the trackball turns the
-                // model under it.
-                QVector3D axis(dy, dx, 0.0f);
-                const float angle = axis.length() * 90.0f; // degrees
-                if (angle > 1e-5f) {
-                    axis.normalize();
-                    const QQuaternion delta3d = QQuaternion::fromAxisAndAngle(axis, angle);
-                    m_lightRotation = (delta3d * m_lightRotation).normalized();
-                    showLightGizmo();
-                    update();
-                }
+            const QQuaternion turn = lightDragRotation(delta);
+            if (!turn.isIdentity() && m_environmentDragActive) {
+                // The turn is in view space and the orientation in the scene's: conjugated by
+                // the view's rotation, so the environment turns on screen as the light does.
+                const QQuaternion view = viewRotation(m_trackball.viewMatrix());
+                RenderSettings next = m_renderSettings;
+                next.environmentOrientation =
+                    (view.inverted() * turn * view * next.environmentOrientation).normalized();
+                setRenderSettings(next);
+                showLightGizmo();
+            } else if (!turn.isIdentity()) {
+                m_lightRotation = (turn * m_lightRotation).normalized();
+                showLightGizmo();
+                update();
             }
         }
         e->accept();

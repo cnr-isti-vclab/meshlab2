@@ -605,17 +605,21 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     environmentRowLayout->addWidget(addEnvironmentButton);
     environmentRowLayout->addWidget(showEnvironmentFolderButton);
     currentMeshForm->addRow(tr("Environment"), m_environmentRow);
-    m_environmentRotationSpin = new QDoubleSpinBox(viewer3dPage);
-    m_environmentRotationSpin->setRange(-180.0, 180.0);
-    m_environmentRotationSpin->setWrapping(true);
-    m_environmentRotationSpin->setSingleStep(5.0);
-    m_environmentRotationSpin->setDecimals(0);
-    m_environmentRotationSpin->setSuffix(QStringLiteral("\u00b0"));
-    m_environmentRotationSpin->setValue(m_globalSettings.environmentRotation);
-    m_environmentRotationSpin->setToolTip(
-        tr("Turns the environment about the scene's up axis. It is fixed to the scene, so it "
-           "also turns with the trackball."));
-    currentMeshForm->addRow(tr("Rotation"), m_environmentRotationSpin);
+    // The orientation is a full 3D turn, set by dragging in the view; the panel only resets it.
+    m_environmentResetButton = new QToolButton(viewer3dPage);
+    m_environmentResetButton->setText(tr("Reset"));
+    m_environmentResetButton->setToolTip(
+        tr("Turn the environment back to its upright orientation. Ctrl+Shift drag in the view "
+           "turns it, as it turns the light, when the current layer is drawn with the PBR "
+           "material (with Alt otherwise). It is fixed to the scene, so it also turns with the "
+           "trackball."));
+    connect(m_environmentResetButton, &QToolButton::clicked, this, [this] {
+        if (m_globalSettings.environmentOrientation.isIdentity())
+            return;
+        m_globalSettings.environmentOrientation = QQuaternion();
+        emit globalSettingsChanged(m_globalSettings);
+    });
+    currentMeshForm->addRow(tr("Orientation"), m_environmentResetButton);
     m_environmentExposureSpin = new QDoubleSpinBox(viewer3dPage);
     m_environmentExposureSpin->setRange(-10.0, 10.0);
     m_environmentExposureSpin->setSingleStep(0.25);
@@ -641,7 +645,7 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     m_headlightIntensitySpin->setValue(m_globalSettings.headlightIntensity);
     m_headlightIntensitySpin->setToolTip(
         tr("A directional light added to the environment on the PBR material, from the light "
-           "direction (Ctrl+Shift drag). 1 lights a white surface facing it as much as a "
+           "direction (Ctrl+Shift+Alt drag). 1 lights a white surface facing it as much as a "
            "uniform environment does."));
     currentMeshForm->addRow(tr("Headlight"), m_headlightIntensitySpin);
     m_viewer3dForm = currentMeshForm;
@@ -1696,7 +1700,6 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     // After the binding, so that the rows follow the value it has just stored
     connect(m_sceneBackgroundCombo, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this] { syncSceneBackgroundRows(); });
-    bindGlobalFloatSpin(m_environmentRotationSpin, &GlobalRenderSettings::environmentRotation);
     bindGlobalFloatSpin(m_environmentExposureSpin, &GlobalRenderSettings::environmentExposure);
     bindGlobalFloatSpin(m_environmentIntensitySpin, &GlobalRenderSettings::environmentIntensity);
     bindGlobalFloatSpin(m_headlightIntensitySpin, &GlobalRenderSettings::headlightIntensity);

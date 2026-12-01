@@ -154,7 +154,7 @@ scene, like the background.
 |---|---|---|
 | `sceneBackground` | `scene_background` | `Gradient` / `Environment` / `EnvironmentBlurred` (stage 1) |
 | `environmentId` | `environment` | `studio_small_09` (stage 1) |
-| `environmentRotation` | `environment_rotation` | 0 (degrees, about the scene's up axis; stage 1) |
+| `environmentOrientation` | `environment_orientation` | identity (a quaternion `[w, x, y, z]`, set by the light drag; was a yaw in degrees in stage 1) |
 | `environmentExposure` | `environment_exposure` | 0 (stops; stage 1) |
 | `environmentIntensity` | `environment_intensity` | 1 (stage 2) |
 | `headlightIntensity` | `headlight_intensity` | 0 under PBR (§6; stage 2) |

@@ -61,6 +61,11 @@ QJsonValue valueToJson(const QVector3D &v)
 {
     return QJsonArray{double(v.x()), double(v.y()), double(v.z())};
 }
+// [w, x, y, z]
+QJsonValue valueToJson(const QQuaternion &q)
+{
+    return QJsonArray{double(q.scalar()), double(q.x()), double(q.y()), double(q.z())};
+}
 
 template <typename E, std::enable_if_t<std::is_enum_v<E>, int> = 0>
 QJsonValue valueToJson(E v)
@@ -118,6 +123,26 @@ bool valueFromJson(const QJsonValue &j, QVector3D &v)
     return true;
 }
 
+// [w, x, y, z], kept as written (a hand-edited file need not be exact: its users normalize)
+bool valueFromJson(const QJsonValue &j, QQuaternion &q)
+{
+    if (!j.isArray())
+        return false;
+    const QJsonArray arr = j.toArray();
+    if (arr.size() != 4)
+        return false;
+    float wxyz[4] = {};
+    for (int i = 0; i < 4; ++i) {
+        if (!parseFloatValue(arr[i], wxyz[i]))
+            return false;
+    }
+    const QQuaternion read(wxyz[0], wxyz[1], wxyz[2], wxyz[3]);
+    if (read.length() < 1e-6f)
+        return false;
+    q = read;
+    return true;
+}
+
 template <typename E, std::enable_if_t<std::is_enum_v<E>, int> = 0>
 bool valueFromJson(const QJsonValue &j, E &v)
 {
@@ -130,6 +155,7 @@ bool valueFromJson(const QJsonValue &j, E &v)
 // Floats compare with a tolerance; everything else exactly. This mirrors what the
 // hand-written writer did when deciding whether a value differed from the default.
 bool valuesEqual(float a, float b) { return fuzzyFloatEqual(a, b); }
+bool valuesEqual(const QQuaternion &a, const QQuaternion &b) { return qFuzzyCompare(a, b); }
 
 template <typename T>
 bool valuesEqual(const T &a, const T &b)
@@ -216,7 +242,7 @@ bool fieldsEqual(const S &a, const S &b, T S::*member)
     F("scene_background_bottom_color", sceneBackgroundBottomColor) \
     F("scene_background", sceneBackground) \
     F("environment", environmentId) \
-    F("environment_rotation", environmentRotation) \
+    F("environment_orientation", environmentOrientation) \
     F("environment_exposure", environmentExposure) \
     F("environment_intensity", environmentIntensity) \
     F("headlight_intensity", headlightIntensity) \

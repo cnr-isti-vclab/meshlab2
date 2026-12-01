@@ -76,6 +76,12 @@ std::array<float, 9> shIrradianceBasis(float x, float y, float z);
 // top-left of the face in texels of a face `size` wide. Exposed for its test.
 std::array<float, 3> cubeTexelDirection(int face, float i, float j, int size);
 
+// The radiance of `lighting`'s cube map level `level` in the unit direction `d` (the map's
+// frame), bilinear within the face it falls on; the inverse of cubeTexelDirection. Black when
+// the lighting is empty.
+std::array<float, 3> cubeRadiance(const EnvironmentLighting &lighting, int level,
+                                  const std::array<float, 3> &d);
+
 // The radiance of a map in any direction, averaged over a cone of a given solid angle: a
 // lookup that stands for many directions (one of a few dozen rays, say) reads a level of a
 // box-filtered pyramid whose texels are that wide, instead of the one texel the direction hits.

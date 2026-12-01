@@ -59,6 +59,7 @@ private slots:
     void constantEnvironmentLightsEverywhereAlike();
     void upperHemisphereIrradianceIsTheCosineLobe();
     void cubeTexelsLookWhereTheEquirectangularMapDoes();
+    void cubeRadianceReadsTheTexelEachDirectionLooksAt();
 
 private:
     std::unique_ptr<QTemporaryDir> m_assets;
@@ -287,6 +288,38 @@ void EnvironmentMapTests::cubeTexelsLookWhereTheEquirectangularMapDoes()
         const std::array<float, 3> d = cubeTexelDirection(face, 3.5f, 3.5f, 8);
         for (int c = 0; c < 3; ++c)
             QVERIFY(std::abs(d[c] - axes[size_t(face)][c]) < 1e-5f);
+    }
+}
+
+// The light gizmo's mirror ball samples the cube map on the CPU; a lookup off by a face or a
+// flip would show a different sky from the view's.
+void EnvironmentMapTests::cubeRadianceReadsTheTexelEachDirectionLooksAt()
+{
+    const int size = 8;
+    EnvironmentLighting lighting;
+    lighting.faceSize = size;
+    lighting.levels = 1;
+    for (int face = 0; face < 6; ++face) {
+        std::vector<float> texels(size_t(size) * size * 4);
+        for (int k = 0; k < size * size; ++k) {
+            texels[size_t(k) * 4 + 0] = float(face);
+            texels[size_t(k) * 4 + 1] = float(k % size);
+            texels[size_t(k) * 4 + 2] = float(k / size);
+        }
+        lighting.faces.push_back(std::move(texels));
+    }
+    for (int face = 0; face < 6; ++face) {
+        for (int j = 0; j < size; ++j) {
+            for (int i = 0; i < size; ++i) {
+                const std::array<float, 3> got =
+                    cubeRadiance(lighting, 0, cubeTexelDirection(face, float(i), float(j), size));
+                QVERIFY2(std::abs(got[0] - face) < 1e-3f && std::abs(got[1] - i) < 1e-3f
+                             && std::abs(got[2] - j) < 1e-3f,
+                         qPrintable(QStringLiteral("face %1 texel %2,%3 read %4 %5,%6")
+                                        .arg(face).arg(i).arg(j)
+                                        .arg(got[0]).arg(got[1]).arg(got[2])));
+            }
+        }
     }
 }
 

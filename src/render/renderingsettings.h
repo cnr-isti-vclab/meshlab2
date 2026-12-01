@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QMetaType>
+#include <QQuaternion>
 #include <QString>
 #include <QVector3D>
 
@@ -368,9 +369,10 @@ struct GlobalRenderSettings {
     // The environment map, by id (its file name without the extension). An id that is not
     // installed falls back to this default, the neutral studio, or to whatever map there is.
     QString environmentId = QStringLiteral("studio_small_09");
-    // Degrees about the scene's up axis (+Y). The environment is fixed to the scene, so it
-    // turns with the trackball; this turns it relative to the scene.
-    float environmentRotation = 0.0f;
+    // How the environment is turned in the scene: rotates a direction of the map's own frame
+    // into the scene's. The environment is fixed to the scene, so it turns with the
+    // trackball; this turns it relative to the scene, as the light drag does (Ctrl+Shift).
+    QQuaternion environmentOrientation;
     // In stops: the radiance of the environment background and of the PBR material is
     // multiplied by 2^exposure before tone mapping.
     float environmentExposure = 0.0f;

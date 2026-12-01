@@ -290,6 +290,49 @@ std::array<float, 3> cubeTexelDirection(int face, float i, float j, int size)
     }
 }
 
+std::array<float, 3> cubeRadiance(const EnvironmentLighting &lighting, int level,
+                                  const std::array<float, 3> &d)
+{
+    level = std::clamp(level, 0, lighting.levels - 1);
+    const int size = lighting.faceSize >> level;
+    if (lighting.levels <= 0 || size <= 0)
+        return { 0.0f, 0.0f, 0.0f };
+    // The major axis picks the face; sc, tc as in cubeTexelDirection's table.
+    const float ax = std::abs(d[0]), ay = std::abs(d[1]), az = std::abs(d[2]);
+    int face;
+    float sc, tc, ma;
+    if (ax >= ay && ax >= az) {
+        face = d[0] > 0.0f ? 0 : 1;
+        ma = ax;
+        sc = d[0] > 0.0f ? -d[2] : d[2];
+        tc = -d[1];
+    } else if (ay >= az) {
+        face = d[1] > 0.0f ? 2 : 3;
+        ma = ay;
+        sc = d[0];
+        tc = d[1] > 0.0f ? d[2] : -d[2];
+    } else {
+        face = d[2] > 0.0f ? 4 : 5;
+        ma = az;
+        sc = d[2] > 0.0f ? d[0] : -d[0];
+        tc = -d[1];
+    }
+    // Texel coordinates whose integer values are texel centres
+    const float x = std::clamp((sc / ma + 1.0f) * 0.5f * float(size) - 0.5f, 0.0f, float(size - 1));
+    const float y = std::clamp((tc / ma + 1.0f) * 0.5f * float(size) - 0.5f, 0.0f, float(size - 1));
+    const int x0 = int(x), y0 = int(y);
+    const int x1 = std::min(x0 + 1, size - 1), y1 = std::min(y0 + 1, size - 1);
+    const float fx = x - float(x0), fy = y - float(y0);
+    const std::vector<float> &texels = lighting.faces[size_t(level) * 6 + size_t(face)];
+    const auto at = [&](int i, int j, int c) { return texels[(size_t(j) * size + i) * 4 + c]; };
+    std::array<float, 3> out {};
+    for (int c = 0; c < 3; ++c) {
+        out[size_t(c)] = (1.0f - fy) * ((1.0f - fx) * at(x0, y0, c) + fx * at(x1, y0, c))
+                       + fy * ((1.0f - fx) * at(x0, y1, c) + fx * at(x1, y1, c));
+    }
+    return out;
+}
+
 EnvironmentLighting computeEnvironmentLighting(const EnvironmentImage &image, int faceSize, int levels)
 {
     EnvironmentLighting out;

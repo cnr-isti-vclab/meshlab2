@@ -1,8 +1,10 @@
 #include "lightgizmo.h"
 
+#include "environmentmap.h"
 #include "preferences.h"
 
 #include <QImage>
+#include <QMatrix4x4>
 #include <QPainter>
 #include <QPainterPath>
 #include <QVariantAnimation>
@@ -69,6 +71,40 @@ QImage litBall(int radius, const QVector3D &light, FillBackLighting backLighting
     return image;
 }
 
+// The environment painted on a ball, the point of view-space normal n showing the radiance
+// coming from n, tone mapped as the view shows it; the neutral gray of the PBR material's
+// fallback without a map.
+QImage environmentBall(int radius, const EnvironmentLighting *lighting, const QMatrix4x4 &viewToEnvironment,
+                  float exposure, qreal dpr)
+{
+    const int size = int(std::ceil(2 * radius * dpr));
+    QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    const float r = float(size) * 0.5f;
+    for (int y = 0; y < size; ++y) {
+        auto *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+        for (int x = 0; x < size; ++x) {
+            const float nx = (float(x) + 0.5f - r) / r;
+            const float ny = (r - float(y) - 0.5f) / r;
+            const float q = nx * nx + ny * ny;
+            if (q >= 1.0f)
+                continue;
+            const QVector3D n(nx, ny, std::sqrt(1.0f - q));
+            std::array<float, 3> radiance { 0.5f, 0.5f, 0.5f };
+            if (lighting) {
+                const QVector3D d = viewToEnvironment.mapVector(n).normalized();
+                radiance = cubeRadiance(*lighting, 0, { d.x(), d.y(), d.z() });
+            }
+            const float alpha = std::min(1.0f, (1.0f - std::sqrt(q)) * r);
+            const auto channel = [&](float v) { return int(255 * linearToDisplay(v * exposure) * alpha); };
+            line[x] = qRgba(channel(radiance[0]), channel(radiance[1]), channel(radiance[2]),
+                            int(255 * alpha));
+        }
+    }
+    image.setDevicePixelRatio(dpr);
+    return image;
+}
+
 } // namespace
 
 LightGizmo::LightGizmo(QWidget *parent)
@@ -96,6 +132,34 @@ void LightGizmo::setLight(const QVector3D &direction, FillBackLighting backLight
     m_opacity = 1.0;
     m_direction = direction.normalized();
     m_backLighting = backLighting;
+    m_environmentBall = QImage();
+    showSized();
+}
+
+void LightGizmo::setEnvironment(const EnvironmentLighting *lighting,
+                                const QMatrix4x4 &viewToEnvironment, float exposure)
+{
+    m_fade->stop();
+    m_opacity = 1.0;
+    // The dominant light: the irradiance's linear band, (x, y, z) being coefficients 3, 1, 2,
+    // of the luminance, brought back to view space.
+    m_direction = QVector3D();
+    if (lighting) {
+        const auto luminance = [&](int k) {
+            const std::array<float, 3> &c = lighting->sh[size_t(k)];
+            return 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2];
+        };
+        const QVector3D dominant(luminance(3), luminance(1), luminance(2));
+        if (dominant.length() > 1e-6f)
+            m_direction = viewToEnvironment.transposed().mapVector(dominant).normalized();
+    }
+    showSized();
+    m_environmentBall = environmentBall(m_ballRadius, lighting, viewToEnvironment, exposure,
+                                        devicePixelRatioF());
+}
+
+void LightGizmo::showSized()
+{
     // Read on every show, so a changed preference applies from the next drag on. The bottom
     // edge stays where the owner placed it, as the gizmo grows upwards from the corner.
     m_ballRadius = Preferences::instance().intValue(QStringLiteral("view.lightGizmoSize")) / 2;
@@ -132,7 +196,10 @@ void LightGizmo::paintEvent(QPaintEvent *)
 
     const qreal r = m_ballRadius;
     const QPointF c(width() * 0.5, r + margin(m_ballRadius));
-    p.drawImage(QPointF(c.x() - r, c.y() - r), litBall(m_ballRadius, m_direction, m_backLighting, devicePixelRatioF()));
+    const bool environment = !m_environmentBall.isNull();
+    p.drawImage(QPointF(c.x() - r, c.y() - r),
+                environment ? m_environmentBall
+                            : litBall(m_ballRadius, m_direction, m_backLighting, devicePixelRatioF()));
 
     // Rim: dark then light, so the ball reads on dark and light backgrounds alike.
     p.setBrush(Qt::NoBrush);
@@ -140,6 +207,15 @@ void LightGizmo::paintEvent(QPaintEvent *)
     p.drawEllipse(c, r + 0.5, r + 0.5);
     p.setPen(QPen(QColor(255, 255, 255, 90), 1.0));
     p.drawEllipse(c, r + 2.0, r + 2.0);
+
+    if (environment && m_direction.isNull()) {
+        drawReadout(p, tr("uniform environment"));
+        return;
+    }
+    if (environment) {
+        drawReadout(p, directionText(m_direction, tr("light ")));
+        return;
+    }
 
     // The light: a small ball at kRayLength radii along the direction, and the ray it comes
     // along, from the big ball's surface to the small ball's. The ray points at the small ball's
@@ -202,11 +278,20 @@ void LightGizmo::paintEvent(QPaintEvent *)
         p.setOpacity(m_opacity);
     }
 
+    drawReadout(p, directionText(m_direction, QString()));
+}
+
+QString LightGizmo::directionText(const QVector3D &d, const QString &prefix) const
+{
     // Azimuth from the view axis, positive to the right; elevation positive up.
-    const int azimuth = qRound(qRadiansToDegrees(std::atan2(m_direction.x(), m_direction.z())));
-    const int elevation = qRound(qRadiansToDegrees(std::asin(std::clamp(m_direction.y(), -1.0f, 1.0f))));
-    const QString text = tr("az %1°  el %2°").arg(azimuth).arg(elevation)
-                         + (front ? QString() : tr("  behind"));
+    const int azimuth = qRound(qRadiansToDegrees(std::atan2(d.x(), d.z())));
+    const int elevation = qRound(qRadiansToDegrees(std::asin(std::clamp(d.y(), -1.0f, 1.0f))));
+    return prefix + tr("az %1°  el %2°").arg(azimuth).arg(elevation)
+         + (d.z() >= 0.0f ? QString() : tr("  behind"));
+}
+
+void LightGizmo::drawReadout(QPainter &p, const QString &text)
+{
     QFont font = p.font();
     font.setPointSizeF(font.pointSizeF() * 0.85);
     p.setFont(font);

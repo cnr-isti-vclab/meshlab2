@@ -171,19 +171,9 @@ void RenderWidget::writeBackdropRecord(
                          float(plan->viewportRect.width()) / float(plan->viewportRect.height()),
                          0.1f, 10.0f);
     }
-    // The view's rotation alone, without its scale and translation: the environment is
-    // infinitely far, and fixed to the scene, so the rays turn with the trackball.
-    QMatrix4x4 viewRotation;
-    for (int c = 0; c < 3; ++c) {
-        const QVector3D column =
-            QVector3D(plan->view(0, c), plan->view(1, c), plan->view(2, c)).normalized();
-        for (int r = 0; r < 3; ++r)
-            viewRotation(r, c) = column[r];
-    }
-    QMatrix4x4 environmentTurn;
-    environmentTurn.rotate(-m_renderSettings.environmentRotation, 0.0f, 1.0f, 0.0f);
-    const QMatrix4x4 ndcToEnvironment =
-        environmentTurn * viewRotation.transposed() * forBackend(proj).inverted();
+    // The environment is infinitely far, and fixed to the scene, so the rays turn with the
+    // trackball.
+    const QMatrix4x4 ndcToEnvironment = viewToEnvironment(plan->view) * forBackend(proj).inverted();
     std::copy(ndcToEnvironment.constData(), ndcToEnvironment.constData() + 16, record + 8);
 
     // From the NDC of the drawn viewport to the plan's. Both rectangles are y down; NDC is y

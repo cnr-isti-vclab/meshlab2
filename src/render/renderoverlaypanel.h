@@ -111,7 +111,7 @@ private:
     QComboBox *m_sceneBackgroundCombo = nullptr;
     QComboBox *m_environmentCombo = nullptr;
     QWidget *m_environmentRow = nullptr;
-    QDoubleSpinBox *m_environmentRotationSpin = nullptr;
+    QToolButton *m_environmentResetButton = nullptr;
     QDoubleSpinBox *m_environmentExposureSpin = nullptr;
     QDoubleSpinBox *m_environmentIntensitySpin = nullptr;
     QDoubleSpinBox *m_headlightIntensitySpin = nullptr;
