@@ -2209,14 +2209,15 @@ void MainWindow::openFile()
             .arg(listed.join(QStringLiteral("\n"))));
 }
 
-// The file patterns of the formats that hold a scene of layers (MeshIOPlugin::holdsScenes),
-// one filter entry each, for Import Layers and Export Visible Layers.
-static QStringList sceneFileFilters(const Document &doc)
+// The file patterns of the formats that are read as a scene of layers (MeshIOPlugin::holdsScenes),
+// for Import Layers, or written as one (savesScenes), for Export Visible Layers; one filter entry each.
+static QStringList sceneFileFilters(const Document &doc, bool forSaving)
 {
     QStringList filters;
     for (const Document::ImportPluginInfo &info : doc.importPluginInfos())
         for (const QString &extension : info.extensions)
-            if (doc.holdsScenes(QStringLiteral("scene.") + extension))
+            if (forSaving ? doc.savesScenes(QStringLiteral("scene.") + extension)
+                          : doc.holdsScenes(QStringLiteral("scene.") + extension))
                 filters << QStringLiteral("%1 (*.%2)").arg(extension.toUpper(), extension);
     return filters;
 }
@@ -2224,7 +2225,7 @@ static QStringList sceneFileFilters(const Document &doc)
 // Each mesh, point cloud and polyline of a scene file as a layer of its own.
 void MainWindow::importLayers()
 {
-    const QStringList filters = sceneFileFilters(*m_doc);
+    const QStringList filters = sceneFileFilters(*m_doc, false);
     if (filters.isEmpty())
         return;
     QStringList patterns;
@@ -2247,7 +2248,7 @@ void MainWindow::importLayers()
 // The visible layers into one scene file, each with its matrix and label.
 void MainWindow::exportVisibleLayers()
 {
-    const QStringList filters = sceneFileFilters(*m_doc);
+    const QStringList filters = sceneFileFilters(*m_doc, true);
     if (filters.isEmpty() || m_doc->meshCount() == 0)
         return;
     QString selected;

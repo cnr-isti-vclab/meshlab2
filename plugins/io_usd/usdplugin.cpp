@@ -1331,6 +1331,7 @@ public:
     }
 
     bool holdsScenes(const QString &filename) const override { return canLoad(filename); }
+    bool savesScenes(const QString &filename) const override { return canSave(filename); }
 
     int loadScene(const QString &filename, std::vector<MeshIOSceneLayer> &layers, vcg::CallBackPos *cb,
         MeshIOLoadContext &context) const override

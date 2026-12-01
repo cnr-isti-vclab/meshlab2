@@ -208,8 +208,9 @@ public:
     // defaults (options and errorMessage as for loadMesh). The layers have no file of their
     // own for now -- they cannot be reloaded, and Save asks for a file. exportVisibleLayers
     // writes the visible layers to one scene file, each with its matrix and label; it changes
-    // no layer, and no layer's file. Both return 0 or an error.
+    // no layer, and no layer's file (MeshIOPlugin::savesScenes). Both return 0 or an error.
     bool holdsScenes(const QString &filename) const;
+    bool savesScenes(const QString &filename) const;
     int importLayers(const QString &filename, QString *errorMessage = nullptr,
                      const MeshFilterParameterValues &options = {});
     int exportVisibleLayers(const QString &filename, QString *errorMessage = nullptr);

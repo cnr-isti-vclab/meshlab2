@@ -832,6 +832,52 @@ QString saveTextureImage(
     return QString();
 }
 
+// A mesh being filled, and what has been found to fill it with: the whole file for load(), one
+// mesh node for loadScene(). Its material slots are made the first time one of its primitives
+// uses a material, each base color image at its slot's index; the other channels' embedded
+// images are kept apart and appended by finish().
+struct Target {
+    explicit Target(VCGMesh &m) : mesh(m) {}
+    VCGMesh &mesh;
+    MeshIOMaterialSet materials;
+    std::vector<std::string> textureFiles;
+    std::unordered_map<int, int> materialSlot;   // glTF material -> slot, -1 for none
+    std::unordered_map<int, int> channelAsset;   // glTF image -> index in channelAssets
+    std::vector<MeshIOTextureAsset> channelAssets;
+    bool hasVertexNormals = false, hasEdges = false, hasVertexColors = false, hasWedgeTexCoords = false;
+
+    void finish()
+    {
+        const int base = int(materials.textureAssets.size());
+        for (MeshIOMaterialSlot &slot : materials.entries)
+            forEachTextureRef(slot, [base](MeshIOTextureRole role, MeshIOMaterialTextureRef &ref) {
+                if (role != MeshIOTextureRole::BaseColor && ref.assetIndex >= 0)
+                    ref.assetIndex += base;
+            });
+        for (MeshIOTextureAsset &asset : channelAssets)
+            materials.textureAssets.push_back(std::move(asset));
+        channelAssets.clear();
+        mesh.textures = textureFiles;
+    }
+
+    int mask() const
+    {
+        using M = vcg::tri::io::Mask;
+        int mask = 0;
+        if (hasEdges)
+            mask |= M::IOM_EDGEINDEX;
+        if (hasVertexNormals)
+            mask |= M::IOM_VERTNORMAL;
+        if (hasVertexColors)
+            mask |= M::IOM_VERTCOLOR;
+        if (hasWedgeTexCoords)
+            mask |= M::IOM_WEDGTEXCOORD;
+        if (hasWedgeTexCoords && textureFiles.size() > 1)
+            mask |= M::IOM_WEDGTEXMULTI;
+        return mask;
+    }
+};
+
 class GLTFImportPlugin final : public MeshIOPlugin
 {
 public:
@@ -913,7 +959,64 @@ public:
             *outLoadMask = 0;
         if (outMaterialSet)
             outMaterialSet->clear();
+        mesh.Clear();
+        mesh.textures.clear();
+        // Every mesh node into one mesh, its world matrix baked into its coordinates.
+        std::vector<std::unique_ptr<Target>> targets;
+        targets.push_back(std::make_unique<Target>(mesh));
+        const int err = importModel(filename, cb, [&](const tinygltf::Node &, const QMatrix4x4 &world) {
+            return std::pair<Target *, QMatrix4x4>(targets.front().get(), world);
+        }, targets);
+        if (err != 0)
+            return err;
+        if (outLoadMask)
+            *outLoadMask = targets.front()->mask();
+        if (outMaterialSet)
+            *outMaterialSet = std::move(targets.front()->materials);
+        return 0;
+    }
 
+    bool holdsScenes(const QString &filename) const override { return canLoad(filename); }
+
+    // A layer per mesh node, in the mesh's own coordinates, its world matrix the layer matrix,
+    // the node's name (or its mesh's) the label. glTF is in meters and Y-up, as for load().
+    int loadScene(const QString &filename, std::vector<MeshIOSceneLayer> &layers, vcg::CallBackPos *cb,
+        MeshIOLoadContext &context) const override
+    {
+        layers.clear();
+        std::vector<std::unique_ptr<Target>> targets;
+        std::vector<MeshIOSceneLayer> made;   // each holds its mesh by pointer, so a target's stays put
+        const int err = importModel(filename, cb, [&](const tinygltf::Node &node, const QMatrix4x4 &world) {
+            MeshIOSceneLayer &layer = made.emplace_back();
+            layer.mesh->face.EnableWedgeTexCoord();
+            layer.transform = world;
+            layer.label = QString::fromStdString(node.name).trimmed();
+            targets.push_back(std::make_unique<Target>(*layer.mesh));
+            return std::pair<Target *, QMatrix4x4>(targets.back().get(), QMatrix4x4());
+        }, targets);
+        if (err != 0)
+            return err;
+        for (size_t i = 0; i < made.size(); ++i) {
+            if (targets[i]->mesh.VN() == 0)
+                continue;   // a mesh node whose primitives were all skipped
+            made[i].loadMask = targets[i]->mask();
+            made[i].materialSet = std::move(targets[i]->materials);
+            layers.push_back(std::move(made[i]));
+        }
+        context.unit = LengthUnit::Meter;
+        UpAxisOption::apply(layers, true, context);
+        return 0;
+    }
+
+private:
+    using Place = std::function<std::pair<Target *, QMatrix4x4>(const tinygltf::Node &, const QMatrix4x4 &)>;
+
+    // Reads the file's default scene (every scene, or every node, when it names none), handing
+    // each mesh node to the target place() chooses, with the matrix to bake into its
+    // coordinates; targets are those place() made.
+    int importModel(const QString &filename, vcg::CallBackPos *cb, const Place &place,
+        std::vector<std::unique_ptr<Target>> &targets) const
+    {
         reportProgress(cb, 0, QObject::tr("Reading glTF file: %1").arg(QFileInfo(filename).fileName()), true);
 
         tinygltf::TinyGLTF loader;
@@ -1133,14 +1236,6 @@ public:
 
         reportProgress(cb, 5, QObject::tr("Parsing glTF scene graph..."), true);
 
-        mesh.Clear();
-        mesh.textures.clear();
-
-        int loadMask = 0;
-        bool hasVertexNormals = false;
-        bool hasEdges = false;
-        bool hasVertexColors = false;
-        bool hasWedgeTexCoords = false;
         int skippedUnsupportedPrimitiveCount = 0;
         int skippedMissingPositionCount = 0;
         int skippedInvalidPositionAccessorCount = 0;
@@ -1153,9 +1248,6 @@ public:
         // set's asset list once the slots are known.
         std::unordered_map<int, MeshIOTextureAsset> embeddedImages;
         std::unordered_map<int, QString> imageToResolvedUri;
-        std::vector<std::string> textureFiles;
-        MeshIOMaterialSet materialSet;
-        materialSet.entries.reserve(model.materials.size());
 
         auto resolveImageUri = [&](int imageIndex) -> QString {
             if (imageIndex < 0 || imageIndex >= int(model.images.size()))
@@ -1291,20 +1383,51 @@ public:
             reportProgress(cb, 10, details.join(QLatin1Char('\n')));
         }
 
-        // One slot per material whose base color is a texture that could be read; a face's
-        // texture index is its material's slot. A material with no base color texture has no
-        // slot: its faces take its base color factor as their color, and their slot is -1
+        // One slot per material whose base color is a texture that could be read, made the first
+        // time a target's primitive uses the material, so that a layer keeps only its own; a
+        // face's texture index is its material's slot. A material with no base color texture has
+        // no slot: its faces take its base color factor as their color, and their slot is -1
         // (docs/design/proposals/usd_support.md §6). Each base color asset sits at its slot's
         // index, as Document::loadMesh pairs mesh.textures[i] with textureAssets[i]; the other
-        // channels' embedded images are appended after, once each.
-        std::vector<int> materialSlot(model.materials.size(), -1);
-        std::vector<MeshIOTextureAsset> baseAssets;
-        for (size_t mi = 0; mi < model.materials.size(); ++mi) {
-            const tinygltf::Material &mat = model.materials[mi];
-            const int baseImage = imageOfTexture(mat.pbrMetallicRoughness.baseColorTexture.index);
+        // channels' embedded images are appended after, once each (Target::finish).
+        const auto finite = [](double v, double lo) { return std::isfinite(v) && v >= lo; };
+        auto channelRef = [&](Target &t, int texIndex, MeshIOTextureChannel channel) -> MeshIOMaterialTextureRef {
+            MeshIOMaterialTextureRef ref;
+            const int imageIndex = imageOfTexture(texIndex);
+            const QString uri = resolveImageUri(imageIndex);
+            if (uri.isEmpty())
+                return ref;
+            ref.fileName = QFileInfo(uri).fileName();
+            ref.channel = channel;
+            const auto embedded = embeddedImages.find(imageIndex);
+            if (embedded == embeddedImages.end()) {
+                ref.filePath = uri;
+                return ref;
+            }
+            const auto placed = t.channelAsset.find(imageIndex);
+            if (placed != t.channelAsset.end()) {
+                ref.assetIndex = placed->second;
+            } else {
+                ref.assetIndex = int(t.channelAssets.size());
+                t.channelAsset[imageIndex] = ref.assetIndex;
+                t.channelAssets.push_back(embedded->second);
+            }
+            return ref;
+        };
+        auto slotOf = [&](Target &t, int mi) -> int {
+            if (mi < 0 || mi >= int(model.materials.size()))
+                return -1;
+            const auto known = t.materialSlot.find(mi);
+            if (known != t.materialSlot.end())
+                return known->second;
+            int &slotIndex = t.materialSlot[mi];
+            slotIndex = -1;
+            const tinygltf::Material &mat = model.materials[size_t(mi)];
+            const tinygltf::PbrMetallicRoughness &pbr = mat.pbrMetallicRoughness;
+            const int baseImage = imageOfTexture(pbr.baseColorTexture.index);
             const QString baseUri = resolveImageUri(baseImage);
             if (baseUri.isEmpty())
-                continue;
+                return -1;
             MeshIOMaterialSlot slot;
             slot.name = QString::fromStdString(mat.name).trimmed();
             if (slot.name.isEmpty())
@@ -1319,50 +1442,13 @@ public:
                 slot.baseColorTexture.filePath = baseUri;
             }
             slot.baseColorTexture.fileName = asset.name;
-            slot.baseColorTexture.assetIndex = int(baseAssets.size());
-            materialSlot[mi] = int(baseAssets.size());
-            textureFiles.push_back(baseUri.toStdString());
-            baseAssets.push_back(std::move(asset));
-            materialSet.entries.push_back(std::move(slot));
-        }
-        materialSet.textureAssets = baseAssets;
-        std::unordered_map<int, int> channelAsset;
-        auto channelRef = [&](int texIndex, MeshIOTextureChannel channel) -> MeshIOMaterialTextureRef {
-            MeshIOMaterialTextureRef ref;
-            const int imageIndex = imageOfTexture(texIndex);
-            const QString uri = resolveImageUri(imageIndex);
-            if (uri.isEmpty())
-                return ref;
-            ref.fileName = QFileInfo(uri).fileName();
-            ref.channel = channel;
-            const auto embedded = embeddedImages.find(imageIndex);
-            if (embedded == embeddedImages.end()) {
-                ref.filePath = uri;
-                return ref;
-            }
-            const auto placed = channelAsset.find(imageIndex);
-            if (placed != channelAsset.end()) {
-                ref.assetIndex = placed->second;
-            } else {
-                ref.assetIndex = int(materialSet.textureAssets.size());
-                channelAsset[imageIndex] = ref.assetIndex;
-                materialSet.textureAssets.push_back(embedded->second);
-            }
-            return ref;
-        };
-        const auto finite = [](double v, double lo) { return std::isfinite(v) && v >= lo; };
-        for (size_t mi = 0; mi < model.materials.size(); ++mi) {
-            if (materialSlot[mi] < 0)
-                continue;
-            const tinygltf::Material &mat = model.materials[mi];
-            const tinygltf::PbrMetallicRoughness &pbr = mat.pbrMetallicRoughness;
-            MeshIOMaterialSlot &slot = materialSet.entries[size_t(materialSlot[mi])];
+            slot.baseColorTexture.assetIndex = int(t.materials.textureAssets.size());
             // glTF packs roughness in green and metallic in blue of one image, occlusion in red.
-            slot.normalTexture = channelRef(mat.normalTexture.index, MeshIOTextureChannel::RGB);
-            slot.occlusionTexture = channelRef(mat.occlusionTexture.index, MeshIOTextureChannel::R);
-            slot.roughnessTexture = channelRef(pbr.metallicRoughnessTexture.index, MeshIOTextureChannel::G);
-            slot.metallicTexture = channelRef(pbr.metallicRoughnessTexture.index, MeshIOTextureChannel::B);
-            slot.emissiveTexture = channelRef(mat.emissiveTexture.index, MeshIOTextureChannel::RGB);
+            slot.normalTexture = channelRef(t, mat.normalTexture.index, MeshIOTextureChannel::RGB);
+            slot.occlusionTexture = channelRef(t, mat.occlusionTexture.index, MeshIOTextureChannel::R);
+            slot.roughnessTexture = channelRef(t, pbr.metallicRoughnessTexture.index, MeshIOTextureChannel::G);
+            slot.metallicTexture = channelRef(t, pbr.metallicRoughnessTexture.index, MeshIOTextureChannel::B);
+            slot.emissiveTexture = channelRef(t, mat.emissiveTexture.index, MeshIOTextureChannel::RGB);
             if (finite(mat.normalTexture.scale, 0.0))
                 slot.normalScale = float(mat.normalTexture.scale);
             if (finite(mat.occlusionTexture.strength, 0.0))
@@ -1381,12 +1467,17 @@ public:
                                                      : MeshIOAlphaMode::Opaque;
             if (finite(mat.alphaCutoff, 0.0))
                 slot.alphaCutoff = float(mat.alphaCutoff);
-        }
+            slotIndex = int(t.materials.entries.size());
+            t.textureFiles.push_back(baseUri.toStdString());
+            t.materials.textureAssets.push_back(std::move(asset));
+            t.materials.entries.push_back(std::move(slot));
+            return slotIndex;
+        };
 
         // The color of a primitive's vertices when it has no COLOR_0: its material's base color
         // factor when the material has no slot; a slot keeps its factor itself.
-        auto primitiveBaseColor = [&](int materialIndex) -> vcg::Color4b {
-            if (materialIndex < 0 || materialIndex >= int(model.materials.size()) || materialSlot[size_t(materialIndex)] >= 0)
+        auto primitiveBaseColor = [&](Target &t, int materialIndex) -> vcg::Color4b {
+            if (materialIndex < 0 || materialIndex >= int(model.materials.size()) || slotOf(t, materialIndex) >= 0)
                 return vcg::Color4b::White;
             const auto &factor = model.materials[size_t(materialIndex)].pbrMetallicRoughness.baseColorFactor;
             if (factor.size() < 3)
@@ -1409,6 +1500,10 @@ public:
             const QMatrix4x4 world = parentWorld * nodeLocalMatrix(node);
 
             if (node.mesh >= 0 && node.mesh < int(model.meshes.size())) {
+                // The target the node's mesh goes in, and the matrix baked into its coordinates.
+                const std::pair<Target *, QMatrix4x4> placed = place(node, world);
+                Target *t = placed.first;
+                const QMatrix4x4 &bake = placed.second;
                 const tinygltf::Mesh &srcMesh = model.meshes[size_t(node.mesh)];
                 const int primitiveCount = int(srcMesh.primitives.size());
                 for (int pi = 0; pi < primitiveCount; ++pi) {
@@ -1437,22 +1532,21 @@ public:
                     }
                     const auto nIt = prim.attributes.find("NORMAL");
                     if (nIt != prim.attributes.end() && makeAccessorView(model, nIt->second, nrmView) && nrmView.componentCount >= 3)
-                        hasVertexNormals = true;
+                        t->hasVertexNormals = true;
                     const auto uvIt = prim.attributes.find("TEXCOORD_0");
                     if (uvIt != prim.attributes.end() && makeAccessorView(model, uvIt->second, uvView) && uvView.componentCount >= 2)
-                        hasWedgeTexCoords = true;
+                        t->hasWedgeTexCoords = true;
                     const auto cIt = prim.attributes.find("COLOR_0");
                     if (cIt != prim.attributes.end() && makeAccessorView(model, cIt->second, colView) && colView.componentCount >= 3)
-                        hasVertexColors = true;
+                        t->hasVertexColors = true;
                     const bool hasIndices = (prim.indices >= 0) && makeAccessorView(model, prim.indices, idxView);
 
-                    const int texSlot = prim.material >= 0 && prim.material < int(materialSlot.size())
-                        ? materialSlot[size_t(prim.material)] : -1;
-                    const vcg::Color4b baseColor = primitiveBaseColor(prim.material);
-                    const QMatrix3x3 normalMat = world.normalMatrix();
+                    const int texSlot = slotOf(*t, prim.material);
+                    const vcg::Color4b baseColor = primitiveBaseColor(*t, prim.material);
+                    const QMatrix3x3 normalMat = bake.normalMatrix();
                     // A mirroring transform (a negative scale) turns counter-clockwise triangles
                     // clockwise: their corners are swapped so that they still face out.
-                    const bool mirrored = world.determinant() < 0.0f;
+                    const bool mirrored = bake.determinant() < 0.0f;
 
                     auto indexAt = [&](size_t i, uint32_t &dst) -> bool {
                         if (hasIndices)
@@ -1479,29 +1573,29 @@ public:
                     }
 
                     // Batch-allocate all new vertices at once.
-                    const int baseVert = mesh.VN();
+                    const int baseVert = t->mesh.VN();
                     if (localCount > 0) {
-                        vcg::tri::Allocator<VCGMesh>::AddVertices(mesh, localCount);
+                        vcg::tri::Allocator<VCGMesh>::AddVertices(t->mesh, localCount);
                         for (uint32_t si = 0; si < posView.count; ++si) {
                             const int li = srcToLocal[si];
                             if (li < 0)
                                 continue;
                             const int di = baseVert + li;
                             const QVector3D p = readVec3(posView, si);
-                            const QVector4D wp = world * QVector4D(p, 1.0f);
-                            mesh.vert[di].P() = VCGMesh::CoordType(wp.x(), wp.y(), wp.z());
+                            const QVector4D wp = bake * QVector4D(p, 1.0f);
+                            t->mesh.vert[di].P() = VCGMesh::CoordType(wp.x(), wp.y(), wp.z());
 
                             if (nrmView.valid && si < nrmView.count) {
                                 QVector3D n = mulMat3Vec3(normalMat, readVec3(nrmView, si));
                                 if (!qFuzzyIsNull(n.lengthSquared()))
                                     n.normalize();
-                                mesh.vert[di].N() = VCGMesh::CoordType(n.x(), n.y(), n.z());
+                                t->mesh.vert[di].N() = VCGMesh::CoordType(n.x(), n.y(), n.z());
                             }
 
                             if (colView.valid && si < colView.count) {
-                                mesh.vert[di].C() = readColor4b(colView, si, baseColor);
+                                t->mesh.vert[di].C() = readColor4b(colView, si, baseColor);
                             } else {
-                                mesh.vert[di].C() = baseColor;
+                                t->mesh.vert[di].C() = baseColor;
                             }
                         }
                     }
@@ -1520,13 +1614,13 @@ public:
                                 segments.emplace_back(baseVert + srcToLocal[a], baseVert + srcToLocal[b]);
                         }
                         if (!segments.empty()) {
-                            auto ei = vcg::tri::Allocator<VCGMesh>::AddEdges(mesh, segments.size());
+                            auto ei = vcg::tri::Allocator<VCGMesh>::AddEdges(t->mesh, segments.size());
                             for (const auto &segment : segments) {
-                                ei->V(0) = &mesh.vert[size_t(segment.first)];
-                                ei->V(1) = &mesh.vert[size_t(segment.second)];
+                                ei->V(0) = &t->mesh.vert[size_t(segment.first)];
+                                ei->V(1) = &t->mesh.vert[size_t(segment.second)];
                                 ++ei;
                             }
-                            hasEdges = true;
+                            t->hasEdges = true;
                         }
                     }
 
@@ -1534,10 +1628,10 @@ public:
                     if (mode == TINYGLTF_MODE_TRIANGLES) {
                         const size_t triCount = totalIdxCount / 3;
                         if (triCount > 0) {
-                            const int baseFace = mesh.FN();
-                            vcg::tri::Allocator<VCGMesh>::AddFaces(mesh, triCount);
+                            const int baseFace = t->mesh.FN();
+                            vcg::tri::Allocator<VCGMesh>::AddFaces(t->mesh, triCount);
                             for (size_t ti = 0; ti < triCount; ++ti) {
-                                auto &f = mesh.face[baseFace + ti];
+                                auto &f = t->mesh.face[baseFace + ti];
                                 uint32_t idx[3] = { 0, 0, 0 };
                                 // A triangle with a bad index is dropped: deleted, not left
                                 // allocated with no vertices (the document compacts it away).
@@ -1545,7 +1639,7 @@ public:
                                  || !indexAt(ti * 3 + 1, idx[1])
                                  || !indexAt(ti * 3 + 2, idx[2])
                                  || idx[0] >= posView.count || idx[1] >= posView.count || idx[2] >= posView.count) {
-                                    vcg::tri::Allocator<VCGMesh>::DeleteFace(mesh, f);
+                                    vcg::tri::Allocator<VCGMesh>::DeleteFace(t->mesh, f);
                                     continue;
                                 }
                                 if (mirrored)
@@ -1556,14 +1650,14 @@ public:
                                     srcToLocal[idx[2]]
                                 };
                                 if (li[0] < 0 || li[1] < 0 || li[2] < 0) {
-                                    vcg::tri::Allocator<VCGMesh>::DeleteFace(mesh, f);
+                                    vcg::tri::Allocator<VCGMesh>::DeleteFace(t->mesh, f);
                                     continue;
                                 }
-                                f.V(0) = &mesh.vert[baseVert + li[0]];
-                                f.V(1) = &mesh.vert[baseVert + li[1]];
-                                f.V(2) = &mesh.vert[baseVert + li[2]];
+                                f.V(0) = &t->mesh.vert[baseVert + li[0]];
+                                f.V(1) = &t->mesh.vert[baseVert + li[1]];
+                                f.V(2) = &t->mesh.vert[baseVert + li[2]];
                                 if (uvView.valid) {
-                                    hasWedgeTexCoords = true;
+                                    t->hasWedgeTexCoords = true;
                                     const int wedgeSlot = texSlot;
                                     for (int c = 0; c < 3; ++c) {
                                         const QVector2D uv =
@@ -1614,28 +1708,12 @@ public:
                 processNode(int(ni), identity);
         }
 
-        if (mesh.VN() == 0) {
+        if (targets.empty() || std::all_of(targets.begin(), targets.end(), [](const auto &t) { return t->mesh.VN() == 0; })) {
             reportProgress(cb, 0, QObject::tr("glTF error: no supported geometry could be imported."));
             return kErrInvalidData;
         }
-
-        mesh.textures = textureFiles;
-
-        if (hasEdges)
-            loadMask |= vcg::tri::io::Mask::IOM_EDGEINDEX;
-        if (hasVertexNormals)
-            loadMask |= vcg::tri::io::Mask::IOM_VERTNORMAL;
-        if (hasVertexColors)
-            loadMask |= vcg::tri::io::Mask::IOM_VERTCOLOR;
-        if (hasWedgeTexCoords)
-            loadMask |= vcg::tri::io::Mask::IOM_WEDGTEXCOORD;
-        if (hasWedgeTexCoords && textureFiles.size() > 1)
-            loadMask |= vcg::tri::io::Mask::IOM_WEDGTEXMULTI;
-
-        if (outLoadMask)
-            *outLoadMask = loadMask;
-        if (outMaterialSet)
-            *outMaterialSet = materialSet;
+        for (const auto &t : targets)
+            t->finish();
 
         if (skippedUnsupportedPrimitiveCount > 0) {
             reportProgress(
@@ -1672,6 +1750,7 @@ public:
         return 0;
     }
 
+public:
     QString filterString() const override
     {
         return QObject::tr("glTF Files (*.gltf *.glb)");

@@ -1100,6 +1100,12 @@ bool Document::holdsScenes(const QString &filename) const
     return plugin && plugin->holdsScenes(filename);
 }
 
+bool Document::savesScenes(const QString &filename) const
+{
+    const MeshIOPlugin *plugin = m_pluginManager ? m_pluginManager->pluginForSave(filename) : nullptr;
+    return plugin && plugin->savesScenes(filename);
+}
+
 int Document::importLayers(const QString &filename, QString *errorMessage, const MeshFilterParameterValues &options)
 {
     const auto fail = [&](const QString &why, int code) {
@@ -1203,8 +1209,8 @@ int Document::exportVisibleLayers(const QString &filename, QString *errorMessage
         return code;
     };
     const MeshIOPlugin *plugin = m_pluginManager->pluginForSave(filename);
-    if (!plugin || !plugin->holdsScenes(filename))
-        return fail(tr(".%1 files hold no scene of layers").arg(QFileInfo(filename).suffix().toLower()), -1);
+    if (!plugin || !plugin->savesScenes(filename))
+        return fail(tr(".%1 files cannot be written as a scene of layers").arg(QFileInfo(filename).suffix().toLower()), -1);
 
     // What each visible layer hands the exporter, as saveMesh prepares it for one; the texture
     // lists live here for as long as the views point at them.

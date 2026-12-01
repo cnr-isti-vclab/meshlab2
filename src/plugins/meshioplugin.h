@@ -375,9 +375,17 @@ public:
     }
 
     // Whether the format holds a scene: several layers, each with its matrix and label, which
-    // loadScene reads as layers and saveScene writes from them (docs/design/proposals/
-    // usd_support.md §5). load() and save() still read and write one mesh, the scene flattened.
+    // loadScene reads as layers (docs/design/proposals/usd_support.md §5). load() still reads
+    // one mesh, the scene flattened.
     virtual bool holdsScenes(const QString &filename) const
+    {
+        (void) filename;
+        return false;
+    }
+    // Whether saveScene writes layers as such a scene. Apart from holdsScenes: a format may be
+    // read as layers and not written (FBX, which is import only; glTF, whose writer saves one
+    // mesh).
+    virtual bool savesScenes(const QString &filename) const
     {
         (void) filename;
         return false;
