@@ -936,16 +936,10 @@ public:
         VCGMesh &mesh,
         vcg::CallBackPos *cb,
         int *outLoadMask,
-        MeshIOMaterialSet *outMaterialSet,
-        MeshIOLoadContext &context) const override
+        MeshIOMaterialSet *outMaterialSet) const override
     {
-        const int err = load(filename, mesh, cb, outLoadMask, outMaterialSet);
-        // The glTF specification measures every distance in meters, with +Y up.
-        if (err == 0) {
-            context.unit = LengthUnit::Meter;
-            UpAxisOption::apply(mesh, true, context);
-        }
-        return err;
+        MeshIOLoadContext context;
+        return load(filename, mesh, cb, outLoadMask, outMaterialSet, context);
     }
 
     int load(
@@ -953,7 +947,8 @@ public:
         VCGMesh &mesh,
         vcg::CallBackPos *cb,
         int *outLoadMask,
-        MeshIOMaterialSet *outMaterialSet) const override
+        MeshIOMaterialSet *outMaterialSet,
+        MeshIOLoadContext &context) const override
     {
         if (outLoadMask)
             *outLoadMask = 0;
@@ -964,7 +959,9 @@ public:
         // Every mesh node into one mesh, its world matrix baked into its coordinates.
         std::vector<std::unique_ptr<Target>> targets;
         targets.push_back(std::make_unique<Target>(mesh));
+        int meshNodes = 0;
         const int err = importModel(filename, cb, [&](const tinygltf::Node &, const QMatrix4x4 &world) {
+            ++meshNodes;
             return std::pair<Target *, QMatrix4x4>(targets.front().get(), world);
         }, targets);
         if (err != 0)
@@ -973,6 +970,10 @@ public:
             *outLoadMask = targets.front()->mask();
         if (outMaterialSet)
             *outMaterialSet = std::move(targets.front()->materials);
+        context.sceneLayerCount = meshNodes;
+        // The glTF specification measures every distance in meters, with +Y up.
+        context.unit = LengthUnit::Meter;
+        UpAxisOption::apply(mesh, true, context);
         return 0;
     }
 

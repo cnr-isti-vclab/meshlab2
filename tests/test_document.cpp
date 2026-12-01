@@ -5216,6 +5216,16 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
 #endif
 }
 
+namespace {
+// Whether any line of the document's log contains text.
+bool logContains(const Document &doc, const QString &text)
+{
+    return std::any_of(doc.logMessages().begin(), doc.logMessages().end(),
+        [&](const Document::LogEntry &e) { return e.message.contains(text); });
+}
+
+} // namespace
+
 #if __has_include(<laszip/laszip_api.h>)
 namespace {
 
@@ -5298,12 +5308,6 @@ int lasGridIndex(const vcg::Point3d &origin, const vcg::Point3f &p, double *erro
     if (error)
         *error = (local - vcg::Point3d(i * 0.001, j * 0.001, 0)).Norm();
     return int(j * 100 + i);
-}
-
-bool logContains(const Document &doc, const QString &text)
-{
-    return std::any_of(doc.logMessages().begin(), doc.logMessages().end(),
-        [&](const Document::LogEntry &e) { return e.message.contains(text); });
 }
 
 } // namespace
@@ -5665,6 +5669,7 @@ Connections:  {
     QCOMPARE(flat.loadMesh(path), 0);
     QCOMPARE(flat.meshCount(), 1);
     QCOMPARE(flat.mesh(0).mesh.FN(), 3);
+    QVERIFY(logContains(flat, QStringLiteral("holds 2 meshes, merged into this layer")));
     bool movedCorner = false;
     for (const VCGVertex &v : flat.mesh(0).mesh.vert)
         movedCorner |= (v.cP() - VCGMesh::CoordType(11, 1, 0)).Norm() < 1e-5f;
@@ -5765,6 +5770,8 @@ void DocumentTests::gltfNodeMatricesAndMirroring()
     QCOMPARE(doc.loadMesh(path), 0);
     const VCGMesh &mesh = doc.mesh(0).mesh;
     QCOMPARE(mesh.FN(), 2);
+    // Opened, its two meshes are merged, and the log says where to read them apart.
+    QVERIFY(logContains(doc, QStringLiteral("holds 2 meshes, merged into this layer: File > Import Layers")));
     bool translatedCorner = false, mirroredCorner = false;
     for (const VCGVertex &v : mesh.vert) {
         translatedCorner |= (v.cP() - VCGMesh::CoordType(11, 20, 30)).Norm() < 1e-5f;

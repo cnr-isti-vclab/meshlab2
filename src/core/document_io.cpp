@@ -238,6 +238,12 @@ void Document::logLoadContext(const MeshIOLoadContext &context, const MeshIOPlug
     const QString fileName = QFileInfo(filename).fileName();
     for (const QString &message : context.messages)
         writeLog(tr("'%1': %2").arg(fileName, message), LogSource::Application);
+    if (context.sceneLayerCount > 1)
+        writeLog(tr("'%1' holds %2 meshes, merged into this layer: File > Import Layers reads each "
+                    "as a layer of its own, placed by its matrix.")
+                     .arg(fileName)
+                     .arg(context.sceneLayerCount),
+            LogSource::Application);
     if (context.options.isEmpty())
         return;
     QStringList used;

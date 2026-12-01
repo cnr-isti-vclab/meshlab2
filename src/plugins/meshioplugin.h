@@ -152,6 +152,10 @@ struct MeshIOLoadContext
     // Out: what the load did that the log should keep -- the importer's progress callback
     // only shows a passing line.
     QStringList messages;
+    // Out, from a format that holds scenes (holdsScenes): how many layers loadScene would make
+    // of the file that load() has just merged into one. Above 1 the Document says that Import
+    // Layers reads them apart.
+    int sceneLayerCount = 0;
 };
 
 // Whether a box lies too far from zero for float coordinates: the float step at its centre is

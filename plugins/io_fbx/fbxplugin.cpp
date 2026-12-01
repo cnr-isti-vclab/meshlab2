@@ -116,6 +116,9 @@ public:
         return layers.empty() ? kErrNoGeometry : 0;
     }
 
+    // How many mesh nodes the last walk read: layers of their own for runLayers, merged by run.
+    int placedCount() const { return m_placedCount; }
+
 private:
     struct MaterialInfo {
         int slot = -1;
@@ -196,6 +199,7 @@ private:
             report(m_cb, 10 + int(80 * (i + 1) / m_scene.nodes.count), QObject::tr("Reading FBX meshes...") + QStringLiteral("\r"));
         }
         m_t = nullptr;
+        m_placedCount = meshNodes;
         if (skippedInvisible > 0)
             m_messages << QObject::tr("skipped %1 invisible node(s).").arg(skippedInvisible);
         if (skippedOther > 0)
@@ -425,6 +429,7 @@ private:
     QStringList &m_messages;
     Target *m_t = nullptr;   // the mesh being filled, during walk()
     bool m_averagedNormals = false;
+    int m_placedCount = 0;
     int m_texturedMaterials = 0;
     int m_pointFaces = 0;
     QSet<QString> m_dropped;
@@ -470,6 +475,7 @@ public:
         Importer importer(filename, *scene, cb, context.messages);
         if (const int status = importer.run(mesh, outLoadMask, outMaterialSet))
             return status;
+        context.sceneLayerCount = importer.placedCount();
         UpAxisOption::apply(mesh, isYUp(*scene), context);
         context.unit = fileUnit(*scene, context.messages);
         return 0;
