@@ -726,7 +726,8 @@ MainWindow::MainWindow(QWidget *parent)
         if (m_renderWidgets.isEmpty())
             return {};
         RenderWidget *v = m_renderWidgets.constFirst();
-        return { v->trackballCenter(), v->cameraEyePosition(), v->cameraViewDirection() };
+        return { v->trackballCenter(), v->cameraEyePosition(), v->cameraViewDirection(),
+                 v->renderSettings().environmentOrientation };
     });
     // The current view's camera, the view a filter's camera result goes back to.
     m_filterPanel->setCameraStateProvider([this]() -> QString {

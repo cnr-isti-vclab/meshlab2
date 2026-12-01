@@ -117,10 +117,13 @@ std::optional<AmbientLighting> ambientLighting(
     // Each ray stands for an equal share of the sphere, and reads the map averaged over it, so
     // that a small bright source is not missed by every ray or caught by one.
     const float rayShare = 4.0f * 3.14159265f / float(lighting.directions.size());
-    // The map is fixed to the scene: a ray in the layer's frame goes to the world, then is
-    // turned as the view turns the map (RenderWidget, environmentRotation about +Y).
+    // The map is fixed to the scene: a ray in the layer's frame goes to the world, then into
+    // the map's frame by the inverse of its orientation, a rotation vector (the axis, its
+    // length the angle in degrees) for the view's environmentOrientation.
+    const QVector3D turn = params.getPoint3f(QStringLiteral("environment_orientation"));
     QMatrix4x4 toMap;
-    toMap.rotate(-float(params.getDouble(QStringLiteral("environment_rotation"))), 0.0f, 1.0f, 0.0f);
+    if (turn.length() > 0.0f)
+        toMap.rotate(-turn.length(), turn.normalized());
     toMap = toMap * layerToWorld;
     double total = 0.0;
     lighting.radiance.resize(lighting.directions.size());

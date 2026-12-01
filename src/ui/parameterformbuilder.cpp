@@ -643,7 +643,7 @@ class Point3fEditor : public QWidget
 {
 public:
     explicit Point3fEditor(
-        const QString &role, // "point" or "direction"
+        const QString &role, // "point", "direction", "axis" or "rotation"
         Document *doc,
         std::function<ParameterFormBuilder::ViewContext()> viewContextProvider,
         QWidget *parent = nullptr)
@@ -721,6 +721,7 @@ public:
             { QStringLiteral("bboxCenter"), QT_TR_NOOP("Mesh BBox Center") },
             { QStringLiteral("viewDirection"), QT_TR_NOOP("View Direction") },
             { QStringLiteral("origin"), QT_TR_NOOP("Origin") },
+            { QStringLiteral("viewEnvironment"), QT_TR_NOOP("View's Environment") },
         };
         const auto it = kTokenLabels.constFind(token);
         if (it == kTokenLabels.constEnd())
@@ -800,6 +801,10 @@ private:
             m_presets.push_back({ QObject::tr("Y Axis"), QVector3D(0, 1, 0), false });
             m_presets.push_back({ QObject::tr("Z Axis"), QVector3D(0, 0, 1), false });
             m_presets.push_back({ QObject::tr("View Direction"),  {}, true });
+        } else if (m_role == QStringLiteral("rotation")) {
+            // A rotation vector: the axis, its length the angle in degrees
+            m_presets.push_back({ QObject::tr("None"), QVector3D(0, 0, 0), false });
+            m_presets.push_back({ QObject::tr("View's Environment"), {}, true });
         } else if (m_role == QStringLiteral("direction")) {
             m_presets.push_back({ QObject::tr("+X Axis"),  QVector3D( 1, 0, 0), false });
             m_presets.push_back({ QObject::tr("-X Axis"),  QVector3D(-1, 0, 0), false });
@@ -868,7 +873,15 @@ private:
             && m_doc->currentMeshIndex() >= 0
             && m_doc->currentMeshIndex() < m_doc->meshCount();
 
-        if (m_role == QStringLiteral("direction") || m_role == QStringLiteral("axis")) {
+        if (m_role == QStringLiteral("rotation")) {
+            if (p.label == QObject::tr("View's Environment") && m_viewContextProvider) {
+                float x = 0.0f, y = 0.0f, z = 0.0f, degrees = 0.0f;
+                m_viewContextProvider().environmentOrientation.normalized().getAxisAndAngle(
+                    &x, &y, &z, &degrees);
+                setSpinsQuiet(QVector3D(x, y, z).normalized() * degrees);
+                return;
+            }
+        } else if (m_role == QStringLiteral("direction") || m_role == QStringLiteral("axis")) {
             if (p.label == QObject::tr("View Direction") && m_viewContextProvider) {
                 setSpinsQuiet(m_viewContextProvider().viewDirection);
                 return;

@@ -3,6 +3,7 @@
 #include "document.h"
 
 #include <QObject>
+#include <QQuaternion>
 #include <QVector3D>
 
 #include <functional>
@@ -28,6 +29,8 @@ public:
         QVector3D trackballCenter;
         QVector3D eyePosition;
         QVector3D viewDirection;
+        // The view's environmentOrientation (RenderSettings)
+        QQuaternion environmentOrientation;
     };
 
     // Everything the document-coupled editors need. A caller with no document — the
