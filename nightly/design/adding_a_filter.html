@@ -455,9 +455,15 @@ than only in its help text:</p>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">enabledWhen</span></code> names a <strong>bool</strong> parameter in the same filter; the editor greys out while
-that bool is false, and a leading <code class="docutils literal notranslate"><span class="pre">!</span></code> inverts it. An unknown or non-bool id leaves the
-row enabled, so a typo cannot strand a control. Conditions on enum choices or numeric
-values are not expressible — keep describing those in <code class="docutils literal notranslate"><span class="pre">help</span></code>.</p>
+that bool is false, and a leading <code class="docutils literal notranslate"><span class="pre">!</span></code> inverts it. It can also name an <strong>enum</strong> and the
+options it is enabled for, separated by <code class="docutils literal notranslate"><span class="pre">|</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;enabledWhen&quot;:</span> <span class="pre">&quot;lighting=cone&quot;</span></code>. An unknown
+id, or one of the wrong type, leaves the row enabled, so a typo cannot strand a control;
+<code class="docutils literal notranslate"><span class="pre">test_filter_descriptors.cpp</span></code> catches both. Conditions on numeric values are not
+expressible — keep describing those in <code class="docutils literal notranslate"><span class="pre">help</span></code>.</p>
+<p>An enum whose options are not known when the descriptor is written lists them at run time:
+<code class="docutils literal notranslate"><span class="pre">&quot;enumOptions&quot;:</span> <span class="pre">&quot;&#64;environmentMaps&quot;</span></code> offers the installed environment maps, the default first
+(<code class="docutils literal notranslate"><span class="pre">resolvedEnumOptions</span></code>, <code class="docutils literal notranslate"><span class="pre">meshfilterplugin.h</span></code>). When the source has nothing to list, the
+parameter takes the empty value, and the filter refuses only if it needs it.</p>
 <p><code class="docutils literal notranslate"><span class="pre">provenance</span></code> is optional and declared once for every filter supplied by a
 third-party project. It is shown in the in-app help and generated documentation.
 When <code class="docutils literal notranslate"><span class="pre">integration</span></code> names a Git submodule, its gitlink is the authoritative exact

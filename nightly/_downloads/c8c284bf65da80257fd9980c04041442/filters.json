@@ -296,6 +296,38 @@
       "outputModifies": ["VQ"]
     },
     {
+      "id": "normalize_vertex_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Normalize Vertex Scalar",
+      "pythonName": "normalize_vertex_scalar",
+      "shortDescription": "Rescale the vertex scalar linearly to the range 0 to 1.",
+      "longDescriptionMarkdown": "Rescale the per-vertex scalar linearly so that its lowest value becomes 0 and its highest 1, keeping the order of the values. With a percentile crop, the values below the given percentile and above the opposite one are first clamped to them, so that a few outliers do not squeeze every other value into a narrow band. Useful before feeding a scalar to a material input that reads it as 0 to 1, such as the PBR material's occlusion, roughness or metallic. Refuses a scalar that is the same everywhere.",
+      "tags": ["quality", "vertex", "scalar", "range"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexQuality": true },
+      "parameters": [
+        { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 49.0, "decimals": 3 }
+      ],
+      "outputModifies": ["VQ"]
+    },
+    {
+      "id": "normalize_face_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Normalize Face Scalar",
+      "pythonName": "normalize_face_scalar",
+      "shortDescription": "Rescale the face scalar linearly to the range 0 to 1.",
+      "longDescriptionMarkdown": "Rescale the per-face scalar linearly so that its lowest value becomes 0 and its highest 1, keeping the order of the values. With a percentile crop, the values below the given percentile and above the opposite one are first clamped to them, so that a few outliers do not squeeze every other value into a narrow band. Useful before feeding a scalar to a material input that reads it as 0 to 1, such as the PBR material's occlusion, roughness or metallic. Refuses a scalar that is the same everywhere.",
+      "tags": ["quality", "face", "scalar", "range"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireFaceQuality": true },
+      "parameters": [
+        { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 49.0, "decimals": 3 }
+      ],
+      "outputModifies": ["FQ"]
+    },
+    {
       "id": "clamp_vertex_scalar_gradient",
       "categories": ["Attribute/Scalar"],
       "name": "Clamp Vertex Scalar Gradient",

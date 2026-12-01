@@ -921,23 +921,27 @@ display name leads with a word that is not here.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">normal</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">normals</span> <span class="pre">direction</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Layer matrix</p></td>
+<tr class="row-even"><td><p>The PBR material’s inputs (UI labels, 2026-11-30)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Base</span> <span class="pre">color</span></code>, <code class="docutils literal notranslate"><span class="pre">Metallic</span></code>, <code class="docutils literal notranslate"><span class="pre">Roughness</span></code>, <code class="docutils literal notranslate"><span class="pre">Occlusion</span></code>, <code class="docutils literal notranslate"><span class="pre">Normal</span> <span class="pre">map</span></code>, as glTF and USD name them. A source that is a number is <code class="docutils literal notranslate"><span class="pre">Value</span></code>, one that is the layer’s scalar <code class="docutils literal notranslate"><span class="pre">Scalar</span></code>, the file’s material <code class="docutils literal notranslate"><span class="pre">Material</span></code>; the number beside a source is unlabelled and its tooltip says what it does</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Albedo</span></code>, <code class="docutils literal notranslate"><span class="pre">Diffuse</span> <span class="pre">color</span></code>, <code class="docutils literal notranslate"><span class="pre">AO</span> <span class="pre">Map</span></code>, <code class="docutils literal notranslate"><span class="pre">Roughness</span> <span class="pre">Map</span></code>, <code class="docutils literal notranslate"><span class="pre">Rough</span> <span class="pre">fac</span></code>, <code class="docutils literal notranslate"><span class="pre">Constant</span></code> for a number</p></td>
+</tr>
+<tr class="row-odd"><td><p>Layer matrix</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">matrix</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">transformation</span> <span class="pre">matrix</span></code> (verbose), <code class="docutils literal notranslate"><span class="pre">xform</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Layer/file stored state (2026-11-18)</p></td>
+<tr class="row-even"><td><p>Layer/file stored state (2026-11-18)</p></td>
 <td><p><strong>Saved</strong> (the file holds this state), <strong>Modified</strong> (changes since saving), <strong>Not saved</strong> (no file holds it yet); table heading <strong>Status</strong>. The same labels apply to textures and raster planes</p></td>
 <td><p>Filled/hollow dots, <code class="docutils literal notranslate"><span class="pre">D</span></code>/<code class="docutils literal notranslate"><span class="pre">G</span></code>, or <code class="docutils literal notranslate"><span class="pre">New</span></code> (does not say whether a file holds it)</p></td>
 </tr>
-<tr class="row-even"><td><p>1D abstraction of a shape</p></td>
+<tr class="row-odd"><td><p>1D abstraction of a shape</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">curve</span> <span class="pre">skeleton</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">skeleton</span></code> alone, <code class="docutils literal notranslate"><span class="pre">morphological</span> <span class="pre">skeleton</span></code>, <code class="docutils literal notranslate"><span class="pre">medial</span> <span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">centerline</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Graph of the level-set components of a scalar field</p></td>
+<tr class="row-even"><td><p>Graph of the level-set components of a scalar field</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Reeb</span> <span class="pre">graph</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">contour</span> <span class="pre">tree</span></code> (the special case of a simply connected domain, which has no cycles)</p></td>
 </tr>
-<tr class="row-even"><td><p>Loops around a handle / around a tunnel of a closed surface</p></td>
+<tr class="row-odd"><td><p>Loops around a handle / around a tunnel of a closed surface</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">handle</span> <span class="pre">loop</span></code>, <code class="docutils literal notranslate"><span class="pre">tunnel</span> <span class="pre">loop</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">meridian</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> (torus-only), <code class="docutils literal notranslate"><span class="pre">generator</span></code> (any basis loop, not classified)</p></td>
 </tr>
