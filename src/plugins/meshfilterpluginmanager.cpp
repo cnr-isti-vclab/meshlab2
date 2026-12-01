@@ -41,8 +41,9 @@ constexpr QLatin1StringView kKeySeparator("::");
 // the three sides each face carries -- only when the filter says it marks them or some
 // are marked already.
 QString selectionSummaryFor(
-    const VCGMesh &mesh, const QStringList &outputModifies)
+    const Document::MeshEntry &entry, const QStringList &outputModifies)
 {
+    const VCGMesh &mesh = entry.mesh;
     using Sel = vcg::tri::UpdateSelection<VCGMesh>;
 
     QStringList parts;
@@ -55,8 +56,15 @@ QString selectionSummaryFor(
 
     if (mesh.VN() > 0)
         add(Sel::VertexCount(mesh), size_t(mesh.VN()), QObject::tr("vertices"));
-    if (mesh.FN() > 0)
+    // A polygon mesh counts in polygons, as the layer panel does. Counted afresh rather than
+    // read from polygonFaceCount, which is brought up to date only once the run is over.
+    if (mesh.FN() > 0 && entry.polygonFaceCount >= 0) {
+        using Clean = vcg::tri::Clean<VCGMesh>;
+        add(size_t(Clean::CountBitLargePolygons(mesh, true)),
+            size_t(Clean::CountBitLargePolygons(mesh)), QObject::tr("faces"));
+    } else if (mesh.FN() > 0) {
         add(Sel::FaceCount(mesh), size_t(mesh.FN()), QObject::tr("faces"));
+    }
     if (mesh.EN() > 0)
         add(Sel::EdgeCount(mesh), size_t(mesh.EN()), QObject::tr("edges"));
 
@@ -85,6 +93,66 @@ QString selectionSummaryFor(
     if (!parts.isEmpty())
         listed = QObject::tr("%1 and %2").arg(parts.join(QStringLiteral(", ")), listed);
     return QObject::tr("Selection now contains %1.").arg(listed);
+}
+
+// A polygon mesh is stored as triangles whose internal diagonals are faux edges, and most
+// selections are computed per triangle -- by a screen region, a scalar, a dilation -- so a
+// run can leave half a quad selected, which is no face of the polygon mesh at all. Settled
+// per polygon by what the run did to it: a polygon it added a triangle to is taken whole, a
+// polygon it took one from is dropped whole, and the rest stay as they were. Deciding by
+// the change rather than by the result is what lets a subtraction work: growing every
+// partial polygon would put back what an erosion had just taken from half a quad.
+// `before` is the face selection before the run, by face index. Empty -- for a filter that
+// replaces the selection -- or of another size -- a run that changed the number of faces --
+// it leaves nothing to compare, and every partial polygon is taken.
+void keepPolygonsWhole(VCGMesh &m, const std::vector<bool> &before)
+{
+    const size_t n = m.face.size();
+    const bool comparable = before.size() == n;
+    std::vector<bool> now(n), added(n), removed(n);
+    bool anyAdded = false;
+    bool anyRemoved = false;
+    for (size_t i = 0; i < n; ++i) {
+        const VCGFace &f = m.face[i];
+        // A face with no faux edge is a polygon of its own, whole whatever happened to it.
+        if (f.IsD() || !(f.IsF(0) || f.IsF(1) || f.IsF(2))) {
+            now[i] = !f.IsD() && f.IsS();
+            continue;
+        }
+        const bool was = comparable && before[i];
+        now[i] = f.IsS();
+        added[i] = now[i] && !was;
+        removed[i] = !now[i] && was;
+        anyAdded = anyAdded || added[i];
+        anyRemoved = anyRemoved || removed[i];
+    }
+    if (!anyAdded && !anyRemoved)
+        return;
+
+    const bool hadFF = m.face.IsFFAdjacencyEnabled();
+    if (!hadFF)
+        m.face.EnableFFAdjacency();
+    vcg::tri::UpdateTopology<VCGMesh>::FaceFace(m);
+    // The polygons the given faces belong to.
+    const auto polygonsOf = [&](const std::vector<bool> &faces) {
+        for (size_t i = 0; i < n; ++i) {
+            if (!m.face[i].IsD())
+                faces[i] ? m.face[i].SetS() : m.face[i].ClearS();
+        }
+        vcg::tri::UpdateSelection<VCGMesh>::FacePolygonExpand(m);
+        std::vector<bool> polygons(n);
+        for (size_t i = 0; i < n; ++i)
+            polygons[i] = !m.face[i].IsD() && m.face[i].IsS();
+        return polygons;
+    };
+    const std::vector<bool> taken = anyAdded ? polygonsOf(added) : std::vector<bool>(n);
+    const std::vector<bool> dropped = anyRemoved ? polygonsOf(removed) : std::vector<bool>(n);
+    for (size_t i = 0; i < n; ++i) {
+        if (!m.face[i].IsD())
+            (taken[i] || (now[i] && !dropped[i])) ? m.face[i].SetS() : m.face[i].ClearS();
+    }
+    if (!hadFF)
+        m.face.DisableFFAdjacency();
 }
 
 // ---------------------------------------------------------------------------
@@ -1102,9 +1170,17 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
         && typedParams.getEnum(QString::fromLatin1(TransformResults::kParameterId))
                == QLatin1String(TransformResults::kBakePositions);
     QHash<std::uint64_t, QMatrix4x4> transformBefore;
+    // The face selection of every polygon mesh, for keepPolygonsWhole.
+    QHash<std::uint64_t, std::vector<bool>> polygonSelectionBefore;
     for (int i = 0; i < doc.meshCount(); ++i) {
         const Document::MeshEntry &entry = doc.mesh(i);
         selectionRevisionBefore.insert(entry.meshId, entry.selectionRevision);
+        if (entry.polygonFaceCount >= 0) {
+            std::vector<bool> &faces = polygonSelectionBefore[entry.meshId];
+            faces.reserve(entry.mesh.face.size());
+            for (const VCGFace &f : entry.mesh.face)
+                faces.push_back(!f.IsD() && f.IsS());
+        }
         meshNamesBefore << entry.name;
         meshIdsBefore.insert(entry.meshId);
         if (bakeTransforms)
@@ -1175,6 +1251,19 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
             }
         }
 
+        // Before the incremental OR-back: the saved selection is whole polygons already, and a
+        // filter that can be incremental computes its selection from nothing, so what it
+        // selected is all new -- an empty `before` says so.
+        for (int i = 0; i < doc.meshCount(); ++i) {
+            Document::MeshEntry &entry = doc.mesh(i);
+            const auto before = polygonSelectionBefore.constFind(entry.meshId);
+            if (before != polygonSelectionBefore.constEnd()
+                && selectionRevisionBefore.value(entry.meshId) != entry.selectionRevision) {
+                keepPolygonsWhole(entry.mesh, targetDescriptor->incrementalSelection
+                                                  ? std::vector<bool>() : before.value());
+            }
+        }
+
         // OR back the previously saved selection (if incremental was requested).
         if (saveSelection) {
             const int meshIdx = doc.currentMeshIndex();
@@ -1211,7 +1300,7 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
                 continue;
             }
             const QString summary =
-                selectionSummaryFor(entry.mesh, targetDescriptor->outputModifies);
+                selectionSummaryFor(entry, targetDescriptor->outputModifies);
             if (!summary.isEmpty())
                 selectionSummaries.push_back({ entry.name, summary });
         }

@@ -1,11 +1,17 @@
-# Edge Support
+> **Historical record, 2026-12-01.** The second half of the Edge Support
+> proposal, as it stood when its last stage had shipped: stage 4 (the polyline
+> colorize, transfer and custom-attribute filters, 2026-11-26), arc length along a
+> chain, the edge option of the set-operation filters, and interactive edge
+> selection with *Remove Selected Edges* and *Touching* (2026-11-27 to 28). The
+> first half, stages 1-3, is [edge_support.md](edge_support.md). How edge
+> selection works now is in [User Interface](../user_interface.md); the rules for
+> edge data are in [Data Model](../data_model.md) and [Rendering](../rendering.md).
+> The open questions at the end were left open when the proposal closed.
 
-What remains of making edges a first-class element. Every stage this proposal
-planned has shipped; what is left are the open questions at the end, and the
-document is ready to move to history.
+# Edge Support, Stage 4 and Edge Selection
 
 Stages 1-3 shipped on 2026-09-16 and their proposal is kept as a record in
-[history/edge_support.md](../history/edge_support.md): per-edge colour and scalar
+[edge_support.md](edge_support.md): per-edge colour and scalar
 on `VCGEdge` ([Data Model](../data_model.md)), PLY edge scalars
 (`IOM_EDGEQUALITY`), the `EdgeColor` visualization hint, *Select Edges by
 Expression*, *Compute Edge Color by Expression*, *Compute Edge Scalar by
@@ -52,7 +58,12 @@ its midpoint projects inside the region, as a face is by its barycenter, so no n
 rule had to be chosen between "both endpoints in" and "the segment crosses it". It
 selects polyline edges only (`VCGEdge::IsS()`), and only in the 3D view, since a
 polyline has no UVs. *Visible Only* casts its ray to the midpoint;
-growing to components or islands is refused for edges. All on the CPU, in the
+growing to components or islands is refused for edges. *Touching* (`O`, the
+filters' `touch`, 2026-11-28) answered the other rule after all, for faces and
+edges alike: an element any part of which projects inside the region is taken,
+its outline clipped in front of the eye and tested with vcglib's
+`PolygonPolygonIntersect2D`, and with *Visible Only* it counts as seen when its
+center, a corner or a side's midpoint is. All on the CPU, in the
 filter: the GPU depth-mask path this section once proposed was not needed.
 
 In edge mode the tool's A, N, I, + and - run the set-operation filters' edge option

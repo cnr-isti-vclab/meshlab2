@@ -5,6 +5,8 @@
 #include "preferences.h"
 #include <wrap/io_trimesh/io_mask.h>
 #include <vcg/complex/allocate.h>
+#include <vcg/complex/algorithms/clean.h>
+#include <vcg/complex/algorithms/update/selection.h>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -387,14 +389,13 @@ int selectedEdgeCount(const VCGMesh &mesh)
     return count;
 }
 
-int selectedFaceCount(const VCGMesh &mesh)
+// In polygons on a polygon mesh, as its face count is (displayedFaceCount): the framework keeps
+// a selection there to whole polygons.
+int selectedFaceCount(const Document::MeshEntry &entry)
 {
-    int count = 0;
-    for (const auto &f : mesh.face) {
-        if (!f.IsD() && f.IsS())
-            ++count;
-    }
-    return count;
+    if (entry.polygonFaceCount >= 0)
+        return vcg::tri::Clean<VCGMesh>::CountBitLargePolygons(entry.mesh, true);
+    return int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(entry.mesh));
 }
 
 // A count, or nothing for zero: used where a zero would only be noise.
@@ -565,7 +566,7 @@ QString meshDataTooltip(const Document::MeshEntry &entry, int faceCount)
     QStringList selected{ QObject::tr("V=%1").arg(selectedVertexCount(entry.mesh)) };
     if (faceCount > 0) {
         counts << QObject::tr("F=%1%2").arg(faceCount).arg(triangleDetail);
-        selected << QObject::tr("F=%1").arg(selectedFaceCount(entry.mesh));
+        selected << QObject::tr("F=%1").arg(selectedFaceCount(entry));
     }
     if (entry.mesh.EN() > 0) {
         counts << QObject::tr("E=%1").arg(entry.mesh.EN());
@@ -1620,7 +1621,7 @@ void LayerWidget::refreshSelectionCounts(int meshIndex)
             else if (row->text(1) == tr("Edge"))
                 row->setText(2, countOrBlank(selectedEdgeCount(entry.mesh)));
             else if (row->text(1) == tr("Face"))
-                row->setText(2, countOrBlank(selectedFaceCount(entry.mesh)));
+                row->setText(2, countOrBlank(selectedFaceCount(entry)));
         }
     }
     if (QTableWidgetItem *name = m_meshTable->item(meshIndex, 1))
@@ -2050,7 +2051,7 @@ void LayerWidget::rebuildTree()
             const QString faceCountText = locale.toString(static_cast<qlonglong>(faceCount));
             const QString selectedVertText = countOrBlank(selectedVertexCount(entry.mesh));
             const QString selectedEdgeText = countOrBlank(selectedEdgeCount(entry.mesh));
-            const QString selectedFaceText = countOrBlank(selectedFaceCount(entry.mesh));
+            const QString selectedFaceText = countOrBlank(selectedFaceCount(entry));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(vertCountText));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(edgeCountText));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(faceCountText));
