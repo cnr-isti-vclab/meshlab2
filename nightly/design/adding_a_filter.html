@@ -381,12 +381,15 @@ editor’s preset combo offers beside the three spin boxes:</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">axis</span></code></p></td>
 <td><p>X, Y, Z, View Direction — for an axis, where the sign means nothing</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rotation</span></code></p></td>
+<td><p>None, View’s Environment — a rotation vector: the axis, its length the angle in degrees</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">point3fDefaultPreset</span></code> opens the combo already on a context-derived preset. It
 takes one of the tokens <code class="docutils literal notranslate"><span class="pre">cameraEye</span></code>, <code class="docutils literal notranslate"><span class="pre">trackballCenter</span></code>, <code class="docutils literal notranslate"><span class="pre">bboxCenter</span></code>,
-<code class="docutils literal notranslate"><span class="pre">viewDirection</span></code> or <code class="docutils literal notranslate"><span class="pre">origin</span></code>, and only those — the fixed-axis entries have none.
+<code class="docutils literal notranslate"><span class="pre">viewDirection</span></code>, <code class="docutils literal notranslate"><span class="pre">viewEnvironment</span></code> or <code class="docutils literal notranslate"><span class="pre">origin</span></code>, and only those — the fixed-axis entries have none.
 A token the role does not offer, or one whose context is unavailable, silently
 leaves the descriptor’s literal <code class="docutils literal notranslate"><span class="pre">default</span></code> in place. An unknown role falls back
 to <code class="docutils literal notranslate"><span class="pre">point</span></code>.</p>

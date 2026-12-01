@@ -13845,7 +13845,8 @@ void FilterTests::ambientOcclusionWeighsRaysByTheEnvironment()
         EnvironmentRegistry::instance().reload();
     });
 
-    const auto run = [&](float wallX, const QString &lighting, float &value, vcg::Color4b &color) {
+    const auto run = [&](float wallX, const QString &lighting, float &value, vcg::Color4b &color,
+                         const QVector3D &orientation = QVector3D()) {
         Document doc;
         VCGMesh wall;
         vcg::tri::Allocator<VCGMesh>::AddVertices(wall, 4);
@@ -13872,6 +13873,7 @@ void FilterTests::ambientOcclusionWeighsRaysByTheEnvironment()
         params.insert(QStringLiteral("rays"), 256);
         params.insert(QStringLiteral("lighting"), lighting);
         params.insert(QStringLiteral("environment"), QStringLiteral("red_east"));
+        params.insert(QStringLiteral("environment_orientation"), orientation);
         const MeshFilterRunResult result = doc.runFilter(aoKey, params);
         if (!result.success) {
             qWarning("%s", qPrintable(result.errorMessage));
@@ -13897,6 +13899,14 @@ void FilterTests::ambientOcclusionWeighsRaysByTheEnvironment()
              qPrintable(QStringLiteral("%1 %2 %3").arg(westColor[0]).arg(westColor[1]).arg(westColor[2])));
     // 2.6% of the light gets past the wall, which the display curve lifts to about 24 of 255
     QVERIFY2(eastColor[0] < westColor[0] / 4, qPrintable(QStringLiteral("east %1 (ratio %2), west %3 (ratio %4)").arg(eastColor[0]).arg(east).arg(westColor[0]).arg(west)));
+
+    // A half turn about the view axis Z, which no turn about the up axis alone gives: the
+    // red half now lies to the west, so the wall there is the one that shades the point.
+    float turnedEast = -1, turnedWest = -1;
+    QVERIFY(run(0.5f, QStringLiteral("environment"), turnedEast, c, QVector3D(0.0f, 0.0f, 180.0f)));
+    QVERIFY(run(-0.5f, QStringLiteral("environment"), turnedWest, c, QVector3D(0.0f, 0.0f, 180.0f)));
+    QVERIFY2(turnedEast > 0.95f, qPrintable(QString::number(turnedEast)));
+    QVERIFY2(turnedWest < 0.05f, qPrintable(QString::number(turnedWest)));
 }
 
 namespace {

@@ -182,6 +182,8 @@ private slots:
     void lasFarFromZeroKeepsItsPrecision();
     void lasLoadOptions();
     void layersFloatCannotHoldAreRefused();
+    void fbxImportsLayersAndMaterials();
+    void misnamedTexturesAreFound();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -5500,6 +5502,224 @@ void DocumentTests::layersFloatCannotHoldAreRefused()
     QCOMPARE(doc.loadMesh(relative, &why), 0);
     QCOMPARE(doc.meshCount(), 2);
 #endif
+}
+
+// FBX, through ufbx: an ASCII file written here, Y-up in meters (UnitScaleFactor 100 cm), with
+// a textured quad moved 10 units along X and a red triangle. Imported, each node is a layer
+// placed by its matrix; opened, one layer with the quad moved; the quad keeps its polygon, its
+// UVs and its texture, the triangle takes its material's color as a face color.
+void DocumentTests::fbxImportsLayersAndMaterials()
+{
+    Document probe;
+    if (!probe.holdsScenes(QStringLiteral("probe.fbx")))
+        QSKIP("This build has no FBX support.");
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QImage checker(4, 4, QImage::Format_RGB32);
+    checker.fill(Qt::blue);
+    QVERIFY(checker.save(dir.filePath(QStringLiteral("checker.png"))));
+    const QString path = dir.filePath(QStringLiteral("scene.fbx"));
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        file.write(R"(; FBX 7.4.0 project file
+FBXHeaderExtension:  {
+	FBXHeaderVersion: 1003
+	FBXVersion: 7400
+}
+GlobalSettings:  {
+	Version: 1000
+	Properties70:  {
+		P: "UpAxis", "int", "Integer", "",1
+		P: "UpAxisSign", "int", "Integer", "",1
+		P: "FrontAxis", "int", "Integer", "",2
+		P: "FrontAxisSign", "int", "Integer", "",1
+		P: "CoordAxis", "int", "Integer", "",0
+		P: "CoordAxisSign", "int", "Integer", "",1
+		P: "UnitScaleFactor", "double", "Number", "",100
+	}
+}
+Objects:  {
+	Geometry: 1001, "Geometry::Quad", "Mesh" {
+		Vertices: *12 {
+			a: 0,0,0,1,0,0,1,1,0,0,1,0
+		}
+		PolygonVertexIndex: *4 {
+			a: 0,1,2,-4
+		}
+		GeometryVersion: 124
+		LayerElementUV: 0 {
+			Version: 101
+			Name: "map1"
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "IndexToDirect"
+			UV: *8 {
+				a: 0,0,1,0,1,1,0,1
+			}
+			UVIndex: *4 {
+				a: 0,1,2,3
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "AllSame"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *1 {
+				a: 0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementUV"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+	Geometry: 1002, "Geometry::Tri", "Mesh" {
+		Vertices: *9 {
+			a: 0,0,0,1,0,0,0,1,0
+		}
+		PolygonVertexIndex: *3 {
+			a: 0,1,-3
+		}
+		GeometryVersion: 124
+	}
+	Model: 2001, "Model::Quad", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",10,0,0
+		}
+	}
+	Model: 2002, "Model::Tri", "Mesh" {
+		Version: 232
+	}
+	Material: 3001, "Material::Textured", "" {
+		Version: 102
+		ShadingModel: "phong"
+		Properties70:  {
+			P: "DiffuseColor", "Color", "", "A",0.8,0.8,0.8
+		}
+	}
+	Material: 3002, "Material::Red", "" {
+		Version: 102
+		ShadingModel: "phong"
+		Properties70:  {
+			P: "DiffuseColor", "Color", "", "A",1,0,0
+			P: "DiffuseFactor", "Number", "", "A",1
+		}
+	}
+	Texture: 4001, "Texture::Checker", "" {
+		Type: "TextureVideoClip"
+		Version: 202
+		TextureName: "Texture::Checker"
+		FileName: "checker.png"
+		RelativeFilename: "checker.png"
+	}
+}
+Connections:  {
+	C: "OO",2001,0
+	C: "OO",1001,2001
+	C: "OO",3001,2001
+	C: "OP",4001,3001, "DiffuseColor"
+	C: "OO",2002,0
+	C: "OO",1002,2002
+	C: "OO",3002,2002
+}
+)");
+    }
+
+    Document imported;
+    QString error;
+    QVERIFY2(imported.importLayers(path, &error) == 0, qPrintable(error));
+    QCOMPARE(imported.meshCount(), 2);
+    QCOMPARE(imported.mesh(0).name, QStringLiteral("Quad"));
+    QCOMPARE(imported.mesh(1).name, QStringLiteral("Tri"));
+    QCOMPARE(imported.unit(), LengthUnit::Meter);
+    QVERIFY(qFuzzyCompare(imported.mesh(0).transform.column(3), QVector4D(10, 0, 0, 1)));
+    const VCGMesh &quad = imported.mesh(0).mesh;
+    QCOMPARE(quad.VN(), 4);
+    QCOMPARE(quad.FN(), 2);
+    QCOMPARE(imported.mesh(0).polygonFaceCount, 1);
+    QVERIFY(imported.mesh(0).ioMask & vcg::tri::io::Mask::IOM_WEDGTEXCOORD);
+    QCOMPARE(imported.mesh(0).materialSet.entries.size(), size_t(1));
+    QVERIFY(imported.mesh(0).materialSet.entries[0].baseColorTexture.filePath.endsWith(QStringLiteral("checker.png")));
+    for (const VCGFace &f : quad.face)
+        for (int k = 0; k < 3; ++k) {
+            QCOMPARE(int(f.cWT(k).N()), 0);
+            const VCGMesh::CoordType p = f.cV(k)->cP();
+            QVERIFY(std::abs(f.cWT(k).U() - p[0]) < 1e-6f && std::abs(f.cWT(k).V() - p[1]) < 1e-6f);
+        }
+    QVERIFY(imported.mesh(1).mesh.face[0].cC() == vcg::Color4b(255, 0, 0, 255));
+    QVERIFY(std::any_of(imported.logMessages().begin(), imported.logMessages().end(), [](const Document::LogEntry &e) {
+        return e.message.contains(QStringLiteral("Y-up"));
+    }));
+
+    Document flat;
+    QCOMPARE(flat.loadMesh(path), 0);
+    QCOMPARE(flat.meshCount(), 1);
+    QCOMPARE(flat.mesh(0).mesh.FN(), 3);
+    bool movedCorner = false;
+    for (const VCGVertex &v : flat.mesh(0).mesh.vert)
+        movedCorner |= (v.cP() - VCGMesh::CoordType(11, 1, 0)).Norm() < 1e-5f;
+    QVERIFY(movedCorner);
+}
+
+// Texture names a file states slightly wrong are found (findTextureFile): an absolute path
+// from another machine, a missing "textures/" or "../maps/" prefix, the case of a name
+// written on Windows, another image extension. A name that matches nothing stays missing, and
+// a guess is logged.
+void DocumentTests::misnamedTexturesAreFound()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QDir root(dir.path());
+    QVERIFY(root.mkpath(QStringLiteral("model/textures")) && root.mkpath(QStringLiteral("maps")));
+    QImage image(2, 2, QImage::Format_RGB32);
+    image.fill(Qt::green);
+    for (const QString name : { QStringLiteral("model/here.png"), QStringLiteral("model/textures/sub.png"),
+             QStringLiteral("maps/up.png"), QStringLiteral("model/Case.PNG"), QStringLiteral("model/textures/converted.png") })
+        QVERIFY(image.save(root.filePath(name)));
+    const QString mesh = root.filePath(QStringLiteral("model/mesh.obj"));
+    const auto find = [&](const QString &stated, bool expectGuess) {
+        bool guessed = !expectGuess;
+        const QString found = findTextureFile(mesh, stated, &guessed);
+        return guessed == expectGuess ? QDir(dir.path()).relativeFilePath(found) : QStringLiteral("<guess flag wrong>");
+    };
+    QCOMPARE(find(QStringLiteral("here.png"), false), QStringLiteral("model/here.png"));
+    QCOMPARE(find(QStringLiteral("textures/sub.png"), false), QStringLiteral("model/textures/sub.png"));
+    QCOMPARE(find(QStringLiteral("C:\\Users\\someone\\scan\\maps\\up.png"), true), QStringLiteral("maps/up.png"));
+    QCOMPARE(find(QStringLiteral("/home/someone/scan/textures/sub.png"), true), QStringLiteral("model/textures/sub.png"));
+    QCOMPARE(find(QStringLiteral("sub.png"), true), QStringLiteral("model/textures/sub.png"));
+    QCOMPARE(find(QStringLiteral("up.png"), true), QStringLiteral("maps/up.png"));
+    // On a case-insensitive file system (macOS, Windows) the name is found as it is, not guessed.
+    QCOMPARE(QFileInfo(findTextureFile(mesh, QStringLiteral("case.png"))).canonicalFilePath(),
+        QFileInfo(root.filePath(QStringLiteral("model/Case.PNG"))).canonicalFilePath());
+    QCOMPARE(find(QStringLiteral("converted.tga"), true), QStringLiteral("model/textures/converted.png"));
+    QVERIFY(findTextureFile(mesh, QStringLiteral("absent.png")).isEmpty());
+
+    // Through a load: the OBJ's material names the texture by an absolute path from elsewhere.
+    {
+        QFile mtl(root.filePath(QStringLiteral("model/mesh.mtl")));
+        QVERIFY(mtl.open(QIODevice::WriteOnly | QIODevice::Text));
+        mtl.write("newmtl skin\nmap_Kd D:\\work\\textures\\sub.png\n");
+        QFile obj(mesh);
+        QVERIFY(obj.open(QIODevice::WriteOnly | QIODevice::Text));
+        obj.write("mtllib mesh.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nusemtl skin\nf 1/1 2/2 3/3\n");
+    }
+    Document doc;
+    QCOMPARE(doc.loadMesh(mesh), 0);
+    QCOMPARE(doc.mesh(0).textureFilePaths.size(), 1);
+    QCOMPARE(QFileInfo(doc.mesh(0).textureFilePaths[0]).canonicalFilePath(),
+        QFileInfo(root.filePath(QStringLiteral("model/textures/sub.png"))).canonicalFilePath());
+    QVERIFY(std::any_of(doc.logMessages().begin(), doc.logMessages().end(), [](const Document::LogEntry &e) {
+        return e.level == Document::LogLevel::Warning && e.message.contains(QStringLiteral("was not where the file says"));
+    }));
 }
 
 // A project keeps the origin its layers are relative to: a PLY layer, saved relative to it,

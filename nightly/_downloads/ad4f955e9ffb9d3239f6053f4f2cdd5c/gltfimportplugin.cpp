@@ -1211,19 +1211,22 @@ public:
                 uri = asset.name;
                 embeddedImages[imageIndex] = std::move(asset);
             } else {
-                QString resolvedTexturePath = uri;
-                if (QFileInfo(uri).isRelative())
-                    resolvedTexturePath = inputDir.filePath(uri);
-                if (!QFileInfo::exists(resolvedTexturePath)) {
+                bool guessed = false;
+                const QString resolvedTexturePath = findTextureFile(filename, uri, &guessed);
+                if (resolvedTexturePath.isEmpty()) {
                     ++textureMissingFileCount;
                     reportProgress(
                         cb,
                         0,
                         QObject::tr("glTF warning: texture file not found '%1' (resolved: '%2').")
                             .arg(uri)
-                            .arg(resolvedTexturePath));
+                            .arg(inputDir.filePath(uri)));
                     return QString();
                 }
+                if (guessed)
+                    reportProgress(cb, 0,
+                        QObject::tr("glTF warning: texture '%1' was not where the file says; found '%2'.")
+                            .arg(uri, QDir::toNativeSeparators(resolvedTexturePath)));
                 uri = resolvedTexturePath;
             }
 

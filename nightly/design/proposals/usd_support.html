@@ -797,8 +797,9 @@ bakes every node transform, 3MF every build item and component, E57 merges every
 </table>
 </div>
 <p>Considered and not proposed: X3D/VRML and COLLADA (scene graphs, but superseded by glTF and
-inconsistent across tools), FBX (writing needs Autodesk’s proprietary SDK; a ufbx-based import
-is possible), OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
+inconsistent across tools), FBX (writing needs Autodesk’s proprietary SDK; import through
+ufbx implemented 2026-12-01 in <code class="docutils literal notranslate"><span class="pre">plugins/io_fbx</span></code>, flattened and as layers, on this interface),
+OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
 files are photo alignments rather than scenes: an import of rasters onto existing layers.</p>
 </section>
 <section id="as-implemented-2026-11-28">

@@ -139,10 +139,11 @@ editor's preset combo offers beside the three spin boxes:
 | `point` (default) | Origin, Mesh BBox Center, Camera Eye Position, Trackball Center |
 | `direction` | ±X, ±Y, ±Z, View Direction |
 | `axis` | X, Y, Z, View Direction — for an axis, where the sign means nothing |
+| `rotation` | None, View's Environment — a rotation vector: the axis, its length the angle in degrees |
 
 `point3fDefaultPreset` opens the combo already on a context-derived preset. It
 takes one of the tokens `cameraEye`, `trackballCenter`, `bboxCenter`,
-`viewDirection` or `origin`, and only those — the fixed-axis entries have none.
+`viewDirection`, `viewEnvironment` or `origin`, and only those — the fixed-axis entries have none.
 A token the role does not offer, or one whose context is unavailable, silently
 leaves the descriptor's literal `default` in place. An unknown role falls back
 to `point`.
