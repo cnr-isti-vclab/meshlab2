@@ -5725,6 +5725,7 @@ void DocumentTests::misnamedTexturesAreFound()
 
 // glTF node matrices are column-major: a node translated by its matrix moves its mesh. A node
 // that mirrors (negative determinant) keeps its triangles facing out, as their normals say.
+// Imported as separate layers, each mesh node is a layer placed by its matrix.
 // Measured on a Sketchfab export whose nodes carry matrices: read row-major, its cans were
 // sheared and scattered, and its one mirrored can was inside out.
 void DocumentTests::gltfNodeMatricesAndMirroring()
@@ -5774,6 +5775,25 @@ void DocumentTests::gltfNodeMatricesAndMirroring()
     for (const VCGFace &f : mesh.face) {
         const VCGMesh::CoordType geometric = (f.cV(1)->cP() - f.cV(0)->cP()) ^ (f.cV(2)->cP() - f.cV(0)->cP());
         QVERIFY(geometric * f.cV(0)->cN() > 0);
+    }
+
+    // Imported as layers: one per mesh node, its mesh in its own coordinates (the mirror is in
+    // the layer matrix, so its triangles keep their winding), its world matrix the layer's.
+    Document layered;
+    // Read as layers, not written as them: glTF's writer saves one mesh.
+    QVERIFY(layered.holdsScenes(path));
+    QVERIFY(!layered.savesScenes(path));
+    QString error;
+    QVERIFY2(layered.importLayers(path, &error) == 0, qPrintable(error));
+    QCOMPARE(layered.meshCount(), 2);
+    QVERIFY(qFuzzyCompare(layered.mesh(0).transform.column(3), QVector4D(10, 20, 30, 1)));
+    QVERIFY(layered.mesh(1).transform.determinant() < 0);
+    for (int i = 0; i < 2; ++i) {
+        const VCGMesh &local = layered.mesh(i).mesh;
+        QCOMPARE(local.FN(), 1);
+        QVERIFY((local.vert[1].cP() - VCGMesh::CoordType(1, 0, 0)).Norm() < 1e-6f);
+        const VCGFace &f = local.face[0];
+        QVERIFY(((f.cV(1)->cP() - f.cV(0)->cP()) ^ (f.cV(2)->cP() - f.cV(0)->cP())) * f.cV(0)->cN() > 0);
     }
 }
 

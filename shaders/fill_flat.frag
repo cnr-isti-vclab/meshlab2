@@ -76,6 +76,15 @@ vec3 applyTangentSpaceNormalMap(vec3 baseNormal, vec2 uv)
     vec3 dp1perp = cross(N, dp1);
     vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
     vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
+    // That frame is the true one times the sign of the screen's handedness, since it leaves out
+    // the division by the determinant: dFdy runs up the screen on OpenGL and down it on Metal,
+    // Vulkan and D3D, where both T and B came out negated and every map turned by 180 degrees,
+    // its bumps lit as dents. Which way (dp1, dp2) winds about the normal gives that sign back.
+    // tests/render_probes/normal_map_orientation measures it.
+    if (dot(cross(dp1, dp2), N) < 0.0) {
+        T = -T;
+        B = -B;
+    }
 
     float t2 = dot(T, T);
     float b2 = dot(B, B);
