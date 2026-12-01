@@ -2,7 +2,99 @@
 
 #include <vcg/complex/algorithms/update/position.h>
 
+#include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+#include <QHash>
+#include <QImageReader>
+#include <QMutex>
 #include <QObject>
+#include <QSet>
+#include <QUrl>
+
+namespace {
+
+// The files of a folder, listed once while the folder is unchanged: a mesh with many missing
+// textures would otherwise list the same folders once per texture.
+QStringList filesIn(const QString &dir)
+{
+    static QMutex mutex;
+    static QHash<QString, std::pair<QDateTime, QStringList>> cache;
+    const QDateTime modified = QFileInfo(dir).lastModified();
+    const QMutexLocker lock(&mutex);
+    const auto it = cache.constFind(dir);
+    if (it != cache.constEnd() && it->first == modified)
+        return it->second;
+    if (cache.size() > 1024)
+        cache.clear();
+    const QStringList files = QDir(dir).entryList(QDir::Files);
+    cache.insert(dir, { modified, files });
+    return files;
+}
+
+} // namespace
+
+QString findTextureFile(const QString &meshFilePath, const QString &stated, bool *guessed)
+{
+    if (guessed)
+        *guessed = false;
+    QString name = stated.trimmed();
+    if (name.startsWith(QLatin1String("file:"), Qt::CaseInsensitive))
+        name = QUrl(name).toLocalFile();
+    // A path written on Windows, whatever the platform reading it (fromNativeSeparators changes
+    // only the platform's own separator).
+    name.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    if (name.isEmpty())
+        return {};
+    const QDir meshDir = QFileInfo(meshFilePath).absoluteDir();
+    const auto fileAt = [](const QDir &dir, const QString &path) {
+        const QFileInfo info(QFileInfo(path).isAbsolute() ? path : dir.filePath(path));
+        return info.isFile() ? info.absoluteFilePath() : QString();
+    };
+    if (const QString path = fileAt(meshDir, name); !path.isEmpty())
+        return path;
+    if (guessed)
+        *guessed = true;
+
+    std::vector<QDir> roots { meshDir };
+    if (QDir parent = meshDir; parent.cdUp())
+        roots.push_back(parent);
+    const QStringList parts = name.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (parts.isEmpty())
+        return {};
+    for (qsizetype first = 0; first < parts.size(); ++first) {
+        const QString tail = parts.mid(first).join(QLatin1Char('/'));
+        for (size_t r = first == 0 ? 1 : 0; r < roots.size(); ++r)
+            if (const QString path = fileAt(roots[r], tail); !path.isEmpty())
+                return path;
+    }
+
+    QStringList dirs;
+    for (const QDir &root : roots) {
+        dirs << root.absolutePath();
+        for (const QString &sub : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+            dirs << root.absoluteFilePath(sub);
+    }
+    dirs.removeDuplicates();
+    const QString fileName = parts.last();
+    const QString baseName = QFileInfo(fileName).completeBaseName();
+    QSet<QString> imageSuffixes;
+    for (const QByteArray &format : QImageReader::supportedImageFormats())
+        imageSuffixes.insert(QString::fromLatin1(format).toLower());
+    for (const bool anyExtension : { false, true }) {
+        for (const QString &dir : std::as_const(dirs)) {
+            for (const QString &file : filesIn(dir)) {
+                const bool match = anyExtension
+                    ? QFileInfo(file).completeBaseName().compare(baseName, Qt::CaseInsensitive) == 0
+                        && imageSuffixes.contains(QFileInfo(file).suffix().toLower())
+                    : file.compare(fileName, Qt::CaseInsensitive) == 0;
+                if (match)
+                    return QDir(dir).absoluteFilePath(file);
+            }
+        }
+    }
+    return {};
+}
 
 namespace UpAxisOption {
 

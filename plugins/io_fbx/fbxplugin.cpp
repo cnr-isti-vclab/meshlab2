@@ -385,19 +385,24 @@ private:
                 asset.name = text(texture->name) + QStringLiteral(".png");
             ref.fileName = asset.name;
         } else {
-            const QDir dir = QFileInfo(m_filename).absoluteDir();
-            QString path;
-            for (const QString &candidate : { text(texture->filename), text(texture->absolute_filename), asset.name }) {
-                const QFileInfo info(candidate.isEmpty() || QFileInfo(candidate).isAbsolute() ? candidate : dir.filePath(candidate));
-                if (!candidate.isEmpty() && info.isFile()) {
-                    path = info.absoluteFilePath();
-                    break;
+            // The path relative to the FBX first, then the absolute one it was saved with.
+            bool guessed = false;
+            QString path = findTextureFile(m_filename, stated, &guessed);
+            if (guessed && !text(texture->absolute_filename).isEmpty()) {
+                bool absoluteGuessed = false;
+                const QString absolute = findTextureFile(m_filename, text(texture->absolute_filename), &absoluteGuessed);
+                if (!absolute.isEmpty() && (!absoluteGuessed || path.isEmpty())) {
+                    path = absolute;
+                    guessed = absoluteGuessed;
                 }
             }
             if (path.isEmpty()) {
                 m_messages << QObject::tr("texture file not found: %1").arg(stated);
                 return ref;
             }
+            if (guessed)
+                m_messages << QObject::tr("texture '%1' was not where the file says; found '%2'.")
+                                  .arg(stated, QDir::toNativeSeparators(path));
             asset.name = QFileInfo(path).fileName();
             asset.sourcePath = path;
             ref.fileName = asset.name;

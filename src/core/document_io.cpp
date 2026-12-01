@@ -260,7 +260,8 @@ Document::ImportedTextureInfo Document::prepareImportedMesh(
     vcg::tri::UpdateBounding<VCGMesh>::Box(entry.mesh);
     computeMissingNormals(entry.mesh, loadMask);
     entry.ioMask = loadMask;
-    entry.materialSet = normalizeMaterialSet(filename, loadedMaterialSet, entry.mesh);
+    QStringList guesses;
+    entry.materialSet = normalizeMaterialSet(filename, loadedMaterialSet, entry.mesh, &guesses);
 
     // Texture names are resolved against the file, and the mesh keeps the resolved paths.
     ImportedTextureInfo info;
@@ -273,7 +274,7 @@ Document::ImportedTextureInfo Document::prepareImportedMesh(
         if (textureName.isEmpty())
             continue;
         info.declared.append(textureName);
-        const QString resolvedTexturePath = resolveTexturePath(filename, textureName);
+        const QString resolvedTexturePath = resolveTexturePath(filename, textureName, &guesses);
         info.resolved.append(resolvedTexturePath);
         entry.textureFileNames.append(textureName);
         entry.textureFilePaths.append(resolvedTexturePath);
@@ -304,6 +305,10 @@ Document::ImportedTextureInfo Document::prepareImportedMesh(
             entry.textureFilePaths.append(p);
         });
     }
+    // One line per guess, though the material set and the texture list may both name a texture.
+    guesses.removeDuplicates();
+    for (const QString &guess : std::as_const(guesses))
+        writeLog(tr("'%1': %2").arg(QFileInfo(filename).fileName(), guess), LogSource::Application, LogLevel::Warning);
     // Slot i's base color is image i, whatever order the importer listed them in.
     if (TextureAssociationUtils::enforceTextureNumbering(entry))
         writeLog(tr("'%1': its textures were put in material order, each material's base color first.")

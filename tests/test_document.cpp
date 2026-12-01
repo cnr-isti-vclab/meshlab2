@@ -183,6 +183,7 @@ private slots:
     void lasLoadOptions();
     void layersFloatCannotHoldAreRefused();
     void fbxImportsLayersAndMaterials();
+    void misnamedTexturesAreFound();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -5667,6 +5668,58 @@ Connections:  {
     for (const VCGVertex &v : flat.mesh(0).mesh.vert)
         movedCorner |= (v.cP() - VCGMesh::CoordType(11, 1, 0)).Norm() < 1e-5f;
     QVERIFY(movedCorner);
+}
+
+// Texture names a file states slightly wrong are found (findTextureFile): an absolute path
+// from another machine, a missing "textures/" or "../maps/" prefix, the case of a name
+// written on Windows, another image extension. A name that matches nothing stays missing, and
+// a guess is logged.
+void DocumentTests::misnamedTexturesAreFound()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QDir root(dir.path());
+    QVERIFY(root.mkpath(QStringLiteral("model/textures")) && root.mkpath(QStringLiteral("maps")));
+    QImage image(2, 2, QImage::Format_RGB32);
+    image.fill(Qt::green);
+    for (const QString name : { QStringLiteral("model/here.png"), QStringLiteral("model/textures/sub.png"),
+             QStringLiteral("maps/up.png"), QStringLiteral("model/Case.PNG"), QStringLiteral("model/textures/converted.png") })
+        QVERIFY(image.save(root.filePath(name)));
+    const QString mesh = root.filePath(QStringLiteral("model/mesh.obj"));
+    const auto find = [&](const QString &stated, bool expectGuess) {
+        bool guessed = !expectGuess;
+        const QString found = findTextureFile(mesh, stated, &guessed);
+        return guessed == expectGuess ? QDir(dir.path()).relativeFilePath(found) : QStringLiteral("<guess flag wrong>");
+    };
+    QCOMPARE(find(QStringLiteral("here.png"), false), QStringLiteral("model/here.png"));
+    QCOMPARE(find(QStringLiteral("textures/sub.png"), false), QStringLiteral("model/textures/sub.png"));
+    QCOMPARE(find(QStringLiteral("C:\\Users\\someone\\scan\\maps\\up.png"), true), QStringLiteral("maps/up.png"));
+    QCOMPARE(find(QStringLiteral("/home/someone/scan/textures/sub.png"), true), QStringLiteral("model/textures/sub.png"));
+    QCOMPARE(find(QStringLiteral("sub.png"), true), QStringLiteral("model/textures/sub.png"));
+    QCOMPARE(find(QStringLiteral("up.png"), true), QStringLiteral("maps/up.png"));
+    // On a case-insensitive file system (macOS, Windows) the name is found as it is, not guessed.
+    QCOMPARE(QFileInfo(findTextureFile(mesh, QStringLiteral("case.png"))).canonicalFilePath(),
+        QFileInfo(root.filePath(QStringLiteral("model/Case.PNG"))).canonicalFilePath());
+    QCOMPARE(find(QStringLiteral("converted.tga"), true), QStringLiteral("model/textures/converted.png"));
+    QVERIFY(findTextureFile(mesh, QStringLiteral("absent.png")).isEmpty());
+
+    // Through a load: the OBJ's material names the texture by an absolute path from elsewhere.
+    {
+        QFile mtl(root.filePath(QStringLiteral("model/mesh.mtl")));
+        QVERIFY(mtl.open(QIODevice::WriteOnly | QIODevice::Text));
+        mtl.write("newmtl skin\nmap_Kd D:\\work\\textures\\sub.png\n");
+        QFile obj(mesh);
+        QVERIFY(obj.open(QIODevice::WriteOnly | QIODevice::Text));
+        obj.write("mtllib mesh.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nusemtl skin\nf 1/1 2/2 3/3\n");
+    }
+    Document doc;
+    QCOMPARE(doc.loadMesh(mesh), 0);
+    QCOMPARE(doc.mesh(0).textureFilePaths.size(), 1);
+    QCOMPARE(QFileInfo(doc.mesh(0).textureFilePaths[0]).canonicalFilePath(),
+        QFileInfo(root.filePath(QStringLiteral("model/textures/sub.png"))).canonicalFilePath());
+    QVERIFY(std::any_of(doc.logMessages().begin(), doc.logMessages().end(), [](const Document::LogEntry &e) {
+        return e.level == Document::LogLevel::Warning && e.message.contains(QStringLiteral("was not where the file says"));
+    }));
 }
 
 // A project keeps the origin its layers are relative to: a PLY layer, saved relative to it,

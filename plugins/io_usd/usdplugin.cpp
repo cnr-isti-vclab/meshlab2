@@ -625,14 +625,15 @@ private:
             }
             ref.fileName = asset.name;
         } else {
-            QString path = resolved;
-            if (QFileInfo(path).isRelative())
-                path = QFileInfo(m_filename).absoluteDir().filePath(path);
-            if (!QFileInfo::exists(path)) {
-                m_messages << QObject::tr("texture file not found: %1").arg(path);
+            bool guessed = false;
+            const QString path = findTextureFile(m_filename, resolved, &guessed);
+            if (path.isEmpty()) {
+                m_messages << QObject::tr("texture file not found: %1").arg(resolved);
                 return ref;
             }
-            path = QFileInfo(path).absoluteFilePath();
+            if (guessed)
+                m_messages << QObject::tr("texture '%1' was not where the file says; found '%2'.")
+                                  .arg(resolved, QDir::toNativeSeparators(path));
             asset.name = QFileInfo(path).fileName();
             asset.sourcePath = path;
             ref.fileName = asset.name;

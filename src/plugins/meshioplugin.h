@@ -241,6 +241,19 @@ struct MeshIOSceneLayerView
     const MeshIOTextureContext *textures = nullptr;
 };
 
+// Where the image file a mesh file names is (meshFilePath, the name as the file states it), or
+// empty when no file can be found. The stated path comes first, as it is or relative to the mesh
+// file's folder. Files moved between machines and tools often name their textures slightly
+// wrong, so when nothing is there it is guessed, in this order:
+// - the stated path's tails, from the longest, under the mesh's folder and its parent: a path
+//   absolute on another machine, or relative to another folder, still ends in the folders that
+//   came along ("C:\work\scan\textures\a.png" finds "textures/a.png" or "../textures/a.png");
+// - the file name in the mesh's folder, its parent, and the immediate subfolders of both (a
+//   missing "texture/" or "../textures/"), ignoring case (a name written on Windows);
+// - then a file there with the same name and another image extension (a .tga converted to .png).
+// guessed, when given, says whether the result is a guess, which the caller should log.
+QString findTextureFile(const QString &meshFilePath, const QString &stated, bool *guessed = nullptr);
+
 // The load option of the formats that declare an up axis (USD, glTF): MeshLab keeps a file's
 // own frame, so a Y-up file is read as it is unless the user asks to turn it Z-up. Not the
 // default and never automatic; when applied, the log says so (docs/design/data_model.md,
