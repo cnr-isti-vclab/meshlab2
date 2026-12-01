@@ -184,6 +184,7 @@ private slots:
     void layersFloatCannotHoldAreRefused();
     void fbxImportsLayersAndMaterials();
     void misnamedTexturesAreFound();
+    void gltfNodeMatricesAndMirroring();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -5720,6 +5721,60 @@ void DocumentTests::misnamedTexturesAreFound()
     QVERIFY(std::any_of(doc.logMessages().begin(), doc.logMessages().end(), [](const Document::LogEntry &e) {
         return e.level == Document::LogLevel::Warning && e.message.contains(QStringLiteral("was not where the file says"));
     }));
+}
+
+// glTF node matrices are column-major: a node translated by its matrix moves its mesh. A node
+// that mirrors (negative determinant) keeps its triangles facing out, as their normals say.
+// Measured on a Sketchfab export whose nodes carry matrices: read row-major, its cans were
+// sheared and scattered, and its one mirrored can was inside out.
+void DocumentTests::gltfNodeMatricesAndMirroring()
+{
+    QByteArray bin;
+    const float data[] = { 0, 0, 0, 1, 0, 0, 0, 1, 0,   // positions
+        0, 0, 1, 0, 0, 1, 0, 0, 1 };                    // normals
+    bin.append(reinterpret_cast<const char *>(data), sizeof(data));
+    const QString json = QStringLiteral(R"({
+  "asset": { "version": "2.0" },
+  "scene": 0,
+  "scenes": [ { "nodes": [ 0, 1 ] } ],
+  "nodes": [
+    { "mesh": 0, "matrix": [ 1,0,0,0, 0,1,0,0, 0,0,1,0, 10,20,30,1 ] },
+    { "mesh": 0, "matrix": [ -1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 ] }
+  ],
+  "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "NORMAL": 1 } } ] } ],
+  "accessors": [
+    { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0,0,0], "max": [1,1,0] },
+    { "bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3" }
+  ],
+  "bufferViews": [
+    { "buffer": 0, "byteOffset": 0, "byteLength": 36 },
+    { "buffer": 0, "byteOffset": 36, "byteLength": 36 }
+  ],
+  "buffers": [ { "byteLength": 72, "uri": "data:application/octet-stream;base64,%1" } ]
+})").arg(QString::fromLatin1(bin.toBase64()));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("nodes.gltf"));
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        file.write(json.toUtf8());
+    }
+    Document doc;
+    QCOMPARE(doc.loadMesh(path), 0);
+    const VCGMesh &mesh = doc.mesh(0).mesh;
+    QCOMPARE(mesh.FN(), 2);
+    bool translatedCorner = false, mirroredCorner = false;
+    for (const VCGVertex &v : mesh.vert) {
+        translatedCorner |= (v.cP() - VCGMesh::CoordType(11, 20, 30)).Norm() < 1e-5f;
+        mirroredCorner |= (v.cP() - VCGMesh::CoordType(-1, 0, 0)).Norm() < 1e-5f;
+    }
+    QVERIFY(translatedCorner);
+    QVERIFY(mirroredCorner);
+    for (const VCGFace &f : mesh.face) {
+        const VCGMesh::CoordType geometric = (f.cV(1)->cP() - f.cV(0)->cP()) ^ (f.cV(2)->cP() - f.cV(0)->cP());
+        QVERIFY(geometric * f.cV(0)->cN() > 0);
+    }
 }
 
 // A project keeps the origin its layers are relative to: a PLY layer, saved relative to it,

@@ -276,11 +276,13 @@ vcg::Color4b readColor4b(const AccessorView &view, size_t index, const vcg::Colo
 
 QMatrix4x4 nodeLocalMatrix(const tinygltf::Node &node)
 {
+    // glTF stores a matrix column-major, and QMatrix4x4(const float *) reads row-major: read
+    // as it is, the translation would land in the bottom row, a projective term.
     if (node.matrix.size() == 16) {
         float m[16];
         for (int i = 0; i < 16; ++i)
             m[i] = float(node.matrix[size_t(i)]);
-        return QMatrix4x4(m);
+        return QMatrix4x4(m).transposed();
     }
 
     QMatrix4x4 m;
@@ -1448,6 +1450,9 @@ public:
                         ? materialSlot[size_t(prim.material)] : -1;
                     const vcg::Color4b baseColor = primitiveBaseColor(prim.material);
                     const QMatrix3x3 normalMat = world.normalMatrix();
+                    // A mirroring transform (a negative scale) turns counter-clockwise triangles
+                    // clockwise: their corners are swapped so that they still face out.
+                    const bool mirrored = world.determinant() < 0.0f;
 
                     auto indexAt = [&](size_t i, uint32_t &dst) -> bool {
                         if (hasIndices)
@@ -1532,19 +1537,28 @@ public:
                             const int baseFace = mesh.FN();
                             vcg::tri::Allocator<VCGMesh>::AddFaces(mesh, triCount);
                             for (size_t ti = 0; ti < triCount; ++ti) {
+                                auto &f = mesh.face[baseFace + ti];
                                 uint32_t idx[3] = { 0, 0, 0 };
+                                // A triangle with a bad index is dropped: deleted, not left
+                                // allocated with no vertices (the document compacts it away).
                                 if (!indexAt(ti * 3 + 0, idx[0])
                                  || !indexAt(ti * 3 + 1, idx[1])
-                                 || !indexAt(ti * 3 + 2, idx[2]))
+                                 || !indexAt(ti * 3 + 2, idx[2])
+                                 || idx[0] >= posView.count || idx[1] >= posView.count || idx[2] >= posView.count) {
+                                    vcg::tri::Allocator<VCGMesh>::DeleteFace(mesh, f);
                                     continue;
+                                }
+                                if (mirrored)
+                                    std::swap(idx[1], idx[2]);
                                 const int li[3] = {
                                     srcToLocal[idx[0]],
                                     srcToLocal[idx[1]],
                                     srcToLocal[idx[2]]
                                 };
-                                if (li[0] < 0 || li[1] < 0 || li[2] < 0)
+                                if (li[0] < 0 || li[1] < 0 || li[2] < 0) {
+                                    vcg::tri::Allocator<VCGMesh>::DeleteFace(mesh, f);
                                     continue;
-                                auto &f = mesh.face[baseFace + ti];
+                                }
                                 f.V(0) = &mesh.vert[baseVert + li[0]];
                                 f.V(1) = &mesh.vert[baseVert + li[1]];
                                 f.V(2) = &mesh.vert[baseVert + li[2]];
