@@ -17,6 +17,9 @@
 #if MESHLAB2_PLUGIN_IO_LAS_ENABLED
 #include "plugins/io_las/lasplugin.h"
 #endif
+#if MESHLAB2_PLUGIN_IO_FBX_ENABLED
+#include "plugins/io_fbx/fbxplugin.h"
+#endif
 
 #if MESHLAB2_PLUGIN_IO_GLTF_ENABLED
 #include "plugins/io_gltf/gltfimportplugin.h"
@@ -57,6 +60,9 @@ void registerBuiltinMeshPlugins(MeshIOPluginManager &pluginManager)
 #endif
 #if MESHLAB2_PLUGIN_IO_LAS_ENABLED
     registerLasPlugin(pluginManager);
+#endif
+#if MESHLAB2_PLUGIN_IO_FBX_ENABLED
+    registerFbxPlugin(pluginManager);
 #endif
 #if MESHLAB2_PLUGIN_IO_GLTF_ENABLED
     registerGltfImportPlugin(pluginManager);

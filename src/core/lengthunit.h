@@ -4,6 +4,7 @@
 #include <QString>
 
 #include <array>
+#include <cmath>
 
 // The unit a document's coordinates are measured in (Document::unit()). Most mesh formats do not
 // say, so a document starts with Unknown; the user sets it, and from then on the lengths the
@@ -90,6 +91,17 @@ inline LengthUnit fromSymbol(const QString &symbol)
 {
     for (const Info &info : all()) {
         if (symbol == QString::fromUtf8(info.symbol))
+            return info.unit;
+    }
+    return LengthUnit::Unknown;
+}
+
+// The unit one of which is this many meters, as a file states its scale (USD's metersPerUnit,
+// FBX's unit scale), when it is one of these exactly (to a part in a million); Unknown otherwise.
+inline LengthUnit fromMeters(double meters)
+{
+    for (const Info &info : all()) {
+        if (std::abs(meters - info.meters) <= 1e-6 * info.meters)
             return info.unit;
     }
     return LengthUnit::Unknown;

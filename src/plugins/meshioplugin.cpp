@@ -44,4 +44,21 @@ void apply(VCGMesh &mesh, bool fileIsYUp, MeshIOLoadContext &context)
                                     "are not the file's.");
 }
 
+void apply(std::vector<MeshIOSceneLayer> &layers, bool fileIsYUp, MeshIOLoadContext &context)
+{
+    if (!fileIsYUp)
+        return;
+    if (!requested(context)) {
+        context.messages << QObject::tr("the file is Y-up; its coordinates are kept as they are "
+                                        "(the Rotate Y-up to Z-up load option turns it Z-up).");
+        return;
+    }
+    QMatrix4x4 up;
+    up.rotate(90.0f, 1.0f, 0.0f, 0.0f);
+    for (MeshIOSceneLayer &layer : layers)
+        layer.transform = up * layer.transform;
+    context.messages << QObject::tr("the file is Y-up and was rotated by +90 degrees about X to Z-up "
+                                    "in every layer matrix, as the Rotate Y-up to Z-up load option asks.");
+}
+
 }

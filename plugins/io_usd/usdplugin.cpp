@@ -66,16 +66,6 @@ QString ext(const QString &filename)
 
 // ---- import ----------------------------------------------------------------------------------
 
-// The unit metersPerUnit names, when it names one of MeshLab's exactly (to a part in a million).
-LengthUnit unitFromMetersPerUnit(double metersPerUnit)
-{
-    for (const LengthUnits::Info &info : LengthUnits::all()) {
-        if (std::abs(metersPerUnit - info.meters) <= 1e-6 * info.meters)
-            return info.unit;
-    }
-    return LengthUnit::Unknown;
-}
-
 // How many values an array of the given interpolation holds on a mesh.
 size_t elementCount(tn::Interpolation interp, size_t points, size_t faces, size_t corners)
 {
@@ -1352,21 +1342,7 @@ public:
         SceneImporter importer(filename, stage, result.scene, cb, context.messages);
         if (const int status = importer.runLayers(layers))
             return status;
-        // The prims keep their coordinates; turning a Y-up stage Z-up, when asked, is a
-        // rotation in front of every layer matrix.
-        if (result.scene.up_axis == tn::RenderScene::UpAxis::Y) {
-            if (UpAxisOption::requested(context)) {
-                QMatrix4x4 up;
-                up.rotate(90.0f, 1.0f, 0.0f, 0.0f);
-                for (MeshIOSceneLayer &layer : layers)
-                    layer.transform = up * layer.transform;
-                context.messages << QObject::tr("the file is Y-up and was rotated by +90 degrees about X to Z-up "
-                                                "in every layer matrix, as the Rotate Y-up to Z-up load option asks.");
-            } else {
-                context.messages << QObject::tr("the file is Y-up; its coordinates are kept as they are "
-                                                "(the Rotate Y-up to Z-up load option turns it Z-up).");
-            }
-        }
+        UpAxisOption::apply(layers, result.scene.up_axis == tn::RenderScene::UpAxis::Y, context);
         finishLoad(importer, stage, result, context);
         return 0;
     }
@@ -1517,7 +1493,7 @@ private:
             context.messages << QObject::tr("per-corner (faceVarying) normals were averaged per vertex.");
         const auto &meta = stage.GetMeta();
         const double metersPerUnit = meta.metersPerUnit_set ? result.scene.meters_per_unit : 0.01;
-        context.unit = unitFromMetersPerUnit(metersPerUnit);
+        context.unit = LengthUnits::fromMeters(metersPerUnit);
         if (!meta.metersPerUnit_set)
             context.messages << QObject::tr("the stage authors no metersPerUnit: centimeters, by the USD specification.");
         else if (context.unit == LengthUnit::Unknown)

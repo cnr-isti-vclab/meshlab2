@@ -253,6 +253,9 @@ bool requested(const MeshIOLoadContext &context);
 // Turns mesh Z-up, +90 degrees about X, positions and normals, when the file is Y-up and the
 // option asks for it; either way, a Y-up file leaves a log line saying which.
 void apply(VCGMesh &mesh, bool fileIsYUp, MeshIOLoadContext &context);
+// The same for a scene's layers: they keep their coordinates, and the rotation goes in front of
+// every layer matrix.
+void apply(std::vector<MeshIOSceneLayer> &layers, bool fileIsYUp, MeshIOLoadContext &context);
 }
 
 // On save, an asset's sourcePath is the file holding exactly its image (Document::saveMesh

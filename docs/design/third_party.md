@@ -65,6 +65,7 @@ appears. Measured 2026-10-16:
 | Isoparametrization | MeshLab's own history | patched: levmar replaced by newuoa (63 marked lines in 15 files) |
 | **PoissonRecon** | **2026-04, active** | 2 files: a thread-count setter, an MSVC parser workaround |
 | **Open3D** | **2026-09, active** | 1 file, plus being a 116-file subset of the library |
+| ufbx (FBX import, added 2026-12-01) | 2026-10, active | none; 2 source files and the license, verbatim from tag v0.23.1 |
 
 The four dormant or quiet upstreams (BPA, xatlas, Instant Meshes, Texture Defragmentation) cost nothing to vendor. The two active ones are vendored
 *because* we patch them, and are the ones to watch: PoissonRecon is held at version 18.75

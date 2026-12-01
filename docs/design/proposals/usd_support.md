@@ -301,8 +301,9 @@ bakes every node transform, 3MF every build item and component, E57 merges every
 | 3MF | build items with transforms, named objects | base materials, color groups, textures | no | stated in the file | 3D printing: several parts with their placement |
 
 Considered and not proposed: X3D/VRML and COLLADA (scene graphs, but superseded by glTF and
-inconsistent across tools), FBX (writing needs Autodesk's proprietary SDK; a ufbx-based import
-is possible), OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
+inconsistent across tools), FBX (writing needs Autodesk's proprietary SDK; import through
+ufbx implemented 2026-12-01 in `plugins/io_fbx`, flattened and as layers, on this interface),
+OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
 files are photo alignments rather than scenes: an import of rasters onto existing layers.
 
 ### 5.5 As implemented (2026-11-28)
