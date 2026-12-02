@@ -1,5 +1,9 @@
-# Written by the endpoint on the server, never committed.
+# Written or placed on the server, never committed.
 census.sqlite
 census.sqlite-shm
 census.sqlite-wal
 latest.json
+
+# The reader's secret (census.php, census.sh). Generate it on the server; it must never
+# reach the repository, and a key shorter than 32 characters is refused rather than used.
+census.key

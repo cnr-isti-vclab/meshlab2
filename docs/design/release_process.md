@@ -159,16 +159,17 @@ return before the main window exists, so neither ever checks.
 
 ### Serving the primary
 
-`server/update/` — `latest.php` plus two `.htaccess` files, on the Tophost **Topweb+**
-space that already answers for `update.meshlab.net`. It counts the request and replies
-with the newest release, taken from GitHub's own `releases/latest` and cached for five
-minutes, so publishing a draft by hand still propagates on its own and GitHub stays the
-single source of truth.
+`server/update/` — `latest.php` and `census.php` plus two `.htaccess` files, on the
+Tophost **Topweb+** space that already answers for `update.meshlab.net`. `latest.php`
+counts the request and replies with the newest release, taken from GitHub's own
+`releases/latest` and cached for five minutes, so publishing a draft by hand still
+propagates on its own and GitHub stays the single source of truth.
 
 Counters are SQLite, keyed by `(day, version, os, arch)` — roughly 25 000 rows a year at
 any scale, because that is versions x platforms x days and not users. No identifier, no
 address, no time finer than the day, so a full dump of the file would say nothing about
-anybody. It is not served over HTTP all the same; read it over FTP.
+anybody. The database itself is denied over HTTP; `census.php` is the one way in, and it
+is what the secret guards.
 
 Three properties the code is built around, each worth keeping through any edit:
 
@@ -182,16 +183,49 @@ Three properties the code is built around, each worth keeping through any edit:
   served for up to a day — the alternative costs the client a second request to GitHub
   itself. Past that, 503, and the client falls back on its own.
 
-Deploying is an upload: `latest.php` and `.htaccess` into the space's document root,
-`data/.htaccess` into a writable `data/` beside it. No DNS change — `update` is already a
-`CNAME` to `w-04.th.seeweb.it`.
+Deploying is an upload: `latest.php`, `census.php` and `.htaccess` into the space's
+document root, `data/.htaccess` into a writable `data/` beside it. No DNS change —
+`update` is already a `CNAME` to `w-04.th.seeweb.it`.
 
-Reading the counters, after pulling `census.sqlite` over FTP:
+#### Reading the census
 
-```sql
-SELECT day, version, os, arch, n FROM census
-WHERE day >= date('now', '-30 days') ORDER BY day DESC, n DESC;
+Once, to create the secret — on the server, into the directory HTTP cannot reach, and
+never into the repository:
+
+```sh
+openssl rand -hex 32 > data/census.key
 ```
+
+Keep a copy in `~/.meshlab2-census-key` (`chmod 600`) on the machine that reads. Then:
+
+```sh
+server/update/census.sh                          # three standing reports
+server/update/census.sh "SELECT ... FROM census" # anything else
+```
+
+`census.php` authenticates, checkpoints, and streams the whole database; `census.sh`
+pulls it to a temporary file and runs `sqlite3` locally. It hands over the database
+rather than computed summaries on purpose — the questions worth asking change, and SQL
+against a 100 kB file answers them without the endpoint growing a field each time.
+
+Three things that are deliberate, and cheap to undo by accident:
+
+- **The key travels in `X-Census-Key`, never a query parameter.** Apache logs the request
+  line verbatim, so a key in the URL lands in the host's access log, the shell history
+  and any `Referer`. `census.sh` passes it to curl on stdin for the same reason: `argv`
+  is world-readable.
+- **Every refusal is an identical 404** — no key, wrong key, unreadable key file, wrong
+  method. An unauthenticated caller cannot even confirm the path exists. A `503` means
+  the key was right and there is no database yet, which is a permissions problem on
+  `data/`.
+- **A key under 32 characters is refused rather than used**, so a truncated or empty
+  `census.key` fails closed instead of opening the endpoint to everyone.
+
+`census.sqlite` is also readable over FTP, which is the fallback if PHP ever stops
+serving. Take `census.sqlite*`, not just the one file: `latest.php` is in WAL mode and
+closes cleanly on every request, so the main file is normally complete, but a copy taken
+mid-request or after an unclean exit can miss the tail. `census.php` checkpoints first
+and has no such edge.
 
 Two things the endpoint must never do. It must not sit behind a cache, which would absorb
 the requests the count depends on; it sends `Cache-Control: no-store`. And it must not
