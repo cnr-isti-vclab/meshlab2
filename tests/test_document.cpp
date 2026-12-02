@@ -99,6 +99,7 @@ private slots:
     void loadObjWithMissingMaterialLibrary();
     void factoryDefaultObjImporterIsVcglib();
     void fileDialogsRememberWhereYouWere();
+    void plyListLongerThanItsDestinationIsRefused();
     void failedLoadSaysWhyNotJustThatItFailed();
     void addRasterImageCreatesDocumentLayer();
     void currentLayerKindFollowsMeshAndRasterSelection();
@@ -1621,6 +1622,81 @@ void DocumentTests::failedLoadSaysWhyNotJustThatItFailed()
     reason = QStringLiteral("stale");
     QCOMPARE(doc.loadMesh(good, &reason), 0);
     QVERIFY2(reason.isEmpty(), qPrintable(reason));
+}
+
+// A PLY list's count comes from the file, and vcglib reads faces into fixed arrays: a count
+// larger than the array once overran the importer's stack (a coordinated disclosure, 2026-12).
+// It is refused before anything is written, and the load says why; the largest face the
+// importer holds, 255 corners, still loads.
+void DocumentTests::plyListLongerThanItsDestinationIsRefused()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto write = [&](const QString &name, const QByteArray &bytes) {
+        const QString path = dir.filePath(name);
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly))
+            return QString();
+        f.write(bytes);
+        return path;
+    };
+    // An ASCII polygon of `corners` vertices on a circle, as one face
+    const auto polygon = [](int corners) {
+        QByteArray b = "ply\nformat ascii 1.0\nelement vertex " + QByteArray::number(corners)
+                     + "\nproperty float x\nproperty float y\nproperty float z\n"
+                       "element face 1\nproperty list int int vertex_indices\nend_header\n";
+        for (int k = 0; k < corners; ++k) {
+            const double a = 2.0 * M_PI * k / corners;
+            b += QByteArray::number(std::cos(a)) + ' ' + QByteArray::number(std::sin(a)) + " 0\n";
+        }
+        b += QByteArray::number(corners);
+        for (int k = 0; k < corners; ++k)
+            b += ' ' + QByteArray::number(k);
+        return b + '\n';
+    };
+    // A binary triangle whose face list declares `count` indices (an int), followed by them
+    const auto binaryFace = [](qint32 count) {
+        QByteArray b = "ply\nformat binary_little_endian 1.0\nelement vertex 3\n"
+                       "property float x\nproperty float y\nproperty float z\n"
+                       "element face 1\nproperty list int int vertex_indices\nend_header\n";
+        QDataStream out(&b, QIODevice::Append);
+        out.setByteOrder(QDataStream::LittleEndian);
+        out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+        for (float c : { 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f, 0.f })
+            out << c;
+        out << count;
+        for (qint32 k = 0; k < std::max<qint32>(count, 0); ++k)
+            out << qint32(k % 3);
+        return b;
+    };
+    const QByteArray rangeGrid =
+        "ply\nformat ascii 1.0\nobj_info num_cols 1\nobj_info num_rows 1\n"
+        "element vertex 1\nproperty float x\nproperty float y\nproperty float z\n"
+        "element range_grid 1\nproperty list uchar int vertex_indices\nend_header\n"
+        "0 0 0\n6 0 0 0 0 0 0\n";
+
+    const struct { const char *name; QByteArray bytes; } refused[] = {
+        { "ascii_256_corners.ply", polygon(256) },
+        { "binary_10000_corners.ply", binaryFace(10000) },
+        { "binary_negative_count.ply", binaryFace(-1) },
+        { "range_grid_6_points.ply", rangeGrid },
+    };
+    for (const auto &c : refused) {
+        const QString path = write(QString::fromLatin1(c.name), c.bytes);
+        QVERIFY(!path.isEmpty());
+        Document doc;
+        QString reason;
+        QVERIFY2(doc.loadMesh(path, &reason) != 0, c.name);
+        QVERIFY2(reason.contains(QStringLiteral("longer than allowed")),
+                 qPrintable(QStringLiteral("%1: %2").arg(QString::fromLatin1(c.name), reason)));
+        QCOMPARE(doc.meshCount(), 0);
+    }
+
+    Document doc;
+    QString reason;
+    QCOMPARE(doc.loadMesh(write(QStringLiteral("ascii_255_corners.ply"), polygon(255)), &reason), 0);
+    QVERIFY2(reason.isEmpty(), qPrintable(reason));
+    QCOMPARE(doc.mesh(0).mesh.FN(), 253);
 }
 
 void DocumentTests::fileDialogsRememberWhereYouWere()
