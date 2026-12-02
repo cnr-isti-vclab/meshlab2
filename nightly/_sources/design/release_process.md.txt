@@ -131,6 +131,15 @@ published by hand, which is the behaviour we want.
 Both answer with the same two fields — the fallback *is* a GitHub release object — so one
 parser serves both.
 
+**Both resolve "latest" as GitHub does: the newest release that is neither a draft nor a
+prerelease.** That is the behaviour we want from drafts, and a trap with prereleases: as
+long as every release is ticked *pre-release*, `releases/latest` is a 404, the endpoint
+answers 503 and the fallback asset does not resolve, so no install is ever told anything.
+Both 2026.11 and 2026.11.1 are ticked that way today, which is why nothing is announced
+yet. **A release meant for everyone must not be marked pre-release.** Changing that
+definition is not an option: `releases/latest/download/` is GitHub's own behaviour, so the
+fallback could not follow the endpoint anywhere else.
+
 ### What the request carries, and what it must never carry
 
 `v`, `os` and `arch`: the running version, one of three operating-system families, and
@@ -150,16 +159,109 @@ return before the main window exists, so neither ever checks.
 
 ### Serving the primary
 
-The handler counts the tuple `(day, version, os, arch, country)` — about 25 000 rows a
-year at any scale, since it is versions x platforms x days and not users — and answers
-with the newest release. It derives that answer from GitHub's own `releases/latest`,
-cached for a few minutes, so publishing the draft by hand still propagates on its own and
-GitHub stays the single source of truth.
+`server/update/` — `latest.php` and `census.php` plus two `.htaccess` files, on the
+Tophost **Topweb+** space that already answers for `update.meshlab.net`. `latest.php`
+counts the request and replies with the newest release, taken from GitHub's own
+`releases/latest` and cached for five minutes, so publishing a draft by hand still
+propagates on its own and GitHub stays the single source of truth.
 
-Two things it must not do. It must not sit behind a CDN, which would absorb the requests
-the count depends on; serve `Cache-Control: no-store`. And it must not hand out a
-per-client `ETag`, which would be a supercookie — any `ETag` has to be content-derived and
-identical for every caller.
+Counters are SQLite, keyed by `(day, version, os, arch)` — roughly 25 000 rows a year at
+any scale, because that is versions x platforms x days and not users. No identifier, no
+address, no time finer than the day, so a full dump of the file would say nothing about
+anybody. The database itself is denied over HTTP; `census.php` is the one way in, and it
+is what the secret guards.
+
+Three properties the code is built around, each worth keeping through any edit:
+
+- **Counting must never cost the user their answer.** Every database failure is
+  swallowed. Verified: with GitHub returning 404, the request still answered 503 *and*
+  recorded its row.
+- **Query parameters are allowlisted before they become rows**, so nobody can fill the
+  table with invented versions. A path-traversal string and a 500-digit version both land
+  as `other`.
+- **A stale answer beats none.** If GitHub cannot be reached, the last cached release is
+  served for up to a day — the alternative costs the client a second request to GitHub
+  itself. Past that, 503, and the client falls back on its own.
+
+Deploying is an upload: `latest.php`, `census.php` and `.htaccess` into the space's
+document root, `data/.htaccess` into a writable `data/` beside it. No DNS change —
+`update` is already a `CNAME` to `w-04.th.seeweb.it`.
+
+#### Reading the census
+
+Once, to create the secret — on the server, into the directory HTTP cannot reach, and
+never into the repository:
+
+```sh
+openssl rand -hex 32 > data/census.key
+```
+
+Keep a copy in `~/.meshlab2-census-key` (`chmod 600`) on the machine that reads. Then:
+
+```sh
+server/update/census.sh                          # three standing reports
+server/update/census.sh "SELECT ... FROM census" # anything else
+```
+
+`census.php` authenticates, checkpoints, and streams the whole database; `census.sh`
+pulls it to a temporary file and runs `sqlite3` locally. It hands over the database
+rather than computed summaries on purpose — the questions worth asking change, and SQL
+against a 100 kB file answers them without the endpoint growing a field each time.
+
+Three things that are deliberate, and cheap to undo by accident:
+
+- **The key travels in `X-Census-Key`, never a query parameter.** Apache logs the request
+  line verbatim, so a key in the URL lands in the host's access log, the shell history
+  and any `Referer`. `census.sh` passes it to curl on stdin for the same reason: `argv`
+  is world-readable.
+- **Every refusal is an identical 404** — no key, wrong key, unreadable key file, wrong
+  method. An unauthenticated caller cannot even confirm the path exists. A `503` means
+  the key was right and there is no database yet, which is a permissions problem on
+  `data/`.
+- **A key under 32 characters is refused rather than used**, so a truncated or empty
+  `census.key` fails closed instead of opening the endpoint to everyone.
+
+`census.sqlite` is also readable over FTP, which is the fallback if PHP ever stops
+serving. Take `census.sqlite*`, not just the one file: `latest.php` is in WAL mode and
+closes cleanly on every request, so the main file is normally complete, but a copy taken
+mid-request or after an unclean exit can miss the tail. `census.php` checkpoints first
+and has no such edge.
+
+Two things the endpoint must never do. It must not sit behind a cache, which would absorb
+the requests the count depends on; it sends `Cache-Control: no-store`. And it must not
+hand out a per-client `ETag`, which would be a supercookie — any `ETag` must be
+content-derived and identical for every caller.
+
+#### What this hosting does not give us
+
+**Country.** `usage_statistics.md` 3.6 gets it free from a CDN edge; shared PHP has no
+geolocation, so it would need a MaxMind GeoLite2 database and a monthly refresh. Deferred
+rather than designed out — the schema has no country column, and adding one later changes
+nothing already written.
+
+**Access logs are the host's.** Apache records the client address for every request, on
+Seeweb's retention, not ours. 3.7's promise is about what *we* store, and remains true;
+the privacy notice has to say the hosting provider keeps transient logs like any web
+server. Worth asking Tophost what that retention actually is, so the notice can state it.
+
+#### If this hosting ever has to be left
+
+A CDN edge worker was the other candidate and was written before the hosting was
+probed — better free tier, country for nothing, no machine to patch. It was dropped
+because `update.meshlab.net` already pointed at space we own, and because binding a
+worker to the name needs `meshlab.net`'s nameservers moved: that zone carries live mail
+(MX and SPF at Seeweb) and the website's GitHub Pages records, so the move puts the site
+and the mail on the line to gain a counter. Staying put also keeps every processor inside
+the EU, which is a materially shorter privacy notice for a public authority than one
+naming a US processor.
+
+Nothing about that is permanent. **The hostname is ours, so moving is one DNS record and
+no shipped binary notices** — which is the whole reason the client asks a name of ours
+rather than a provider's. Whatever replaces this has two obligations and no others: serve
+`/v1/latest.json` with `tag_name` and `html_url`, and count without keeping anything
+per-person. The code is not kept around for that day: a copy nobody runs and nobody tests
+is wrong the moment `latest.php` is fixed, and 90 lines rewritten against the then-current
+file will match, where a stale copy would not.
 
 ### What is not covered by the tests
 

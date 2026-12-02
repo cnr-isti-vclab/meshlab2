@@ -101,6 +101,7 @@ private slots:
     void fileDialogsRememberWhereYouWere();
     void plyListLongerThanItsDestinationIsRefused();
     void objEdgeOutsideTheVerticesIsRefused();
+    void ptxScansOpenMergedOrAsLayers();
     void failedLoadSaysWhyNotJustThatItFailed();
     void addRasterImageCreatesDocumentLayer();
     void currentLayerKindFollowsMeshAndRasterSelection();
@@ -1733,6 +1734,76 @@ void DocumentTests::objEdgeOutsideTheVerticesIsRefused()
     QCOMPARE(m.EN(), 1);
     QCOMPARE(int(vcg::tri::Index(m, m.edge[0].cV(0))), 2);
     QCOMPARE(int(vcg::tri::Index(m, m.edge[0].cV(1))), 0);
+}
+
+void DocumentTests::ptxScansOpenMergedOrAsLayers()
+{
+    // Two scans, each a grid of samples written column by column and placed by the matrix in
+    // its header (transposed: the translation is the last row). The first, 3x3, at z = -2 in
+    // front of the scanner; the second, 2x2 and moved 10 along x, has one unsampled point at
+    // the origin, which leaves one of its two triangles.
+    const auto scan = [](int cols, int rows, const char *translation, int unsampled) {
+        QByteArray text = QByteArray::number(cols) + "\n" + QByteArray::number(rows) + "\n"
+            + "0 0 0\n1 0 0\n0 1 0\n0 0 1\n1 0 0 0\n0 1 0 0\n0 0 1 0\n" + translation + " 1\n";
+        for (int c = 0; c < cols; ++c)
+            for (int r = 0; r < rows; ++r)
+                text += c * rows + r == unsampled ? QByteArray("0 0 0 0.5\n")
+                                                  : QStringLiteral("%1 %2 -2 0.5\n").arg(c).arg(r).toLatin1();
+        return text;
+    };
+    const QByteArray twoScans = scan(3, 3, "0 0 0", -1) + scan(2, 2, "10 0 0", 3);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto write = [&](const char *name, const QByteArray &text) {
+        const QString path = dir.filePath(QString::fromLatin1(name));
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly))
+            f.write(text);
+        return path;
+    };
+    const QString path = write("room.ptx", twoScans);
+    const MeshFilterParameterValues triangles { { QStringLiteral("pointsOnly"), false } };
+
+    // Opened, both scans in one layer, the second placed by its matrix; the log points to
+    // Import Layers.
+    Document points;
+    QCOMPARE(points.loadMesh(path), 0);
+    QCOMPARE(points.meshCount(), 1);
+    const VCGMesh &cloud = points.mesh(0).mesh;
+    QCOMPARE(cloud.FN(), 0);
+    QVERIFY(cloud.VN() > 9);
+    vcg::Box3f box;
+    for (const auto &v : cloud.vert)
+        box.Add(v.cP());
+    // The second scan's points, moved by its matrix (some of its few samples have no neighbors
+    // to give them a normal, and are left out).
+    QVERIFY(box.max.X() >= 10.0f);
+    QVERIFY(std::any_of(points.logMessages().begin(), points.logMessages().end(),
+        [](const Document::LogEntry &e) { return e.message.contains(QStringLiteral("holds 2 meshes")); }));
+
+    Document mesh;
+    QCOMPARE(mesh.loadMesh(path, nullptr, QString(), nullptr, triangles), 0);
+    QCOMPARE(mesh.mesh(0).mesh.FN(), 8 + 1);
+    QCOMPARE(mesh.mesh(0).mesh.VN(), 9 + 3);
+
+    // Import Layers, a layer per scan.
+    Document layers;
+    QString error;
+    QVERIFY2(layers.importLayers(path, &error, triangles) == 0, qPrintable(error));
+    QCOMPARE(layers.meshCount(), 2);
+    QCOMPARE(layers.mesh(0).name, QStringLiteral("room scan 1"));
+    QCOMPARE(layers.mesh(0).mesh.FN(), 8);
+    QCOMPARE(layers.mesh(1).mesh.FN(), 1);
+
+    // A file ending inside a scan, and a grid whose sample count overflows, are refused.
+    for (const QByteArray &bad : { twoScans.left(twoScans.size() - 12),
+             QByteArray("65536\n65537\n") + scan(1, 1, "0 0 0", -1).mid(4) }) {
+        Document doc;
+        QString reason;
+        QVERIFY(doc.loadMesh(write("bad.ptx", bad), &reason) != 0);
+        QVERIFY2(reason.contains(QStringLiteral("PTX")), qPrintable(reason));
+        QCOMPARE(doc.meshCount(), 0);
+    }
 }
 
 void DocumentTests::fileDialogsRememberWhereYouWere()

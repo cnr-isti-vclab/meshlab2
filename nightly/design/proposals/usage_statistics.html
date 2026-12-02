@@ -250,9 +250,10 @@
 the data is useful enough to change decisions and narrow enough that it cannot
 identify anyone. <strong>Phase 1’s client half has landed; everything from phase 2 on is still
 a proposal.</strong> The update check that carries tier 0 is implemented and documented in
-<a class="reference internal" href="../release_process.html#how-installs-learn-about-a-release"><span class="std std-ref">release_process.md</span></a>; the
-counting endpoint behind it is not built yet, and the client works without it. There is
-still no crash handling.</p>
+<a class="reference internal" href="../release_process.html#how-installs-learn-about-a-release"><span class="std std-ref">release_process.md</span></a>, and the
+counting endpoint behind it is deployed. No install is counted yet all the same: the
+endpoint has no certificate for its hostname, and every release so far is marked
+pre-release, so there is nothing for it to answer. There is still no crash handling.</p>
 <p>The richer, local-only half of the same idea — the per-user action journal this
 aggregates from, and the predictions built on it — is
 <a class="reference internal" href="local_usage_model.html"><span class="std std-doc">Local Usage Model</span></a>.</p>
@@ -1031,7 +1032,7 @@ exactly what everyone’s payloads became.</p>
 <td><p>Schema mistakes are cheap now and expensive after collection starts. Dogfood a full release cycle, then delete the fields nobody looked at</p></td>
 </tr>
 <tr class="row-odd"><td><p>1</p></td>
-<td><p>Tier 0: update checking, census counters, the manifest endpoint. <strong>Client done</strong> (<code class="docutils literal notranslate"><span class="pre">src/ui/updatecheck.*</span></code>); the endpoint is not</p></td>
+<td><p>Tier 0: update checking, census counters, the manifest endpoint. <strong>Client and endpoint written</strong> (<code class="docutils literal notranslate"><span class="pre">src/ui/updatecheck.*</span></code>, <code class="docutils literal notranslate"><span class="pre">server/update/</span></code>) and deployed; no install is counted until the hostname has a certificate and a release ships unmarked as pre-release</p></td>
 <td><p>Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against</p></td>
 </tr>
 <tr class="row-even"><td><p>2</p></td>
@@ -1071,15 +1072,20 @@ the post-stratification §3.9 depends on.</p></li>
 <li><p><strong>Identity model</strong> — session-only (maximum privacy, cannot separate heavy users
 from many users) vs. monthly rotating install id (recommended) vs. a stable
 install id (rejected here).</p></li>
-<li><p>~~<strong>Hosting</strong>~~ — <strong>settled: a Cloudflare Worker on <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code>.</strong> An
-institutional VM at ISTI would have been the cleanest answer to §3.7 and §3.8, since
-no processor outside CNR would ever see an EU user’s IP; it was ruled out as
-impractical to obtain and to keep patched for a decade. Cloudflare is therefore a
-processor in the path, which the privacy notice has to say, and <code class="docutils literal notranslate"><span class="pre">request.cf.country</span></code>
-happens to give §3.6 its country at ingest for free. <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> is a GitHub Pages
-site, so the zone’s nameservers move to Cloudflare and every existing record is
-re-created there DNS-only; a static site cannot count, which is the whole reason an
-endpoint is needed at all.</p></li>
+<li><p>~~<strong>Hosting</strong>~~ — <strong>settled: the project’s own Tophost/Seeweb space</strong>, which already
+answered for <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code>. An ISTI VM was ruled out as impractical to obtain
+and to keep patched; a CDN edge worker was written and then dropped, because binding
+it to the name needs <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code>’s nameservers moved, and that zone carries live
+mail and the website’s GitHub Pages records — too much on the line for a counter. The
+consequence for §3.7 and §3.8 is the good one: every processor is in the EU, there is
+no international transfer to explain, and the privacy notice need only say that the
+hosting provider keeps transient access logs as any web server does. The hostname is
+ours, so this is reversible with one DNS record.</p></li>
+<li><p><strong>Country is deferred.</strong> §3.6 assumed a CDN edge deriving it from the transient IP
+for nothing. Shared PHP has no geolocation, so it needs a MaxMind GeoLite2 database
+and a monthly refresh. Nothing already written changes when it arrives: the census
+table has no country column, and §3.6’s rule — its own table, no join key — is what
+that column must never be.</p></li>
 <li><p><strong>Whether country may ever be crossed with behaviour.</strong> Assumed no: the marginal
 distribution in §3.6 is free, but a join needs country inside the envelope, which
 costs ~3 bits even with an 8-region bucket and re-opens the k-anonymity question.</p></li>

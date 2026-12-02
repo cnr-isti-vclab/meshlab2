@@ -8,6 +8,8 @@
 #include <wrap/io_trimesh/export_ply.h>
 #include <wrap/io_trimesh/export_stl.h>
 #include <wrap/io_trimesh/import.h>
+#include <wrap/io_trimesh/import_ptx.h>
+#include <vcg/complex/append.h>
 #include <vcg/complex/algorithms/clean.h>
 
 #include <QDir>
@@ -19,6 +21,8 @@
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <algorithm>
+#include <cctype>
+#include <cstdio>
 #include <memory>
 
 namespace {
@@ -28,8 +32,14 @@ constexpr int kErrSavePlyBase = -2000;
 constexpr int kErrSaveObjBase = -3000;
 constexpr int kErrSaveStlBase = -4000;
 constexpr int kErrSaveOffBase = -5000;
+constexpr int kErrPtxOpen = -6000;
+constexpr int kErrPtxRead = -6001;
 // The STL load option (loadParameters).
 constexpr auto kMergeDuplicateVertices = "mergeDuplicateVertices";
+// The PTX load options.
+constexpr auto kPtxPointsOnly = "pointsOnly";
+constexpr auto kPtxFlipFaces = "flipFaces";
+constexpr auto kPtxMaxAngle = "maxAngle";
 
 QString normalizedExtension(const QString &filename)
 {
@@ -45,7 +55,8 @@ bool isSupportedLoadExtension(const QString &ext)
     return ext == QLatin1String("ply")
         || ext == QLatin1String("obj")
         || ext == QLatin1String("stl")
-        || ext == QLatin1String("off");
+        || ext == QLatin1String("off")
+        || ext == QLatin1String("ptx");
 }
 
 bool isSupportedSaveExtension(const QString &ext)
@@ -136,6 +147,45 @@ int loadMaskCapabilityForExtension(const QString &ext)
         return M::IOM_VERTCOORD | M::IOM_VERTCOLOR | M::IOM_VERTNORMAL
             | M::IOM_FACEINDEX | M::IOM_FACECOLOR | M::IOM_FACENORMAL
             | M::IOM_BITPOLYGONAL;
+    if (ext == QLatin1String("ptx"))
+        return M::IOM_VERTCOORD | M::IOM_VERTCOLOR | M::IOM_VERTQUALITY | M::IOM_VERTNORMAL
+            | M::IOM_FACEINDEX;
+    return 0;
+}
+
+// Every scan of a PTX file, in file order: a grid of samples, each scan placed by the
+// registration matrix in its header and triangulated across neighboring samples unless only
+// the points are asked for. Unsampled points (the origin) and triangles seen at a grazing angle
+// are left out. Fails when a scan cannot be read, the file ending in the middle of one included.
+int readPtxScans(const QString &filename, const MeshFilterParameterValues &options, vcg::CallBackPos *cb,
+    std::vector<std::unique_ptr<VCGMesh>> &scans, int &loadMask)
+{
+    using Importer = vcg::tri::io::ImporterPTX<VCGMesh>;
+    Importer::Info info;
+    info.pointsonly = options.value(QString::fromLatin1(kPtxPointsOnly), true).toBool();
+    info.flipfaces = options.value(QString::fromLatin1(kPtxFlipFaces), false).toBool();
+    info.angle = options.value(QString::fromLatin1(kPtxMaxAngle), 85.0).toFloat();
+    FILE *fp = std::fopen(QFile::encodeName(filename).constData(), "rb");
+    if (!fp)
+        return kErrPtxOpen;
+    const auto close = qScopeGuard([fp] { std::fclose(fp); });
+    for (;;) {
+        // Whitespace after the last scan is the end of the file; anything else starts a scan.
+        int c;
+        while ((c = std::fgetc(fp)) != EOF && std::isspace(c)) {}
+        if (c == EOF)
+            break;
+        std::ungetc(c, fp);
+        auto scan = std::make_unique<VCGMesh>();
+        if (!Importer::readPTX(*scan, fp, info, cb))
+            return kErrPtxRead;
+        scans.push_back(std::move(scan));
+    }
+    if (scans.empty())
+        return kErrPtxRead;
+    using M = vcg::tri::io::Mask;
+    loadMask = M::IOM_VERTCOORD | M::IOM_VERTCOLOR | M::IOM_VERTQUALITY
+        | (info.pointsonly ? M::IOM_VERTNORMAL : M::IOM_FACEINDEX);
     return 0;
 }
 
@@ -301,7 +351,8 @@ public:
             QStringLiteral("ply"),
             QStringLiteral("obj"),
             QStringLiteral("stl"),
-            QStringLiteral("off")
+            QStringLiteral("off"),
+            QStringLiteral("ptx")
         };
     }
 
@@ -333,6 +384,8 @@ public:
     // vertex. Whether to merge them is the one thing an STL load leaves to the user.
     std::vector<MeshFilterParameterDescriptor> loadParameters(const QString &filename) const override
     {
+        if (normalizedExtension(filename) == QLatin1String("ptx"))
+            return ptxLoadParameters();
         if (normalizedExtension(filename) != QLatin1String("stl"))
             return {};
         MeshFilterParameterDescriptor merge;
@@ -353,6 +406,11 @@ public:
     int load(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask,
         MeshIOMaterialSet *outMaterialSet, MeshIOLoadContext &context) const override
     {
+        if (normalizedExtension(filename) == QLatin1String("ptx")) {
+            if (outMaterialSet)
+                outMaterialSet->clear();
+            return loadPtx(filename, mesh, cb, outLoadMask, context);
+        }
         const int err = MeshIOPlugin::load(filename, mesh, cb, outLoadMask, outMaterialSet, context);
         if (err != 0 || normalizedExtension(filename) != QLatin1String("stl")
             || !context.options.value(QString::fromLatin1(kMergeDuplicateVertices), true).toBool())
@@ -374,6 +432,10 @@ public:
         int loadMask = 0;
         const QFileInfo fi(filename);
         const QString ext = fi.suffix().toLower();
+        if (ext == QLatin1String("ptx")) {
+            MeshIOLoadContext context;
+            return loadPtx(filename, mesh, cb, outLoadMask, context);
+        }
         const QString previousCwd = QDir::currentPath();
         bool switchedCwd = false;
 
@@ -398,7 +460,32 @@ public:
 
     QString filterString() const override
     {
-        return QObject::tr("Mesh Files (*.ply *.obj *.stl *.off)");
+        return QObject::tr("Mesh Files (*.ply *.obj *.stl *.off *.ptx)");
+    }
+
+    // A PTX file holds one scan after another, each a layer of its own here.
+    bool holdsScenes(const QString &filename) const override
+    {
+        return normalizedExtension(filename) == QLatin1String("ptx");
+    }
+
+    int loadScene(const QString &filename, std::vector<MeshIOSceneLayer> &layers, vcg::CallBackPos *cb,
+        MeshIOLoadContext &context) const override
+    {
+        layers.clear();
+        std::vector<std::unique_ptr<VCGMesh>> scans;
+        int loadMask = 0;
+        if (const int err = readPtxScans(filename, context.options, cb, scans, loadMask))
+            return err;
+        const QString base = QFileInfo(filename).completeBaseName();
+        for (size_t i = 0; i < scans.size(); ++i) {
+            MeshIOSceneLayer layer;
+            layer.mesh = std::move(scans[i]);
+            layer.loadMask = loadMask;
+            layer.label = QStringLiteral("%1 scan %2").arg(base).arg(i + 1);
+            layers.push_back(std::move(layer));
+        }
+        return 0;
     }
 
     int save(
@@ -507,6 +594,11 @@ public:
 
     QString errorString(int errCode) const override
     {
+        if (errCode == kErrPtxOpen)
+            return QObject::tr("Cannot open the PTX file.");
+        if (errCode == kErrPtxRead)
+            return QObject::tr("A scan of the PTX file could not be read: a malformed header, a size "
+                               "too large, or a file ending before the scan does.");
         if (errCode == kErrSaveUnsupportedFormat)
             return QObject::tr("Unsupported export format");
         if (errCode == kErrSaveTextureCopyFailed)
@@ -525,9 +617,68 @@ public:
         return QString::fromLatin1(vcg::tri::io::Importer<VCGMesh>::ErrorMsg(errCode));
     }
 
-    bool isLoadErrorCritical(const QString &, int errCode) const override
+    bool isLoadErrorCritical(const QString &filename, int errCode) const override
     {
+        if (normalizedExtension(filename) == QLatin1String("ptx"))
+            return true;
         return vcg::tri::io::Importer<VCGMesh>::ErrorCritical(errCode);
+    }
+
+private:
+    // All the scans in one layer, as E57 does; sceneLayerCount says Import Layers reads them apart.
+    static int loadPtx(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask,
+        MeshIOLoadContext &context)
+    {
+        std::vector<std::unique_ptr<VCGMesh>> scans;
+        int loadMask = 0;
+        if (const int err = readPtxScans(filename, context.options, cb, scans, loadMask))
+            return err;
+        mesh.Clear();
+        for (const auto &scan : scans)
+            vcg::tri::Append<VCGMesh, VCGMesh>::Mesh(mesh, *scan);
+        context.sceneLayerCount = int(scans.size());
+        if (outLoadMask)
+            *outLoadMask = loadMask;
+        return 0;
+    }
+
+    static std::vector<MeshFilterParameterDescriptor> ptxLoadParameters()
+    {
+        MeshFilterParameterDescriptor points;
+        points.id = QString::fromLatin1(kPtxPointsOnly);
+        points.label = QObject::tr("Points only");
+        points.helpMarkdown = QObject::tr(
+            "A PTX scan is a grid of samples taken by the scanner row by row. On, each scan is read as "
+            "a point cloud, with a normal and radius estimated from its grid neighbors; isolated "
+            "samples, which get no normal, are left out. Off, neighboring samples are joined into "
+            "triangles.");
+        points.type = MeshFilterParameterType::Bool;
+        points.defaultValue = true;
+
+        MeshFilterParameterDescriptor flip;
+        flip.id = QString::fromLatin1(kPtxFlipFaces);
+        flip.label = QObject::tr("Flip orientation");
+        flip.helpMarkdown = QObject::tr(
+            "Scanners write the grid in opposite directions (Leica's exporter counterclockwise, "
+            "FARO's clockwise), so the normals of one come out pointing away from the scanner. On, "
+            "they are turned around.");
+        flip.type = MeshFilterParameterType::Bool;
+        flip.defaultValue = false;
+
+        MeshFilterParameterDescriptor angle;
+        angle.id = QString::fromLatin1(kPtxMaxAngle);
+        angle.label = QObject::tr("Max angle (deg)");
+        angle.helpMarkdown = QObject::tr(
+            "Neighboring samples whose surface is seen from the scanner at a grazing angle are "
+            "usually on two different surfaces, one behind the other. Triangles, and for points "
+            "the neighbors used to estimate the normal, seen at more than this angle from the "
+            "scanner's line of sight are left out.");
+        angle.type = MeshFilterParameterType::Double;
+        angle.defaultValue = 85.0;
+        angle.minValue = 0.0;
+        angle.maxValue = 90.0;
+        angle.decimals = 1;
+        return { points, flip, angle };
     }
 };
 }
