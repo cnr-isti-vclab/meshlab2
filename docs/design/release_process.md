@@ -99,6 +99,78 @@ Publishing is a separate, deliberate step, not yet automated — see Open items.
 Branch from the release tag, fix, merge into `main` and into `devel`, bump to
 `YYYY.MM.N`, tag. The release workflow is the same.
 
+## How installs learn about a release
+
+A running MeshLab asks once a day whether a newer version has been published, and says so
+in the status bar. It never downloads and never installs: the release page opens in the
+browser and the user decides. `Help > Check for Updates` asks on demand, in every build.
+
+The automatic check runs only in a release build (`MESHLAB2_RELEASE_BUILD`). Every other
+build is named by the day it was configured, which is not a version, so comparing it with
+a release is meaningless — and nobody building from source wants the notice.
+
+### Two endpoints
+
+| | Address | Counts | Falls over when |
+| --- | --- | --- | --- |
+| Primary | `https://update.meshlab.net/v1/latest.json?v=&os=&arch=` | yes | we are down |
+| Fallback | `.../releases/latest/download/update.json` | no | GitHub is down |
+
+The primary is a small handler on a host we own, and its counters are MeshLab's install
+census — see [usage_statistics.md](proposals/usage_statistics.md), tier 0. The hostname is
+the only part a shipped binary cannot be talked out of, so it is ours rather than a
+vendor's: whatever serves it can be replaced with a DNS change.
+
+The fallback is written by `release.yml` and attached to the release, so there is no
+manifest to keep in step with anything — `latest` resolves itself. It is deliberately
+**not** `api.github.com`, which is capped at 60 requests an hour per IP shared with every
+other unauthenticated caller behind that address; a university NAT can exhaust that. A
+release asset carries no such cap. It only becomes reachable once the draft release is
+published by hand, which is the behaviour we want.
+
+Both answer with the same two fields — the fallback *is* a GitHub release object — so one
+parser serves both.
+
+### What the request carries, and what it must never carry
+
+`v`, `os` and `arch`: the running version, one of three operating-system families, and
+one of three architectures. No identifier, no cookie, no document, nothing about what the
+user does in MeshLab, and a constant `User-Agent`. The platform is decided at compile
+time rather than read from `QSysInfo::productType()`, which on Linux names the
+distribution and would be a fingerprinting bit nobody asked a question about.
+
+**This payload is frozen at what the check functionally needs.** Anything else belongs in
+the opt-in channel, because a field added here is not a schema change, it is a change of
+legal basis. The daily cap is what makes the counts mean *installs in use* rather than
+*launches*, so it is load-bearing, not politeness.
+
+`update.checkAutomatically` (Preferences > Update) turns the automatic check off, as does
+the `MESHLAB2_NO_UPDATE_CHECK` environment variable. `--script` and `--generate-docs`
+return before the main window exists, so neither ever checks.
+
+### Serving the primary
+
+The handler counts the tuple `(day, version, os, arch, country)` — about 25 000 rows a
+year at any scale, since it is versions x platforms x days and not users — and answers
+with the newest release. It derives that answer from GitHub's own `releases/latest`,
+cached for a few minutes, so publishing the draft by hand still propagates on its own and
+GitHub stays the single source of truth.
+
+Two things it must not do. It must not sit behind a CDN, which would absorb the requests
+the count depends on; serve `Cache-Control: no-store`. And it must not hand out a
+per-client `ETag`, which would be a supercookie — any `ETag` has to be content-derived and
+identical for every caller.
+
+### What is not covered by the tests
+
+`tests/test_updatecheck.cpp` pins the version comparison and the manifest parsing,
+including that an answer naming a page outside this repository is refused before it can
+reach the user's browser. The request itself is not reachable from ctest — it needs the
+network, an endpoint and a working TLS backend. Qt's TLS backend is a **plugin**: if
+`libqopensslbackend` and OpenSSL are missing from the Linux AppImage, every HTTPS request
+fails with "TLS initialization failed" and the feature is silently dead on that platform
+alone. Check it on all three packages before trusting a release.
+
 ## Signing
 
 | Platform | Where it happens | Credentials |

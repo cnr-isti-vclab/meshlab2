@@ -83,6 +83,9 @@
 #include "systeminfo.h"
 #include "preferencesdialog.h"
 #include "processmemoryinfo.h"
+#include "updatecheck.h"
+
+#include <QDesktopServices>
 
 #include <QSettings>
 #include <QSet>
@@ -1553,6 +1556,12 @@ MainWindow::MainWindow(QWidget *parent)
                 view->toggleHelpOverlayVisible();
         });
     helpMenu->addSeparator();
+    // Always offered, in every build: the automatic check is the part a non-release
+    // build does without, not the ability to ask.
+    helpMenu->addAction(tr("Check for &Updates..."), this, [this]() {
+        if (m_updateCheck)
+            m_updateCheck->checkNow();
+    });
     helpMenu->addAction(tr("&About"), this, &MainWindow::showAbout);
 
     // Ctrl+F steps aside while something editable has focus, and the camera's Ctrl+C and
@@ -1566,6 +1575,84 @@ MainWindow::MainWindow(QWidget *parent)
     m_recentMeshes = settings.value(QStringLiteral("recentMeshes")).toStringList();
     sanitizeRecentMeshes();
     refreshRecentMeshesMenu();
+
+    setUpUpdateCheck();
+}
+
+// The update check and the single place it shows: a line in the status bar, never a
+// dialog that takes the focus away from what you were doing. What the request carries,
+// and why it carries no more than that, is in updatecheck.h.
+void MainWindow::setUpUpdateCheck()
+{
+    m_updateCheck = new UpdateCheck(QStringLiteral(MESHLAB2_DISPLAY_VERSION), this);
+
+    m_updateNotice = new QLabel(statusBar());
+    m_updateNotice->setTextFormat(Qt::RichText);
+    m_updateNotice->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    m_updateNotice->hide();
+    statusBar()->addPermanentWidget(m_updateNotice, 0);
+
+    // Both actions are in the text itself, so the notice needs no state of its own: the
+    // address is the one parseRelease() vouched for, and skipping names its own version.
+    connect(m_updateNotice, &QLabel::linkActivated, this, [this](const QString &link) {
+        if (link.startsWith(QLatin1String("skip:")))
+            UpdateCheck::skipVersion(link.mid(5));
+        else
+            QDesktopServices::openUrl(QUrl(link));
+        m_updateNotice->hide();
+    });
+
+    connect(
+        m_updateCheck,
+        &UpdateCheck::updateFound,
+        this,
+        [this](const UpdateRelease &release, bool explicitCheck) {
+            // Escaped although parseRelease() has already vetted both: this is rich
+            // text, so an answer off the network must not be able to put markup in the
+            // status bar. QLabel unescapes the href again before linkActivated, so the
+            // handler still sees the address itself.
+            m_updateNotice->setText(
+                tr("MeshLab %1 is available \u2014 <a href=\"%2\">what's new</a> \u00B7 "
+                   "<a href=\"skip:%3\">skip</a>")
+                    .arg(release.version.toHtmlEscaped(),
+                         release.pageUrl.toHtmlEscaped(),
+                         release.version.toHtmlEscaped()));
+            m_updateNotice->show();
+            if (!explicitCheck)
+                return;
+            // Asked in as many words, so answer in as many words.
+            const auto answer = QMessageBox::information(
+                this,
+                tr("Check for Updates"),
+                tr("MeshLab %1 is available. You are running %2.")
+                    .arg(release.version, QStringLiteral(MESHLAB2_DISPLAY_VERSION)),
+                QMessageBox::Open | QMessageBox::Close,
+                QMessageBox::Open);
+            if (answer == QMessageBox::Open)
+                QDesktopServices::openUrl(QUrl(release.pageUrl));
+        });
+
+    connect(m_updateCheck, &UpdateCheck::upToDate, this, [this](const UpdateRelease &release) {
+        QMessageBox::information(
+            this,
+            tr("Check for Updates"),
+            tr("MeshLab %1 is the latest release. You are running %2.")
+                .arg(release.version, QStringLiteral(MESHLAB2_DISPLAY_VERSION)));
+    });
+
+    connect(m_updateCheck, &UpdateCheck::failed, this, [this](const QString &message) {
+        QMessageBox::warning(
+            this,
+            tr("Check for Updates"),
+            tr("Could not check for updates.\n\n%1").arg(message));
+    });
+
+#ifdef MESHLAB2_RELEASE_BUILD
+    // A few seconds after the window is up, so the check never competes with showing it
+    // or with a document named on the command line.
+    if (Preferences::instance().boolValue(QStringLiteral("update.checkAutomatically")))
+        QTimer::singleShot(5000, m_updateCheck, &UpdateCheck::checkInBackground);
+#endif
 }
 
 // Ctrl+F opens the Filter Browser from anywhere in the application, which means it also

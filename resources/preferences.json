@@ -533,6 +533,14 @@
       "default": 24,
       "min": 1,
       "max": 256
+    },
+    {
+      "id": "update.checkAutomatically",
+      "label": "Check for new releases",
+      "help": "Ask once a day whether a newer MeshLab has been released, and say so in the status bar. Nothing is ever downloaded or installed: the release page opens in your browser and you decide. The request carries only this version, the operating system family and the processor architecture — no identifier, no document, nothing about what you do in MeshLab — and those counts are what tell us which platforms and which versions are still in use. Setting the `MESHLAB2_NO_UPDATE_CHECK` environment variable turns it off as well. *Help > Check for Updates* always asks, whatever this is set to.",
+      "group": "update",
+      "type": "bool",
+      "default": true
     }
   ]
 }

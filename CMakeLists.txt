@@ -152,7 +152,7 @@ if(UNIX AND NOT APPLE)
     set(OpenGL_GL_PREFERENCE LEGACY)
 endif()
 
-find_package(Qt6 6.11 REQUIRED COMPONENTS Widgets GuiPrivate ShaderTools Test)
+find_package(Qt6 6.11 REQUIRED COMPONENTS Widgets GuiPrivate ShaderTools Test Network)
 
 if(MESHLAB2_MATH_HELP)
     find_package(Qt6 6.11 REQUIRED COMPONENTS Xml)
@@ -350,6 +350,7 @@ qt_add_executable(MeshLab2
     src/ui/filterpluginsinfodialog.h src/ui/filterpluginsinfodialog.cpp
     src/ui/meshsaveoptionsdialog.h src/ui/meshsaveoptionsdialog.cpp
     src/ui/snapshotdialog.h src/ui/snapshotdialog.cpp
+    src/ui/updatecheck.h src/ui/updatecheck.cpp
     src/render/renderwidget.h src/render/renderwidget.cpp
     src/render/renderwidget_internal.h
     src/render/renderwidget_modes.cpp
@@ -501,13 +502,18 @@ else()
 endif()
 target_compile_definitions(MeshLab2 PRIVATE
     MESHLAB2_BUILD_ID="${MESHLAB2_BUILD_ID}"
-    MESHLAB2_DISPLAY_VERSION="${MESHLAB2_DISPLAY_VERSION}")
+    MESHLAB2_DISPLAY_VERSION="${MESHLAB2_DISPLAY_VERSION}"
+    # Only a release checks for updates on its own: every other build is named by the day
+    # it was configured, which is not a version and would make the comparison meaningless.
+    # Help > Check for Updates stays available everywhere, so the feature can be tried.
+    $<$<BOOL:${MESHLAB2_RELEASE_BUILD}>:MESHLAB2_RELEASE_BUILD>)
 
 target_link_libraries(MeshLab2 PRIVATE
     MeshLab2Plugins
     MeshLab2MathHelp
     Qt6::Widgets
     Qt6::GuiPrivate
+    Qt6::Network
 )
 
 if(COMMAND meshlab2_bundle_quadwild)
@@ -959,6 +965,27 @@ target_link_libraries(MeshLab2UndoGraphLayoutTests PRIVATE
 )
 
 add_test(NAME MeshLab2UndoGraphLayoutTests COMMAND MeshLab2UndoGraphLayoutTests)
+
+# The update check's version comparison and manifest parsing are pure, so they compile
+# straight into their test. Nothing of MeshLab's is linked: keeping Preferences out of
+# updatecheck.cpp is what lets this be Qt alone rather than the whole plugin aggregate.
+# The request itself is not reachable from ctest -- it needs the network, a TLS backend
+# and a live endpoint.
+qt_add_executable(MeshLab2UpdateCheckTests
+    tests/test_updatecheck.cpp
+    src/ui/updatecheck.h src/ui/updatecheck.cpp
+)
+
+target_include_directories(MeshLab2UpdateCheckTests PRIVATE
+    ${MESHLAB2_SOURCE_DIR}/src/ui
+)
+
+target_link_libraries(MeshLab2UpdateCheckTests PRIVATE
+    Qt6::Network
+    Qt6::Test
+)
+
+add_test(NAME MeshLab2UpdateCheckTests COMMAND MeshLab2UpdateCheckTests)
 
 qt_add_executable(MeshLab2ViewLayoutTests
     tests/test_viewsplitterlayout.cpp

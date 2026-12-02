@@ -31,6 +31,7 @@ class QToolButton;
 class QListWidget;
 class QTimer;
 class UndoGraphWidget;
+class UpdateCheck;
 class MemoryPressureMonitor;
 
 class MainWindow : public QMainWindow
@@ -144,6 +145,9 @@ private:
     void appendLogItem(const Document::LogEntry &entry, int entryIndex, bool replaceLast);
     void jumpToUndoNode(int nodeId, bool withCamera = true);
     void reopenFilterFromUndoNode(int nodeId);
+    // Builds the update checker and its status-bar notice, and starts the automatic
+    // check if this build makes one. Called once, from the constructor.
+    void setUpUpdateCheck();
 
     Document *m_doc;
     MemoryPressureMonitor *m_memoryPressureMonitor = nullptr;
@@ -186,6 +190,10 @@ private:
     QProgressBar *m_filterProgressBar = nullptr;
     QToolButton *m_filterCancelButton = nullptr;
     QLabel *m_frameStatsLabel = nullptr;
+    UpdateCheck *m_updateCheck = nullptr;
+    // Appears in the status bar only once a newer release has been found, and offers the
+    // two things to do about it. Never a dialog: nothing here is urgent.
+    QLabel *m_updateNotice = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
     // Ctrl+C / Ctrl+V for the camera, bound only while a 3D view has focus so every other
