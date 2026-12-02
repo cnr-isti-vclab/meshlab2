@@ -36,13 +36,16 @@ QString normalizedExtension(const QString &filename)
     return QFileInfo(filename).suffix().trimmed().toLower();
 }
 
+// Not .vmi, which vcglib's generic importer also reads: it is a raw memory image of the writing
+// program's mesh, pointers included, so it trusts its file entirely, and loading one into
+// VCGMesh leaves every vertex's optional components pointing at the writer's container.
+// MeshLab never writes it.
 bool isSupportedLoadExtension(const QString &ext)
 {
     return ext == QLatin1String("ply")
         || ext == QLatin1String("obj")
         || ext == QLatin1String("stl")
-        || ext == QLatin1String("off")
-        || ext == QLatin1String("vmi");
+        || ext == QLatin1String("off");
 }
 
 bool isSupportedSaveExtension(const QString &ext)
@@ -133,8 +136,6 @@ int loadMaskCapabilityForExtension(const QString &ext)
         return M::IOM_VERTCOORD | M::IOM_VERTCOLOR | M::IOM_VERTNORMAL
             | M::IOM_FACEINDEX | M::IOM_FACECOLOR | M::IOM_FACENORMAL
             | M::IOM_BITPOLYGONAL;
-    if (ext == QLatin1String("vmi"))
-        return M::IOM_ALL;
     return 0;
 }
 
@@ -300,8 +301,7 @@ public:
             QStringLiteral("ply"),
             QStringLiteral("obj"),
             QStringLiteral("stl"),
-            QStringLiteral("off"),
-            QStringLiteral("vmi")
+            QStringLiteral("off")
         };
     }
 
@@ -398,7 +398,7 @@ public:
 
     QString filterString() const override
     {
-        return QObject::tr("Mesh Files (*.ply *.obj *.stl *.off *.vmi)");
+        return QObject::tr("Mesh Files (*.ply *.obj *.stl *.off)");
     }
 
     int save(

@@ -100,6 +100,7 @@ private slots:
     void factoryDefaultObjImporterIsVcglib();
     void fileDialogsRememberWhereYouWere();
     void plyListLongerThanItsDestinationIsRefused();
+    void objEdgeOutsideTheVerticesIsRefused();
     void failedLoadSaysWhyNotJustThatItFailed();
     void addRasterImageCreatesDocumentLayer();
     void currentLayerKindFollowsMeshAndRasterSelection();
@@ -1697,6 +1698,41 @@ void DocumentTests::plyListLongerThanItsDestinationIsRefused()
     QCOMPARE(doc.loadMesh(write(QStringLiteral("ascii_255_corners.ply"), polygon(255)), &reason), 0);
     QVERIFY2(reason.isEmpty(), qPrintable(reason));
     QCOMPARE(doc.mesh(0).mesh.FN(), 253);
+}
+
+// An OBJ edge ('l') names its vertices by index, from the file: one past the vertices once
+// became a pointer outside the mesh in a release build (a coordinated disclosure, 2026-12).
+// It is refused as a face's would be; a relative index, counted back from the last vertex
+// read, is the OBJ convention and still loads.
+void DocumentTests::objEdgeOutsideTheVerticesIsRefused()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto load = [&](const char *name, const QByteArray &text, Document &doc, QString &reason) {
+        const QString path = dir.filePath(QString::fromLatin1(name));
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Text))
+            return -1;
+        f.write(text);
+        f.close();
+        return doc.loadMesh(path, &reason);
+    };
+    const QByteArray vertices = "v 0 0 0\nv 1 0 0\nv 0 1 0\n";
+    for (const char *edge : { "l 1 4\n", "l 50 2\n", "l -4 1\n" }) {
+        Document doc;
+        QString reason;
+        QVERIFY2(load("bad_edge.obj", vertices + edge, doc, reason) != 0, edge);
+        QVERIFY2(reason.contains(QStringLiteral("edge")), qPrintable(QStringLiteral("%1: %2").arg(QString::fromLatin1(edge).trimmed(), reason)));
+        QCOMPARE(doc.meshCount(), 0);
+    }
+    Document doc;
+    QString reason;
+    QCOMPARE(load("relative_edge.obj", vertices + "l -1 -3\n", doc, reason), 0);
+    QVERIFY2(reason.isEmpty(), qPrintable(reason));
+    const VCGMesh &m = doc.mesh(0).mesh;
+    QCOMPARE(m.EN(), 1);
+    QCOMPARE(int(vcg::tri::Index(m, m.edge[0].cV(0))), 2);
+    QCOMPARE(int(vcg::tri::Index(m, m.edge[0].cV(1))), 0);
 }
 
 void DocumentTests::fileDialogsRememberWhereYouWere()
