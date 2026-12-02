@@ -150,16 +150,54 @@ return before the main window exists, so neither ever checks.
 
 ### Serving the primary
 
-The handler counts the tuple `(day, version, os, arch, country)` — about 25 000 rows a
-year at any scale, since it is versions x platforms x days and not users — and answers
-with the newest release. It derives that answer from GitHub's own `releases/latest`,
-cached for a few minutes, so publishing the draft by hand still propagates on its own and
-GitHub stays the single source of truth.
+`server/update/` — a Cloudflare Worker, about 90 lines of service and a `wrangler.toml`.
+It counts the request and answers with the newest release, derived from GitHub's own
+`releases/latest` cached for five minutes, so publishing a draft by hand still propagates
+on its own and GitHub stays the single source of truth. Roughly 25 000 counter rows a
+year at any scale, because it is versions x platforms x days and not users.
 
-Two things it must not do. It must not sit behind a CDN, which would absorb the requests
-the count depends on; serve `Cache-Control: no-store`. And it must not hand out a
-per-client `ETag`, which would be a supercookie — any `ETag` has to be content-derived and
-identical for every caller.
+Deploying it, once:
+
+1. A Cloudflare account — a project one, not a personal one: this outlives all of us.
+2. Move `meshlab.net`'s nameservers to Cloudflare. **Disable DNSSEC at the registrar
+   (Tophost) first**, which is the one mistake that takes a domain hard offline rather
+   than degrading; check `dig +short DS meshlab.net` is empty. Compare Cloudflare's
+   imported records against Tophost's panel before flipping — its scan is not guaranteed
+   to find everything, and `dig` only finds names you already know. Set every existing
+   record to DNS-only (grey cloud): Cloudflare is then purely a DNS server and GitHub
+   Pages traffic flows exactly as it does today. Both nameserver sets answer during the
+   48-hour transition, so identical zones make the move unobservable.
+3. `npx wrangler deploy` from `server/update/`, which also claims
+   `update.meshlab.net` as a Custom Domain.
+4. Confirm Workers Logs is off (the Worker > Observability). New Workers get it on by
+   default and it retains request metadata including the client address, which is what
+   this endpoint promises not to keep. `wrangler.toml` asks for it off, but that spelling
+   is documented for containers rather than Workers, so check rather than assume.
+
+Reading the counters — the SQL API, at
+`api.cloudflare.com/client/v4/accounts/<account>/analytics_engine/sql`:
+
+```sql
+SELECT blob1 AS version, blob2 AS os, blob3 AS arch, SUM(_sample_interval) AS installs
+FROM meshlab_census WHERE timestamp >= NOW() - INTERVAL '1' DAY
+GROUP BY version, os, arch ORDER BY installs DESC
+```
+
+**`SUM(_sample_interval)`, never `COUNT()`.** Analytics Engine samples adaptively under
+load and each row carries the interval it stands for; counting rows silently undercounts
+exactly when traffic matters most. Country is a separate dataset (`meshlab_country`) with
+no key joining it to the census, deliberately, and is written for a tenth of requests, so
+multiply that one by 10.
+
+Free tier: 100 000 requests a day and 100 000 data points. Past the request ceiling the
+Worker returns error 1027, the client falls back to GitHub, and the feature keeps working
+— only that day's tail of counts is lost. So the free tier is safe to run into; the $5
+Workers plan is the answer when it happens regularly.
+
+Two things the endpoint must never do. It must not sit behind a CDN or a cache rule,
+which would absorb the requests the count depends on; it serves `Cache-Control:
+no-store`. And it must not hand out a per-client `ETag`, which would be a supercookie —
+any `ETag` has to be content-derived and identical for every caller.
 
 ### What is not covered by the tests
 

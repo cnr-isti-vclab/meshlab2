@@ -1,0 +1,37 @@
+# Deploy with `npx wrangler deploy` from this directory. The service is worker.js, which
+# explains itself; the operational notes are in docs/design/release_process.md.
+
+name = "meshlab-update"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# The hostname is the one part of this a shipped MeshLab cannot be talked out of, so it
+# is ours rather than a vendor's: whatever serves it can be replaced with a DNS change,
+# for as long as MeshLab runs. A Custom Domain needs the zone on Cloudflare -- a CNAME to
+# *.workers.dev fails on TLS -- which is why meshlab.net's nameservers move here.
+routes = [
+  { pattern = "update.meshlab.net", custom_domain = true }
+]
+
+[vars]
+GITHUB_REPO = "cnr-isti-vclab/meshlab2"
+
+# Counters, not rows: Analytics Engine keeps aggregates, so there is nothing per-request
+# to leak or to subpoena. Both datasets are created on their first write.
+[[analytics_engine_datasets]]
+binding = "CENSUS"
+dataset = "meshlab_census"
+
+# Country lives in its own dataset on purpose, with no key that joins it to the census,
+# so the two can never narrow each other into an identifying cell.
+[[analytics_engine_datasets]]
+binding = "COUNTRY"
+dataset = "meshlab_country"
+
+# Workers Logs retains request metadata, the client address among it, which is precisely
+# what this endpoint promises not to keep. New Workers get it switched on by default, and
+# this key turning it back off is the documented spelling for containers rather than for
+# Workers -- so confirm it in the dashboard (the Worker > Observability) after the first
+# deploy rather than trusting this line.
+[observability]
+enabled = false
