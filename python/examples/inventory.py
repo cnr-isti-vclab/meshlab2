@@ -25,7 +25,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-MESH_EXTENSIONS = {"ply", "obj", "stl", "off", "gltf", "glb", "3mf", "e57"}
+MESH_EXTENSIONS = {"ply", "obj", "stl", "off", "gltf", "glb", "3mf", "e57", "ptx"}
 
 GEOMETRY_COLUMNS = {  # output value of measure_geometric_properties -> column header
     "bbox_dim_x": "dim X",
