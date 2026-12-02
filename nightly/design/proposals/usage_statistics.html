@@ -248,9 +248,11 @@
 <h1>Usage Statistics<a class="headerlink" href="#usage-statistics" title="Link to this heading">¶</a></h1>
 <p>A plan for collecting aggregate usage data from MeshLab installs, designed so that
 the data is useful enough to change decisions and narrow enough that it cannot
-identify anyone. <strong>Not implemented.</strong> The codebase today has no network code at all
-(<code class="docutils literal notranslate"><span class="pre">find_package(Qt6</span> <span class="pre">...)</span></code> at <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt:155</span></code> does not include <code class="docutils literal notranslate"><span class="pre">Network</span></code>) and no
-crash handling.</p>
+identify anyone. <strong>Phase 1’s client half has landed; everything from phase 2 on is still
+a proposal.</strong> The update check that carries tier 0 is implemented and documented in
+<a class="reference internal" href="../release_process.html#how-installs-learn-about-a-release"><span class="std std-ref">release_process.md</span></a>; the
+counting endpoint behind it is not built yet, and the client works without it. There is
+still no crash handling.</p>
 <p>The richer, local-only half of the same idea — the per-user action journal this
 aggregates from, and the predictions built on it — is
 <a class="reference internal" href="local_usage_model.html"><span class="std std-doc">Local Usage Model</span></a>.</p>
@@ -1029,7 +1031,7 @@ exactly what everyone’s payloads became.</p>
 <td><p>Schema mistakes are cheap now and expensive after collection starts. Dogfood a full release cycle, then delete the fields nobody looked at</p></td>
 </tr>
 <tr class="row-odd"><td><p>1</p></td>
-<td><p>Tier 0: update checking, census counters, the manifest endpoint</p></td>
+<td><p>Tier 0: update checking, census counters, the manifest endpoint. <strong>Client done</strong> (<code class="docutils literal notranslate"><span class="pre">src/ui/updatecheck.*</span></code>); the endpoint is not</p></td>
 <td><p>Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against</p></td>
 </tr>
 <tr class="row-even"><td><p>2</p></td>
@@ -1060,14 +1062,24 @@ opt-out with a prominent first-run notice. The tiering of §3.9 lowers the stake
 the census already carries the install and version numbers, so what opt-out would
 buy is behavioural coverage, against an open-source backlash risk that has little
 to do with the actual privacy properties.</p></li>
-<li><p><strong>Whether tier 0 ships at all</strong>, which is really the question of whether MeshLab
-ships update checking. If it does not, the automatic channel should be dropped
-rather than justified some other way.</p></li>
+<li><p>~~<strong>Whether tier 0 ships at all</strong>~~ — <strong>settled: it ships.</strong> The update check is
+implemented, so the question is now only whether the counting endpoint behind it gets
+built. The client falls back to a release asset on GitHub when it does not, which
+means tier 0 can be abandoned later at no cost to the user-facing feature — but it
+also means that until the endpoint exists there is no census, and no denominator for
+the post-stratification §3.9 depends on.</p></li>
 <li><p><strong>Identity model</strong> — session-only (maximum privacy, cannot separate heavy users
 from many users) vs. monthly rotating install id (recommended) vs. a stable
 install id (rejected here).</p></li>
-<li><p><strong>Hosting</strong> — institutional VM vs. commercial VPS. Both are adequate; the
-institutional route affects who the data controller is.</p></li>
+<li><p>~~<strong>Hosting</strong>~~ — <strong>settled: a Cloudflare Worker on <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code>.</strong> An
+institutional VM at ISTI would have been the cleanest answer to §3.7 and §3.8, since
+no processor outside CNR would ever see an EU user’s IP; it was ruled out as
+impractical to obtain and to keep patched for a decade. Cloudflare is therefore a
+processor in the path, which the privacy notice has to say, and <code class="docutils literal notranslate"><span class="pre">request.cf.country</span></code>
+happens to give §3.6 its country at ingest for free. <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> is a GitHub Pages
+site, so the zone’s nameservers move to Cloudflare and every existing record is
+re-created there DNS-only; a static site cannot count, which is the whole reason an
+endpoint is needed at all.</p></li>
 <li><p><strong>Whether country may ever be crossed with behaviour.</strong> Assumed no: the marginal
 distribution in §3.6 is free, but a join needs country inside the envelope, which
 costs ~3 bits even with an 8-region bucket and re-opens the k-anonymity question.</p></li>

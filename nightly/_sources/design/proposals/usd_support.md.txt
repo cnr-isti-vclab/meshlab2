@@ -296,7 +296,7 @@ bakes every node transform, 3MF every build item and component, E57 merges every
 
 | Format | Layers and matrices | Materials | Rasters | Unit | Use |
 |---|---|---|---|---|---|
-| glTF / GLB | named nodes with transforms | metallic-roughness, as USD | cameras carry a field of view and aspect only; intrinsics and images only through `extras` | meters by definition | the first one after USD: same material work, cross-check of the two exports |
+| glTF / GLB | named nodes with transforms | metallic-roughness, as USD | cameras carry a field of view and aspect only; intrinsics and images only through `extras` | meters by definition | the first one after USD: same material work, cross-check of the two exports. Import as layers implemented 2026-12-01 (a layer per mesh node, with only the materials its faces use); the writer still saves one mesh, so `savesScenes` is false |
 | E57 | one scan per point-cloud layer, with its pose | color only | **yes**: images with pinhole or spherical cameras and their poses | meters | scan projects: point clouds plus calibrated photos; points only, no meshes |
 | 3MF | build items with transforms, named objects | base materials, color groups, textures | no | stated in the file | 3D printing: several parts with their placement |
 

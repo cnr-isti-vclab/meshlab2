@@ -777,7 +777,7 @@ bakes every node transform, 3MF every build item and component, E57 merges every
 <td><p>metallic-roughness, as USD</p></td>
 <td><p>cameras carry a field of view and aspect only; intrinsics and images only through <code class="docutils literal notranslate"><span class="pre">extras</span></code></p></td>
 <td><p>meters by definition</p></td>
-<td><p>the first one after USD: same material work, cross-check of the two exports</p></td>
+<td><p>the first one after USD: same material work, cross-check of the two exports. Import as layers implemented 2026-12-01 (a layer per mesh node, with only the materials its faces use); the writer still saves one mesh, so <code class="docutils literal notranslate"><span class="pre">savesScenes</span></code> is false</p></td>
 </tr>
 <tr class="row-odd"><td><p>E57</p></td>
 <td><p>one scan per point-cloud layer, with its pose</p></td>

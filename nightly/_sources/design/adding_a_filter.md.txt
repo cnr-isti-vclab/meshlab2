@@ -429,7 +429,7 @@ up front, or with a `success = false` result that says why.
   | selection | `VS` | `FS` | `ES` |
 
   The edge codes refer to the real `VCGEdge` elements of a polyline layer, not to
-  the sides of triangles — see [Edge Support](proposals/edge_support.md). For the
+  the sides of triangles — see [Edge Support](history/edge_support_completion.md). For the
   sides of triangles, which are a fourth element class rather than a column of this
   grid, selection is `FES`: the three face-edge bits each face carries, which is what
   the crease and non-manifold-edge filters mark.

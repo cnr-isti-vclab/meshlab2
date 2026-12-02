@@ -663,6 +663,8 @@ private slots:
     void selectAllNoneAndInvertCoverPolylineEdges();
     void screenSelectionTakesEdgesByTheirMidpoint();
     void screenSelectionTouchingTakesWhatTheRegionGrazes();
+    void visibleOnlyTouchingCountsAFaceSeenByACorner();
+    void selectionKeepsPolygonsWhole();
     void expressionsReadCustomAttributesAsTheirOwnType();
     void documentedExpressionExamplesRun();
     void incrementalSelectionPreservesEdges();
@@ -17079,6 +17081,191 @@ void FilterTests::screenSelectionTouchingTakesWhatTheRegionGrazes()
     };
     QVERIFY(touchedAt(0.6, 1.0));
     QVERIFY(!touchedAt(0.0, 0.1));
+}
+
+// With Visible Only, a touched face counts as seen when its center, a corner or a side's
+// midpoint is. Looking straight down on one layer: a square at z = 0.5 hides most of the
+// triangle below it -- its center, two corners and all three side midpoints -- but not its
+// corner at (0.4, -0.4); a second triangle below lies wholly in the square's shadow. By
+// center the first triangle is hidden, touching it is seen by that corner, and the second
+// is hidden either way.
+void FilterTests::visibleOnlyTouchingCountsAFaceSeenByACorner()
+{
+    Document doc;
+    VCGMesh m;
+    using A = vcg::tri::Allocator<VCGMesh>;
+    A::AddVertex(m, vcg::Point3f(-0.4f, -0.4f, 0));  // face 0, corner seen at index 1
+    A::AddVertex(m, vcg::Point3f(0.4f, -0.4f, 0));
+    A::AddVertex(m, vcg::Point3f(0.0f, 0.4f, 0));
+    A::AddVertex(m, vcg::Point3f(-0.5f, -0.5f, 0));  // face 1, wholly hidden
+    A::AddVertex(m, vcg::Point3f(-0.1f, -0.5f, 0));
+    A::AddVertex(m, vcg::Point3f(-0.3f, 0.0f, 0));
+    A::AddVertex(m, vcg::Point3f(-0.6f, -0.6f, 0.5f));  // faces 2 and 3, the square
+    A::AddVertex(m, vcg::Point3f(0.3f, -0.6f, 0.5f));
+    A::AddVertex(m, vcg::Point3f(0.3f, 0.6f, 0.5f));
+    A::AddVertex(m, vcg::Point3f(-0.6f, 0.6f, 0.5f));
+    A::AddFace(m, size_t(0), size_t(1), size_t(2));
+    A::AddFace(m, size_t(3), size_t(4), size_t(5));
+    A::AddFace(m, size_t(6), size_t(7), size_t(8));
+    A::AddFace(m, size_t(6), size_t(8), size_t(9));
+    vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+    const int layer = doc.addMesh(m, QStringLiteral("shadowed"));
+    QVERIFY(layer >= 0);
+    doc.setCurrentMeshIndex(layer);
+
+    const auto select = [&](bool touch, bool lasso) {
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("space"), QStringLiteral("view3d"));
+        params.insert(QStringLiteral("camera_state"), QStringLiteral(
+            R"({"kind":"MeshLab.CameraState","version":1,"trackball":{"center":[0,0,0],)"
+            R"("rotation_xyzw":[0,0,0,1],"distance":3,"radius":1,"fov_y_degrees":60,)"
+            R"("projection":"orthographic"}})"));
+        params.insert(QStringLiteral("aspect"), 1.0);
+        if (lasso) {
+            params.insert(QStringLiteral("polygon"),
+                          QStringLiteral("[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]"));
+        } else {
+            params.insert(QStringLiteral("rect_min_x"), 0.0);
+            params.insert(QStringLiteral("rect_max_x"), 1.0);
+            params.insert(QStringLiteral("rect_min_y"), 0.0);
+            params.insert(QStringLiteral("rect_max_y"), 1.0);
+        }
+        params.insert(QStringLiteral("element"), QStringLiteral("face"));
+        params.insert(QStringLiteral("mode"), QStringLiteral("replace"));
+        params.insert(QStringLiteral("touch"), touch);
+        params.insert(QStringLiteral("visible_only"), true);
+        params.insert(QStringLiteral("expand_to"), QStringLiteral("none"));
+        const MeshFilterRunResult r = doc.runFilter(
+            filterKeyForId(doc, lasso ? QStringLiteral("select_by_screen_polygon")
+                                      : QStringLiteral("select_by_screen_rectangle")),
+            params);
+        QList<int> on;
+        if (!r.success)
+            return QList<int>({ -1 });
+        for (int i = 0; i < 4; ++i)
+            if (doc.mesh(layer).mesh.face[std::size_t(i)].IsS())
+                on.append(i);
+        return on;
+    };
+    for (const bool lasso : { false, true }) {
+        QCOMPARE(select(false, lasso), QList<int>({ 2, 3 }));
+        QCOMPARE(select(true, lasso), QList<int>({ 0, 2, 3 }));
+    }
+}
+
+// A polygon mesh stores triangles with faux diagonals, and a selection computed per triangle
+// could take half a quad. Quads A, B, C, D on a 2 x 2 grid, D split along its other diagonal,
+// and E meeting D at a corner only: faces 0-1 are A, 2-3 B, 4-5 C, 6-7 D, 8-9 E. A filter
+// that replaces the selection takes a polygon it reaches part of; one that edits it takes a
+// polygon it adds to and drops one it takes from; the rectangle decides before combining.
+// Counts are in polygons.
+void FilterTests::selectionKeepsPolygonsWhole()
+{
+    VCGMesh m;
+    using A = vcg::tri::Allocator<VCGMesh>;
+    for (int y = 0; y < 3; ++y)
+        for (int x = 0; x < 3; ++x)
+            A::AddVertex(m, vcg::Point3f(float(x), float(y), 0));
+    A::AddVertex(m, vcg::Point3f(3, 2, 0));  // 9, 10, 11: E, with 8 at (2, 2)
+    A::AddVertex(m, vcg::Point3f(3, 3, 0));
+    A::AddVertex(m, vcg::Point3f(2, 3, 0));
+    // Each quad as two triangles, the faux diagonal from the first corner to the third.
+    const auto quad = [&](int a, int b, int c, int d) {
+        A::AddFace(m, size_t(a), size_t(b), size_t(c));
+        m.face.back().SetF(2);
+        A::AddFace(m, size_t(a), size_t(c), size_t(d));
+        m.face.back().SetF(0);
+    };
+    quad(0, 1, 4, 3);  // A
+    quad(1, 2, 5, 4);  // B
+    quad(3, 4, 7, 6);  // C
+    quad(5, 8, 7, 4);  // D: faces (5, 8, 7) and (5, 7, 4), only the second touches 4
+    quad(8, 9, 10, 11);  // E: touches D at 8, and (5, 8, 7) only
+    vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+    Document doc;
+    const int layer = doc.addMesh(m, QStringLiteral("quads"), vcg::tri::io::Mask::IOM_BITPOLYGONAL);
+    QVERIFY(layer >= 0);
+    doc.setCurrentMeshIndex(layer);
+    QCOMPARE(doc.mesh(layer).polygonFaceCount, 5);
+
+    const auto selected = [&]() {
+        QList<int> on;
+        for (int i = 0; i < 10; ++i)
+            if (doc.mesh(layer).mesh.face[std::size_t(i)].IsS())
+                on.append(i);
+        return on;
+    };
+    const auto set = [&](const QList<int> &faces) {
+        VCGMesh &mesh = doc.mesh(layer).mesh;
+        for (int i = 0; i < 10; ++i)
+            faces.contains(i) ? mesh.face[std::size_t(i)].SetS() : mesh.face[std::size_t(i)].ClearS();
+        doc.markMeshSelectionChanged(layer);
+    };
+    const auto run = [&](const QString &id, const MeshFilterParameterValues &params) {
+        const MeshFilterRunResult r = doc.runFilter(filterKeyForId(doc, id), params);
+        if (!r.success)
+            qWarning() << r.errorMessage;
+        return r;
+    };
+    const QList<int> all = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+
+    // Replacing: half of D asked for, D taken -- whatever was selected before.
+    MeshFilterParameterValues expression;
+    expression.insert(QStringLiteral("condSelect"), QStringLiteral("fi == 7"));
+    for (const QList<int> &before : { QList<int>(), all }) {
+        set(before);
+        const MeshFilterRunResult r = run(QStringLiteral("select_faces_by_expression"), expression);
+        QVERIFY(r.success);
+        QCOMPARE(selected(), QList<int>({ 6, 7 }));
+        QVERIFY2(r.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("1 / 5 faces")),
+                 qPrintable(r.infoMessages.join(QLatin1Char(' '))));
+    }
+
+    // Editing: dilating A reaches D's face (5, 7, 4) at the corner 4, and takes all of D;
+    // eroding A to D, E's corner 8 takes away D's face (5, 8, 7), and with it all of D.
+    MeshFilterParameterValues faces;
+    faces.insert(QStringLiteral("element"), QStringLiteral("face"));
+    set({ 0, 1 });
+    QVERIFY(run(QStringLiteral("dilate_selection"), faces).success);
+    QCOMPARE(selected(), QList<int>({ 0, 1, 2, 3, 4, 5, 6, 7 }));
+    QVERIFY(run(QStringLiteral("erode_selection"), faces).success);
+    QCOMPARE(selected(), QList<int>({ 0, 1, 2, 3, 4, 5 }));
+
+    // The rectangle, by center: the strip right of D's middle holds the center of (5, 8, 7)
+    // and of no other face. Replacing over a full selection keeps D whole, where judging by
+    // what changed would have dropped it; subtracting drops it whole.
+    const auto rectangle = [&](const QString &mode) {
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("space"), QStringLiteral("view3d"));
+        params.insert(QStringLiteral("camera_state"), QStringLiteral(
+            R"({"kind":"MeshLab.CameraState","version":1,"trackball":{"center":[1.5,1.5,0],)"
+            R"("rotation_xyzw":[0,0,0,1],"distance":3,"radius":1,"fov_y_degrees":60,)"
+            R"("projection":"orthographic"}})"));
+        params.insert(QStringLiteral("aspect"), 1.0);
+        params.insert(QStringLiteral("rect_min_x"), 0.5);
+        params.insert(QStringLiteral("rect_max_x"), 0.6);
+        params.insert(QStringLiteral("rect_min_y"), 0.4);
+        params.insert(QStringLiteral("rect_max_y"), 0.6);
+        params.insert(QStringLiteral("element"), QStringLiteral("face"));
+        params.insert(QStringLiteral("mode"), mode);
+        params.insert(QStringLiteral("touch"), false);
+        params.insert(QStringLiteral("visible_only"), false);
+        params.insert(QStringLiteral("expand_to"), QStringLiteral("none"));
+        return run(QStringLiteral("select_by_screen_rectangle"), params).success;
+    };
+    set(all);
+    QVERIFY(rectangle(QStringLiteral("replace")));
+    QCOMPARE(selected(), QList<int>({ 6, 7 }));
+    set(all);
+    QVERIFY(rectangle(QStringLiteral("subtract")));
+    QCOMPARE(selected(), QList<int>({ 0, 1, 2, 3, 4, 5, 8, 9 }));
+    set({});
+    QVERIFY(rectangle(QStringLiteral("add")));
+    QCOMPARE(selected(), QList<int>({ 6, 7 }));
+
+    // The count of selected polygons, which the layer panel shows.
+    set({ 0, 1, 6, 7 });
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::CountBitLargePolygons(doc.mesh(layer).mesh, true), 2);
 }
 
 // Integer attributes hold labels -- a part tag, a branch id -- and selecting by label is the

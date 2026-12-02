@@ -99,6 +99,7 @@ private slots:
     void loadObjWithMissingMaterialLibrary();
     void factoryDefaultObjImporterIsVcglib();
     void fileDialogsRememberWhereYouWere();
+    void plyListLongerThanItsDestinationIsRefused();
     void failedLoadSaysWhyNotJustThatItFailed();
     void addRasterImageCreatesDocumentLayer();
     void currentLayerKindFollowsMeshAndRasterSelection();
@@ -184,6 +185,7 @@ private slots:
     void layersFloatCannotHoldAreRefused();
     void fbxImportsLayersAndMaterials();
     void misnamedTexturesAreFound();
+    void gltfNodeMatricesAndMirroring();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -1620,6 +1622,81 @@ void DocumentTests::failedLoadSaysWhyNotJustThatItFailed()
     reason = QStringLiteral("stale");
     QCOMPARE(doc.loadMesh(good, &reason), 0);
     QVERIFY2(reason.isEmpty(), qPrintable(reason));
+}
+
+// A PLY list's count comes from the file, and vcglib reads faces into fixed arrays: a count
+// larger than the array once overran the importer's stack (a coordinated disclosure, 2026-12).
+// It is refused before anything is written, and the load says why; the largest face the
+// importer holds, 255 corners, still loads.
+void DocumentTests::plyListLongerThanItsDestinationIsRefused()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto write = [&](const QString &name, const QByteArray &bytes) {
+        const QString path = dir.filePath(name);
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly))
+            return QString();
+        f.write(bytes);
+        return path;
+    };
+    // An ASCII polygon of `corners` vertices on a circle, as one face
+    const auto polygon = [](int corners) {
+        QByteArray b = "ply\nformat ascii 1.0\nelement vertex " + QByteArray::number(corners)
+                     + "\nproperty float x\nproperty float y\nproperty float z\n"
+                       "element face 1\nproperty list int int vertex_indices\nend_header\n";
+        for (int k = 0; k < corners; ++k) {
+            const double a = 2.0 * M_PI * k / corners;
+            b += QByteArray::number(std::cos(a)) + ' ' + QByteArray::number(std::sin(a)) + " 0\n";
+        }
+        b += QByteArray::number(corners);
+        for (int k = 0; k < corners; ++k)
+            b += ' ' + QByteArray::number(k);
+        return b + '\n';
+    };
+    // A binary triangle whose face list declares `count` indices (an int), followed by them
+    const auto binaryFace = [](qint32 count) {
+        QByteArray b = "ply\nformat binary_little_endian 1.0\nelement vertex 3\n"
+                       "property float x\nproperty float y\nproperty float z\n"
+                       "element face 1\nproperty list int int vertex_indices\nend_header\n";
+        QDataStream out(&b, QIODevice::Append);
+        out.setByteOrder(QDataStream::LittleEndian);
+        out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+        for (float c : { 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f, 0.f })
+            out << c;
+        out << count;
+        for (qint32 k = 0; k < std::max<qint32>(count, 0); ++k)
+            out << qint32(k % 3);
+        return b;
+    };
+    const QByteArray rangeGrid =
+        "ply\nformat ascii 1.0\nobj_info num_cols 1\nobj_info num_rows 1\n"
+        "element vertex 1\nproperty float x\nproperty float y\nproperty float z\n"
+        "element range_grid 1\nproperty list uchar int vertex_indices\nend_header\n"
+        "0 0 0\n6 0 0 0 0 0 0\n";
+
+    const struct { const char *name; QByteArray bytes; } refused[] = {
+        { "ascii_256_corners.ply", polygon(256) },
+        { "binary_10000_corners.ply", binaryFace(10000) },
+        { "binary_negative_count.ply", binaryFace(-1) },
+        { "range_grid_6_points.ply", rangeGrid },
+    };
+    for (const auto &c : refused) {
+        const QString path = write(QString::fromLatin1(c.name), c.bytes);
+        QVERIFY(!path.isEmpty());
+        Document doc;
+        QString reason;
+        QVERIFY2(doc.loadMesh(path, &reason) != 0, c.name);
+        QVERIFY2(reason.contains(QStringLiteral("longer than allowed")),
+                 qPrintable(QStringLiteral("%1: %2").arg(QString::fromLatin1(c.name), reason)));
+        QCOMPARE(doc.meshCount(), 0);
+    }
+
+    Document doc;
+    QString reason;
+    QCOMPARE(doc.loadMesh(write(QStringLiteral("ascii_255_corners.ply"), polygon(255)), &reason), 0);
+    QVERIFY2(reason.isEmpty(), qPrintable(reason));
+    QCOMPARE(doc.mesh(0).mesh.FN(), 253);
 }
 
 void DocumentTests::fileDialogsRememberWhereYouWere()
@@ -5215,6 +5292,16 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
 #endif
 }
 
+namespace {
+// Whether any line of the document's log contains text.
+bool logContains(const Document &doc, const QString &text)
+{
+    return std::any_of(doc.logMessages().begin(), doc.logMessages().end(),
+        [&](const Document::LogEntry &e) { return e.message.contains(text); });
+}
+
+} // namespace
+
 #if __has_include(<laszip/laszip_api.h>)
 namespace {
 
@@ -5297,12 +5384,6 @@ int lasGridIndex(const vcg::Point3d &origin, const vcg::Point3f &p, double *erro
     if (error)
         *error = (local - vcg::Point3d(i * 0.001, j * 0.001, 0)).Norm();
     return int(j * 100 + i);
-}
-
-bool logContains(const Document &doc, const QString &text)
-{
-    return std::any_of(doc.logMessages().begin(), doc.logMessages().end(),
-        [&](const Document::LogEntry &e) { return e.message.contains(text); });
 }
 
 } // namespace
@@ -5664,6 +5745,7 @@ Connections:  {
     QCOMPARE(flat.loadMesh(path), 0);
     QCOMPARE(flat.meshCount(), 1);
     QCOMPARE(flat.mesh(0).mesh.FN(), 3);
+    QVERIFY(logContains(flat, QStringLiteral("holds 2 meshes, merged into this layer")));
     bool movedCorner = false;
     for (const VCGVertex &v : flat.mesh(0).mesh.vert)
         movedCorner |= (v.cP() - VCGMesh::CoordType(11, 1, 0)).Norm() < 1e-5f;
@@ -5720,6 +5802,82 @@ void DocumentTests::misnamedTexturesAreFound()
     QVERIFY(std::any_of(doc.logMessages().begin(), doc.logMessages().end(), [](const Document::LogEntry &e) {
         return e.level == Document::LogLevel::Warning && e.message.contains(QStringLiteral("was not where the file says"));
     }));
+}
+
+// glTF node matrices are column-major: a node translated by its matrix moves its mesh. A node
+// that mirrors (negative determinant) keeps its triangles facing out, as their normals say.
+// Imported as separate layers, each mesh node is a layer placed by its matrix.
+// Measured on a Sketchfab export whose nodes carry matrices: read row-major, its cans were
+// sheared and scattered, and its one mirrored can was inside out.
+void DocumentTests::gltfNodeMatricesAndMirroring()
+{
+    QByteArray bin;
+    const float data[] = { 0, 0, 0, 1, 0, 0, 0, 1, 0,   // positions
+        0, 0, 1, 0, 0, 1, 0, 0, 1 };                    // normals
+    bin.append(reinterpret_cast<const char *>(data), sizeof(data));
+    const QString json = QStringLiteral(R"({
+  "asset": { "version": "2.0" },
+  "scene": 0,
+  "scenes": [ { "nodes": [ 0, 1 ] } ],
+  "nodes": [
+    { "mesh": 0, "matrix": [ 1,0,0,0, 0,1,0,0, 0,0,1,0, 10,20,30,1 ] },
+    { "mesh": 0, "matrix": [ -1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 ] }
+  ],
+  "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "NORMAL": 1 } } ] } ],
+  "accessors": [
+    { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0,0,0], "max": [1,1,0] },
+    { "bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3" }
+  ],
+  "bufferViews": [
+    { "buffer": 0, "byteOffset": 0, "byteLength": 36 },
+    { "buffer": 0, "byteOffset": 36, "byteLength": 36 }
+  ],
+  "buffers": [ { "byteLength": 72, "uri": "data:application/octet-stream;base64,%1" } ]
+})").arg(QString::fromLatin1(bin.toBase64()));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("nodes.gltf"));
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        file.write(json.toUtf8());
+    }
+    Document doc;
+    QCOMPARE(doc.loadMesh(path), 0);
+    const VCGMesh &mesh = doc.mesh(0).mesh;
+    QCOMPARE(mesh.FN(), 2);
+    // Opened, its two meshes are merged, and the log says where to read them apart.
+    QVERIFY(logContains(doc, QStringLiteral("holds 2 meshes, merged into this layer: File > Import Layers")));
+    bool translatedCorner = false, mirroredCorner = false;
+    for (const VCGVertex &v : mesh.vert) {
+        translatedCorner |= (v.cP() - VCGMesh::CoordType(11, 20, 30)).Norm() < 1e-5f;
+        mirroredCorner |= (v.cP() - VCGMesh::CoordType(-1, 0, 0)).Norm() < 1e-5f;
+    }
+    QVERIFY(translatedCorner);
+    QVERIFY(mirroredCorner);
+    for (const VCGFace &f : mesh.face) {
+        const VCGMesh::CoordType geometric = (f.cV(1)->cP() - f.cV(0)->cP()) ^ (f.cV(2)->cP() - f.cV(0)->cP());
+        QVERIFY(geometric * f.cV(0)->cN() > 0);
+    }
+
+    // Imported as layers: one per mesh node, its mesh in its own coordinates (the mirror is in
+    // the layer matrix, so its triangles keep their winding), its world matrix the layer's.
+    Document layered;
+    // Read as layers, not written as them: glTF's writer saves one mesh.
+    QVERIFY(layered.holdsScenes(path));
+    QVERIFY(!layered.savesScenes(path));
+    QString error;
+    QVERIFY2(layered.importLayers(path, &error) == 0, qPrintable(error));
+    QCOMPARE(layered.meshCount(), 2);
+    QVERIFY(qFuzzyCompare(layered.mesh(0).transform.column(3), QVector4D(10, 20, 30, 1)));
+    QVERIFY(layered.mesh(1).transform.determinant() < 0);
+    for (int i = 0; i < 2; ++i) {
+        const VCGMesh &local = layered.mesh(i).mesh;
+        QCOMPARE(local.FN(), 1);
+        QVERIFY((local.vert[1].cP() - VCGMesh::CoordType(1, 0, 0)).Norm() < 1e-6f);
+        const VCGFace &f = local.face[0];
+        QVERIFY(((f.cV(1)->cP() - f.cV(0)->cP()) ^ (f.cV(2)->cP() - f.cV(0)->cP())) * f.cV(0)->cN() > 0);
+    }
 }
 
 // A project keeps the origin its layers are relative to: a PLY layer, saved relative to it,

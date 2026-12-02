@@ -20,7 +20,7 @@ deterministic texel rasterizer, as algorithms in vcglib and thin `Measurement` f
 MeshLab**. **All five stages and the optional seam polyline are implemented (2026-10-26); Stage 5 became a selection filter.** The recommendation
 rests on measurements made for this proposal, listed under [Evidence](#evidence).
 
-See also: [Edge Support](../proposals/edge_support.md), [Adding a Filter](../adding_a_filter.md),
+See also: [Edge Support](edge_support_completion.md), [Adding a Filter](../adding_a_filter.md),
 [Filter Organization](../filter_organization.md), [Vocabulary](../vocabulary.md),
 [Rendering](../rendering.md), [Test Data](../test_data.md), [Data Model](../data_model.md).
 
@@ -466,7 +466,7 @@ textures are independent if that ever changes.
 - **Seams as polylines, with a value per edge** (built after Stage 4). *Create Polyline from UV
   Seams*, in `filter_meshing` beside *Create Polyline from Selection Perimeter*, makes an edge layer
   along the seams, in the frame of the layer it came from. Each edge carries as its scalar
-  ([Edge Support](../proposals/edge_support.md), `IOM_EDGEQUALITY`) the discrepancy of its seam, the mean of the
+  ([Edge Support](edge_support_completion.md), `IOM_EDGEQUALITY`) the discrepancy of its seam, the mean of the
   two sides, so the length-weighted mean of the scalars is `seam_discrepancy_avg` exactly; the
   existing edge colorizers show it. Without a texture image the polyline is made without a scalar.
   To serve it, the UV layer builder, the UV mesh type and the texture reader moved from

@@ -158,6 +158,8 @@ public:
     }
 
     bool averagedNormals() const { return m_averagedNormals; }
+    // How many prims the last walk read: layers of their own for runLayers, merged by run.
+    int placedCount() const { return m_placedCount; }
 
 private:
     struct MaterialInfo {
@@ -236,6 +238,7 @@ private:
                 QObject::tr("Reading USD prims...") + QStringLiteral("\r"));
         }
         m_t = nullptr;
+        m_placedCount = meshNodes + pointNodes + curveNodes;
         if (skippedInvisible > 0)
             m_messages << QObject::tr("skipped %1 invisible prim(s).").arg(skippedInvisible);
         if (skippedOther > 0)
@@ -679,6 +682,7 @@ private:
     QStringList &m_messages;
     Target *m_t = nullptr;   // the mesh being filled, during walk()
     bool m_averagedNormals = false;
+    int m_placedCount = 0;
     int m_texturedMaterials = 0;
     QSet<QString> m_droppedInputs;
     std::unique_ptr<ln::USDZReader> m_package;
@@ -1325,12 +1329,14 @@ public:
         SceneImporter importer(filename, stage, result.scene, cb, context.messages);
         if (const int status = importer.run(mesh, outLoadMask, outMaterialSet))
             return status;
+        context.sceneLayerCount = importer.placedCount();
         UpAxisOption::apply(mesh, result.scene.up_axis == tn::RenderScene::UpAxis::Y, context);
         finishLoad(importer, stage, result, context);
         return 0;
     }
 
     bool holdsScenes(const QString &filename) const override { return canLoad(filename); }
+    bool savesScenes(const QString &filename) const override { return canSave(filename); }
 
     int loadScene(const QString &filename, std::vector<MeshIOSceneLayer> &layers, vcg::CallBackPos *cb,
         MeshIOLoadContext &context) const override
