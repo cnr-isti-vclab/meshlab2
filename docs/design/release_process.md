@@ -131,6 +131,15 @@ published by hand, which is the behaviour we want.
 Both answer with the same two fields — the fallback *is* a GitHub release object — so one
 parser serves both.
 
+**Both resolve "latest" as GitHub does: the newest release that is neither a draft nor a
+prerelease.** That is the behaviour we want from drafts, and a trap with prereleases: as
+long as every release is ticked *pre-release*, `releases/latest` is a 404, the endpoint
+answers 503 and the fallback asset does not resolve, so no install is ever told anything.
+Both 2026.11 and 2026.11.1 are ticked that way today, which is why nothing is announced
+yet. **A release meant for everyone must not be marked pre-release.** Changing that
+definition is not an option: `releases/latest/download/` is GitHub's own behaviour, so the
+fallback could not follow the endpoint anywhere else.
+
 ### What the request carries, and what it must never carry
 
 `v`, `os` and `arch`: the running version, one of three operating-system families, and
@@ -150,54 +159,75 @@ return before the main window exists, so neither ever checks.
 
 ### Serving the primary
 
-`server/update/` — a Cloudflare Worker, about 90 lines of service and a `wrangler.toml`.
-It counts the request and answers with the newest release, derived from GitHub's own
-`releases/latest` cached for five minutes, so publishing a draft by hand still propagates
-on its own and GitHub stays the single source of truth. Roughly 25 000 counter rows a
-year at any scale, because it is versions x platforms x days and not users.
+`server/update/` — `latest.php` plus two `.htaccess` files, on the Tophost **Topweb+**
+space that already answers for `update.meshlab.net`. It counts the request and replies
+with the newest release, taken from GitHub's own `releases/latest` and cached for five
+minutes, so publishing a draft by hand still propagates on its own and GitHub stays the
+single source of truth.
 
-Deploying it, once:
+Counters are SQLite, keyed by `(day, version, os, arch)` — roughly 25 000 rows a year at
+any scale, because that is versions x platforms x days and not users. No identifier, no
+address, no time finer than the day, so a full dump of the file would say nothing about
+anybody. It is not served over HTTP all the same; read it over FTP.
 
-1. A Cloudflare account — a project one, not a personal one: this outlives all of us.
-2. Move `meshlab.net`'s nameservers to Cloudflare. **Disable DNSSEC at the registrar
-   (Tophost) first**, which is the one mistake that takes a domain hard offline rather
-   than degrading; check `dig +short DS meshlab.net` is empty. Compare Cloudflare's
-   imported records against Tophost's panel before flipping — its scan is not guaranteed
-   to find everything, and `dig` only finds names you already know. Set every existing
-   record to DNS-only (grey cloud): Cloudflare is then purely a DNS server and GitHub
-   Pages traffic flows exactly as it does today. Both nameserver sets answer during the
-   48-hour transition, so identical zones make the move unobservable.
-3. `npx wrangler deploy` from `server/update/`, which also claims
-   `update.meshlab.net` as a Custom Domain.
-4. Confirm Workers Logs is off (the Worker > Observability). New Workers get it on by
-   default and it retains request metadata including the client address, which is what
-   this endpoint promises not to keep. `wrangler.toml` asks for it off, but that spelling
-   is documented for containers rather than Workers, so check rather than assume.
+Three properties the code is built around, each worth keeping through any edit:
 
-Reading the counters — the SQL API, at
-`api.cloudflare.com/client/v4/accounts/<account>/analytics_engine/sql`:
+- **Counting must never cost the user their answer.** Every database failure is
+  swallowed. Verified: with GitHub returning 404, the request still answered 503 *and*
+  recorded its row.
+- **Query parameters are allowlisted before they become rows**, so nobody can fill the
+  table with invented versions. A path-traversal string and a 500-digit version both land
+  as `other`.
+- **A stale answer beats none.** If GitHub cannot be reached, the last cached release is
+  served for up to a day — the alternative costs the client a second request to GitHub
+  itself. Past that, 503, and the client falls back on its own.
+
+Deploying is an upload: `latest.php` and `.htaccess` into the space's document root,
+`data/.htaccess` into a writable `data/` beside it. No DNS change — `update` is already a
+`CNAME` to `w-04.th.seeweb.it`.
+
+Reading the counters, after pulling `census.sqlite` over FTP:
 
 ```sql
-SELECT blob1 AS version, blob2 AS os, blob3 AS arch, SUM(_sample_interval) AS installs
-FROM meshlab_census WHERE timestamp >= NOW() - INTERVAL '1' DAY
-GROUP BY version, os, arch ORDER BY installs DESC
+SELECT day, version, os, arch, n FROM census
+WHERE day >= date('now', '-30 days') ORDER BY day DESC, n DESC;
 ```
 
-**`SUM(_sample_interval)`, never `COUNT()`.** Analytics Engine samples adaptively under
-load and each row carries the interval it stands for; counting rows silently undercounts
-exactly when traffic matters most. Country is a separate dataset (`meshlab_country`) with
-no key joining it to the census, deliberately, and is written for a tenth of requests, so
-multiply that one by 10.
+Two things the endpoint must never do. It must not sit behind a cache, which would absorb
+the requests the count depends on; it sends `Cache-Control: no-store`. And it must not
+hand out a per-client `ETag`, which would be a supercookie — any `ETag` must be
+content-derived and identical for every caller.
 
-Free tier: 100 000 requests a day and 100 000 data points. Past the request ceiling the
-Worker returns error 1027, the client falls back to GitHub, and the feature keeps working
-— only that day's tail of counts is lost. So the free tier is safe to run into; the $5
-Workers plan is the answer when it happens regularly.
+#### What this hosting does not give us
 
-Two things the endpoint must never do. It must not sit behind a CDN or a cache rule,
-which would absorb the requests the count depends on; it serves `Cache-Control:
-no-store`. And it must not hand out a per-client `ETag`, which would be a supercookie —
-any `ETag` has to be content-derived and identical for every caller.
+**Country.** `usage_statistics.md` 3.6 gets it free from a CDN edge; shared PHP has no
+geolocation, so it would need a MaxMind GeoLite2 database and a monthly refresh. Deferred
+rather than designed out — the schema has no country column, and adding one later changes
+nothing already written.
+
+**Access logs are the host's.** Apache records the client address for every request, on
+Seeweb's retention, not ours. 3.7's promise is about what *we* store, and remains true;
+the privacy notice has to say the hosting provider keeps transient logs like any web
+server. Worth asking Tophost what that retention actually is, so the notice can state it.
+
+#### If this hosting ever has to be left
+
+A CDN edge worker was the other candidate and was written before the hosting was
+probed — better free tier, country for nothing, no machine to patch. It was dropped
+because `update.meshlab.net` already pointed at space we own, and because binding a
+worker to the name needs `meshlab.net`'s nameservers moved: that zone carries live mail
+(MX and SPF at Seeweb) and the website's GitHub Pages records, so the move puts the site
+and the mail on the line to gain a counter. Staying put also keeps every processor inside
+the EU, which is a materially shorter privacy notice for a public authority than one
+naming a US processor.
+
+Nothing about that is permanent. **The hostname is ours, so moving is one DNS record and
+no shipped binary notices** — which is the whole reason the client asks a name of ours
+rather than a provider's. Whatever replaces this has two obligations and no others: serve
+`/v1/latest.json` with `tag_name` and `html_url`, and count without keeping anything
+per-person. The code is not kept around for that day: a copy nobody runs and nobody tests
+is wrong the moment `latest.php` is fixed, and 90 lines rewritten against the then-current
+file will match, where a stale copy would not.
 
 ### What is not covered by the tests
 

@@ -1,0 +1,10 @@
+# The census is not downloadable. It holds nothing about anybody -- counters keyed by
+# day, version and platform, no identifier and no address, so a full dump would reveal
+# nothing -- but there is still no reason to serve it over HTTP. Read it over FTP.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

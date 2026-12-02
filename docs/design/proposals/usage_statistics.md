@@ -4,9 +4,10 @@ A plan for collecting aggregate usage data from MeshLab installs, designed so th
 the data is useful enough to change decisions and narrow enough that it cannot
 identify anyone. **Phase 1's client half has landed; everything from phase 2 on is still
 a proposal.** The update check that carries tier 0 is implemented and documented in
-[release_process.md](../release_process.md#how-installs-learn-about-a-release); the
-counting endpoint behind it is not built yet, and the client works without it. There is
-still no crash handling.
+[release_process.md](../release_process.md#how-installs-learn-about-a-release), and the
+counting endpoint behind it is deployed. No install is counted yet all the same: the
+endpoint has no certificate for its hostname, and every release so far is marked
+pre-release, so there is nothing for it to answer. There is still no crash handling.
 
 The richer, local-only half of the same idea — the per-user action journal this
 aggregates from, and the predictions built on it — is
@@ -581,7 +582,7 @@ exactly what everyone's payloads became.
 | Phase | Content | Why in this order |
 |---|---|---|
 | 0 | The local journal and the aggregate projected from it, payload viewer. **No network code at all.** Shared with [Local Usage Model](local_usage_model.md) phase 0 | Schema mistakes are cheap now and expensive after collection starts. Dogfood a full release cycle, then delete the fields nobody looked at |
-| 1 | Tier 0: update checking, census counters, the manifest endpoint. **Client done** (`src/ui/updatecheck.*`); the endpoint is not | Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against |
+| 1 | Tier 0: update checking, census counters, the manifest endpoint. **Client and endpoint written** (`src/ui/updatecheck.*`, `server/update/`) and deployed; no install is counted until the hostname has a certificate and a release ships unmarked as pre-release | Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against |
 | 2 | Tier 1: consent flow, `Qt6::Network` submitter, ingest service, raw storage | Smallest thing that produces behavioural data |
 | 3 | Nightly rollup, post-stratification against the census, public dashboard, published CSVs | Closes the loop; §8 is what earns the opt-ins |
 | 4 | Error codes, unclean-exit signal, runtime/size histograms | Needs the `MeshFilterRunResult` change and is worth its own review |
@@ -603,19 +604,26 @@ exactly what everyone's payloads became.
 3. **Identity model** — session-only (maximum privacy, cannot separate heavy users
    from many users) vs. monthly rotating install id (recommended) vs. a stable
    install id (rejected here).
-4. ~~**Hosting**~~ — **settled: a Cloudflare Worker on `update.meshlab.net`.** An
-   institutional VM at ISTI would have been the cleanest answer to §3.7 and §3.8, since
-   no processor outside CNR would ever see an EU user's IP; it was ruled out as
-   impractical to obtain and to keep patched for a decade. Cloudflare is therefore a
-   processor in the path, which the privacy notice has to say, and `request.cf.country`
-   happens to give §3.6 its country at ingest for free. `meshlab.net` is a GitHub Pages
-   site, so the zone's nameservers move to Cloudflare and every existing record is
-   re-created there DNS-only; a static site cannot count, which is the whole reason an
-   endpoint is needed at all.
-5. **Whether country may ever be crossed with behaviour.** Assumed no: the marginal
+4. ~~**Hosting**~~ — **settled: the project's own Tophost/Seeweb space**, which already
+   answered for `update.meshlab.net`. An ISTI VM was ruled out as impractical to obtain
+   and to keep patched; a CDN edge worker was written and then dropped, because binding
+   it to the name needs `meshlab.net`'s nameservers moved, and that zone carries live
+   mail and the website's GitHub Pages records — too much on the line for a counter. The
+   consequence for §3.7 and §3.8 is the good one: every processor is in the EU, there is
+   no international transfer to explain, and the privacy notice need only say that the
+   hosting provider keeps transient access logs as any web server does. The hostname is
+   ours, so this is reversible with one DNS record.
+
+5. **Country is deferred.** §3.6 assumed a CDN edge deriving it from the transient IP
+   for nothing. Shared PHP has no geolocation, so it needs a MaxMind GeoLite2 database
+   and a monthly refresh. Nothing already written changes when it arrives: the census
+   table has no country column, and §3.6's rule — its own table, no join key — is what
+   that column must never be.
+
+6. **Whether country may ever be crossed with behaviour.** Assumed no: the marginal
    distribution in §3.6 is free, but a join needs country inside the envelope, which
    costs ~3 bits even with an 8-region bucket and re-opens the k-anonymity question.
-6. **GPU driver version.** Currently excluded as 4–6 bits. It is also the difference
+7. **GPU driver version.** Currently excluded as 4–6 bits. It is also the difference
    between "Radeon users have problems" and "this driver branch has problems", which
    for a renderer-heavy application may be worth buying.
 
