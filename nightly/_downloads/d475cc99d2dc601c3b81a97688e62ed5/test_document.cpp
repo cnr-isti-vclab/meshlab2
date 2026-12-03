@@ -2372,6 +2372,7 @@ void DocumentTests::visibilitySetsSurviveAProjectRoundTripWhateverIsLeftOut()
     doc.addVisibilitySet(QStringLiteral("ac"), { idOf(0), idOf(2) });
     doc.addVisibilitySet(QStringLiteral("only a"), { idOf(0) });
     doc.addVisibilitySet(QStringLiteral("b"), { idOf(1) });
+    doc.setMeshVisible(0, false);
 
     QString error;
     const QString all = dir.filePath(QStringLiteral("all.mlp"));
@@ -2379,6 +2380,7 @@ void DocumentTests::visibilitySetsSurviveAProjectRoundTripWhateverIsLeftOut()
     Document back;
     QCOMPARE(back.loadMeshLabProject(all), 0);
     QCOMPARE(back.meshCount(), 3);
+    QVERIFY(!back.mesh(0).visible && back.mesh(1).visible && back.mesh(2).visible);
     QCOMPARE(back.visibilitySets().size(), size_t(3));
     QCOMPARE(back.visibilitySets()[0].name, QStringLiteral("ac"));
     back.showVisibilitySet(0);
@@ -2386,9 +2388,8 @@ void DocumentTests::visibilitySetsSurviveAProjectRoundTripWhateverIsLeftOut()
     back.showVisibilitySet(2);
     QVERIFY(!back.mesh(0).visible && back.mesh(1).visible && !back.mesh(2).visible);
 
-    // Hide the first layer and save only the visible ones: "ac" is left with c, which is now
-    // the file's second entry, "only a" has nothing left and is not written.
-    doc.setMeshVisible(0, false);
+    // Saving only visible layers leaves "ac" with c, which is now the file's second entry.
+    // "only a" has nothing left and is omitted.
     Document::MeshLabProjectSaveOptions options;
     options.onlyVisibleMeshes = true;
     const QString part = dir.filePath(QStringLiteral("part.mlp"));

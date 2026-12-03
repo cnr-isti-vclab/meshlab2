@@ -41,6 +41,7 @@
 #include <vcg/complex/algorithms/refine.h>
 #include <vcg/complex/algorithms/implicit_smooth.h>
 #include <vcg/complex/algorithms/parametrization/texel_coverage.h>
+#include <vcg/complex/algorithms/parametrization/uv_utils.h>
 #include <vcg/complex/algorithms/update/quality.h>
 #include <vcg/complex/algorithms/update/bounding.h>
 #include <vcg/complex/algorithms/update/normal.h>
@@ -500,6 +501,7 @@ private slots:
     void trueFormBooleansAgreeWithVolume();
     void geogramBooleansAgreeWithVolume();
     void geogramAbfBeatsLscmOnAngleDistortion();
+    void geogramAtlasPacksChartsIntoUnitSquare_data();
     void geogramAtlasPacksChartsIntoUnitSquare();
     void geogramSegmentationWritesScalarNotColor();
     void geogramCvtRemeshHitsTargetAndImprovesTriangles();
@@ -529,6 +531,7 @@ private slots:
     void textureSignalProcessingGrowsReactionDiffusion();
     void pointInterpolantContoursAndTransfersAScalar();
     void adaptiveUnsharpMaskAmplifiesItsBand();
+    void cgalPointSetProcessingStage1();
     void filtersMakingTexturesAddOneOnEachRun();
     void open3dFeatureMatchingCanUseAllVisibleLayersAsReference();
     void open3dFeatureMatchingCanEstimateItsQualityWithIcp();
@@ -4684,8 +4687,18 @@ void FilterTests::geogramAbfBeatsLscmOnAngleDistortion()
 // but that they are packed: inside the unit square, and not piled on top of each other.
 // Total UV area above 1 would prove overlap outright, so it is checked as the cheap
 // necessary condition rather than testing every chart pair.
+void FilterTests::geogramAtlasPacksChartsIntoUnitSquare_data()
+{
+    QTest::addColumn<int>("subdivisions");
+    QTest::newRow("small sphere") << 3;
+    // At 81,920 faces Geogram's initial segmentation can reorder the input for
+    // multithreaded work. UV area alone passes even with UVs on the wrong faces.
+    QTest::newRow("sphere requiring initial segmentation") << 6;
+}
+
 void FilterTests::geogramAtlasPacksChartsIntoUnitSquare()
 {
+    QFETCH(int, subdivisions);
     Document doc;
     const QString atlasKey = filterKeyForId(doc, QStringLiteral("parametrize_by_atlas_geogram"));
     if (atlasKey.isEmpty())
@@ -4693,7 +4706,8 @@ void FilterTests::geogramAtlasPacksChartsIntoUnitSquare()
     const QString sphereKey = filterKeyForId(doc, QStringLiteral("create_sphere"));
     QVERIFY(!sphereKey.isEmpty());
 
-    QVERIFY2(doc.runFilter(sphereKey, {}).success, "create_sphere failed");
+    QVERIFY2(doc.runFilter(sphereKey, {{QStringLiteral("subdiv"), subdivisions}}).success,
+             "create_sphere failed");
     const int meshIndex = doc.currentMeshIndex();
 
     const MeshFilterRunResult result = doc.runFilter(atlasKey, {});
@@ -4701,13 +4715,19 @@ void FilterTests::geogramAtlasPacksChartsIntoUnitSquare()
 
     // The chart count belongs in the log: it is the one number telling the user how
     // badly the surface had to be cut up.
-    QVERIFY2(std::any_of(result.infoMessages.begin(), result.infoMessages.end(),
-                         [](const QString &m) { return m.startsWith(QStringLiteral("Charts: ")); }),
-             qPrintable(QStringLiteral("no chart count reported; got: %1")
-                            .arg(result.infoMessages.join(QStringLiteral(" | ")))));
+    const QString prefix = QStringLiteral("Charts: ");
+    const auto chartMessage = std::find_if(
+        result.infoMessages.begin(), result.infoMessages.end(),
+        [&prefix](const QString &message) { return message.startsWith(prefix); });
+    QVERIFY2(chartMessage != result.infoMessages.end(), qPrintable(result.infoMessages.join(" | ")));
+    const int reportedCharts = chartMessage->mid(prefix.size()).toInt();
+    QVERIFY(reportedCharts > 0);
 
-    const VCGMesh &mesh = doc.mesh(meshIndex).mesh;
+    VCGMesh &mesh = doc.mesh(meshIndex).mesh;
     QVERIFY(vcg::tri::HasPerWedgeTexCoord(mesh));
+    mesh.face.EnableFFAdjacency();
+    std::vector<int> faceCharts;
+    QCOMPARE(vcg::tri::UV_Utils<VCGMesh>::PerWedgeCharts(mesh, faceCharts), reportedCharts);
 
     double uvArea = 0.0;
     int corners = 0;
@@ -7816,6 +7836,227 @@ void FilterTests::adaptiveUnsharpMaskAmplifiesItsBand()
     QVERIFY(std::abs(byDefault.outputValues.value(QStringLiteral("feature_size")).toDouble() / (0.01 * diagonal) - 1) < 1e-4);
     // Here 1% of the diagonal is half an edge: the log says so.
     QVERIFY(byDefault.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("Warning: the Feature Size")));
+}
+
+// CGAL Point Set Processing, stage 1 (docs/design/proposals/cgal_point_set_processing.md), on two
+// clouds whose answers are known: the unit sphere sampled at 5000 points with Gaussian noise of
+// 0.01 along the radius, and the cube [-1, 1]³ sampled at 6000 points on its faces.
+// - @pointSpacing resolves to the average distance to six neighbors, and is kept on the layer.
+// - Jet smoothing brings the sphere's points closer to radius 1.
+// - Jet and Voronoi-covariance normals agree with the radial direction, turned to agree with the
+//   radial normals the points carried.
+// - Feature edges are found on the cube's 12 edges and not inside its faces.
+// - WLOP's output is closer to the sphere than the input, and more evenly spaced than a random
+//   subset of the same size.
+// - Bilateral smoothing of the noisy cube brings its points to the faces and keeps the corners.
+void FilterTests::cgalPointSetProcessingStage1()
+{
+    Document probe;
+    const QString jetSmooth = filterKeyForId(probe, QStringLiteral("smooth_point_cloud_by_jet_fitting_cgal"));
+    if (jetSmooth.isEmpty())
+        QSKIP("CGAL plugin is not available in this build.");
+    const QString jetNormals = filterKeyForId(probe, QStringLiteral("compute_point_cloud_normals_by_jet_fitting_cgal"));
+    const QString vcmNormals = filterKeyForId(probe, QStringLiteral("compute_point_cloud_normals_by_voronoi_covariance_cgal"));
+    const QString vcmEdges = filterKeyForId(probe, QStringLiteral("select_point_cloud_feature_edges_by_voronoi_covariance_cgal"));
+    const QString wlop = filterKeyForId(probe, QStringLiteral("sample_point_cloud_by_wlop_cgal"));
+    const QString bilateral = filterKeyForId(probe, QStringLiteral("smooth_point_cloud_by_bilateral_projection_cgal"));
+    namespace M = vcg::tri::io;
+
+    auto noisySphere = [](VCGMesh &m, float noise) {
+        std::mt19937 random(3);
+        std::normal_distribution<float> normal(0.f, 1.f);
+        vcg::tri::Allocator<VCGMesh>::AddVertices(m, 5000);
+        for (VCGVertex &v : m.vert) {
+            vcg::Point3f d(normal(random), normal(random), normal(random));
+            d.Normalize();
+            v.P() = d * (1 + noise * normal(random));
+            v.N() = d;
+        }
+        vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+    };
+    auto noisyCube = [](VCGMesh &m, float noise) {
+        std::mt19937 random(5);
+        std::uniform_real_distribution<float> u(-1.f, 1.f);
+        std::normal_distribution<float> normal(0.f, 1.f);
+        vcg::tri::Allocator<VCGMesh>::AddVertices(m, 6000);
+        for (size_t i = 0; i < m.vert.size(); ++i) {
+            const int axis = int(i % 3), side = (i / 3) % 2 ? 1 : -1;
+            vcg::Point3f p(u(random), u(random), u(random)), n(0, 0, 0);
+            p[axis] = float(side) + noise * normal(random);
+            n[axis] = float(side);
+            m.vert[i].P() = p;
+            m.vert[i].N() = n;
+        }
+        vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+    };
+    auto radiusError = [](const VCGMesh &m) {
+        double sum = 0;
+        int n = 0;
+        for (const VCGVertex &v : m.vert)
+            if (!v.IsD())
+                sum += std::abs(v.cP().Norm() - 1), ++n;
+        return sum / n;
+    };
+    auto radialAngle = [](const VCGMesh &m) { // mean, degrees
+        double sum = 0;
+        for (const VCGVertex &v : m.vert)
+            sum += std::acos(std::clamp(double(v.cN().normalized() * v.cP().normalized()), -1.0, 1.0));
+        return sum / double(m.vert.size()) * 180 / M_PI;
+    };
+    auto add = [](Document &doc, VCGMesh &m) {
+        const int i = doc.addMesh(m, QStringLiteral("cloud"), M::Mask::IOM_VERTNORMAL);
+        doc.setCurrentMeshIndex(i);
+        return i;
+    };
+    auto run = [](Document &doc, const QString &key, const MeshFilterParameterValues &params = {}) {
+        QElapsedTimer t;
+        t.start();
+        const MeshFilterRunResult r = doc.runFilter(key, params);
+        if (!r.success)
+            qWarning("%s", qPrintable(r.errorMessage));
+        qDebug("  %.2f s | %s", t.elapsed() / 1000.0, qPrintable(r.infoMessages.join(QStringLiteral(" | "))));
+        return r;
+    };
+
+    // @pointSpacing: about the spacing of 5000 points on a unit sphere, sqrt(4 pi / 5000) = 0.050 for
+    // a square grid, and cached on the layer.
+    {
+        Document doc;
+        VCGMesh m;
+        noisySphere(m, 0);
+        const int i = add(doc, m);
+        double resolved = 0;
+        for (const auto &info : doc.filterInfos())
+            if (info.descriptor.id == QStringLiteral("compute_point_cloud_normals_by_voronoi_covariance_cgal"))
+                for (const auto &p : info.descriptor.parameters)
+                    if (p.id == QStringLiteral("offsetRadius"))
+                        resolved = p.defaultValue.toDouble() / 5;
+        qDebug("@pointSpacing on 5000 points of the unit sphere: %.4f", resolved);
+        QVERIFY(resolved > 0.03 && resolved < 0.07);
+        QVERIFY(doc.mesh(i).pointSpacingValid);
+        QCOMPARE(doc.mesh(i).pointSpacing, resolved);
+    }
+
+    // Jet smoothing.
+    {
+        Document doc;
+        VCGMesh m;
+        noisySphere(m, 0.01f);
+        const int i = add(doc, m);
+        const double before = radiusError(doc.mesh(i).mesh);
+        QVERIFY(run(doc, jetSmooth).success);
+        const double after = radiusError(doc.mesh(i).mesh);
+        qDebug("jet smoothing: mean distance from the sphere %.5f -> %.5f", before, after);
+        QVERIFY(after < before / 2);
+    }
+
+    // Normals, jet and Voronoi covariance, turned to agree with the radial ones the points had.
+    for (const QString &key : { jetNormals, vcmNormals }) {
+        Document doc;
+        VCGMesh m;
+        noisySphere(m, 0.01f);
+        const int i = add(doc, m);
+        const MeshFilterRunResult r = run(doc, key);
+        QVERIFY(r.success);
+        const double angle = radialAngle(doc.mesh(i).mesh);
+        qDebug("%s: mean angle from the radial direction %.2f degrees", qPrintable(key), angle);
+        QVERIFY(angle < (key == jetNormals ? 10 : 3)); // measured 7.3 and 1.6 with noise a fifth of the spacing
+    }
+
+    // Feature edges of the noise-free cube: a point is near an edge when two coordinates are within
+    // a spacing of ±1.
+    {
+        Document doc;
+        VCGMesh m;
+        noisyCube(m, 0);
+        const int i = add(doc, m);
+        QVERIFY(run(doc, vcmEdges).success);
+        const double spacing = doc.mesh(i).pointSpacing;
+        int nearEdge = 0, nearEdgeSelected = 0, inside = 0, insideSelected = 0;
+        for (const VCGVertex &v : doc.mesh(i).mesh.vert) {
+            int atBorder = 0;
+            for (int a = 0; a < 3; ++a)
+                atBorder += 1 - std::abs(v.cP()[a]) < spacing;
+            const double fromEdges = [&] {
+                double d = 2;
+                for (int a = 0; a < 3; ++a)
+                    if (std::abs(std::abs(v.cP()[a]) - 1) > 1e-6) // the coordinates inside the face
+                        d = std::min(d, double(1 - std::abs(v.cP()[a])));
+                return d;
+            }();
+            if (atBorder >= 2)
+                ++nearEdge, nearEdgeSelected += v.IsS();
+            else if (fromEdges > 4 * spacing)
+                ++inside, insideSelected += v.IsS();
+        }
+        qDebug("feature edges: %d of %d points within a spacing of an edge selected, %d of %d farther than 4 spacings",
+               nearEdgeSelected, nearEdge, insideSelected, inside);
+        QVERIFY(nearEdgeSelected > nearEdge * 8 / 10);
+        QVERIFY(insideSelected < inside / 50);
+    }
+
+    // WLOP: closer to the sphere, and more evenly spaced than a random 5% of the input.
+    {
+        Document doc;
+        VCGMesh m;
+        noisySphere(m, 0.01f);
+        add(doc, m);
+        const double inputError = radiusError(doc.mesh(0).mesh);
+        const MeshFilterRunResult r = run(doc, wlop);
+        QVERIFY(r.success);
+        QCOMPARE(r.newMeshIndices.size(), size_t(1));
+        const VCGMesh &out = doc.mesh(r.newMeshIndices.front()).mesh;
+        auto spacingVariation = [](const std::vector<vcg::Point3f> &pts) { // nearest-neighbor distance, std / mean
+            std::vector<double> d(pts.size(), 1e9);
+            for (size_t a = 0; a < pts.size(); ++a)
+                for (size_t b = 0; b < pts.size(); ++b)
+                    if (a != b)
+                        d[a] = std::min(d[a], double(vcg::Distance(pts[a], pts[b])));
+            double mean = 0, var = 0;
+            for (double x : d) mean += x;
+            mean /= d.size();
+            for (double x : d) var += (x - mean) * (x - mean);
+            return std::sqrt(var / d.size()) / mean;
+        };
+        std::vector<vcg::Point3f> sampled, random;
+        for (const VCGVertex &v : out.vert) sampled.push_back(v.cP());
+        for (size_t k = 0; k < sampled.size(); ++k) random.push_back(doc.mesh(0).mesh.vert[k * 20].cP());
+        const double outError = radiusError(out), vs = spacingVariation(sampled), vr = spacingVariation(random);
+        qDebug("WLOP: %zu points; mean distance from the sphere %.5f (input %.5f); nearest-neighbor spacing varies by %.2f, a random subset by %.2f",
+               sampled.size(), outError, inputError, vs, vr);
+        QVERIFY(sampled.size() > 200 && sampled.size() < 300);
+        QCOMPARE(doc.mesh(r.newMeshIndices.front()).name, QStringLiteral("cloud (wlop)"));
+        QVERIFY(outError < inputError);
+        QVERIFY(vs < vr / 2);
+    }
+
+    // Bilateral smoothing of the noisy cube, from its true normals.
+    {
+        Document doc;
+        VCGMesh m;
+        noisyCube(m, 0.02f);
+        const int i = add(doc, m);
+        auto faceDistance = [](const VCGMesh &mesh) {
+            double sum = 0;
+            for (const VCGVertex &v : mesh.vert) {
+                double d = 1e9;
+                for (int a = 0; a < 3; ++a)
+                    d = std::min(d, std::abs(std::abs(double(v.cP()[a])) - 1));
+                sum += d;
+            }
+            return sum / double(mesh.vert.size());
+        };
+        const double before = faceDistance(doc.mesh(i).mesh);
+        QVERIFY(run(doc, bilateral).success);
+        const double after = faceDistance(doc.mesh(i).mesh);
+        double corner = 0;
+        for (const VCGVertex &v : doc.mesh(i).mesh.vert)
+            corner = std::max(corner, double(std::min({ std::abs(v.cP()[0]), std::abs(v.cP()[1]), std::abs(v.cP()[2]) })));
+        qDebug("bilateral smoothing: mean distance from the faces %.5f -> %.5f; the point nearest a corner is at %.3f",
+               before, after, corner);
+        QVERIFY(after < before / 2);
+        QVERIFY(corner > 0.95);
+    }
 }
 
 // A layout whose vertices sit on the texel grid puts edges exactly through texel centers and along the

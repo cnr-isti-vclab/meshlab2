@@ -123,6 +123,7 @@ bool parseMeshLabProjectFile(
                 mesh.sourcePath = resolveProjectEntryPath(
                     filename,
                     attrs.value(QStringLiteral("filename")).toString());
+                mesh.visible = attrs.value(QStringLiteral("visible")) != QStringLiteral("0");
                 meshes.push_back(std::move(mesh));
                 currentMesh = &meshes.back();
             } else if (name == QStringLiteral("MLMatrix44")) {
