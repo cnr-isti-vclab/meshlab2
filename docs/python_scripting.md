@@ -92,6 +92,9 @@ script remain available at the console prompt and vice versa.
 Useful entry points:
 
 - Run the editor contents with the `Run` button or `Ctrl+Enter` / `Cmd+Return`.
+  The console reports the script's starting working directory and whether it
+  finished or failed. Relative paths such as `cubes_offset.mlp` resolve from
+  the working directory. Use an absolute path to choose the exact destination.
 - Use the console for quick one-line calls and Up/Down history navigation.
 - Use the filter panel's copy-to-console action when you need exact parameter ids.
 - Use the undo graph's `Generate Python Script` command to export the current

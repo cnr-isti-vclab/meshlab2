@@ -342,16 +342,19 @@ bool PythonHost::runLine(const QString &line)
 
 void PythonHost::runCode(const QString &code)
 {
-    if (!m_initialized)
+    if (!m_initialized) {
+        emit errorWritten(tr("Python is unavailable.\n"));
         return;
-
-    const QByteArray utf8 = code.toUtf8();
-    if (PyRun_SimpleString(utf8.constData()) != 0) {
-        // PyRun_SimpleString already prints errors to stderr.
-        PyErr_Clear();
     }
 
+    emit outputWritten(tr("Running script in %1\n").arg(QDir::toNativeSeparators(QDir::currentPath())));
+    const QByteArray utf8 = code.toUtf8();
+    const int status = PyRun_SimpleString(utf8.constData());
     flushOutput();
+    if (status == 0)
+        emit outputWritten(tr("\nScript finished.\n"));
+    else
+        emit errorWritten(tr("\nScript failed.\n"));
 }
 
 void PythonHost::resetConsole()

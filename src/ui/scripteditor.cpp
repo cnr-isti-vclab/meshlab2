@@ -199,17 +199,11 @@ void ScriptEditorWidget::focusEditor()
 
 void ScriptEditorWidget::executeCode()
 {
-    const QString code = m_editor->toPlainText().trimmed();
-    if (code.isEmpty())
+    const QString code = m_editor->toPlainText();
+    if (code.trimmed().isEmpty())
         return;
 
-    PythonHost &host = PythonHost::instance();
-    if (!host.isInitialized())
-        return;
-
-    // Echo a marker so the output area shows where the execution started.
-    host.runCode(QStringLiteral("print(\"--- script ---\")"));
-    host.runCode(code);
+    PythonHost::instance().runCode(code);
 }
 
 void ScriptEditorWidget::clearEditor()
