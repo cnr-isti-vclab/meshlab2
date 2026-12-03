@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 432 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 435 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -1645,6 +1645,7 @@ Edge scalars survive a PLY round trip as a `quality` property on the edge elemen
 **Parameters:**
 
 - **q** (*string*, default: `elen`) — Expression evaluated per edge; its value becomes the edge scalar.
+- **name** (*string*, default: ``) — Empty, the expression rewrites the current edge scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.
 - **normalize** (*bool*, default: `False`) — Rescale the computed values into [0, 1] once every edge has been evaluated.
 - **map** (*bool*, default: `False`) — Also map the resulting scalar into per-edge color, using the full value range.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
@@ -1741,6 +1742,7 @@ Insert three function each one for quality of the three vertex of a face
 **Parameters:**
 
 - **q** (*string*, default: `x0+y0+z0`) — Expression for quality output.
+- **name** (*string*, default: ``) — Empty, the expression rewrites the current face scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.
 - **normalize** (*bool*, default: `False`) — Normalize computed quality into range [0, 1].
 - **map** (*bool*, default: `False`) — Also write a per-face color ramp. Disabled by default because MeshLab automatically switches to face-quality visualization after the quality is computed.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
@@ -2214,6 +2216,7 @@ Quality function using muparser to generate new Quality for every vertex
 **Parameters:**
 
 - **q** (*string*, default: `vi`) — Expression for quality output.
+- **name** (*string*, default: ``) — Empty, the expression rewrites the current vertex scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.
 - **normalize** (*bool*, default: `False`) — Normalize computed quality into range [0, 1].
 - **map** (*bool*, default: `False`) — Also write a per-vertex color ramp. Disabled by default because MeshLab automatically switches to vertex-quality visualization after the quality is computed.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
@@ -2310,6 +2313,82 @@ Rescale the per-vertex scalar linearly so that its lowest value becomes 0 and it
 **Parameters:**
 
 - **perc** (*double*, default: `0.0`) — If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.
+```
+
+---
+
+(filter-remove-scalar)=
+
+## Remove Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Remove one of the current mesh's named scalars.
+
+```{py:function} ms.remove_scalar(**params)
+:module: _meshlab
+
+Removes the scalar named in **Scalar**; without a name, the current one. Removing the current scalar leaves the element without one: the others stay, for *Set Current Scalar* to choose from.
+
+Every scalar costs four bytes per element, so on a large point cloud removing the ones no longer needed is worth it.
+
+**Parameters:**
+
+- **element** (*enum*, default: `vertex`) — Which element's scalars to act on.
+- **name** (*string*, default: ``) — The scalar to remove. Empty: the current one.
+```
+
+---
+
+(filter-rename-scalar)=
+
+## Rename Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Give one of the current mesh's named scalars a new name.
+
+```{py:function} ms.rename_scalar(**params)
+:module: _meshlab
+
+Renames the scalar named in **Scalar**, current or not; without a name, the current one. A name is an identifier -- letters, digits and underscores, not starting with a digit -- so that expressions can use it, and no other attribute of the element may have it.
+
+One quantity has one name whichever filter computes it, so a second run replaces the first: to compare two methods, rename the first result before running the second.
+
+**Parameters:**
+
+- **element** (*enum*, default: `vertex`) — Which element's scalars to act on.
+- **name** (*string*, default: ``) — The scalar to rename. Empty: the current one.
+- **newName** (*string*, default: ``) — The scalar's new name: letters, digits and underscores, not starting with a digit.
+```
+
+---
+
+(filter-set-current-scalar)=
+
+## Set Current Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Make one of the current mesh's named scalars the one that filters, the color map and the histogram read.
+
+```{py:function} ms.set_current_scalar(**params)
+:module: _meshlab
+
+A mesh can hold several named scalars per element: each filter that computes one, a geodesic distance or a curvature, stores it under its own name and keeps the one it replaced. One per element is **current**: it is the scalar every filter, the color map, the histogram and the scalar-to-color filters read.
+
+This makes the scalar named in **Scalar** current. The one that was current is stored under its name, and nothing is computed or lost. The layer panel runs it when a scalar row is double-clicked.
+
+**Parameters:**
+
+- **element** (*enum*, default: `vertex`) — Which element's scalars to act on.
+- **name** (*string*, default: ``) — The name of the scalar to make current.
 ```
 
 ---
@@ -10856,7 +10935,7 @@ Select outlier vertices using LoOP.
 ```{py:function} ms.select_outliers(**params)
 :module: _meshlab
 
-Select the vertex classified as outlier using the Local Outlier Probability (LoOP) measure of Kriegel et al. The probability of each vertex, from 0 to 1, is kept in the per-vertex custom attribute `outlierScore` (float), so that another threshold can be applied by an expression without recomputing it.
+Select the vertex classified as outlier using the Local Outlier Probability (LoOP) measure of Kriegel et al. The probability of each vertex, from 0 to 1, is kept as the vertex scalar `outlier_score`, so that another threshold can be applied by an expression, or after Set Current Scalar, without recomputing it.
 
 **References:**
 

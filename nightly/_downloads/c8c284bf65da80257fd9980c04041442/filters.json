@@ -293,7 +293,10 @@
         { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero this value is used for percentile cropping of the quality values.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 100.0, "decimals": 3 },
         { "id": "zeroSym", "label": "Zero Symmetric", "help": "If true the min/max range is enlarged to be symmetric around zero.", "group": "advanced", "type": "bool", "default": false }
       ],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     },
     {
       "id": "normalize_vertex_scalar",
@@ -309,7 +312,10 @@
       "parameters": [
         { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 49.0, "decimals": 3 }
       ],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     },
     {
       "id": "normalize_face_scalar",
@@ -325,7 +331,10 @@
       "parameters": [
         { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 49.0, "decimals": 3 }
       ],
-      "outputModifies": ["FQ"]
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": "@current"
+      }
     },
     {
       "id": "clamp_vertex_scalar_gradient",
@@ -343,7 +352,10 @@
         { "id": "gradientThr", "label": "Gradient Threshold", "help": "The maximum value admitted for the quality gradient (in absolute value).", "group": "main", "type": "double", "default": 1.0, "min": 0.0, "max": 1000000.0, "decimals": 6 },
         { "id": "updateColor", "label": "Also Bake To Color", "help": "Also write a per-vertex color ramp after saturating quality. Disabled by default because MeshLab automatically switches to vertex-quality visualization.", "group": "advanced", "type": "bool", "default": false }
       ],
-      "outputModifies": ["VQ", "VC"]
+      "outputModifies": ["VQ", "VC"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     },
     {
       "id": "colorize_vertices_by_scalar",
@@ -522,7 +534,18 @@
           ]
         }
       ],
-      "outputModifies": ["VQ", "VN", "VA"]
+      "outputModifies": ["VQ", "VN", "VA"],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "CurvatureType",
+          "names": {
+            "mean": "mean_curvature",
+            "gaussian": "gaussian_curvature",
+            "rms": "rms_curvature",
+            "abs": "absolute_curvature"
+          }
+        }
+      }
     },
     {
       "id": "compute_face_scalar_from_geometry",
@@ -553,7 +576,20 @@
           ]
         }
       ],
-      "outputModifies": ["FQ"]
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "metric",
+          "names": {
+            "area_max_side": "area_max_side",
+            "normalized_radius_ratio": "normalized_radius_ratio",
+            "mean_ratio": "mean_ratio",
+            "area": "area",
+            "polygonal_planarity_max": "polygonal_planarity_max",
+            "polygonal_planarity_relative": "polygonal_planarity_relative"
+          }
+        }
+      }
     },
     {
       "id": "compute_uv_distortion",
@@ -586,7 +622,22 @@
           ]
         }
       ],
-      "outputModifies": ["FQ"]
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "metric",
+          "names": {
+            "angle": "uv_angle_distortion",
+            "area": "uv_area_distortion",
+            "edge": "uv_edge_distortion",
+            "l2_stretch": "uv_l2_stretch",
+            "linf_stretch": "uv_linf_stretch",
+            "quasi_conformal": "uv_quasi_conformal_distortion",
+            "uv_scaling": "uv_scaling",
+            "texel_density": "texel_density"
+          }
+        }
+      }
     },
     {
       "id": "smooth_vertex_color",
@@ -763,7 +814,10 @@
       "outputDomain": "ModifyCurrentMesh",
       "inputRequirements": { "requireFaces": true, "requireVertexQuality": true },
       "parameters": [],
-      "outputModifies": ["FQ"]
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": "@vertex"
+      }
     },
     {
       "id": "transfer_scalar_from_face_to_vertex",
@@ -779,7 +833,135 @@
       "parameters": [
         { "id": "areaWeight", "label": "Area Weighted", "help": "If true the vertex quality is computed according to the surface of the involved faces.", "group": "main", "type": "bool", "default": true }
       ],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@face"
+      }
+    },
+    {
+      "id": "set_current_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Set Current Scalar",
+      "pythonName": "set_current_scalar",
+      "shortDescription": "Make one of the current mesh's named scalars the one that filters, the color map and the histogram read.",
+      "longDescriptionMarkdown": "A mesh can hold several named scalars per element: each filter that computes one, a geodesic distance or a curvature, stores it under its own name and keeps the one it replaced. One per element is **current**: it is the scalar every filter, the color map, the histogram and the scalar-to-color filters read.\n\nThis makes the scalar named in **Scalar** current. The one that was current is stored under its name, and nothing is computed or lost. The layer panel runs it when a scalar row is double-clicked.",
+      "tags": ["scalar", "quality", "name", "current", "attribute"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "element",
+          "label": "Element",
+          "help": "Which element's scalars to act on.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            { "id": "vertex", "label": "Vertex" },
+            { "id": "face", "label": "Face" },
+            { "id": "edge", "label": "Edge" }
+          ]
+        },
+        {
+          "id": "name",
+          "label": "Scalar",
+          "help": "The name of the scalar to make current.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputModifies": ["VQ", "FQ", "EQ"],
+      "scalarOutputs": { "vertex": "@current", "face": "@current", "edge": "@current" }
+    },
+    {
+      "id": "rename_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Rename Scalar",
+      "pythonName": "rename_scalar",
+      "shortDescription": "Give one of the current mesh's named scalars a new name.",
+      "longDescriptionMarkdown": "Renames the scalar named in **Scalar**, current or not; without a name, the current one. A name is an identifier -- letters, digits and underscores, not starting with a digit -- so that expressions can use it, and no other attribute of the element may have it.\n\nOne quantity has one name whichever filter computes it, so a second run replaces the first: to compare two methods, rename the first result before running the second.",
+      "tags": ["scalar", "quality", "name", "rename", "attribute"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "element",
+          "label": "Element",
+          "help": "Which element's scalars to act on.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            { "id": "vertex", "label": "Vertex" },
+            { "id": "face", "label": "Face" },
+            { "id": "edge", "label": "Edge" }
+          ]
+        },
+        {
+          "id": "name",
+          "label": "Scalar",
+          "help": "The scalar to rename. Empty: the current one.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "newName",
+          "label": "New name",
+          "help": "The scalar's new name: letters, digits and underscores, not starting with a digit.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputModifies": ["VQ", "FQ", "EQ"],
+      "scalarOutputs": { "vertex": "@current", "face": "@current", "edge": "@current" }
+    },
+    {
+      "id": "remove_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Remove Scalar",
+      "pythonName": "remove_scalar",
+      "shortDescription": "Remove one of the current mesh's named scalars.",
+      "longDescriptionMarkdown": "Removes the scalar named in **Scalar**; without a name, the current one. Removing the current scalar leaves the element without one: the others stay, for *Set Current Scalar* to choose from.\n\nEvery scalar costs four bytes per element, so on a large point cloud removing the ones no longer needed is worth it.",
+      "tags": ["scalar", "quality", "name", "remove", "attribute"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "element",
+          "label": "Element",
+          "help": "Which element's scalars to act on.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            { "id": "vertex", "label": "Vertex" },
+            { "id": "face", "label": "Face" },
+            { "id": "edge", "label": "Edge" }
+          ]
+        },
+        {
+          "id": "name",
+          "label": "Scalar",
+          "help": "The scalar to remove. Empty: the current one.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputModifies": ["VQ", "FQ", "EQ"],
+      "scalarOutputs": { "vertex": "@current", "face": "@current", "edge": "@current" }
     },
     {
       "id": "transfer_curvature_directions_from_vertex_to_face",

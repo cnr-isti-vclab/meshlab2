@@ -631,7 +631,16 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "SignedDist",
+          "names": {
+            "true": "signed_distance_to_reference",
+            "false": "distance_to_reference"
+          }
+        }
+      }
     },
     {
       "id": "sample_texels",
@@ -826,7 +835,10 @@
         "VC",
         "VQ",
         "VS"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "@result"
+      }
     },
     {
       "id": "remesh_uniformly_by_volumetric_resampling",
@@ -943,8 +955,18 @@
         }
       ],
       "outputModifies": [
-        "VC"
-      ]
+        "VC",
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "backward",
+          "names": {
+            "false": "voronoi_seed_distance",
+            "true": "voronoi_border_distance"
+          }
+        }
+      }
     },
     {
       "id": "colorize_vertices_by_disk_distance",
@@ -1004,7 +1026,10 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "disk_distance"
+      }
     },
     {
       "id": "sample_offset_surface_recursively",

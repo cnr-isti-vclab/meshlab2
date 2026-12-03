@@ -701,6 +701,43 @@ transform).</p>
 <code class="docutils literal notranslate"><span class="pre">Selection</span> <span class="pre">now</span> <span class="pre">contains</span> <span class="pre">…</span></code> line to a filter’s log output, so a filter that marks
 face edges and declares only <code class="docutils literal notranslate"><span class="pre">FS</span></code> will report the wrong counts.</p>
 </li>
+<li><p><strong>Name the scalars you write</strong> in <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code>, one entry per <code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code> or <code class="docutils literal notranslate"><span class="pre">EQ</span></code>, keyed
+<code class="docutils literal notranslate"><span class="pre">vertex</span></code>, <code class="docutils literal notranslate"><span class="pre">face</span></code>, <code class="docutils literal notranslate"><span class="pre">edge</span></code> (<a class="reference internal" href="data_model.html#named-scalars"><span class="std std-ref">Named Scalars</span></a>):</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="nt">"outputModifies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"VQ"</span><span class="p">],</span>
+<span class="nt">"scalarOutputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"vertex"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geodesic_distance"</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+</div>
+<p>A value is a lowercase snake_case name; or <code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">&quot;parameter&quot;:</span> <span class="pre">&quot;CurvatureType&quot;,</span> <span class="pre">&quot;names&quot;:</span> <span class="pre">{</span> <span class="pre">&quot;mean&quot;:</span> <span class="pre">&quot;mean_curvature&quot;,</span> <span class="pre">...</span> <span class="pre">}</span> <span class="pre">}</span></code>, a name for every option of an enum parameter, or for
+<code class="docutils literal notranslate"><span class="pre">&quot;true&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;false&quot;</span></code> of a bool one (<code class="docutils literal notranslate"><span class="pre">SignedDist</span></code>: <code class="docutils literal notranslate"><span class="pre">signed_distance_to_reference</span></code>,
+<code class="docutils literal notranslate"><span class="pre">distance_to_reference</span></code>) – an option that writes nothing to that element is <code class="docutils literal notranslate"><span class="pre">&#64;current</span></code>
+there; or a rule: <code class="docutils literal notranslate"><span class="pre">&#64;current</span></code> for an edit in place, which keeps the scalar’s name;
+<code class="docutils literal notranslate"><span class="pre">&#64;vertex</span></code> or <code class="docutils literal notranslate"><span class="pre">&#64;face</span></code> for a transfer, which takes the name of that element’s scalar;
+<code class="docutils literal notranslate"><span class="pre">&#64;scratch</span></code> for a filter that only borrows <code class="docutils literal notranslate"><span class="pre">Q()</span></code> as working storage – it then does <strong>not</strong>
+declare the code, and the framework puts the user’s scalar back after the run;
+<code class="docutils literal notranslate"><span class="pre">&#64;parameter:&lt;id&gt;</span></code> for a name the user types in a string parameter (an empty one is
+<code class="docutils literal notranslate"><span class="pre">&#64;current</span></code>), checked as an identifier before the run; <code class="docutils literal notranslate"><span class="pre">&#64;result</span></code> when the name depends on
+more than one parameter or on another layer – the filter returns it in
+<code class="docutils literal notranslate"><span class="pre">MeshFilterRunResult::scalarNames</span></code>, keyed by element, a name or <code class="docutils literal notranslate"><span class="pre">&#64;current</span></code> (the two
+attribute transfers take the source layer’s name, <code class="docutils literal notranslate"><span class="pre">MeshScalars::currentName</span></code>). Do not
+name anything yourself: write <code class="docutils literal notranslate"><span class="pre">Q()</span></code> as before, and the framework keeps the scalar you
+replaced under its own name and gives yours the declared one. A filter that computes a
+second quantity alongside may store it with <code class="docutils literal notranslate"><span class="pre">MeshScalars::store</span></code> under the name other
+filters give it (<em>Compute Curvature (Discrete)</em> keeps the curvature not chosen); it wins
+over the copy the framework set aside under that name. One quantity has one name whichever
+backend computes it, so <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code> from vcglib replaces <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code> from
+libigl. Tier 1 fails a filter that declares <code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code> or <code class="docutils literal notranslate"><span class="pre">EQ</span></code> without naming it.
+<code class="docutils literal notranslate"><span class="pre">tests/test_filter_descriptors.cpp</span></code> checks the keys, the rules, the names and the option
+tables. A <code class="docutils literal notranslate"><span class="pre">NewMeshes</span></code> filter declares no output code but one: a scalar code it names, when
+it also writes the scalar of the layer it reads (<em>Sample Surface by Voronoi Relaxation</em>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code> is about the current layer. <strong>A layer you create names its scalars
+itself</strong>, right after <code class="docutils literal notranslate"><span class="pre">addMesh</span></code>: <code class="docutils literal notranslate"><span class="pre">MeshScalars::nameCurrent(entry,</span> <span class="pre">element,</span> <span class="pre">name)</span></code> for a
+quantity of its own (<code class="docutils literal notranslate"><span class="pre">hausdorff_distance</span></code>, a <code class="docutils literal notranslate"><span class="pre">circumradius</span></code> per face), or
+<code class="docutils literal notranslate"><span class="pre">MeshScalars::carryNames(entry,</span> <span class="pre">{</span> <span class="pre">&amp;source</span> <span class="pre">})</span></code> when its values are the source’s, copied or
+interpolated – samples, a copy, a piece – which keeps the source’s names, and leaves one
+unnamed where several sources disagree. Both do nothing on an element the layer has no
+scalar for; a scalar left unnamed reads as <code class="docutils literal notranslate"><span class="pre">quality</span></code>. Do not set <code class="docutils literal notranslate"><span class="pre">IOM_*QUALITY</span></code> on a layer
+whose <code class="docutils literal notranslate"><span class="pre">Q()</span></code> you did not fill: the scalar would be zeros under a name.</p>
+</li>
 <li><p><strong>Reuse vcglib</strong> — the <code class="docutils literal notranslate"><span class="pre">vcglib/</span></code> submodule at the repo root — for all 3D
 computation.</p></li>
 <li><p><strong>Parallelize heavy per-element loops</strong> with <code class="docutils literal notranslate"><span class="pre">std::thread</span></code> when independent.</p></li>

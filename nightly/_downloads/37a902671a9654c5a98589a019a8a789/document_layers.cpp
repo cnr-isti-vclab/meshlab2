@@ -1,4 +1,5 @@
 #include "document_internal.h"
+#include "meshscalars.h"
 #include "textureassociationutils.h"
 
 #include <vcg/complex/algorithms/clean.h>
@@ -1159,6 +1160,49 @@ const auto setColor = [](auto &e, size_t i, std::uint32_t c) { e[i].C() = unpack
 const auto scalar = [](const auto &e, size_t i) { return e[i].cQ(); };
 const auto setScalar = [](auto &e, size_t i, float q) { e[i].Q() = q; };
 
+// The named scalars that are not current, as captureValues does the current one: each by name,
+// its values dropped where they equal the copy's scalar of that name.
+void captureNamedScalars(MeshAttributeLayer &layer, const VCGMesh &m, const VCGMesh &copy)
+{
+    layer.namedScalarsCaptured = true;
+    for (const MeshScalars::Element element : MeshScalars::kElements) {
+        auto &out = layer.namedScalars[size_t(element)];
+        for (const QString &name : MeshScalars::storedNames(m, element)) {
+            MeshAttributeLayer::NamedScalar s { name.toStdString(), {} };
+            s.values = MeshScalars::storedValues(m, element, s.name);
+            if (s.values == MeshScalars::storedValues(copy, element, s.name))
+                s.values.clear();
+            out.push_back(std::move(s));
+        }
+    }
+}
+
+// Leave `m` with exactly the named scalars the layer lists, or the copy's without a capture.
+void applyNamedScalars(VCGMesh &m, const MeshAttributeLayer &layer, const VCGMesh &copy)
+{
+    for (const MeshScalars::Element element : MeshScalars::kElements) {
+        std::vector<MeshAttributeLayer::NamedScalar> wanted;
+        if (layer.namedScalarsCaptured) {
+            wanted = layer.namedScalars[size_t(element)];
+        } else {
+            for (const QString &name : MeshScalars::storedNames(copy, element))
+                wanted.push_back({ name.toStdString(), {} });
+        }
+        QStringList keep;
+        for (const auto &s : wanted)
+            keep << QString::fromStdString(s.name);
+        for (const QString &name : MeshScalars::storedNames(m, element)) {
+            if (!keep.contains(name))
+                MeshScalars::removeStored(m, element, name.toStdString());
+        }
+        for (const auto &s : wanted) {
+            MeshScalars::store(m, element, s.name,
+                               s.values.empty() ? MeshScalars::storedValues(copy, element, s.name)
+                                                : s.values);
+        }
+    }
+}
+
 } // namespace
 
 MeshAttributeLayer DocumentInternal::captureAttributeValues(const VCGMesh &m, std::uint32_t kinds,
@@ -1185,6 +1229,7 @@ MeshAttributeLayer DocumentInternal::captureAttributeValues(const VCGMesh &m, st
         captureValues(layer.vertexScalars, m.vert, copy.vert, vn, scalar);
         captureValues(layer.faceScalars, m.face, copy.face, fn, scalar);
         captureValues(layer.edgeScalars, m.edge, copy.edge, en, scalar);
+        captureNamedScalars(layer, m, copy);
     }
     return layer;
 }
@@ -1211,6 +1256,7 @@ void DocumentInternal::applyAttributeValues(VCGMesh &m, const MeshAttributeLayer
         applyValues(layer.vertexScalars, m.vert, copy.vert, vn, scalar, setScalar);
         applyValues(layer.faceScalars, m.face, copy.face, fn, scalar, setScalar);
         applyValues(layer.edgeScalars, m.edge, copy.edge, en, scalar, setScalar);
+        applyNamedScalars(m, layer, copy);
     }
 }
 

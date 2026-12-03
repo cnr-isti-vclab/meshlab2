@@ -185,6 +185,9 @@
       "inputRequirements": { "requireVertices": true },
       "inputPrepare": ["VNorm"],
       "outputModifies": ["VQ", "VC"],
+      "scalarOutputs": {
+        "vertex": "camera_view"
+      },
       "parameters": [
         {
           "id": "depth",

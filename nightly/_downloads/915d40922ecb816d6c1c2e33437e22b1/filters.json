@@ -580,7 +580,10 @@
         "requireFaces": true
       },
       "parameters": [],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "integrated_gaussian_curvature"
+      }
     },
     {
       "id": "compute_principal_curvature_directions_libigl",
@@ -632,7 +635,18 @@
           ]
         }
       ],
-      "outputModifies": ["VA", "VQ"]
+      "outputModifies": ["VA", "VQ"],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "quality_mapping",
+          "names": {
+            "mean": "mean_curvature",
+            "gaussian": "gaussian_curvature",
+            "min": "min_curvature",
+            "max": "max_curvature"
+          }
+        }
+      }
     },
     {
       "id": "compute_exact_geodesic_distance_from_selection_libigl",
@@ -650,7 +664,10 @@
         "requireFaces": true
       },
       "parameters": [],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "geodesic_distance"
+      }
     },
     {
       "id": "compute_heat_geodesic_distance_from_selection_libigl",
@@ -688,7 +705,10 @@
           "default": false
         }
       ],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "geodesic_distance"
+      }
     },
     {
       "id": "parametrize_by_as_rigid_as_possible_libigl",
@@ -792,7 +812,10 @@
           ]
         }
       ],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "winding_number"
+      }
     },
     {
       "id": "smooth_vertex_scalar_by_hessian_energy_libigl",
@@ -823,7 +846,10 @@
           "decimals": 4
         }
       ],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     }
   ]
 }

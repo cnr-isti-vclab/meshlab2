@@ -576,7 +576,10 @@
       },
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     },
     {
       "id": "smooth_face_scalar",
@@ -600,7 +603,10 @@
       },
       "outputModifies": [
         "FQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "face": "@current"
+      }
     },
     {
       "id": "smooth_edge_scalar",
@@ -625,7 +631,10 @@
       },
       "outputModifies": [
         "EQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "edge": "@current"
+      }
     },
     {
       "id": "smooth_face_normals",
@@ -906,7 +915,10 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     },
     {
       "id": "sharpen_vertex_color_by_unsharp_mask",
@@ -1222,6 +1234,9 @@
         "VQ",
         "VA"
       ],
+      "scalarOutputs": {
+        "vertex": "harmonic_field"
+      },
       "inputPrepare": [
         "FF",
         "FMark",

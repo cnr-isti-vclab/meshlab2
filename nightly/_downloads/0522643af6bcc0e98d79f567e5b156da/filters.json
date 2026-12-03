@@ -96,7 +96,11 @@
       "outputModifies": [
         "FQ",
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "obscurance",
+        "face": "obscurance"
+      }
     },
     {
       "id": "compute_mesh_ambient_occlusion",
@@ -201,7 +205,11 @@
         "VQ",
         "VC",
         "FA"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "ambient_occlusion",
+        "face": "ambient_occlusion"
+      }
     },
     {
       "id": "compute_point_cloud_ambient_occlusion",
@@ -340,7 +348,10 @@
         "VQ",
         "VC",
         "VA"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "ambient_occlusion"
+      }
     },
     {
       "id": "compute_shape_diameter_function",
@@ -386,7 +397,11 @@
       "outputModifies": [
         "FQ",
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "shape_diameter",
+        "face": "shape_diameter"
+      }
     },
     {
       "id": "select_visible_faces",

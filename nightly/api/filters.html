@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 432 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 435 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -1536,6 +1536,7 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">elen</span></code>) — Expression evaluated per edge; its value becomes the edge scalar.</p></li>
+<li><p><strong>name</strong> (<em>string</em>, default: ``) — Empty, the expression rewrites the current edge scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.</p></li>
 <li><p><strong>normalize</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Rescale the computed values into [0, 1] once every edge has been evaluated.</p></li>
 <li><p><strong>map</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Also map the resulting scalar into per-edge color, using the full value range.</p></li>
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
@@ -1624,6 +1625,7 @@ Insert three function each one for quality of the three vertex of a face</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">x0+y0+z0</span></code>) — Expression for quality output.</p></li>
+<li><p><strong>name</strong> (<em>string</em>, default: ``) — Empty, the expression rewrites the current face scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.</p></li>
 <li><p><strong>normalize</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Normalize computed quality into range [0, 1].</p></li>
 <li><p><strong>map</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Also write a per-face color ramp. Disabled by default because MeshLab automatically switches to face-quality visualization after the quality is computed.</p></li>
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
@@ -2018,6 +2020,7 @@ Insert three function each one for quality of the three vertex of a face</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">vi</span></code>) — Expression for quality output.</p></li>
+<li><p><strong>name</strong> (<em>string</em>, default: ``) — Empty, the expression rewrites the current vertex scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.</p></li>
 <li><p><strong>normalize</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Normalize computed quality into range [0, 1].</p></li>
 <li><p><strong>map</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Also write a per-vertex color ramp. Disabled by default because MeshLab automatically switches to vertex-quality visualization after the quality is computed.</p></li>
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
@@ -2094,6 +2097,64 @@ Insert three function each one for quality of the three vertex of a face</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>perc</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-remove-scalar">
+<span id="remove-scalar"></span><h2>Remove Scalar<a class="headerlink" href="#filter-remove-scalar" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.colorproc</p>
+<p>Remove one of the current mesh’s named scalars.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.remove_scalar">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">remove_scalar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.remove_scalar" title="Link to this definition">¶</a></dt>
+<dd><p>Removes the scalar named in <strong>Scalar</strong>; without a name, the current one. Removing the current scalar leaves the element without one: the others stay, for <em>Set Current Scalar</em> to choose from.</p>
+<p>Every scalar costs four bytes per element, so on a large point cloud removing the ones no longer needed is worth it.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">vertex</span></code>) — Which element’s scalars to act on.</p></li>
+<li><p><strong>name</strong> (<em>string</em>, default: ``) — The scalar to remove. Empty: the current one.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-rename-scalar">
+<span id="rename-scalar"></span><h2>Rename Scalar<a class="headerlink" href="#filter-rename-scalar" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.colorproc</p>
+<p>Give one of the current mesh’s named scalars a new name.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.rename_scalar">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">rename_scalar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.rename_scalar" title="Link to this definition">¶</a></dt>
+<dd><p>Renames the scalar named in <strong>Scalar</strong>, current or not; without a name, the current one. A name is an identifier – letters, digits and underscores, not starting with a digit – so that expressions can use it, and no other attribute of the element may have it.</p>
+<p>One quantity has one name whichever filter computes it, so a second run replaces the first: to compare two methods, rename the first result before running the second.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">vertex</span></code>) — Which element’s scalars to act on.</p></li>
+<li><p><strong>name</strong> (<em>string</em>, default: ``) — The scalar to rename. Empty: the current one.</p></li>
+<li><p><strong>newName</strong> (<em>string</em>, default: ``) — The scalar’s new name: letters, digits and underscores, not starting with a digit.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-set-current-scalar">
+<span id="set-current-scalar"></span><h2>Set Current Scalar<a class="headerlink" href="#filter-set-current-scalar" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.colorproc</p>
+<p>Make one of the current mesh’s named scalars the one that filters, the color map and the histogram read.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.set_current_scalar">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">set_current_scalar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.set_current_scalar" title="Link to this definition">¶</a></dt>
+<dd><p>A mesh can hold several named scalars per element: each filter that computes one, a geodesic distance or a curvature, stores it under its own name and keeps the one it replaced. One per element is <strong>current</strong>: it is the scalar every filter, the color map, the histogram and the scalar-to-color filters read.</p>
+<p>This makes the scalar named in <strong>Scalar</strong> current. The one that was current is stored under its name, and nothing is computed or lost. The layer panel runs it when a scalar row is double-clicked.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">vertex</span></code>) — Which element’s scalars to act on.</p></li>
+<li><p><strong>name</strong> (<em>string</em>, default: ``) — The name of the scalar to make current.</p></li>
 </ul>
 </dd></dl>
 
@@ -8831,7 +8892,7 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_outliers">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_outliers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_outliers" title="Link to this definition">¶</a></dt>
-<dd><p>Select the vertex classified as outlier using the Local Outlier Probability (LoOP) measure of Kriegel et al. The probability of each vertex, from 0 to 1, is kept in the per-vertex custom attribute <code class="docutils literal notranslate"><span class="pre">outlierScore</span></code> (float), so that another threshold can be applied by an expression without recomputing it.</p>
+<dd><p>Select the vertex classified as outlier using the Local Outlier Probability (LoOP) measure of Kriegel et al. The probability of each vertex, from 0 to 1, is kept as the vertex scalar <code class="docutils literal notranslate"><span class="pre">outlier_score</span></code>, so that another threshold can be applied by an expression, or after Set Current Scalar, without recomputing it.</p>
 <p><strong>References:</strong></p>
 <ul class="simple">
 <li><p>Hans-Peter Kriegel, Peer Kröger, Erich Schubert, Arthur Zimek. <strong>LoOP: Local Outlier Probabilities</strong>. <em>Proceedings of the 18th ACM conference on Information and knowledge management</em> (2009). <a class="reference external" href="https://doi.org/10.1145/1645953.1646195">DOI</a></p></li>
@@ -10522,6 +10583,18 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-normalize-vertex-scalar">Normalize Vertex Scalar</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.normalize_vertex_scalar"><code class="docutils literal notranslate"><span class="pre">ms.normalize_vertex_scalar()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-remove-scalar">Remove Scalar</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.remove_scalar"><code class="docutils literal notranslate"><span class="pre">ms.remove_scalar()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-rename-scalar">Rename Scalar</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.rename_scalar"><code class="docutils literal notranslate"><span class="pre">ms.rename_scalar()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-set-current-scalar">Set Current Scalar</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.set_current_scalar"><code class="docutils literal notranslate"><span class="pre">ms.set_current_scalar()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-sharpen-vertex-scalar-by-unsharp-mask">Sharpen Vertex Scalar by Unsharp Mask</a><ul>
