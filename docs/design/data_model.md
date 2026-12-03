@@ -51,11 +51,15 @@ does the rest on the current layer. Before the run it sets the current scalar as
 (`MeshScalars::Aside`, an unnamed attribute, so it follows compaction and reordering) when the
 run would replace it under another name, or declares it `@scratch`. After a run that changed
 the layer, the new scalar takes its name, a stored scalar with that name is replaced (one
-quantity, one name), the one it replaced is stored under its own name, and a scratch scalar is
-put back; the step marks the scalar change, so undo captures it. A failed run, or one that
-changed nothing, frees the copy. `@current` -- edits in place, and the scalar filters
-themselves -- leaves the names as the run left them. A code without an entry is named after the
-filter id until [stage 2](proposals/scalar_fields.md#7-staging) names it. *Set Current Scalar*,
+quantity, one name), the one it replaced is stored under its own name -- unless the run stored
+a newer scalar of that name itself -- and a scratch scalar is put back; the step marks the
+scalar change, so undo captures it. A failed run, or one that changed nothing, frees the copy.
+The name can follow an enum or bool parameter, so *Compute Curvature (TrueForm)* leaves
+`mean_curvature` by default and `gaussian_curvature` when asked for that. `@current` -- edits
+in place, the scalar filters themselves, and an option that writes nothing to that element --
+leaves the names as the run left them. Two transfers that take the name from another layer
+declare none yet and are named after the filter id (proposal
+[§7](proposals/scalar_fields.md#7-staging)). *Set Current Scalar*,
 *Rename Scalar* and *Remove Scalar* (`filter_colorproc`) change the set, as filters so that each
 change is an undo step and a line in a script; removing the current scalar leaves the element
 without one.

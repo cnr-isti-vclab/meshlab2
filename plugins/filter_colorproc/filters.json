@@ -534,7 +534,18 @@
           ]
         }
       ],
-      "outputModifies": ["VQ", "VN", "VA"]
+      "outputModifies": ["VQ", "VN", "VA"],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "CurvatureType",
+          "names": {
+            "mean": "mean_curvature",
+            "gaussian": "gaussian_curvature",
+            "rms": "rms_curvature",
+            "abs": "absolute_curvature"
+          }
+        }
+      }
     },
     {
       "id": "compute_face_scalar_from_geometry",
@@ -565,7 +576,20 @@
           ]
         }
       ],
-      "outputModifies": ["FQ"]
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "metric",
+          "names": {
+            "area_max_side": "area_max_side",
+            "normalized_radius_ratio": "normalized_radius_ratio",
+            "mean_ratio": "mean_ratio",
+            "area": "area",
+            "polygonal_planarity_max": "polygonal_planarity_max",
+            "polygonal_planarity_relative": "polygonal_planarity_relative"
+          }
+        }
+      }
     },
     {
       "id": "compute_uv_distortion",
@@ -598,7 +622,22 @@
           ]
         }
       ],
-      "outputModifies": ["FQ"]
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "metric",
+          "names": {
+            "angle": "uv_angle_distortion",
+            "area": "uv_area_distortion",
+            "edge": "uv_edge_distortion",
+            "l2_stretch": "uv_l2_stretch",
+            "linf_stretch": "uv_linf_stretch",
+            "quasi_conformal": "uv_quasi_conformal_distortion",
+            "uv_scaling": "uv_scaling",
+            "texel_density": "texel_density"
+          }
+        }
+      }
     },
     {
       "id": "smooth_vertex_color",

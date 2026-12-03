@@ -8,7 +8,8 @@ and one of each kind is current.** The current one is what every filter, the ren
 histogram already read, so almost none of them change.
 
 Status: **stage 1 implemented** (2026-12-02), as described in
-[Data Model](../data_model.md#named-scalars); stages 2 to 4 not started. The direction (option B
+[Data Model](../data_model.md#named-scalars); **stage 2 in part** (2026-12-03, §7); stages 3
+and 4 not started. The direction (option B
 of three) and the four decisions at the end were taken on 2026-12-02.
 
 See also: [Data Model](../data_model.md) (the undo attribute layers, custom attributes),
@@ -145,7 +146,7 @@ ones shared across backends.
 | `compute_gaussian_curvature_libigl` | V | *integrated* Gaussian curvature, not pointwise | `integrated_gaussian_curvature` |
 | `compute_principal_curvature_directions_libigl` | V | by `quality_mapping`: mean, gaussian, min, max | `mean_curvature`, `gaussian_curvature`, `min_curvature`, `max_curvature` |
 | `compute_principal_curvature_directions_vcglib` | V | by `CurvColorMethod`: mean, gaussian, min, max, shape, curvedness, none | `mean_curvature`, `gaussian_curvature`, `min_curvature`, `max_curvature`, `shape_index`, `curvedness`; `none` writes nothing (today a constant 0, `meshingfilterplugin.cpp:1878`) |
-| `compute_curvature_apss` | V | by `CurvatureType`: mean, gauss, k1, k2, approx_mean | `mean_curvature`, `gaussian_curvature`, `max_curvature`, `min_curvature`, `approximate_mean_curvature` |
+| `compute_curvature_apss` | V | by `CurvatureType`: mean, gauss, k1, k2 (ordered by magnitude, `implicits.h:153`), approx_mean | `mean_curvature`, `gaussian_curvature`, `max_magnitude_curvature`, `min_magnitude_curvature`, `approximate_mean_curvature` |
 | `compute_curvature_rimls` | V | by `CurvatureType`: mean, gauss, k1, k2 | as APSS, less the last |
 | `compute_curvature_trueform` | V | by `measure`: mean, gaussian, min, max, shape_index | `mean_curvature`, `gaussian_curvature`, `min_curvature`, `max_curvature`, `shape_index` |
 | `compute_generalized_winding_number_libigl` | V | winding number of another layer | `winding_number` |
@@ -313,6 +314,35 @@ not which element holds it: the kind is already the row it sits in.
 - Not in stage 1: `@source`, `@parameter:name`, `scalarExtras` and the run-time
   `MeshFilterRunResult::scalarNames` (stages 2 and 4), the categorical flag of decision 2, and a
   check that a declared name is no expression variable.
+
+**Stage 2, first part, as built** (2026-12-03): the 31 new quantities of §4.1 and
+`colorize_vertices_by_voronoi_regions` of §4.3 name what they write, and tier 1 fails any
+`VQ`, `FQ` or `EQ` without a name (`scalarWritersNameWhatTheyWrite`), but for a pending table
+of the two transfers below. Where it settles or departs from §4:
+
+- A parameter table can follow a bool, keyed `"true"` and `"false"`, and an option can map to
+  `@current`, "writes nothing to this element". So `compute_distance_from_reference_mesh`
+  (`SignedDist`) and `compute_signed_distance_to_mesh_trueform` (`unsigned`) give
+  `signed_distance_to_reference` or `distance_to_reference` (decision 4: one quantity, one
+  name), `colorize_vertices_by_voronoi_regions` (`backward`) gives `voronoi_seed_distance` or
+  `voronoi_border_distance`, and `CurvColorMethod = none` no longer writes a constant 0 and
+  leaves the scalar alone.
+- APSS and RIMLS order `k1` and `k2` by magnitude, not by value (`implicits.h:153`), so they
+  are `max_magnitude_curvature` and `min_magnitude_curvature`, not the `max_curvature` and
+  `min_curvature` of the other backends.
+- `scalarExtras` is not needed for the discrete curvature: the filter stores the curvature not
+  chosen as `mean_curvature` or `gaussian_curvature` itself and drops VCGLib's `KH` and `KG`. A
+  scalar the run stored under the previous scalar's name wins over the copy set aside.
+- `compute_harmonic_scalar_field` solves into an unnamed, freed attribute: the `harmonic`
+  attribute is gone, and the filter marks a scalar change, not a geometry one.
+- `parametrize_by_abstract_domain` writes the domain index on vertices too
+  (`iso_parametrization.h:1869`, `CopyParametrization`): both are `abstract_domain_index`.
+- Left for the second part: `transfer_vertex_scalar_by_smooth_interpolation` (`@source`) and
+  `transfer_vertex_attributes_from_another_layer` (two booleans), the pending table;
+  `sample_surface_by_voronoi_relaxation`, which writes its source layer's scalar but, being a
+  `NewMeshes` filter, may declare no output code (`checkCodes`), so it goes with the
+  layer-creating filters of §4.4; the rest of §4.3 and §4.4, `outlierScore`, and
+  `@parameter:name`.
 
 Each stage is tested in its tier: the descriptor rule in tier 1; the smoke sweep already undoes
 and redoes every filter that changes the set of attribute names; behaviour (naming, swapping,

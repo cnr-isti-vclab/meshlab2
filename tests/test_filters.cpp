@@ -667,6 +667,7 @@ private slots:
     void visibleOnlyTouchingCountsAFaceSeenByACorner();
     void selectionKeepsPolygonsWhole();
     void namedScalarsAreKeptSwappedAndUndone();
+    void scalarNameFollowsABooleanOrIsLeftAlone();
     void scratchScalarIsPutBack();
     void expressionsReadCustomAttributesAsTheirOwnType();
     void documentedExpressionExamplesRun();
@@ -17164,9 +17165,10 @@ void FilterTests::visibleOnlyTouchingCountsAFaceSeenByACorner()
 // that replaces the selection takes a polygon it reaches part of; one that edits it takes a
 // polygon it adds to and drops one it takes from; the rectangle decides before combining.
 // Counts are in polygons.
-// Named scalars (MeshScalars and the run step of MeshFilterPluginManager): a filter that writes a
-// new name keeps the scalar it replaced, the same name replaces it, an edit in place keeps the
-// name, the three scalar filters swap, rename and remove, and undo brings every state back.
+// Named scalars (MeshScalars and the run step of MeshFilterPluginManager): the name follows the
+// filter's parameters, a filter that writes a new name keeps the scalar it replaced, the same
+// name replaces it, an edit in place keeps the name, the three scalar filters swap, rename and
+// remove, and undo brings every state back.
 void FilterTests::namedScalarsAreKeptSwappedAndUndone()
 {
     using MeshScalars::Element;
@@ -17215,34 +17217,50 @@ void FilterTests::namedScalarsAreKeptSwappedAndUndone()
     QVERIFY(stored().isEmpty());
     std::vector<State> history { state() };
 
-    // A filter whose manifest names nothing writes under its own id, and keeps what it replaced.
+    // The name follows the parameter: mean curvature by default. The run keeps what it replaced
+    // under its name, and the curvature it computed but did not choose under that one's name,
+    // not under VCGLib's KH and KG.
     MeshFilterRunResult r = run(QStringLiteral("compute_curvature_discrete"));
     QVERIFY(r.success);
-    QCOMPARE(current(), QStringLiteral("compute_curvature_discrete"));
-    QCOMPARE(stored(), QStringList({ QStringLiteral("KG"), QStringLiteral("KH"), QStringLiteral("quality") }));
+    QCOMPARE(current(), QStringLiteral("mean_curvature"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("gaussian_curvature"), QStringLiteral("quality") }));
     QCOMPARE(values(QStringLiteral("quality")), xs);
     QVERIFY2(r.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("kept as 'quality'")),
              qPrintable(r.infoMessages.join(QLatin1Char(' '))));
-    // Mean curvature is what the filter copies into the scalar by default.
-    QCOMPARE(values(current()), values(QStringLiteral("KH")));
+    const std::vector<float> mean = values(QStringLiteral("mean_curvature"));
+    const std::vector<float> gaussian = values(QStringLiteral("gaussian_curvature"));
+    QVERIFY(mean != gaussian);
+    history.push_back(state());
+
+    // Another option, another name. The mean curvature kept is the run's own, not the copy of
+    // the scalar it replaced, which an edit in place has changed in between.
+    QVERIFY(run(QStringLiteral("normalize_vertex_scalar")).success);
+    QVERIFY(values(QStringLiteral("mean_curvature")) != mean);
+    const MeshFilterParameterValues gaussianType { { QStringLiteral("CurvatureType"), QStringLiteral("gaussian") } };
+    r = run(QStringLiteral("compute_curvature_discrete"), gaussianType);
+    QVERIFY(r.success);
+    QCOMPARE(current(), QStringLiteral("gaussian_curvature"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("mean_curvature"), QStringLiteral("quality") }));
+    QCOMPARE(values(QStringLiteral("gaussian_curvature")), gaussian);
+    QCOMPARE(values(QStringLiteral("mean_curvature")), mean);
     history.push_back(state());
 
     // The same name replaces: nothing more is kept.
-    QVERIFY(run(QStringLiteral("compute_curvature_discrete")).success);
-    QCOMPARE(stored().size(), 3);
+    QVERIFY(run(QStringLiteral("compute_curvature_discrete"), gaussianType).success);
+    QCOMPARE(stored().size(), 2);
     history.push_back(state());
 
     // An edit in place keeps the name.
     QVERIFY(run(QStringLiteral("normalize_vertex_scalar")).success);
-    QCOMPARE(current(), QStringLiteral("compute_curvature_discrete"));
-    QCOMPARE(stored().size(), 3);
+    QCOMPARE(current(), QStringLiteral("gaussian_curvature"));
+    QCOMPARE(stored().size(), 2);
     const std::vector<float> normalized = values(current());
     QCOMPARE(*std::max_element(normalized.begin(), normalized.end()), 1.0f);
     history.push_back(state());
 
     // A transfer takes the name of what it transfers, and keeps nothing it did not replace.
     QVERIFY(run(QStringLiteral("transfer_scalar_from_vertex_to_face")).success);
-    QCOMPARE(MeshScalars::currentName(entry(), Element::Face), QStringLiteral("compute_curvature_discrete"));
+    QCOMPARE(MeshScalars::currentName(entry(), Element::Face), QStringLiteral("gaussian_curvature"));
     QVERIFY(MeshScalars::storedNames(entry().mesh, Element::Face).isEmpty());
 
     // Set Current is a swap, and costs no geometry copy.
@@ -17250,32 +17268,32 @@ void FilterTests::namedScalarsAreKeptSwappedAndUndone()
     QVERIFY(scalarFilter(QStringLiteral("set_current_scalar"), QStringLiteral("quality")).success);
     QCOMPARE(current(), QStringLiteral("quality"));
     QCOMPARE(values(QStringLiteral("quality")), xs);
-    QCOMPARE(values(QStringLiteral("compute_curvature_discrete")), normalized);
+    QCOMPARE(values(QStringLiteral("gaussian_curvature")), normalized);
     QVERIFY(!stored().contains(QStringLiteral("quality")));
     QCOMPARE(entry().geometryRevision, geometryRevision);
     history.push_back(state());
     QVERIFY(!scalarFilter(QStringLiteral("set_current_scalar"), QStringLiteral("nothing")).success);
 
     // Rename, stored and current; a name must be an identifier no other attribute has.
-    QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("compute_curvature_discrete"),
+    QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("gaussian_curvature"),
                          QStringLiteral("curvature")).success);
     QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QString(), QStringLiteral("x")).success);
     QCOMPARE(current(), QStringLiteral("x"));
     QCOMPARE(values(QStringLiteral("curvature")), normalized);
     QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x"), QStringLiteral("1x")).success);
-    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x"), QStringLiteral("KH")).success);
+    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x"), QStringLiteral("mean_curvature")).success);
     history.push_back(state());
 
     // Remove, stored and current: the element is left without a current scalar.
     QVERIFY(scalarFilter(QStringLiteral("remove_scalar"), QStringLiteral("curvature")).success);
     QVERIFY(scalarFilter(QStringLiteral("remove_scalar"), QString()).success);
     QVERIFY(!MeshScalars::hasCurrent(entry(), Element::Vertex));
-    QCOMPARE(stored(), QStringList({ QStringLiteral("KG"), QStringLiteral("KH") }));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("mean_curvature") }));
     history.push_back(state());
 
     // Undo walks back through every state, names and values; redo forward again. Each scalar
     // filter is its own step, as is the transfer, so the walk skips the states between.
-    const std::vector<int> undos { 2, 2, 2, 1, 1, 1 };
+    const std::vector<int> undos { 2, 2, 2, 1, 1, 2, 1 };
     for (int i = int(history.size()) - 1; i > 0; --i) {
         for (int k = 0; k < undos[size_t(history.size() - 1 - size_t(i))]; ++k)
             QVERIFY(doc.undo());
@@ -17293,6 +17311,63 @@ void FilterTests::namedScalarsAreKeptSwappedAndUndone()
     broken.insert(QStringLiteral("q"), QStringLiteral("x +"));
     QVERIFY(!run(QStringLiteral("compute_vertex_scalar_by_expression"), broken).success);
     QCOMPARE(entry().mesh.vert_attr.size(), attributes);
+}
+
+// A name can follow a boolean parameter. An option that writes nothing to the scalar ("@current"
+// in the table) leaves it, and its name, as they were.
+void FilterTests::scalarNameFollowsABooleanOrIsLeftAlone()
+{
+    using MeshScalars::Element;
+    VCGMesh measured;
+    vcg::tri::Sphere(measured, 2);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(measured);
+    VCGMesh reference;
+    vcg::tri::Sphere(reference, 2);
+    for (VCGVertex &v : reference.vert)
+        v.P() *= 1.5f;
+    vcg::tri::UpdateBounding<VCGMesh>::Box(reference);
+    Document doc;
+    const int layer = doc.addMesh(measured, QStringLiteral("measured"), 0);
+    const int other = doc.addMesh(reference, QStringLiteral("reference"), 0);
+    doc.setCurrentMeshIndex(layer);
+    const auto run = [&](const QString &id, const MeshFilterParameterValues &params) {
+        const MeshFilterRunResult r = doc.runFilter(filterKeyForId(doc, id), params);
+        if (!r.success)
+            qWarning() << id << r.errorMessage;
+        return r.success;
+    };
+    const auto current = [&]() { return MeshScalars::currentName(doc.mesh(layer), Element::Vertex); };
+    const auto stored = [&]() { return MeshScalars::storedNames(doc.mesh(layer).mesh, Element::Vertex); };
+
+    const QString distance = QStringLiteral("compute_distance_from_reference_mesh");
+    QVERIFY(run(distance, { { QStringLiteral("referenceMesh"), other }, { QStringLiteral("SignedDist"), true } }));
+    QCOMPARE(current(), QStringLiteral("signed_distance_to_reference"));
+    QVERIFY(run(distance, { { QStringLiteral("referenceMesh"), other }, { QStringLiteral("SignedDist"), false } }));
+    QCOMPARE(current(), QStringLiteral("distance_to_reference"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("signed_distance_to_reference") }));
+
+    const std::vector<float> before = MeshScalars::currentValues(doc.mesh(layer).mesh, Element::Vertex);
+    QVERIFY(run(QStringLiteral("compute_principal_curvature_directions_vcglib"),
+                { { QStringLiteral("CurvColorMethod"), QStringLiteral("none") } }));
+    QCOMPARE(current(), QStringLiteral("distance_to_reference"));
+    QCOMPARE(MeshScalars::currentValues(doc.mesh(layer).mesh, Element::Vertex), before);
+    QCOMPARE(stored(), QStringList({ QStringLiteral("signed_distance_to_reference") }));
+
+    // The same quantity has the same name from another backend; another option, another name.
+    QVERIFY(run(QStringLiteral("compute_curvature_trueform"), {}));
+    QCOMPARE(current(), QStringLiteral("mean_curvature"));
+    QVERIFY(run(QStringLiteral("compute_curvature_trueform"), { { QStringLiteral("measure"), QStringLiteral("gaussian") } }));
+    QCOMPARE(current(), QStringLiteral("gaussian_curvature"));
+    QVERIFY(stored().contains(QStringLiteral("mean_curvature")));
+    QVERIFY(run(QStringLiteral("remove_scalar"), { { QStringLiteral("name"), QStringLiteral("mean_curvature") } }));
+    QVERIFY(run(QStringLiteral("set_current_scalar"), { { QStringLiteral("name"), QStringLiteral("distance_to_reference") } }));
+    QVERIFY(run(QStringLiteral("remove_scalar"), { { QStringLiteral("name"), QStringLiteral("gaussian_curvature") } }));
+
+    // The harmonic solver's working attribute does not stay behind as a second copy.
+    QVERIFY(run(QStringLiteral("compute_harmonic_scalar_field"),
+                { { QStringLiteral("point1"), QVector3D(0, 0, -1) }, { QStringLiteral("point2"), QVector3D(0, 0, 1) } }));
+    QCOMPARE(current(), QStringLiteral("harmonic_field"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("distance_to_reference"), QStringLiteral("signed_distance_to_reference") }));
 }
 
 // A filter that uses the scalar as working storage (@scratch) leaves the user's as it was,

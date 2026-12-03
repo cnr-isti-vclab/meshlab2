@@ -44,7 +44,10 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "border_distance"
+      }
     },
     {
       "id": "compute_geodesic_distance_from_point",
@@ -95,7 +98,10 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "geodesic_distance_from_point"
+      }
     },
     {
       "id": "create_polyline_from_geodesic_path",
@@ -170,7 +176,10 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "geodesic_distance"
+      }
     },
     {
       "id": "compute_heat_geodesic_distance_from_selection_vcglib",
@@ -208,7 +217,10 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "geodesic_distance"
+      }
     }
   ]
 }

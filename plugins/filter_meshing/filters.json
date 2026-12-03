@@ -2220,6 +2220,20 @@
         "VA",
         "VQ"
       ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "CurvColorMethod",
+          "names": {
+            "mean": "mean_curvature",
+            "gaussian": "gaussian_curvature",
+            "min": "min_curvature",
+            "max": "max_curvature",
+            "shape": "shape_index",
+            "curvedness": "curvedness",
+            "none": "@current"
+          }
+        }
+      },
       "inputPrepare": [
         "CurvDir"
       ],

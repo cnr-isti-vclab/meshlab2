@@ -181,6 +181,7 @@ private slots:
     void descriptorConforms_data();
     void descriptorConforms();
     void selectionFiltersDeclareWhatTheySelect();
+    void scalarWritersNameWhatTheyWrite();
     void selectionScopeIsDeclaredNotHandWritten();
     void transformResultIsDeclaredNotHandWritten();
     void singleMeshFiltersUseTheCurrentLayer();
@@ -715,11 +716,14 @@ void FilterDescriptorTests::checkScalarOutputs(const MeshFilterDescriptor &d,
         if (!out.parameter.isEmpty()) {
             const auto p = std::find_if(d.parameters.begin(), d.parameters.end(),
                                         [&](const MeshFilterParameterDescriptor &q) { return q.id == out.parameter; });
-            if (p == d.parameters.end() || p->type != MeshFilterParameterType::Enum) {
-                problems << QStringLiteral("scalarOutputs %1 follows '%2', which is no enum parameter").arg(key, out.parameter);
+            const bool isBool = p != d.parameters.end() && p->type == MeshFilterParameterType::Bool;
+            if (p == d.parameters.end() || (p->type != MeshFilterParameterType::Enum && !isBool)) {
+                problems << QStringLiteral("scalarOutputs %1 follows '%2', which is no enum or bool parameter").arg(key, out.parameter);
                 continue;
             }
             QStringList options;
+            if (isBool)
+                options << QStringLiteral("false") << QStringLiteral("true");
             for (const MeshFilterEnumOption &o : p->enumOptions)
                 options << o.id;
             QStringList named = out.names.keys();
@@ -729,8 +733,11 @@ void FilterDescriptorTests::checkScalarOutputs(const MeshFilterDescriptor &d,
                 problems << QStringLiteral("scalarOutputs %1 names {%2}, but '%3' has the options {%4}")
                                 .arg(key, named.join(QStringLiteral(", ")), out.parameter, options.join(QStringLiteral(", ")));
             }
-            for (auto n = out.names.constBegin(); n != out.names.constEnd(); ++n)
-                checkName(QStringLiteral("%1/%2").arg(key, n.key()), n.value());
+            // @current: that option writes nothing to this element.
+            for (auto n = out.names.constBegin(); n != out.names.constEnd(); ++n) {
+                if (n.value() != QLatin1String("@current"))
+                    checkName(QStringLiteral("%1/%2").arg(key, n.key()), n.value());
+            }
             continue;
         }
         if (out.name.startsWith(QLatin1Char('@'))) {
@@ -806,6 +813,53 @@ void FilterDescriptorTests::selectionFiltersDeclareWhatTheySelect()
     QVERIFY2(offenders.isEmpty(),
              qPrintable(QStringLiteral("selection filters declaring no selection code: %1")
                             .arg(offenders.join(QStringLiteral("; ")))));
+}
+
+// A filter that writes a scalar (VQ, FQ, EQ) says what it is called, so that the framework does
+// not fall back on the filter's id (docs/design/proposals/scalar_fields.md, section 4). The
+// pending table fails in both directions: a filter that gains its entry leaves the table.
+void FilterDescriptorTests::scalarWritersNameWhatTheyWrite()
+{
+    static const QMap<QString, QString> kPending = {
+        { QStringLiteral("transfer_vertex_scalar_by_smooth_interpolation"),
+          QStringLiteral("takes the name of the source layer's scalar (@source)") },
+        { QStringLiteral("transfer_vertex_attributes_from_another_layer"),
+          QStringLiteral("the name depends on two booleans, QualityTransfer and QualityDistance") },
+    };
+    static const std::array<std::pair<const char *, const char *>, 3> kCodes { {
+        { "VQ", "vertex" }, { "FQ", "face" }, { "EQ", "edge" },
+    } };
+
+    QStringList offenders;
+    QSet<QString> seen;
+    int writers = 0;
+    for (const auto &info : m_infos) {
+        const MeshFilterDescriptor &d = info.descriptor;
+        QStringList unnamed;
+        bool writes = false;
+        for (const auto &[code, key] : kCodes) {
+            if (!d.outputModifies.contains(QLatin1String(code)))
+                continue;
+            writes = true;
+            if (!d.scalarOutputs.contains(QLatin1String(key)))
+                unnamed << QLatin1String(code);
+        }
+        writers += writes ? 1 : 0;
+        seen.insert(d.id);
+        if (kPending.contains(d.id)) {
+            if (unnamed.isEmpty())
+                offenders << QStringLiteral("%1 names its scalars now: remove it from the pending table").arg(d.id);
+        } else if (!unnamed.isEmpty()) {
+            offenders << QStringLiteral("%1 (%2 without scalarOutputs)").arg(d.id, unnamed.join(QLatin1Char(',')));
+        }
+    }
+    for (auto it = kPending.constBegin(); it != kPending.constEnd(); ++it) {
+        if (!seen.contains(it.key()))
+            offenders << QStringLiteral("%1 is pending but no such filter exists").arg(it.key());
+    }
+
+    QVERIFY2(writers > 40, qPrintable(QStringLiteral("only %1 scalar writers found").arg(writers)));
+    QVERIFY2(offenders.isEmpty(), qPrintable(offenders.join(QStringLiteral("; "))));
 }
 
 // "Only selected faces/vertices/edges" is one framework parameter, injected from the

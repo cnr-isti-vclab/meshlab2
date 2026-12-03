@@ -661,18 +661,21 @@ MeshFilterRunResult UnsharpFilterPlugin::runFilter(
         constraints.push_back(typename vcg::tri::Harmonic<VCGMesh, FieldScalar>::Constraint(v0, FieldScalar(params.getDouble(QStringLiteral("value1")))));
         constraints.push_back(typename vcg::tri::Harmonic<VCGMesh, FieldScalar>::Constraint(v1, FieldScalar(params.getDouble(QStringLiteral("value2")))));
 
-        auto handle = vcg::tri::Allocator<VCGMesh>::GetPerVertexAttribute<FieldScalar>(mesh, "harmonic");
+        // The solver writes into an attribute; an unnamed one, freed below, so the field is
+        // left only as the vertex scalar and not a second time as a stored one.
+        auto handle = vcg::tri::Allocator<VCGMesh>::AddPerVertexAttribute<FieldScalar>(mesh);
         const bool ok = vcg::tri::Harmonic<VCGMesh, FieldScalar>::ComputeScalarField(mesh, constraints, handle);
+        if (ok) {
+            for (auto vi = mesh.vert.begin(); vi != mesh.vert.end(); ++vi)
+                vi->Q() = handle[vi];
+        }
+        vcg::tri::Allocator<VCGMesh>::DeletePerVertexAttribute<FieldScalar>(mesh, handle);
         if (!ok) {
             doc.finishFilterProgress(false, QObject::tr("The harmonic solver reported an error."));
             return failResult(QObject::tr("An error occurred."));
         }
-
-        for (auto vi = mesh.vert.begin(); vi != mesh.vert.end(); ++vi) {
-            vi->Q() = handle[vi];
-        }
         entry.ioMask |= Mask::IOM_VERTQUALITY;
-        markGeometry(QObject::tr("Computed scalar harmonic field for '%1'.").arg(meshName(entry, meshIndex)));
+        doc.markMeshScalarChanged(meshIndex, QObject::tr("Computed scalar harmonic field for '%1'.").arg(meshName(entry, meshIndex)));
         doc.finishFilterProgress(true, QObject::tr("Done."));
         MeshFilterRunResult result = successResult();
         result.visualizationHints.push_back({

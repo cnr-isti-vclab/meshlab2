@@ -247,6 +247,9 @@
         "requireVertices": true
       },
       "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "raster_coverage"
+      },
       "parameters": [
         {
           "id": "normalizeQuality",
@@ -283,6 +286,17 @@
         "requireFaces": true
       },
       "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "measure",
+          "names": {
+            "count": "raster_count",
+            "bestResolution": "raster_best_resolution",
+            "bestAngle": "raster_best_angle",
+            "textureToPhotoRatio": "texture_to_photo_ratio"
+          }
+        }
+      },
       "parameters": [
         {
           "id": "measure",

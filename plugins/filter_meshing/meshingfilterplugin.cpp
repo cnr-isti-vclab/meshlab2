@@ -1874,13 +1874,16 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
                 vcg::tri::UpdateQuality<VCGMesh>::VertexShapeIndexFromCurvatureDir(mesh);
             else if (cm == QStringLiteral("curvedness"))
                 vcg::tri::UpdateQuality<VCGMesh>::VertexCurvednessFromCurvatureDir(mesh);
-            else if (cm == QStringLiteral("none"))
-                vcg::tri::UpdateQuality<VCGMesh>::VertexConstant(mesh, 0);
-            else
+            else if (cm != QStringLiteral("none"))
                 vcg::tri::UpdateQuality<VCGMesh>::VertexMeanFromCurvatureDir(mesh);
 
-            entry.ioMask |= Mask::IOM_VERTQUALITY;
+            // "None" computes the directions only and leaves the vertex scalar as it was.
+            const bool wroteScalar = cm != QStringLiteral("none");
+            if (wroteScalar)
+                entry.ioMask |= Mask::IOM_VERTQUALITY;
             doc.markMeshGeometryChanged(ci, QObject::tr("Computed principal curvature directions for '%1'").arg(entry.name));
+            if (!wroteScalar)
+                return success(true, method == QStringLiteral("pca") ? QStringList{ seed.message() } : QStringList{});
             return qualitySuccess(
                 ci,
                 MeshFilterVisualizationAttribute::VertexQuality,

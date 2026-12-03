@@ -819,6 +819,15 @@
       "outputModifies": [
         "VQ"
       ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "unsigned",
+          "names": {
+            "false": "signed_distance_to_reference",
+            "true": "distance_to_reference"
+          }
+        }
+      },
       "shortDescription": "Store each vertex's signed distance to another layer's surface in vertex scalar.",
       "longDescriptionMarkdown": "Writes, for every vertex, its distance to the nearest point of the reference layer's surface — **negative inside, positive outside**.\n\nThe sign is what makes this a field rather than a proximity readout. It can be contoured with *Create Polyline from Scalar Isocontour (TrueForm)* (the zero contour is the intersection curve), thresholded to select a shell of given thickness, or used to measure how far a simplified or reconstructed model departs from its original and in which direction.\n\nBoth layers are taken in world space. The reference must be a **closed surface** for the sign to mean anything; on an open sheet the inside is undefined and the sign follows the surface orientation instead.\n\nEnable **Unsigned** for absolute distance, which is what you want when only proximity matters.\n\nCompare with *Measure Hausdorff Distance*, which reports a single worst-case number, and *Measure Chamfer Distance (TrueForm)*, which reports a mean.",
       "tags": [
@@ -1126,6 +1135,18 @@
       "outputModifies": [
         "VQ"
       ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "measure",
+          "names": {
+            "mean": "mean_curvature",
+            "gaussian": "gaussian_curvature",
+            "min": "min_curvature",
+            "max": "max_curvature",
+            "shape_index": "shape_index"
+          }
+        }
+      },
       "shortDescription": "Estimate principal curvatures by local fitting and store one measure in vertex scalar.",
       "longDescriptionMarkdown": "Fits a local surface around each vertex over its k-ring neighbourhood and derives the two principal curvatures, then stores the chosen measure in **vertex scalar**.\n\n**Measure** selects what is written:\n\n| Measure | Meaning |\n|---|---|\n| Mean | (k1 + k2) / 2 |\n| Gaussian | k1 * k2 — positive on domes and bowls, negative on saddles |\n| Minimum / Maximum | the individual principal curvatures |\n| Shape index | scale-free descriptor of local shape, from cup through saddle to cap |\n\n**Ring** is the neighbourhood radius in rings of adjacent vertices. Larger values smooth the estimate and cost more; it is the knob to turn when noise dominates the result.\n\nThe shape index is worth knowing about: unlike the curvature values it is **independent of scale**, so it describes the *kind* of shape at a point rather than how strongly curved it is, which makes it comparable across models of different sizes.\n\nCompeting implementation: see also *Compute Curvature (Discrete)*, *(APSS)* and *(RIMLS)*.",
       "tags": [
@@ -1193,6 +1214,17 @@
       "outputModifies": [
         "FQ"
       ],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "measure",
+          "names": {
+            "quality": "triangle_quality",
+            "min_angle": "min_angle",
+            "max_angle": "max_angle",
+            "aspect_ratio": "aspect_ratio"
+          }
+        }
+      },
       "shortDescription": "Measure the shape of every face and store one measure in face scalar.",
       "longDescriptionMarkdown": "Measures the shape of each face and stores the chosen number in **face scalar**, where the scalar histogram and the quality colour maps can read it.\n\n**Measure** selects what is written:\n\n| Measure | Meaning |\n|---|---|\n| Triangle quality | 1 for an equilateral triangle, approaching 0 for a sliver |\n| Minimum angle | the smallest corner angle, in degrees |\n| Maximum angle | the largest corner angle, in degrees |\n| Aspect ratio | the longest side over the shortest; 1 for equilateral, large for a needle |\n\nAll four are computed in a single pass, so the parameter only chooses which one is kept.\n\nTwo things are worth knowing. **Triangle quality is a triangle's measure**: a face that is not a triangle has none and reads **-1**, which is outside the range of every real value and so is easy to select or filter out. The angles and the aspect ratio hold at any arity. And a corner angle is **unsigned and never exceeds 180 degrees**, so a reflex corner of a non-convex face reads its explement rather than the turn you might expect.\n\nThis is the measure to drive a remesh from: sliver triangles are what break normals, curvature estimation and simplification, and colouring by quality shows immediately whether they are scattered or concentrated in one region.",
       "tags": [
@@ -1912,6 +1944,9 @@
       "outputModifies": [
         "VQ"
       ],
+      "scalarOutputs": {
+        "vertex": "geodesic_distance"
+      },
       "shortDescription": "Store each vertex's distance over the surface from the nearest selected vertex in vertex scalar.",
       "longDescriptionMarkdown": "Measures, for every vertex, the shortest distance **over the surface** to the nearest selected vertex, and stores it in **vertex scalar**.\n\nThe front is propagated by triangle unfolding rather than along edges, so on a planar region the distance is the straight line and on a curved one it is shorter than any edge path. It is an approximation of the exact polyhedral geodesic: where the fronts of two seeds meet, the answer along that seam is the edge path. Large fronts are split across threads, so two runs may differ by a tiny relative amount on a large mesh.\n\n**Max Distance** stops the front early, which is much faster when only a neighbourhood is wanted; 0 measures the whole surface. A vertex the front does not reach — past the cut-off, or on a piece of the mesh with no selected vertex — holds the cut-off, or the farthest reached distance when there is none, so it reads as the top of the colour scale.\n\nThe layer matrix is applied first, so distances are in world units.\n\nThe result is a field to contour with *Create Polyline from Scalar Isocontour (TrueForm)* or cut into rings with *Cut Along Scalar Isocontour (TrueForm)*. Compare with the vcglib, heat-method and exact libigl versions of this filter, which trade speed against exactness differently.",
       "tags": [

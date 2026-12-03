@@ -60,6 +60,10 @@
         "VQ",
         "FQ"
       ],
+      "scalarOutputs": {
+        "vertex": "abstract_domain_index",
+        "face": "abstract_domain_index"
+      },
       "parameters": [
         {
           "id": "minDomainFaces",

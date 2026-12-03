@@ -191,6 +191,8 @@ QString resolvedScalarName(const MeshFilterDescriptor &descriptor, MeshScalars::
     if (it == descriptor.scalarOutputs.constEnd())
         return descriptor.id;
     const MeshFilterScalarOutput &out = it.value();
+    // The table is keyed by an enum's option ids, or by "true" and "false": the values are
+    // normalized before the run, and a bool reads as either.
     if (!out.parameter.isEmpty())
         return out.names.value(params.getEnum(out.parameter), descriptor.id);
     const auto nameOf = [&](MeshScalars::Element e) {
@@ -223,15 +225,16 @@ ScalarNaming setScalarsAside(const MeshFilterDescriptor &descriptor, const Filte
         { QLatin1StringView("EQ"), MeshScalars::Element::Edge },
     } };
     for (const auto &[code, element] : codes) {
-        const auto declared = descriptor.scalarOutputs.constFind(MeshScalars::elementKey(element));
-        const bool hasRule = declared != descriptor.scalarOutputs.constEnd();
-        // An edit in place keeps the scalar's name, and the scalar filters set names themselves.
-        if ((!descriptor.outputModifies.contains(code) && !hasRule)
-            || (hasRule && declared->name == kScalarCurrent)) {
+        if (!descriptor.outputModifies.contains(code)
+            && !descriptor.scalarOutputs.contains(MeshScalars::elementKey(element))) {
             continue;
         }
         ScalarOutputRun run { element, resolvedScalarName(descriptor, element, params, entry),
                               MeshScalars::currentName(entry, element), {} };
+        // An edit in place keeps the scalar's name, the scalar filters set names themselves, and
+        // an option that writes nothing to this element leaves its scalar alone.
+        if (run.name == kScalarCurrent)
+            continue;
         if (run.name == kScalarScratch || run.name != run.previousName)
             run.aside.emplace(entry, element);
         naming.runs.push_back(std::move(run));
@@ -290,6 +293,12 @@ void nameScalarsAfterRun(Document &doc, ScalarNaming &naming, QStringList &infoM
         if (MeshScalars::storedNames(entry.mesh, element).contains(run.name)) {
             MeshScalars::removeStored(entry.mesh, element, run.name.toStdString());
             infoMessages << QObject::tr("The new %1 scalar replaces the one named '%2'.").arg(kind, run.name);
+        }
+        // A scalar the run stored itself under the previous name (a filter that computes two
+        // quantities and keeps the one not chosen) is newer than the one set aside.
+        if (run.aside && run.aside->holds()
+            && MeshScalars::storedNames(entry.mesh, element).contains(run.aside->name())) {
+            run.aside->drop(entry);
         }
         if (run.aside && run.aside->holds() && run.aside->keep(entry)) {
             infoMessages << QObject::tr("The %1 scalar is now '%2'; the previous one is kept as '%3'.")

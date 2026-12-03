@@ -781,6 +781,17 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
             vcg::tri::UpdateQuality<VCGMesh>::VertexRMSCurvatureFromHGAttribute(mesh);
         else
             vcg::tri::UpdateQuality<VCGMesh>::VertexAbsoluteCurvatureFromHGAttribute(mesh);
+        // VCGLib leaves both curvatures in the attributes KH and KG. The chosen one is now the
+        // current scalar, which the framework names; the other stays as a scalar of its own,
+        // under the name the other curvature filters give it.
+        const auto keepAs = [&](const char *attribute, const char *name, bool chosen) {
+            using MeshScalars::Element;
+            if (!chosen)
+                MeshScalars::store(mesh, Element::Vertex, name, MeshScalars::storedValues(mesh, Element::Vertex, attribute));
+            MeshScalars::removeStored(mesh, Element::Vertex, attribute);
+        };
+        keepAs("KH", "mean_curvature", curvatureType == QStringLiteral("mean"));
+        keepAs("KG", "gaussian_curvature", curvatureType == QStringLiteral("gaussian"));
 
         ensureVertexQuality(entry);
         Histogramf hist;

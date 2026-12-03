@@ -545,6 +545,18 @@
       "outputModifies": [
         "VQ"
       ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "CurvatureType",
+          "names": {
+            "mean": "mean_curvature",
+            "gauss": "gaussian_curvature",
+            "k1": "max_magnitude_curvature",
+            "k2": "min_magnitude_curvature",
+            "approx_mean": "approximate_mean_curvature"
+          }
+        }
+      },
       "inputPrepare": [
         "CurvDir"
       ]
@@ -654,6 +666,17 @@
       "outputModifies": [
         "VQ"
       ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "CurvatureType",
+          "names": {
+            "mean": "mean_curvature",
+            "gauss": "gaussian_curvature",
+            "k1": "max_magnitude_curvature",
+            "k2": "min_magnitude_curvature"
+          }
+        }
+      },
       "inputPrepare": [
         "CurvDir"
       ]

@@ -449,14 +449,20 @@ up front, or with a `success = false` result that says why.
   ```
 
   A value is a lowercase snake_case name; or `{ "parameter": "CurvatureType", "names":
-  { "mean": "mean_curvature", ... } }`, a name for every option of an enum parameter; or a
-  rule: `@current` for an edit in place, which keeps the scalar's name; `@vertex` or `@face`
-  for a transfer, which takes the name of that element's scalar; `@scratch` for a filter
-  that only borrows `Q()` as working storage -- it then does **not** declare the code, and
-  the framework puts the user's scalar back after the run. Do not store or name anything
-  yourself: write `Q()` as before, and the framework keeps the scalar you replaced under its
-  own name and gives yours the declared one. One quantity has one name whichever backend
-  computes it, so `geodesic_distance` from vcglib replaces `geodesic_distance` from libigl.
+  { "mean": "mean_curvature", ... } }`, a name for every option of an enum parameter, or for
+  `"true"` and `"false"` of a bool one (`SignedDist`: `signed_distance_to_reference`,
+  `distance_to_reference`) -- an option that writes nothing to that element is `@current`
+  there; or a rule: `@current` for an edit in place, which keeps the scalar's name;
+  `@vertex` or `@face` for a transfer, which takes the name of that element's scalar;
+  `@scratch` for a filter that only borrows `Q()` as working storage -- it then does **not**
+  declare the code, and the framework puts the user's scalar back after the run. Do not
+  name anything yourself: write `Q()` as before, and the framework keeps the scalar you
+  replaced under its own name and gives yours the declared one. A filter that computes a
+  second quantity alongside may store it with `MeshScalars::store` under the name other
+  filters give it (*Compute Curvature (Discrete)* keeps the curvature not chosen); it wins
+  over the copy the framework set aside under that name. One quantity has one name whichever
+  backend computes it, so `geodesic_distance` from vcglib replaces `geodesic_distance` from
+  libigl. Tier 1 fails a filter that declares `VQ`, `FQ` or `EQ` without naming it.
   A code without an entry is named after the filter id until its manifest names it.
   `tests/test_filter_descriptors.cpp` checks the keys, the rules, the names and the option
   tables.

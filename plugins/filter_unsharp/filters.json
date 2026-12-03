@@ -1234,6 +1234,9 @@
         "VQ",
         "VA"
       ],
+      "scalarOutputs": {
+        "vertex": "harmonic_field"
+      },
       "inputPrepare": [
         "FF",
         "FMark",
