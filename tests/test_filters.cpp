@@ -670,6 +670,7 @@ private slots:
     void scalarNameFollowsABooleanOrIsLeftAlone();
     void scratchScalarIsPutBack();
     void expressionScalarIsNamedByItsParameter();
+    void expressionsReadScalarsByName();
     void createdLayersNameTheirScalars();
     void expressionsReadCustomAttributesAsTheirOwnType();
     void documentedExpressionExamplesRun();
@@ -14060,8 +14061,6 @@ void FilterTests::randomizedFiltersDeclareARandomSeed()
         QStringLiteral("compute_face_scalar_by_expression"),
         QStringLiteral("parametrize_per_vertex_by_expression"),
         QStringLiteral("parametrize_per_wedge_by_expression"),
-        QStringLiteral("define_custom_vertex_scalar_attribute"),
-        QStringLiteral("define_custom_face_scalar_attribute"),
         QStringLiteral("define_custom_vertex_point_attribute"),
         QStringLiteral("define_custom_face_point_attribute"),
         QStringLiteral("create_isosurface_from_expression"),
@@ -16180,10 +16179,10 @@ void FilterTests::documentedExpressionExamplesRun()
             QVERIFY(f.cC()[1] == (f.IsS() ? 255 : 0));
     }
 
-    // --- a custom attribute carried into a later expression -------------------------
+    // --- a scalar carried into a later expression by its name ------------------------
     {
         Rig r; QVERIFY(r.sphere());
-        QVERIFY(r.run("define_custom_vertex_scalar_attribute", {{"name", "height"}, {"expr", "z-zmin"}}).success);
+        QVERIFY(r.run("compute_vertex_scalar_by_expression", {{"q", "z-zmin"}, {"name", "height"}}).success);
         const auto res = r.run("compute_vertex_color_by_expression", {
             {"r", "255*height/zdim"}, {"g", "0"}, {"b", "0"}, {"a", "255"}});
         QVERIFY2(res.success, qPrintable(res.errorMessage));
@@ -16357,12 +16356,12 @@ void FilterTests::documentedExpressionExamplesRun()
             QVERIFY(std::abs(v.cQ() - (v.cP().X() + 2 * v.cP().Y() + 3 * v.cP().Z())) < 1e-4f);
     }
 
-    // --- custom attributes: names, the vertex/face boundary, and shadowing ----------
+    // --- scalar names, the vertex/face boundary, and shadowing ----------------------
     {
         Rig r; QVERIFY(r.sphere());
-        QVERIFY(!r.run("define_custom_vertex_scalar_attribute", {{"name", "q"}, {"expr", "x"}}).success);
-        QVERIFY(!r.run("define_custom_vertex_scalar_attribute", {{"name", "1abc"}, {"expr", "x"}}).success);
-        QVERIFY(r.run("define_custom_vertex_scalar_attribute", {{"name", "hh"}, {"expr", "z"}}).success);
+        QVERIFY(!r.run("compute_vertex_scalar_by_expression", {{"q", "x"}, {"name", "q"}}).success);
+        QVERIFY(!r.run("compute_vertex_scalar_by_expression", {{"q", "x"}, {"name", "1abc"}}).success);
+        QVERIFY(r.run("compute_vertex_scalar_by_expression", {{"q", "z"}, {"name", "hh"}}).success);
         QVERIFY(!r.run("compute_face_color_by_expression", {{"r", "hh"}, {"g", "0"}, {"b", "0"}, {"a", "255"}}).success);
         QVERIFY(r.run("compute_vertex_color_by_expression", {{"r", "hh"}, {"g", "0"}, {"b", "0"}, {"a", "255"}}).success);
         // An attribute that arrives with a name that is already a variable is not an error:
@@ -16397,31 +16396,26 @@ void FilterTests::expressionsReadCustomAttributesAsTheirOwnType()
 
     Document doc;
     const QString sphereKey = filterKeyForId(doc, QStringLiteral("create_sphere"));
-    const QString defVertKey = filterKeyForId(doc, QStringLiteral("define_custom_vertex_scalar_attribute"));
-    const QString defFaceKey = filterKeyForId(doc, QStringLiteral("define_custom_face_scalar_attribute"));
     const QString vertScalarKey = filterKeyForId(doc, QStringLiteral("compute_vertex_scalar_by_expression"));
     const QString faceScalarKey = filterKeyForId(doc, QStringLiteral("compute_face_scalar_by_expression"));
-    QVERIFY(!sphereKey.isEmpty() && !defVertKey.isEmpty() && !defFaceKey.isEmpty());
+    QVERIFY(!sphereKey.isEmpty());
     if (vertScalarKey.isEmpty())
         QSKIP("Expression filter plugin is not available in this build.");
 
     QVERIFY2(doc.runFilter(sphereKey, {}).success, "create_sphere failed");
     const int index = doc.currentMeshIndex();
 
-    // The float attributes come from the filters that make them; the int ones can only be
-    // made directly, since no filter writes an integer.
-    {
+    // The float attributes are scalars, from the filters that make them; the int ones can only
+    // be made directly, since no filter writes an integer. Each scalar is stored, not current,
+    // once the runs below write their result as "out".
+    const auto define = [&](const QString &key, const QString &name, const QString &expr) {
         MeshFilterParameterValues p;
-        p.insert(QStringLiteral("name"), QStringLiteral("ratio"));
-        p.insert(QStringLiteral("expr"), QStringLiteral("(z-zmin)/zdim"));
-        QVERIFY2(doc.runFilter(defVertKey, p).success, "define vertex float attribute");
-    }
-    {
-        MeshFilterParameterValues p;
-        p.insert(QStringLiteral("name"), QStringLiteral("half"));
-        p.insert(QStringLiteral("expr"), QStringLiteral("fi*0.5"));
-        QVERIFY2(doc.runFilter(defFaceKey, p).success, "define face float attribute");
-    }
+        p.insert(QStringLiteral("q"), expr);
+        p.insert(QStringLiteral("name"), name);
+        return doc.runFilter(key, p).success;
+    };
+    QVERIFY2(define(vertScalarKey, QStringLiteral("ratio"), QStringLiteral("(z-zmin)/zdim")), "vertex scalar");
+    QVERIFY2(define(faceScalarKey, QStringLiteral("half"), QStringLiteral("fi*0.5")), "face scalar");
     {
         VCGMesh &m = doc.mesh(index).mesh;
         auto vtag = Alloc::AddPerVertexAttribute<int>(m, "tag");
@@ -16435,6 +16429,7 @@ void FilterTests::expressionsReadCustomAttributesAsTheirOwnType()
     const auto runScalar = [&](const QString &key, const QString &expr) {
         MeshFilterParameterValues p;
         p.insert(QStringLiteral("q"), expr);
+        p.insert(QStringLiteral("name"), QStringLiteral("out"));
         p.insert(QStringLiteral("normalize"), false);
         p.insert(QStringLiteral("map"), false);
         const MeshFilterRunResult r = doc.runFilter(key, p);
@@ -16683,12 +16678,13 @@ void FilterTests::polylineComponentsColorsAndEdgeAttributes()
     QCOMPARE(int(mesh.vert[5].cC()[0]), 105);  // (90 + 120) / 2
     QVERIFY(doc.mesh(index).ioMask & vcg::tri::io::Mask::IOM_VERTCOLOR);
 
-    // Custom edge attributes, scalar and point, are read back by name in edge expressions.
+    // An edge scalar and a custom point attribute are read back by name in edge expressions.
     {
         MeshFilterParameterValues p;
         p.insert(QStringLiteral("name"), QStringLiteral("twice"));
-        p.insert(QStringLiteral("expr"), QStringLiteral("elen * 2"));
-        r = run(QStringLiteral("define_custom_edge_scalar_attribute"), p);
+        p.insert(QStringLiteral("q"), QStringLiteral("elen * 2"));
+        p.insert(QStringLiteral("selectedOnly"), false); // edge 4 is still selected
+        r = run(QStringLiteral("compute_edge_scalar_by_expression"), p);
         QVERIFY2(r.success, qPrintable(r.errorMessage));
     }
     {
@@ -17279,14 +17275,15 @@ void FilterTests::namedScalarsAreKeptSwappedAndUndone()
     history.push_back(state());
     QVERIFY(!scalarFilter(QStringLiteral("set_current_scalar"), QStringLiteral("nothing")).success);
 
-    // Rename, stored and current; a name must be an identifier no other attribute has.
+    // Rename, stored and current; a name must be a valid name no other attribute has.
     QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("gaussian_curvature"),
                          QStringLiteral("curvature")).success);
-    QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QString(), QStringLiteral("x")).success);
-    QCOMPARE(current(), QStringLiteral("x"));
+    QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QString(), QStringLiteral("x_coord")).success);
+    QCOMPARE(current(), QStringLiteral("x_coord"));
     QCOMPARE(values(QStringLiteral("curvature")), normalized);
-    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x"), QStringLiteral("1x")).success);
-    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x"), QStringLiteral("mean_curvature")).success);
+    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x_coord"), QStringLiteral("1x")).success);
+    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x_coord"), QStringLiteral("x")).success);
+    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x_coord"), QStringLiteral("mean_curvature")).success);
     history.push_back(state());
 
     // Remove, stored and current: the element is left without a current scalar.
@@ -17444,9 +17441,124 @@ void FilterTests::expressionScalarIsNamedByItsParameter()
 
     const MeshFilterRunResult bad = expression(QStringLiteral("q"), QStringLiteral("2 bad"));
     QVERIFY(!bad.success);
-    QVERIFY2(bad.errorMessage.contains(QStringLiteral("not a valid scalar name")), qPrintable(bad.errorMessage));
+    QVERIFY2(bad.errorMessage.contains(QStringLiteral("not a valid name")), qPrintable(bad.errorMessage));
     QCOMPARE(current(), QStringLiteral("quality"));
     QCOMPARE(stored(), QStringList({ QStringLiteral("double_z") }));
+}
+
+// An expression reads every scalar of its element by name, the current one also as q (fq, eq),
+// in every expression filter. A name an expression already gives a meaning names no scalar; a
+// scalar that has one anyway, never named by MeshLab, leaves the built-in variable alone.
+void FilterTests::expressionsReadScalarsByName()
+{
+    using MeshScalars::Element;
+    using Mask = vcg::tri::io::Mask;
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 2);
+    for (VCGVertex &v : sphere.vert)
+        v.Q() = v.P().Z();
+    for (std::size_t i = 0; i < sphere.face.size(); ++i)
+        sphere.face[i].Q() = float(i);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sphere);
+    Document doc;
+    const int layer = doc.addMesh(sphere, QStringLiteral("sphere"), Mask::IOM_VERTQUALITY | Mask::IOM_FACEQUALITY);
+    doc.setCurrentMeshIndex(layer);
+    const auto run = [&](const char *id, const MeshFilterParameterValues &params) {
+        return doc.runFilter(filterKeyForId(doc, QString::fromLatin1(id)), params);
+    };
+    const auto scalar = [&](int index, Element element, const QString &name) {
+        const Document::MeshEntry &entry = doc.mesh(index);
+        return name == MeshScalars::currentName(entry, element)
+            ? MeshScalars::currentValues(entry.mesh, element)
+            : MeshScalars::storedValues(entry.mesh, element, name.toStdString());
+    };
+    const std::vector<float> zs = scalar(layer, Element::Vertex, QStringLiteral("quality"));
+    QCOMPARE(zs.size(), doc.mesh(layer).mesh.vert.size());
+
+    // The current scalar, unnamed, reads as quality; then stored, still as quality.
+    MeshFilterRunResult r = run("compute_vertex_scalar_by_expression",
+                                { { QStringLiteral("q"), QStringLiteral("quality * 2") },
+                                  { QStringLiteral("name"), QStringLiteral("double_z") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    r = run("compute_vertex_scalar_by_expression",
+            { { QStringLiteral("q"), QStringLiteral("double_z + quality + q") },
+              { QStringLiteral("name"), QStringLiteral("sum") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    const std::vector<float> sums = scalar(layer, Element::Vertex, QStringLiteral("sum"));
+    QCOMPARE(MeshScalars::currentName(doc.mesh(layer), Element::Vertex), QStringLiteral("sum"));
+    for (std::size_t i = 0; i < zs.size(); ++i)
+        QVERIFY2(std::abs(sums[i] - 5 * zs[i]) < 1e-5f, qPrintable(QString::number(i)));
+
+    // Faces: the current scalar by name and as fq, a stored one by name.
+    r = run("compute_face_scalar_by_expression", { { QStringLiteral("q"), QStringLiteral("quality + fi") },
+                                                   { QStringLiteral("name"), QStringLiteral("twice_index") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    r = run("compute_face_scalar_by_expression", { { QStringLiteral("q"), QStringLiteral("twice_index - quality + fq") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(MeshScalars::currentName(doc.mesh(layer), Element::Face), QStringLiteral("twice_index"));
+    const std::vector<float> faces = scalar(layer, Element::Face, QStringLiteral("twice_index"));
+    for (std::size_t i = 0; i < faces.size(); ++i)
+        QCOMPARE(faces[i], 3.0f * float(i));
+
+    // Every expression filter binds them, not only the scalar ones. A scalar named after a
+    // function leaves the function alone. Last: with vertices selected, a scalar filter that
+    // runs would work on the selection alone.
+    r = run("select_vertices_by_expression",
+            { { QStringLiteral("condSelect"), QStringLiteral("sum > 0 && quality > 0 && sum(1, 2) == 3") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    for (std::size_t i = 0; i < zs.size(); ++i)
+        QCOMPARE(doc.mesh(layer).mesh.vert[i].IsS(), zs[i] > 0);
+
+    // Expression variables of any element, and the parser's constants, name no scalar. The run
+    // is refused before it changes anything.
+    for (const char *variable : { "fq", "x", "elen", "bbdiag", "_pi" }) {
+        r = run("compute_vertex_scalar_by_expression", { { QStringLiteral("q"), QStringLiteral("0") },
+                                                         { QStringLiteral("name"), QString::fromLatin1(variable) } });
+        QVERIFY2(!r.success, variable);
+        QVERIFY2(r.errorMessage.contains(QStringLiteral("as a variable")), qPrintable(r.errorMessage));
+    }
+    r = run("rename_scalar", { { QStringLiteral("newName"), QStringLiteral("q") } });
+    QVERIFY(!r.success);
+    QCOMPARE(MeshScalars::currentName(doc.mesh(layer), Element::Vertex), QStringLiteral("sum"));
+    QCOMPARE(scalar(layer, Element::Vertex, QStringLiteral("sum")), sums);
+    // Nor does a point attribute take a scalar's name, current or stored: storing the current one
+    // under its name would replace the attribute.
+    for (const char *name : { "sum", "double_z" }) {
+        r = run("define_custom_vertex_point_attribute", { { QStringLiteral("name"), QString::fromLatin1(name) },
+                                                          { QStringLiteral("x_expr"), QStringLiteral("x") },
+                                                          { QStringLiteral("y_expr"), QStringLiteral("y") },
+                                                          { QStringLiteral("z_expr"), QStringLiteral("z") } });
+        QVERIFY2(!r.success, name);
+    }
+    QCOMPARE(MeshScalars::storedNames(doc.mesh(layer).mesh, Element::Vertex),
+             QStringList({ QStringLiteral("double_z"), QStringLiteral("quality") }));
+
+    // Edges, on a chain with lengths 1, 2, 3, 4. Stored scalars with names no MeshLab filter or
+    // file gives are not bound: elen does not hide the edge length, and neither _pi, a constant,
+    // nor a name past muParser's 100 characters makes binding throw.
+    VCGMesh chain;
+    vcg::tri::Allocator<VCGMesh>::AddVertices(chain, 5);
+    for (int i = 0; i < 5; ++i)
+        chain.vert[std::size_t(i)].P() = vcg::Point3f(float(i * (i + 1) / 2), 0.0f, 0.0f);
+    vcg::tri::Allocator<VCGMesh>::AddEdges(chain, 4);
+    for (std::size_t i = 0; i < 4; ++i) {
+        chain.edge[i].V(0) = &chain.vert[i];
+        chain.edge[i].V(1) = &chain.vert[i + 1];
+    }
+    for (const std::string &name : { std::string("elen"), std::string("_pi"), std::string(101, 'a') }) {
+        auto shadow = vcg::tri::Allocator<VCGMesh>::AddPerEdgeAttribute<float>(chain, name);
+        for (std::size_t i = 0; i < 4; ++i)
+            shadow[i] = 100.0f;
+    }
+    vcg::tri::UpdateBounding<VCGMesh>::Box(chain);
+    const int polyline = doc.addMesh(chain, QStringLiteral("chain"), Mask::IOM_EDGEINDEX);
+    doc.setCurrentMeshIndex(polyline);
+    r = run("compute_edge_scalar_by_expression", { { QStringLiteral("q"), QStringLiteral("elen * (_pi > 3)") },
+                                                   { QStringLiteral("name"), QStringLiteral("length") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    r = run("compute_edge_scalar_by_expression", { { QStringLiteral("q"), QStringLiteral("10 * length + eq") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(scalar(polyline, Element::Edge, QStringLiteral("length")), std::vector<float>({ 11, 22, 33, 44 }));
 }
 
 // A layer a filter creates names its scalars itself: after the quantity it computes, or after

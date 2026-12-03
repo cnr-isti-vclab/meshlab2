@@ -1,6 +1,7 @@
 #include "expressionfilterplugin.h"
 
 #include "document.h"
+#include "meshscalars.h"
 #include "filter_refine.h"
 #include "meshfilterpluginmanager.h"
 #include <QVector3D>
@@ -31,7 +32,6 @@
 #include <optional>
 #include <string>
 #include <type_traits>
-#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -49,65 +49,12 @@ constexpr QLatin1StringView kFilterVertTex("parametrize_per_vertex_by_expression
 constexpr QLatin1StringView kFilterWedgeTex("parametrize_per_wedge_by_expression");
 constexpr QLatin1StringView kFilterVertNormal("compute_vertex_normals_by_expression");
 constexpr QLatin1StringView kFilterFaceNormal("compute_face_normals_by_expression");
-constexpr QLatin1StringView kFilterDefVertScalar("define_custom_vertex_scalar_attribute");
-constexpr QLatin1StringView kFilterDefFaceScalar("define_custom_face_scalar_attribute");
 constexpr QLatin1StringView kFilterDefVertPoint("define_custom_vertex_point_attribute");
 constexpr QLatin1StringView kFilterDefFacePoint("define_custom_face_point_attribute");
-constexpr QLatin1StringView kFilterDefEdgeScalar("define_custom_edge_scalar_attribute");
 constexpr QLatin1StringView kFilterDefEdgePoint("define_custom_edge_point_attribute");
 constexpr QLatin1StringView kFilterGrid("create_grid");
 constexpr QLatin1StringView kFilterRefine("refine_by_user_expression");
 constexpr QLatin1StringView kFilterIso("create_isosurface_from_expression");
-
-QString parserOperatorsReferenceMarkdown()
-{
-    return QObject::tr(
-        "You can use muparser built-in operators and functions, such as `&&`, `||`, `<`, `<=`, "
-        "`>`, `>=`, `!=`, `==`, and the ternary `cond ? a : b`. "
-        "Custom random helpers are also available: `rnd()` in `[0,1]` and `randInt(a)` in `[0,a)`.\n");
-}
-
-QString perVertexVariablesReferenceMarkdown()
-{
-    return QObject::tr(
-        "Variables for per-vertex expressions:\n"
-        "- Per-vertex: `x,y,z` (position), `nx,ny,nz` (normal), `r,g,b,a` (color), "
-        "`q` (quality), `vi` (vertex index), `vtu,vtv,ti` (texture coordinates/index), "
-        "`vsel` (1 if selected, 0 if not selected).\n"
-        "- Bounding box: `xmin,ymin,zmin`, `xmax,ymax,zmax`, `xmid,ymid,zmid`, "
-        "`xdim,ydim,zdim`, `bbdiag`.\n"
-        "- User-defined attributes: all custom vertex attributes are available. "
-        "Point3 attributes are available as three variables with `_x`, `_y`, `_z` appended.\n");
-}
-
-QString perFaceVariablesReferenceMarkdown()
-{
-    return QObject::tr(
-        "Variables for per-face expressions:\n"
-        "- Per-face: `fi` (face index), `fr,fg,fb,fa` (face color), `fq` (face quality), "
-        "`fnx,fny,fnz` (face normal), `fsel` (1 if selected, 0 if not selected).\n"
-        "- Per-vertex on the face: `x0,y0,z0`, `x1,y1,z1`, `x2,y2,z2`; "
-        "`nx0,ny0,nz0`, `nx1,ny1,nz1`, `nx2,ny2,nz2`; "
-        "`r0,g0,b0,a0`, `r1,g1,b1,a1`, `r2,g2,b2,a2`; "
-        "`vi0,vi1,vi2`; `q0,q1,q2`; "
-        "`wtu0,wtv0`, `wtu1,wtv1`, `wtu2,wtv2`; `ti`; "
-        "`vsel0,vsel1,vsel2`.\n"
-        "- Bounding box: `xmin,ymin,zmin`, `xmax,ymax,zmax`, `xmid,ymid,zmid`, "
-        "`xdim,ydim,zdim`, `bbdiag`.\n"
-        "- User-defined attributes: all custom face scalar attributes are available. "
-        "Point3 attributes are available as three variables with `_x`, `_y`, `_z` appended.\n");
-}
-
-QString edgeRefineVariablesReferenceMarkdown()
-{
-    return QObject::tr(
-        "Variables for edge-refinement expressions:\n"
-        "- Edge endpoints: `x0,y0,z0` and `x1,y1,z1`.\n"
-        "- Endpoint normals: `nx0,ny0,nz0` and `nx1,ny1,nz1`.\n"
-        "- Endpoint colors: `r0,g0,b0` and `r1,g1,b1`.\n"
-        "- Endpoint quality: `q0,q1`.\n");
-}
-
 
 uint8_t clampToByte(double value)
 {
@@ -121,112 +68,13 @@ QString parserErrorString(const mu::Parser::exception_type &e)
     return QString::fromStdString(meshlab::filters::parserStringToStd(e.GetMsg()));
 }
 
-bool isValidIdentifier(const std::string &name)
+// Whether a scalar or attribute of the mesh can be read in expressions as variable: a valid
+// name (an identifier, and not one of the expression language's own variables) that the parser
+// takes. A name that is already a variable keeps meaning the built-in; the attribute is not bound.
+bool isBindable(const std::string &variable)
 {
-    if (name.empty())
-        return false;
-    const unsigned char first = static_cast<unsigned char>(name.front());
-    if (!(std::isalpha(first) || first == '_'))
-        return false;
-    for (char c : name) {
-        const unsigned char u = static_cast<unsigned char>(c);
-        if (!(std::isalnum(u) || u == '_'))
-            return false;
-    }
-    return true;
-}
-
-const std::unordered_set<std::string> &reservedVariables()
-{
-    static const std::unordered_set<std::string> kReserved = {
-        "x",
-        "y",
-        "z",
-        "nx",
-        "ny",
-        "nz",
-        "r",
-        "g",
-        "b",
-        "a",
-        "q",
-        "vi",
-        "vtu",
-        "vtv",
-        "vsel",
-        "x0",
-        "y0",
-        "z0",
-        "x1",
-        "y1",
-        "z1",
-        "x2",
-        "y2",
-        "z2",
-        "nx0",
-        "ny0",
-        "nz0",
-        "nx1",
-        "ny1",
-        "nz1",
-        "nx2",
-        "ny2",
-        "nz2",
-        "r0",
-        "g0",
-        "b0",
-        "a0",
-        "r1",
-        "g1",
-        "b1",
-        "a1",
-        "r2",
-        "g2",
-        "b2",
-        "a2",
-        "q0",
-        "q1",
-        "q2",
-        "fr",
-        "fg",
-        "fb",
-        "fa",
-        "fnx",
-        "fny",
-        "fnz",
-        "fq",
-        "fi",
-        "vi0",
-        "vi1",
-        "vi2",
-        "wtu0",
-        "wtv0",
-        "wtu1",
-        "wtv1",
-        "wtu2",
-        "wtv2",
-        "fsel",
-        "vsel0",
-        "vsel1",
-        "vsel2",
-        "ti",
-        "xmin",
-        "ymin",
-        "zmin",
-        "xmax",
-        "ymax",
-        "zmax",
-        "xmid",
-        "ymid",
-        "zmid",
-        "xdim",
-        "ydim",
-        "zdim",
-        "bbdiag",
-        "rnd",
-        "randInt"
-    };
-    return kReserved;
+    return variable.size() <= std::size_t(mu::MaxLenIdentifier)
+        && MeshScalars::isValidName(QString::fromStdString(variable));
 }
 
 // The names of the attributes stored as a T.
@@ -342,14 +190,10 @@ private:
     {
         handles.clear();
         for (const std::string &name : attributeNamesOfType<T>(Elements::attributes(mesh))) {
-            if (!isValidIdentifier(name))
-                continue;
             std::vector<std::string> variables;
             for (const char *suffix : suffixes)
                 variables.push_back(name + suffix);
-            const bool reserved = std::any_of(variables.begin(), variables.end(),
-                [](const std::string &v) { return reservedVariables().count(v) > 0; });
-            if (reserved)
+            if (!std::all_of(variables.begin(), variables.end(), isBindable))
                 continue;
             const auto handle = Elements::template find<T>(mesh, name);
             if (!vcg::tri::Allocator<VCGMesh>::IsValidHandle(mesh, handle))
@@ -488,6 +332,11 @@ struct ParserRuntime
     BoundAttributes<VertexElements> vertexAttributes;
     BoundAttributes<FaceElements> faceAttributes;
     BoundAttributes<EdgeElements> edgeAttributes;
+    // The names of the layer's current scalars (MeshScalars::currentName), bound next to q, fq
+    // and eq; empty when the element has none.
+    std::string vertexScalar;
+    std::string faceScalar;
+    std::string edgeScalar;
 };
 
 struct CurrentMeshRef
@@ -522,6 +371,15 @@ void setBBoxRuntime(ParserRuntime &runtime, const VCGMesh &mesh)
     runtime.xmid = center.X();
     runtime.ymid = center.Y();
     runtime.zmid = center.Z();
+}
+
+// The current scalar reads as q (fq, eq) and under its name, so that an expression can say which
+// quantity it means: `geodesic_distance / bbdiag`. The other scalars are bound by name with the
+// rest of the attributes (BoundAttributes).
+void bindCurrentScalar(mu::Parser &parser, const std::string &name, double *value)
+{
+    if (!name.empty() && isBindable(name))
+        parser.DefineVar(name, value);
 }
 
 void defineCommonBBoxVars(mu::Parser &parser, ParserRuntime &runtime)
@@ -562,6 +420,7 @@ void setPerVertexVariables(mu::Parser &parser, ParserRuntime &runtime, VCGMesh &
     defineCommonBBoxVars(parser, runtime);
     meshlab::filters::defineParserCustomFunctions(parser);
     runtime.vertexAttributes.bind(parser, mesh);
+    bindCurrentScalar(parser, runtime.vertexScalar, &runtime.q);
 }
 
 void setPerFaceVariables(mu::Parser &parser, ParserRuntime &runtime, VCGMesh &mesh)
@@ -625,6 +484,7 @@ void setPerFaceVariables(mu::Parser &parser, ParserRuntime &runtime, VCGMesh &me
     defineCommonBBoxVars(parser, runtime);
     meshlab::filters::defineParserCustomFunctions(parser);
     runtime.faceAttributes.bind(parser, mesh);
+    bindCurrentScalar(parser, runtime.faceScalar, &runtime.fq);
 }
 
 // An edge's endpoints are exposed with the same names the face context gives its
@@ -684,6 +544,7 @@ void setPerEdgeVariables(mu::Parser &parser, ParserRuntime &runtime, VCGMesh &me
     defineCommonBBoxVars(parser, runtime);
     meshlab::filters::defineParserCustomFunctions(parser);
     runtime.edgeAttributes.bind(parser, mesh);
+    bindCurrentScalar(parser, runtime.edgeScalar, &runtime.eq);
 }
 
 void setVertexRuntime(
@@ -904,21 +765,6 @@ void rampSelectedQuality(Container &elements)
     }
 }
 
-bool checkCustomAttributeName(const QString &name, QString &error)
-{
-    const std::string n = name.trimmed().toStdString();
-    if (!isValidIdentifier(n)) {
-        error = QObject::tr(
-            "Invalid attribute name: only letters, numbers and underscores are allowed, and the name must not start with a number.");
-        return false;
-    }
-    if (reservedVariables().count(n) > 0) {
-        error = QObject::tr("Attribute name '%1' is reserved by filter variables.").arg(name);
-        return false;
-    }
-    return true;
-}
-
 // The expression context of one element kind: its variables, and their values for one element.
 template <class Elements>
 void setElementVariables(mu::Parser &parser, ParserRuntime &runtime, VCGMesh &mesh)
@@ -942,23 +788,30 @@ void setElementRuntime(ParserRuntime &runtime, Iterator element, VCGMesh &mesh)
         setEdgeRuntime(runtime, element, mesh);
 }
 
-// The body of every Define Custom ... Attribute filter: create the attribute (or refill it,
-// if it exists with the same type) and evaluate one expression per component -- one for a
-// scalar, three for a point -- on every element of the kind. Returns an error, or an empty
-// string with the number of elements written in processed.
-template <class Elements, class T>
-QString defineCustomAttribute(VCGMesh &mesh, ParserRuntime &runtime, const QString &name,
-                              const QStringList &expressions, int &processed)
+// The body of every Define Custom ... Point Attribute filter: create the attribute (or refill it,
+// if it exists as a point) and evaluate one expression per coordinate on every element of the
+// kind. Returns an error, or an empty string with the number of elements written in processed.
+//
+// The current scalar's name is refused too: it is no attribute, but MeshScalars stores the
+// scalar under it as soon as another one is made current, replacing whatever has that name.
+template <class Elements>
+QString defineCustomPointAttribute(VCGMesh &mesh, ParserRuntime &runtime, const QString &name,
+                                   const QStringList &expressions, int &processed)
 {
     QString error;
-    if (!checkCustomAttributeName(name, error))
+    if (!MeshScalars::isValidName(name, &error))
         return error;
     const std::string stdName = name.toStdString();
+    const std::string &currentScalar = std::is_same_v<Elements, VertexElements> ? runtime.vertexScalar
+        : std::is_same_v<Elements, FaceElements>                                ? runtime.faceScalar
+                                                                                : runtime.edgeScalar;
+    if (stdName == currentScalar)
+        return QObject::tr("'%1' names the current scalar.").arg(name);
     const auto &existing = Elements::attributes(mesh);
     const bool exists = std::any_of(existing.begin(), existing.end(),
         [&](const vcg::PointerToAttribute &a) { return a._name == stdName; });
-    auto handle = exists ? Elements::template find<T>(mesh, stdName)
-                         : Elements::template add<T>(mesh, stdName);
+    auto handle = exists ? Elements::template find<vcg::Point3f>(mesh, stdName)
+                         : Elements::template add<vcg::Point3f>(mesh, stdName);
     if (!vcg::tri::Allocator<VCGMesh>::IsValidHandle(mesh, handle))
         return QObject::tr("Attribute '%1' already exists with a different type.").arg(name);
 
@@ -972,11 +825,8 @@ QString defineCustomAttribute(VCGMesh &mesh, ParserRuntime &runtime, const QStri
         auto &elements = Elements::elements(mesh);
         for (auto it = elements.begin(); it != elements.end(); ++it) {
             setElementRuntime<Elements>(runtime, it, mesh);
-            if constexpr (std::is_same_v<T, vcg::Point3f>)
-                handle[it] = vcg::Point3f(float(parsers[0].Eval()), float(parsers[1].Eval()),
-                                          float(parsers[2].Eval()));
-            else
-                handle[it] = float(parsers[0].Eval());
+            handle[it] = vcg::Point3f(float(parsers[0].Eval()), float(parsers[1].Eval()),
+                                      float(parsers[2].Eval()));
             ++processed;
         }
     } catch (mu::Parser::exception_type &e) {
@@ -992,23 +842,16 @@ struct DefineCustomAttributeFilter
 {
     QLatin1StringView id;
     DefineCustomAttributeFn define;
-    bool point;
-    const char *description; // "per-vertex scalar", for the history entry
+    const char *description; // "per-vertex point", for the history entry
     const char *elements;    // "vertices", for the result message
 };
 
 const DefineCustomAttributeFilter kDefineCustomAttributeFilters[] = {
-    { kFilterDefVertScalar, &defineCustomAttribute<VertexElements, float>, false,
-      QT_TR_NOOP("per-vertex scalar"), QT_TR_NOOP("vertices") },
-    { kFilterDefFaceScalar, &defineCustomAttribute<FaceElements, float>, false,
-      QT_TR_NOOP("per-face scalar"), QT_TR_NOOP("faces") },
-    { kFilterDefEdgeScalar, &defineCustomAttribute<EdgeElements, float>, false,
-      QT_TR_NOOP("per-edge scalar"), QT_TR_NOOP("edges") },
-    { kFilterDefVertPoint, &defineCustomAttribute<VertexElements, vcg::Point3f>, true,
+    { kFilterDefVertPoint, &defineCustomPointAttribute<VertexElements>,
       QT_TR_NOOP("per-vertex point"), QT_TR_NOOP("vertices") },
-    { kFilterDefFacePoint, &defineCustomAttribute<FaceElements, vcg::Point3f>, true,
+    { kFilterDefFacePoint, &defineCustomPointAttribute<FaceElements>,
       QT_TR_NOOP("per-face point"), QT_TR_NOOP("faces") },
-    { kFilterDefEdgePoint, &defineCustomAttribute<EdgeElements, vcg::Point3f>, true,
+    { kFilterDefEdgePoint, &defineCustomPointAttribute<EdgeElements>,
       QT_TR_NOOP("per-edge point"), QT_TR_NOOP("edges") },
 };
 }
@@ -1253,6 +1096,9 @@ MeshFilterRunResult ExpressionFilterPlugin::runFilter(
     vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
     ParserRuntime runtime;
     setBBoxRuntime(runtime, mesh);
+    runtime.vertexScalar = MeshScalars::currentName(entry, MeshScalars::Element::Vertex).toStdString();
+    runtime.faceScalar = MeshScalars::currentName(entry, MeshScalars::Element::Face).toStdString();
+    runtime.edgeScalar = MeshScalars::currentName(entry, MeshScalars::Element::Edge).toStdString();
 
     if (filterId == QString::fromLatin1(kFilterEdgeSelection)) {
         const QString expr = params.getString(QStringLiteral("condSelect"));
@@ -1884,11 +1730,9 @@ MeshFilterRunResult ExpressionFilterPlugin::runFilter(
         if (filterId != QString::fromLatin1(define.id))
             continue;
         const QString name = params.getString(QStringLiteral("name")).trimmed();
-        const QStringList expressions = define.point
-            ? QStringList{ params.getString(QStringLiteral("x_expr")),
-                           params.getString(QStringLiteral("y_expr")),
-                           params.getString(QStringLiteral("z_expr")) }
-            : QStringList{ params.getString(QStringLiteral("expr")) };
+        const QStringList expressions{ params.getString(QStringLiteral("x_expr")),
+                                       params.getString(QStringLiteral("y_expr")),
+                                       params.getString(QStringLiteral("z_expr")) };
         int processed = 0;
         const QString error = define.define(mesh, runtime, name, expressions, processed);
         if (!error.isEmpty())

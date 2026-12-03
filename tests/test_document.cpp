@@ -4296,6 +4296,7 @@ void DocumentTests::plyReadsOtherToolsProperties()
                    "property list uchar int vertex_indices\n"
                    "property float quality\n"
                    "property ushort 2nd\n"
+                   "property uchar fi\n"
                    "end_header\n");
         QDataStream out(&file);
         out.setByteOrder(QDataStream::LittleEndian);
@@ -4311,7 +4312,7 @@ void DocumentTests::plyReadsOtherToolsProperties()
             out.setFloatingPointPrecision(QDataStream::SinglePrecision);
             out << label[i] << flowDash[i] << flowUnderscore[i] << float(10 * i);
         }
-        out << quint8(3) << qint32(0) << qint32(1) << qint32(2) << 0.75f << quint16(65000);
+        out << quint8(3) << qint32(0) << qint32(1) << qint32(2) << 0.75f << quint16(65000) << quint8(9);
     }
 
     Document doc;
@@ -4331,9 +4332,11 @@ void DocumentTests::plyReadsOtherToolsProperties()
     QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Vertex, "flow_rate_2"),
              std::vector<float>({ 1.0f, 2.0f, 255.0f }));
     // The face's current scalar is named by a comment that cannot name one: it keeps the default.
-    QCOMPARE(MeshScalars::names(entry, Element::Face), QStringList({ "quality", "_2nd" }));
+    // fi is an identifier, but an expression variable too: it is made a name as 2nd is.
+    QCOMPARE(MeshScalars::names(entry, Element::Face), QStringList({ "quality", "_2nd", "fi_" }));
     QCOMPARE(MeshScalars::currentValues(entry.mesh, Element::Face), std::vector<float>({ 0.75f }));
     QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Face, "_2nd"), std::vector<float>({ 65000.0f }));
+    QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Face, "fi_"), std::vector<float>({ 9.0f }));
 }
 
 // Every vertex scalar goes to USD as a primvar of its name, the one current included; a name

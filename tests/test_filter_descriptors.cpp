@@ -182,6 +182,7 @@ private slots:
     void descriptorConforms();
     void selectionFiltersDeclareWhatTheySelect();
     void scalarWritersNameWhatTheyWrite();
+    void expressionVariablesCannotNameAScalar();
     void selectionScopeIsDeclaredNotHandWritten();
     void transformResultIsDeclaredNotHandWritten();
     void singleMeshFiltersUseTheCurrentLayer();
@@ -863,6 +864,26 @@ void FilterDescriptorTests::scalarWritersNameWhatTheyWrite()
 
     QVERIFY2(writers > 40, qPrintable(QStringLiteral("only %1 scalar writers found").arg(writers)));
     QVERIFY2(offenders.isEmpty(), qPrintable(offenders.join(QStringLiteral("; "))));
+}
+
+// A scalar is bound in expressions under its name, so no scalar may take a name an expression
+// already defines (MeshScalars::isValidName). The list behind that is MeshScalars'; the
+// variables are whatever the plugins' DefineVar calls define. A variable added to an expression
+// context and not to the list would let a scalar of that name shadow it, or be shadowed.
+void FilterDescriptorTests::expressionVariablesCannotNameAScalar()
+{
+    static const QRegularExpression defineVar(QStringLiteral(R"re(DefineVar\(\s*"(\w+)")re"));
+    QSet<QString> variables;
+    for (auto it = defineVar.globalMatch(m_pluginSources); it.hasNext();)
+        variables.insert(it.next().captured(1));
+    QVERIFY2(variables.size() > 50, qPrintable(QStringLiteral("only %1 variables found").arg(variables.size())));
+    QStringList unlisted;
+    for (const QString &variable : std::as_const(variables))
+        if (!MeshScalars::isExpressionVariable(variable) || MeshScalars::isValidName(variable))
+            unlisted << variable;
+    unlisted.sort();
+    QVERIFY2(unlisted.isEmpty(), qPrintable(QStringLiteral("not in MeshScalars::isExpressionVariable: ")
+                                            + unlisted.join(QStringLiteral(", "))));
 }
 
 // "Only selected faces/vertices/edges" is one framework parameter, injected from the

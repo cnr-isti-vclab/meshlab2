@@ -212,8 +212,9 @@ QString resolvedScalarName(const MeshFilterDescriptor &descriptor, MeshScalars::
     return out.name;
 }
 
-// Before the run: a name the current layer cannot take -- one the user typed that is no
-// identifier, or one another attribute of that element already has -- fails the run.
+// Before the run: a name the current layer cannot take -- one the user typed that is no valid
+// name (MeshScalars::isValidName), or one another attribute of that element already has --
+// fails the run.
 bool checkScalarNames(const MeshFilterDescriptor &descriptor, const FilterParams &params, const Document &doc,
                       QString &error)
 {
@@ -227,11 +228,8 @@ bool checkScalarNames(const MeshFilterDescriptor &descriptor, const FilterParams
         const QString name = resolvedScalarName(descriptor, element, params, entry);
         if (name.startsWith(QLatin1Char('@')))
             continue;
-        if (!MeshScalars::isValidName(name)) {
-            error = QObject::tr("'%1' is not a valid scalar name: use letters, digits and underscores, not "
-                                "starting with a digit.").arg(name);
+        if (!MeshScalars::isValidName(name, &error))
             return false;
-        }
         if (MeshScalars::nameInUse(entry.mesh, element, name)
             && !MeshScalars::storedNames(entry.mesh, element).contains(name)) {
             error = QObject::tr("'%1' already has a %2 attribute named '%3' that is not a scalar.")

@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 #include <typeindex>
@@ -124,10 +125,50 @@ int ioMaskBit(Element element)
     return Mask::IOM_VERTQUALITY;
 }
 
-bool isValidName(const QString &name)
+bool isValidName(const QString &name, QString *error)
 {
     static const QRegularExpression identifier(QStringLiteral("^[A-Za-z_][A-Za-z0-9_]*$"));
-    return identifier.match(name).hasMatch();
+    if (!identifier.match(name).hasMatch()) {
+        fail(error, QObject::tr("'%1' is not a valid name: use letters, digits and underscores, not "
+                                "starting with a digit.").arg(name));
+        return false;
+    }
+    if (isExpressionVariable(name)) {
+        fail(error, QObject::tr("'%1' is not a valid name: expressions already read %1 as a variable "
+                                "of their own.").arg(name));
+        return false;
+    }
+    return true;
+}
+
+bool isExpressionVariable(const QString &name)
+{
+    // The expression filters' DefineVar calls, which the descriptor tests hold this list to
+    // (expressionVariablesCannotNameAScalar), and muParser's two constants.
+    static const QSet<QString> kVariables = [] {
+        QSet<QString> variables;
+        for (const char *variable : {
+                 // a vertex
+                 "x", "y", "z", "nx", "ny", "nz", "r", "g", "b", "a", "q", "vi", "vtu", "vtv", "ti", "vsel",
+                 // a face, and its corners or an edge's endpoints
+                 "fi", "fr", "fg", "fb", "fa", "fq", "fnx", "fny", "fnz", "fsel",
+                 "wtu0", "wtv0", "wtu1", "wtv1", "wtu2", "wtv2",
+                 "x0", "y0", "z0", "x1", "y1", "z1", "x2", "y2", "z2",
+                 "nx0", "ny0", "nz0", "nx1", "ny1", "nz1", "nx2", "ny2", "nz2",
+                 "r0", "g0", "b0", "a0", "r1", "g1", "b1", "a1", "r2", "g2", "b2", "a2",
+                 "q0", "q1", "q2", "vi0", "vi1", "vi2", "vsel0", "vsel1", "vsel2",
+                 // an edge
+                 "er", "eg", "eb", "ea", "eq", "ei", "esel", "elen", "emx", "emy", "emz",
+                 "edx", "edy", "edz", "es", "earc", "eidx", "ech",
+                 // the bounding box
+                 "xmin", "ymin", "zmin", "xmax", "ymax", "zmax", "xmid", "ymid", "zmid",
+                 "xdim", "ydim", "zdim", "bbdiag",
+                 // the parser's constants: binding a variable of their name throws
+                 "_pi", "_e" })
+            variables.insert(QString::fromLatin1(variable));
+        return variables;
+    }();
+    return kVariables.contains(name);
 }
 
 QString nameFrom(const QString &text)
@@ -137,6 +178,8 @@ QString nameFrom(const QString &text)
     name.replace(invalid, QStringLiteral("_"));
     if (name.isEmpty() || name.front().isDigit())
         name.prepend(QLatin1Char('_'));
+    if (isExpressionVariable(name))
+        name.append(QLatin1Char('_'));
     return name;
 }
 
@@ -282,11 +325,8 @@ bool makeCurrent(Document::MeshEntry &entry, Element element, const QString &nam
 bool rename(Document::MeshEntry &entry, Element element, const QString &from, const QString &to,
             QString *error)
 {
-    if (!isValidName(to)) {
-        fail(error, QObject::tr("'%1' is not a valid scalar name: use letters, digits and "
-                                "underscores, not starting with a digit.").arg(to));
+    if (!isValidName(to, error))
         return false;
-    }
     if (to == from)
         return true;
     if (to == currentName(entry, element) || nameInUse(entry.mesh, element, to)) {

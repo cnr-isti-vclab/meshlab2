@@ -36,10 +36,16 @@ std::optional<Element> parseElement(const QString &key);
 QString elementLabel(Element element);
 int ioMaskBit(Element element);
 
-// A name is an identifier, so that an expression can bind it as it is.
-bool isValidName(const QString &name);
+// A name is an identifier, so that an expression can bind it as it is, and not an expression
+// variable, which an expression would read instead. error, when given, says which rule a name
+// that is not valid breaks.
+bool isValidName(const QString &name, QString *error = nullptr);
+// The variables the expression filters define (x, q, fi, elen, bbdiag, ...) and the parser's
+// constants, _pi and _e: names that already mean something in an expression.
+bool isExpressionVariable(const QString &name);
 // A valid name for a scalar a file calls text: each character an identifier cannot hold becomes
-// '_', and a '_' goes first when text starts with a digit or is empty.
+// '_', a '_' goes first when text starts with a digit or is empty, and one goes last when text
+// is an expression variable.
 QString nameFrom(const QString &text);
 
 bool hasCurrent(const Document::MeshEntry &entry, Element element);

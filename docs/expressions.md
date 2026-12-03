@@ -41,9 +41,6 @@ from the source and are not checked mechanically.
 | Compute Edge Scalar by Expression | `compute_edge_scalar_by_expression` | edge | scalar | yes |
 | Parametrize per Vertex by Expression | `parametrize_per_vertex_by_expression` | vertex | texture coordinates | yes |
 | Parametrize per Wedge by Expression | `parametrize_per_wedge_by_expression` | face | per-wedge texture coordinates | yes |
-| Define Custom Vertex Scalar Attribute | `define_custom_vertex_scalar_attribute` | vertex | a named scalar attribute | no |
-| Define Custom Face Scalar Attribute | `define_custom_face_scalar_attribute` | face | a named scalar attribute | no |
-| Define Custom Edge Scalar Attribute | `define_custom_edge_scalar_attribute` | edge | a named scalar attribute | no |
 | Define Custom Vertex Point Attribute | `define_custom_vertex_point_attribute` | vertex | a named 3D point attribute | no |
 | Define Custom Face Point Attribute | `define_custom_face_point_attribute` | face | a named 3D point attribute | no |
 | Define Custom Edge Point Attribute | `define_custom_edge_point_attribute` | edge | a named 3D point attribute | no |
@@ -118,7 +115,7 @@ coordinates (its transform is not applied):
 | `x` `y` `z` | position, in the layer's own coordinates |
 | `nx` `ny` `nz` | normal |
 | `r` `g` `b` `a` | color, each from 0 to 255 |
-| `q` | scalar |
+| `q` | the current scalar, also read under its name ([Scalars by name](#scalars-by-name)) |
 | `vi` | index of the vertex |
 | `vtu` `vtv` | texture coordinates; 0 if the layer has none |
 | `ti` | texture index of those coordinates; 0 if none |
@@ -139,7 +136,7 @@ A face has its own properties and the properties of its three corners, which are
 | `vsel0` `vsel1` `vsel2` | 1 if that corner is selected, else 0 |
 | `fr` `fg` `fb` `fa` | the face's own color; 255 if the layer has no face color |
 | `fnx` `fny` `fnz` | the face's own normal |
-| `fq` | the face's own scalar; 0 if the layer has none |
+| `fq` | the face's own current scalar, also read under its name; 0 if the layer has none |
 | `fi` | index of the face |
 | `fsel` | 1 if the face is selected, else 0 |
 | `wtu0` `wtv0` `wtu1` `wtv1` `wtu2` `wtv2` | texture coordinates of the three wedges; 0 if none |
@@ -160,7 +157,7 @@ face. What it adds is its own properties and a few quantities derived from the e
 | `vi0` `vi1` | indices of the endpoint vertices |
 | `vsel0` `vsel1` | 1 if that endpoint is selected, else 0 |
 | `er` `eg` `eb` `ea` | the edge's own color |
-| `eq` | the edge's own scalar |
+| `eq` | the edge's own current scalar, also read under its name |
 | `ei` | index of the edge |
 | `esel` | 1 if the edge is selected, else 0 |
 | `elen` | length |
@@ -185,27 +182,44 @@ endpoint 0.
 - ***Refine by User Expression*** has two formulas that see different things. The **edge
   predicate** sees the endpoints' `x0 … z1`, `nx0 … nz1`, `r0 g0 b0` and `r1 g1 b1`
   (no alpha), and `q0 q1`. The **split-point formulas** see only `x0 y0 z0 x1 y1 z1`.
-  Neither sees the bounding box or custom attributes. The predicate is tried with the
+  Neither sees the bounding box, scalars by name or custom attributes. The predicate is tried with the
   endpoints in **both** orders and the edge is refined if either is true, so a predicate
   like `q0 > q1` matches every edge whose endpoints differ.
 
+## Scalars by name
+
+A layer can hold several scalars per element, each with a name: `height`, `geodesic_distance`,
+a file's `intensity`. One of them is current: the one `q`, `fq` or `eq` reads, and the one
+the renderer and the scalar filters use. An expression reads **every scalar by its name**,
+the current one too, so `geodesic_distance / bbdiag` means the same whether that scalar is
+current or not.
+
+*Compute … Scalar by Expression* with a **Scalar Name** makes its result a new scalar of
+that name, made current; the one it replaces is kept under its own name. That is how a
+quantity is carried into a later step (see [Examples](#examples)). With the name empty, the
+result rewrites the current scalar, which keeps its name. A current scalar nobody named, such
+as a file's `quality` property, is called `quality`.
+
 ## Custom attributes
 
-*Define Custom … Attribute* stores the result of a formula on every element under a name,
-and later expression filters can then read it **by that name**.
+*Define Custom … Point Attribute* stores three formulas' results on every element under a
+name, and later expression filters read it as three variables: a point attribute `dir` is
+`dir_x`, `dir_y`, `dir_z`. An **integer** attribute, such as an identifier or a label from
+a file, is read by its name too. No filter writes one.
 
-- A **scalar** attribute `height` is read as `height`.
-- A **point** attribute `dir` is read as three variables, `dir_x`, `dir_y`, `dir_z`.
-- An **integer** attribute, such as an identifier or a label from a file, is also read by
-  its name. No filter writes one.
-- A vertex attribute is seen by vertex filters, a face attribute by face filters and an
-  edge attribute by edge filters, **not across**: a face filter that mentions a vertex
-  attribute is refused with `Unexpected token`.
+A vertex scalar or attribute is seen by vertex filters, a face one by face filters and an
+edge one by edge filters, **not across**: a face filter that mentions a vertex scalar is
+refused with `Unexpected token`.
 
-A name may use letters, digits and underscores and must not start with a digit. A name that
-is already a variable (`q`, `fi`, `zmid`, …) is refused when you define the attribute.
-An attribute that arrives some other way, from a file, with an unusable name is skipped
-without a message.
+## Names
+
+A name may use letters, digits and underscores, must not start with a digit, and must not
+be a variable of any element (`q`, `fi`, `elen`, `zmid`, …) or a constant (`_pi`, `_e`): an
+expression would read the variable instead. A filter given such a name is refused before it
+changes anything. A scalar a file brings under such a name is renamed as it loads: `_`
+replaces each character a name cannot hold, goes before a leading digit (`2nd` becomes
+`_2nd`) and after a variable (`vi` becomes `vi_`). Any other attribute with an unusable
+name is skipped without a message.
 
 ## Working on the selection
 
@@ -246,9 +260,9 @@ Expression*: Red `127.5*(fnx+1)`, Green `127.5*(fny+1)`, Blue `127.5*(fnz+1)`, A
 **Mark the selected faces green, with the checkbox off.** *Compute Face Color by
 Expression*: Red `0`, Green `fsel*255`, Blue `0`, Alpha `255`.
 
-**Carry a measurement into a later step.** *Define Custom Vertex Scalar Attribute*: name
-`height`, formula `z-zmin`. Then *Compute Vertex Color by Expression*: Red `255*height/zdim`,
-Green `0`, Blue `0`, Alpha `255`.
+**Carry a measurement into a later step.** *Compute Vertex Scalar by Expression*: Scalar
+Function `z-zmin`, Scalar Name `height`. Then *Compute Vertex Color by Expression*: Red
+`255*height/zdim`, Green `0`, Blue `0`, Alpha `255`.
 
 **Ripple a surface.** *Compute Vertex Coordinates by Expression*: X `x`, Y `y`,
 Z `z+0.1*sin(10*x)`.

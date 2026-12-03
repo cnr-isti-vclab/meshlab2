@@ -27,7 +27,8 @@ def test_mesh_reads_scalars_by_name():
     meshset = mod.MeshSet()
     meshset.load_new_mesh(str(SAMPLE_MESH))
     meshset.apply_filter("compute_vertex_scalar_by_expression", {"q": "x", "name": "height"})
-    meshset.apply_filter("compute_vertex_scalar_by_expression", {"q": "2*x", "name": "twice"})
+    # An expression reads a scalar by its name: height is the current one here.
+    meshset.apply_filter("compute_vertex_scalar_by_expression", {"q": "2*height", "name": "twice"})
     mesh = meshset.current_mesh()
 
     assert mesh.current_scalar_name() == "twice"
