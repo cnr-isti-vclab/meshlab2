@@ -18,6 +18,7 @@
 #include <functional>
 #include <QString>
 #include <QStringList>
+#include <array>
 #include <atomic>
 #include <map>
 #include <memory>
@@ -90,6 +91,9 @@ public:
         MeshFilterParameterValues loadOptions;
         // Logical face count for faux-edge polygon meshes; -1 for triangle meshes.
         int polygonFaceCount = -1;
+        // The name of the current vertex, face and edge scalar (MeshScalars, indexed by
+        // MeshScalars::Element); empty reads as "quality" while ioMask says the scalar exists.
+        std::array<QString, 3> currentScalarNames;
         // Plugin-owned intermediates keyed by owner (see setLayerData). Immutable and
         // shared, so copying this map is O(entries) and never touches the payloads.
         std::map<QString, LayerDataPtr> pluginData;

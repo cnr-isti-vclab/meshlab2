@@ -11,6 +11,7 @@
 
 #include "document.h"
 #include "filterpresentation.h"
+#include "meshscalars.h"
 #include "filtercategories.h"
 #include "selectionscope.h"
 
@@ -201,6 +202,7 @@ private:
     void checkParameters(const MeshFilterDescriptor &d, QStringList &problems) const;
     void checkHelpText(const MeshFilterDescriptor &d, QStringList &problems) const;
     void checkCodes(const MeshFilterDescriptor &d, QStringList &problems) const;
+    void checkScalarOutputs(const MeshFilterDescriptor &d, QStringList &problems) const;
     void checkReferences(const MeshFilterDescriptor &d, QStringList &problems) const;
 
     Document m_doc;
@@ -679,6 +681,70 @@ void FilterDescriptorTests::checkCodes(const MeshFilterDescriptor &d,
     for (const QString &code : d.inputPrepare) {
         if (!inputPrepareCodes().contains(code))
             problems << QStringLiteral("unknown inputPrepare code '%1'").arg(code);
+    }
+    checkScalarOutputs(d, problems);
+}
+
+// scalarOutputs names what a filter's VQ, FQ and EQ write (MeshScalars, the run step in
+// MeshFilterPluginManager). The loader keeps it as written, so everything that would make the
+// framework name a scalar wrongly, or not at all, is decided here.
+void FilterDescriptorTests::checkScalarOutputs(const MeshFilterDescriptor &d,
+                                               QStringList &problems) const
+{
+    // A declared name is lowercase snake_case; a user's rename only has to be an identifier.
+    static const QRegularExpression nameRe(QStringLiteral("^[a-z][a-z0-9_]*$"));
+    const auto checkName = [&](const QString &where, const QString &name) {
+        if (!nameRe.match(name).hasMatch() || !MeshScalars::isValidName(name))
+            problems << QStringLiteral("scalarOutputs %1: '%2' is not a lowercase snake_case name").arg(where, name);
+    };
+    for (auto it = d.scalarOutputs.constBegin(); it != d.scalarOutputs.constEnd(); ++it) {
+        const QString &key = it.key();
+        const MeshFilterScalarOutput &out = it.value();
+        const auto element = MeshScalars::parseElement(key);
+        if (!element) {
+            problems << QStringLiteral("scalarOutputs key '%1' is not vertex, face or edge").arg(key);
+            continue;
+        }
+        const QString code = QStringLiteral("%1Q").arg(key.at(0).toUpper());
+        const bool scratch = out.name == QLatin1String("@scratch");
+        // A scratch run leaves the scalar as it found it, so it writes nothing to declare.
+        if (scratch == d.outputModifies.contains(code)) {
+            problems << (scratch ? QStringLiteral("scalarOutputs %1 is @scratch but outputModifies declares %2")
+                                 : QStringLiteral("scalarOutputs %1 has no %2 in outputModifies")).arg(key, code);
+        }
+        if (!out.parameter.isEmpty()) {
+            const auto p = std::find_if(d.parameters.begin(), d.parameters.end(),
+                                        [&](const MeshFilterParameterDescriptor &q) { return q.id == out.parameter; });
+            if (p == d.parameters.end() || p->type != MeshFilterParameterType::Enum) {
+                problems << QStringLiteral("scalarOutputs %1 follows '%2', which is no enum parameter").arg(key, out.parameter);
+                continue;
+            }
+            QStringList options;
+            for (const MeshFilterEnumOption &o : p->enumOptions)
+                options << o.id;
+            QStringList named = out.names.keys();
+            options.sort();
+            named.sort();
+            if (options != named) {
+                problems << QStringLiteral("scalarOutputs %1 names {%2}, but '%3' has the options {%4}")
+                                .arg(key, named.join(QStringLiteral(", ")), out.parameter, options.join(QStringLiteral(", ")));
+            }
+            for (auto n = out.names.constBegin(); n != out.names.constEnd(); ++n)
+                checkName(QStringLiteral("%1/%2").arg(key, n.key()), n.value());
+            continue;
+        }
+        if (out.name.startsWith(QLatin1Char('@'))) {
+            const bool known = out.name == QLatin1String("@current") || scratch
+                || (out.name == QLatin1String("@vertex") && *element != MeshScalars::Element::Vertex)
+                || (out.name == QLatin1String("@face") && *element != MeshScalars::Element::Face);
+            if (!known)
+                problems << QStringLiteral("scalarOutputs %1: '%2' is no rule for this element").arg(key, out.name);
+            continue;
+        }
+        if (out.name.isEmpty())
+            problems << QStringLiteral("scalarOutputs %1 is neither a name nor a parameter table").arg(key);
+        else
+            checkName(key, out.name);
     }
 }
 

@@ -281,7 +281,7 @@ Canonical verbs for the leading word of a name. One meaning each.
 | `Inpaint` | Fill a region of an image from its surroundings (2026-11-12, for *Inpaint Texture on Selected Faces*) | Admitted **narrowly**, as the image-processing term of art. `Repair` would fit, but would not tell it from *Repair Texture Seams*; `Fill` stays rejected under `Close`; also `Retouch`, `Heal` |
 | `Close` | Fill a boundary loop with new faces | `Fill`, `Patch`, `Cap` — *close a hole* is the established term of art, and `Repair` is too coarse to separate it from the other `Repair/*` filters |
 | `Import`, `Export` | Read or write data in a file outside the document | `Load`, `Save` — those are the File menu's document-level operations, and a filter that writes a camera rig or a multiresolution build beside the mesh is not saving the document; also `Read`, `Write` |
-| `Rename` | Change the label of a layer or raster, or the name of a texture (the file name it is saved under) | `Relabel`. `Set` would have covered it and matches the ids, but *rename* is the word a user searches for |
+| `Rename` | Change the label of a layer or raster, the name of a texture (the file name it is saved under), or the name of a scalar (2026-12-02) | `Relabel`. `Set` would have covered it and matches the ids, but *rename* is the word a user searches for |
 | `Render` | Produce an image from the scene | `Draw`, `Snapshot`, `Screenshot` — and not `Create`, which produces a layer |
 | `Defragment` | Reduce the fragmentation of a texture atlas by merging compatible charts and resampling | Admitted **narrowly**, for that alone. It is the term of the paper the filter implements (Maggiordomo et al. 2021); `Merge` describes only half of it, and `Pack` means arranging charts rather than merging them |
 | `Embed` | Make a curve part of a surface's tessellation, so that its segments become mesh edges (2026-10-05, for *Embed Polyline in Surface*) | `Insert`, `Imprint`, `Conform`, `Project` (which moves vertices onto a surface without retriangulating it) |
@@ -360,7 +360,7 @@ display name leads with a word that is not here.
 |---|---|---|
 | Mesh element | `vertex`, `face`, `edge`, `wedge` | `point` (for vertex), `triangle`, `corner` |
 | Per-element qualifier | `per-vertex`, `per-face`, `per-wedge`, `per-mesh` | `vertex-wise`, `PerVertex` in prose |
-| Per-element scalar attribute | `scalar` / `scalar field` (user-facing) · `quality` (code/API only) | `quality` in user-facing text, `value` |
+| Per-element scalar attribute | `scalar` / `scalar field` (user-facing) · `quality` (code/API only). A layer holds several per element, each **named** (lowercase snake_case, a valid expression identifier, saying what the value is: `geodesic_distance`, `mean_curvature`); the one filters, the color map and the histogram read is **the current scalar** (2026-12-02, [Named Scalars](proposals/scalar_fields.md)) | `quality` in user-facing text, `value`; `active`, `selected` or `primary` scalar for the current one |
 | Texture coordinates | `UV` (user-facing), `texcoord` (code/API) | `tex coords`, `UVW`, `st` |
 | UV creation | `parametrization` | `parameterization`, `unwrapping` |
 | Connected piece of a UV layout (2026-10-01) | `UV island` — the faces reachable from one another across edges whose UVs agree on both sides, so the mesh borders and the UV seams bound it | `UV shell` |

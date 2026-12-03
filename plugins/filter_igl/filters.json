@@ -823,7 +823,10 @@
           "decimals": 4
         }
       ],
-      "outputModifies": ["VQ"]
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     }
   ]
 }

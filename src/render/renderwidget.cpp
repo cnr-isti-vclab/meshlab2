@@ -6,6 +6,7 @@
 #include "colormap.h"
 #include "document.h"
 #include "interactivetool.h"
+#include "meshscalars.h"
 #include "toolstrip.h"
 #include "qualityrange.h"
 #include "clipplane.h"
@@ -272,6 +273,18 @@ QualityElement histogramQualityElement(const Document::MeshEntry &entry, Quality
         return ifPresent(QualityElement::Edge);
     }
     return QualityElement::None;
+}
+
+// The name of the scalar `element` stands for: the current one of that element.
+QString qualityScalarName(const Document::MeshEntry &entry, QualityElement element)
+{
+    switch (element) {
+    case QualityElement::Vertex: return MeshScalars::currentName(entry, MeshScalars::Element::Vertex);
+    case QualityElement::Face: return MeshScalars::currentName(entry, MeshScalars::Element::Face);
+    case QualityElement::Edge: return MeshScalars::currentName(entry, MeshScalars::Element::Edge);
+    case QualityElement::None: break;
+    }
+    return {};
 }
 
 // The finite and non-finite values of one scalar, of the live elements; the range and the
@@ -3026,8 +3039,42 @@ void RenderWidget::updateDecoratorInfoOverlay()
     layoutOverlayButtons();
 }
 
+void RenderWidget::syncFixedRangeToScalarName()
+{
+    if (!m_doc)
+        return;
+    const int meshIndex = m_doc->currentMeshIndex();
+    if (meshIndex < 0 || meshIndex >= m_doc->meshCount())
+        return;
+    const Document::MeshEntry &entry = m_doc->mesh(meshIndex);
+    const QString name = qualityScalarName(
+        entry, histogramQualityElement(entry, m_renderSettings.qualityHistogramSource));
+    // No scalar shown: whatever is fixed stays with the last one that was.
+    if (name.isEmpty() || name == m_fixedRangeScalarName)
+        return;
+    const QString previous = std::exchange(m_fixedRangeScalarName, name);
+    // The first scalar seen takes the range as the settings have it, from a project or the
+    // preferences: there is nothing it could have been set for before.
+    if (previous.isEmpty())
+        return;
+    m_fixedRangesByScalar[previous] = { m_renderSettings.qualityHistogramFixedRange,
+                                        m_renderSettings.qualityHistogramMin,
+                                        m_renderSettings.qualityHistogramMax };
+    RenderSettings next = m_renderSettings;
+    const auto it = m_fixedRangesByScalar.find(name);
+    next.qualityHistogramFixedRange = it != m_fixedRangesByScalar.end() && it->second.fixed;
+    if (it != m_fixedRangesByScalar.end()) {
+        next.qualityHistogramMin = it->second.minV;
+        next.qualityHistogramMax = it->second.maxV;
+    }
+    if (next != m_renderSettings)
+        setRenderSettings(next);
+}
+
 void RenderWidget::updateQualityHistogramOverlay()
 {
+    // Before anything reads the range, the histogram or not: the shaders map through it too.
+    syncFixedRangeToScalarName();
     // Refresh the sibling decorator-info overlay on the same triggers.
     updateDecoratorInfoOverlay();
     if (!m_qualityHistogramOverlayLabel)
@@ -3193,11 +3240,19 @@ void RenderWidget::updateQualityHistogramOverlay()
     const float qMax = m_qualityHistogram.maxQ;
     const float qRange = qMax - qMin;
 
-    int top = 8;
+    // The scalar's name on top: with several per element, the bars alone do not say which.
+    const QString scalarName = qualityScalarName(entry, m_qualityHistogram.element);
+    int top = 8 + (scalarName.isEmpty() ? 0 : valueFm.height() + 4);
     int bottom = 10;
     if (h - top - bottom < 24) {
         top = 8;
         bottom = 8;
+    }
+    if (top > 8) {
+        p.setFont(valueFont);
+        p.setPen(QColor(225, 225, 225, 230));
+        p.drawText(QRect(10, 6, w - 20, valueFm.height()), Qt::AlignLeft | Qt::AlignVCenter,
+                   valueFm.elidedText(scalarName, Qt::ElideMiddle, w - 20));
     }
 
     const int targetTickCount = std::clamp((h - top - bottom) / (valueFm.height() + 2) + 1, 3, 14);
@@ -3306,8 +3361,8 @@ void RenderWidget::updateQualityHistogramOverlay()
                                                                                     : tr("Per-edge");
     m_qualityHistogramOverlayLabel->setPixmap(pm);
     m_qualityHistogramOverlayLabel->setToolTip(
-        tr("%1 scalar distribution\nsamples: %2\nrange: [%3, %4]")
-            .arg(sourceName)
+        tr("%1 scalar '%2' distribution\nsamples: %3\nrange: [%4, %5]")
+            .arg(sourceName, scalarName)
             .arg(m_qualityHistogram.sampleCount)
             .arg(m_qualityHistogram.minQ, 0, 'g', 8)
             .arg(m_qualityHistogram.maxQ, 0, 'g', 8));

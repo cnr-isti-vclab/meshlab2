@@ -3,6 +3,7 @@
 #include "document.h"
 #include "document_internal.h"
 #include "filterparam.h"
+#include "meshscalars.h"
 #include "vcgmesh.h"
 #include <wrap/io_trimesh/io_mask.h>
 #include <vcg/complex/allocate.h>
@@ -23,8 +24,10 @@
 #include <QSet>
 #include <QVector3D>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <exception>
+#include <optional>
 
 namespace {
 constexpr QLatin1StringView kKeySeparator("::");
@@ -153,6 +156,153 @@ void keepPolygonsWhole(VCGMesh &m, const std::vector<bool> &before)
     }
     if (!hadFF)
         m.face.DisableFFAdjacency();
+}
+
+// ---------------------------------------------------------------------------
+// Naming the scalars a filter writes. See docs/design/data_model.md, Named scalars.
+// ---------------------------------------------------------------------------
+
+constexpr QLatin1StringView kScalarCurrent("@current");
+constexpr QLatin1StringView kScalarScratch("@scratch");
+
+// One element kind of the current layer whose scalar a run writes or uses as scratch.
+struct ScalarOutputRun {
+    MeshScalars::Element element;
+    // What the new scalar is called, or @scratch; and what the current one was called.
+    QString name;
+    QString previousName;
+    // The scalar the run would otherwise lose: the current one, when a new name replaces it
+    // or the run only borrows the storage.
+    std::optional<MeshScalars::Aside> aside;
+};
+
+struct ScalarNaming {
+    std::uint64_t meshId = 0;
+    std::uint64_t geometryRevision = 0;
+    std::uint64_t scalarRevision = 0;
+    std::vector<ScalarOutputRun> runs;
+};
+
+QString resolvedScalarName(const MeshFilterDescriptor &descriptor, MeshScalars::Element element,
+                           const FilterParams &params, const Document::MeshEntry &entry)
+{
+    const auto it = descriptor.scalarOutputs.constFind(MeshScalars::elementKey(element));
+    // Named after the filter until its manifest names what it writes.
+    if (it == descriptor.scalarOutputs.constEnd())
+        return descriptor.id;
+    const MeshFilterScalarOutput &out = it.value();
+    if (!out.parameter.isEmpty())
+        return out.names.value(params.getEnum(out.parameter), descriptor.id);
+    const auto nameOf = [&](MeshScalars::Element e) {
+        const QString name = MeshScalars::currentName(entry, e);
+        return name.isEmpty() ? QString::fromLatin1(MeshScalars::kDefaultName) : name;
+    };
+    if (out.name == QLatin1String("@vertex"))
+        return nameOf(MeshScalars::Element::Vertex);
+    if (out.name == QLatin1String("@face"))
+        return nameOf(MeshScalars::Element::Face);
+    return out.name;
+}
+
+// Before the run: the kinds the filter writes (VQ, FQ, EQ) or borrows (@scratch), on the
+// current layer, which is the one output codes describe; and the scalars it would lose.
+ScalarNaming setScalarsAside(const MeshFilterDescriptor &descriptor, const FilterParams &params,
+                             Document &doc)
+{
+    ScalarNaming naming;
+    const int index = doc.currentMeshIndex();
+    if (index < 0 || index >= doc.meshCount())
+        return naming;
+    Document::MeshEntry &entry = doc.mesh(index);
+    naming.meshId = entry.meshId;
+    naming.geometryRevision = entry.geometryRevision;
+    naming.scalarRevision = entry.scalarRevision;
+    static const std::array<std::pair<QLatin1StringView, MeshScalars::Element>, 3> codes { {
+        { QLatin1StringView("VQ"), MeshScalars::Element::Vertex },
+        { QLatin1StringView("FQ"), MeshScalars::Element::Face },
+        { QLatin1StringView("EQ"), MeshScalars::Element::Edge },
+    } };
+    for (const auto &[code, element] : codes) {
+        const auto declared = descriptor.scalarOutputs.constFind(MeshScalars::elementKey(element));
+        const bool hasRule = declared != descriptor.scalarOutputs.constEnd();
+        // An edit in place keeps the scalar's name, and the scalar filters set names themselves.
+        if ((!descriptor.outputModifies.contains(code) && !hasRule)
+            || (hasRule && declared->name == kScalarCurrent)) {
+            continue;
+        }
+        ScalarOutputRun run { element, resolvedScalarName(descriptor, element, params, entry),
+                              MeshScalars::currentName(entry, element), {} };
+        if (run.name == kScalarScratch || run.name != run.previousName)
+            run.aside.emplace(entry, element);
+        naming.runs.push_back(std::move(run));
+    }
+    return naming;
+}
+
+// After a run that changed nothing, or failed: free what was set aside.
+void dropScalarsAside(Document &doc, ScalarNaming &naming)
+{
+    const int index = doc.indexOfMeshId(naming.meshId);
+    for (ScalarOutputRun &run : naming.runs) {
+        if (run.aside && index >= 0)
+            run.aside->drop(doc.mesh(index));
+    }
+    naming.runs.clear();
+}
+
+// After a successful run: name what it wrote, keep what it replaced under its own name,
+// put back what it borrowed. A layer the run did not touch keeps its scalars as they were.
+void nameScalarsAfterRun(Document &doc, ScalarNaming &naming, QStringList &infoMessages)
+{
+    const int index = doc.indexOfMeshId(naming.meshId);
+    if (index < 0 || naming.runs.empty())
+        return;
+    Document::MeshEntry &entry = doc.mesh(index);
+    if (entry.geometryRevision == naming.geometryRevision && entry.scalarRevision == naming.scalarRevision) {
+        dropScalarsAside(doc, naming);
+        return;
+    }
+    QStringList changes;
+    for (ScalarOutputRun &run : naming.runs) {
+        const MeshScalars::Element element = run.element;
+        const QString kind = MeshScalars::elementLabel(element);
+        if (run.name == kScalarScratch) {
+            if (run.aside && run.aside->holds()) {
+                if (!run.aside->restore(entry)) {
+                    infoMessages << QObject::tr("The %1 scalar '%2' could not be put back: the filter rebuilt the %1s.")
+                                        .arg(kind, run.aside->name());
+                }
+            } else {
+                entry.ioMask &= ~MeshScalars::ioMaskBit(element);
+                entry.currentScalarNames[size_t(element)].clear();
+            }
+            changes << QObject::tr("put back the %1 scalar the filter used as working storage").arg(kind);
+            continue;
+        }
+        if (!MeshScalars::hasCurrent(entry, element)) {
+            if (run.aside)
+                run.aside->drop(entry);
+            continue;
+        }
+        if (run.name == run.previousName)
+            continue;
+        // The same name replaces the scalar it names, current or stored.
+        if (MeshScalars::storedNames(entry.mesh, element).contains(run.name)) {
+            MeshScalars::removeStored(entry.mesh, element, run.name.toStdString());
+            infoMessages << QObject::tr("The new %1 scalar replaces the one named '%2'.").arg(kind, run.name);
+        }
+        if (run.aside && run.aside->holds() && run.aside->keep(entry)) {
+            infoMessages << QObject::tr("The %1 scalar is now '%2'; the previous one is kept as '%3'.")
+                                .arg(kind, run.name, run.previousName);
+        }
+        entry.currentScalarNames[size_t(element)] = run.name;
+        changes << QObject::tr("the %1 scalar is '%2'").arg(kind, run.name);
+    }
+    naming.runs.clear();
+    // A revision of its own, so that the step's undo state holds what was kept and named even
+    // when the filter marked only its geometry.
+    if (!changes.isEmpty())
+        doc.markMeshScalarChanged(index, QObject::tr("Scalars of '%1': %2").arg(entry.name, changes.join(QStringLiteral("; "))));
 }
 
 // ---------------------------------------------------------------------------
@@ -1123,6 +1273,9 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
     const FilterParams typedParams(normalizedParameters);
     const CleanupApplicationResult preCleanup =
         applyCleanupActions(targetDescriptor->preRunCleanup, typedParams, doc, originalCurrentMeshIndex, true);
+    // The scalars the run will replace or borrow, set aside inside the step so that a
+    // rolled-back run takes their copies back with it.
+    ScalarNaming scalarNaming = setScalarsAside(*targetDescriptor, typedParams, doc);
 
     // Framework-level incremental selection: save the current vertex/face/edge selection
     // bits before running the filter, then OR them back afterwards.
@@ -1232,12 +1385,18 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
             }
         }
         if (!result.success) {
+            dropScalarsAside(doc, scalarNaming);
             // Only roll back a step we opened ourselves: inside an outer transaction
             // this would discard the caller's entire step, not just this one run.
             if (ownUndoStep)
                 doc.endUndoStep(false, true);
             return result;
         }
+
+        if (result.documentModified)
+            nameScalarsAfterRun(doc, scalarNaming, result.infoMessages);
+        else
+            dropScalarsAside(doc, scalarNaming);
 
         // The filter assigned its matrix like any other; turning it into vertex positions is
         // the framework's, for every layer the run moved. Layers the run created keep the

@@ -4,6 +4,7 @@
 #include "filterparam.h"
 #include "lengthunit.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "src/render/colormap.h"
 #include "src/render/qualityrange.h"
 #include "textureassociationutils.h"
@@ -75,6 +76,9 @@ constexpr QLatin1StringView kFilterVertexToFaceQuality("transfer_scalar_from_ver
 constexpr QLatin1StringView kFilterFaceToVertexQuality("transfer_scalar_from_face_to_vertex");
 constexpr QLatin1StringView kFilterVertexToFaceCurvature("transfer_curvature_directions_from_vertex_to_face");
 constexpr QLatin1StringView kFilterFaceToVertexCurvature("transfer_curvature_directions_from_face_to_vertex");
+constexpr QLatin1StringView kFilterSetCurrentScalar("set_current_scalar");
+constexpr QLatin1StringView kFilterRenameScalar("rename_scalar");
+constexpr QLatin1StringView kFilterRemoveScalar("remove_scalar");
 
 using Mask = vcg::tri::io::Mask;
 namespace Tex = TextureAssociationUtils;
@@ -398,6 +402,65 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
     const int meshIndex = current->index;
     Document::MeshEntry &entry = *current->entry;
     VCGMesh &mesh = entry.mesh;
+
+    // The named scalars of a layer (MeshScalars): which one is current, and their names. The
+    // values do not change, so the manifests declare @current: the framework leaves the names
+    // to these filters.
+    const bool setCurrent = filterId == QString::fromLatin1(kFilterSetCurrentScalar);
+    const bool renameScalar = filterId == QString::fromLatin1(kFilterRenameScalar);
+    if (setCurrent || renameScalar || filterId == QString::fromLatin1(kFilterRemoveScalar)) {
+        const std::optional<MeshScalars::Element> element =
+            MeshScalars::parseElement(params.getEnum(QStringLiteral("element")));
+        if (!element)
+            return fail(QObject::tr("Unknown element '%1'.").arg(params.getEnum(QStringLiteral("element"))));
+        const QString kind = MeshScalars::elementLabel(*element);
+        const QString layer = meshLabel(entry, meshIndex);
+        QString name = params.getString(QStringLiteral("name")).trimmed();
+        // Rename and Remove default to the current scalar; Set Current has nothing to default to.
+        if (name.isEmpty() && !setCurrent)
+            name = MeshScalars::currentName(entry, *element);
+        if (name.isEmpty()) {
+            const QStringList names = MeshScalars::names(entry, *element);
+            return fail(names.isEmpty()
+                ? QObject::tr("'%1' has no %2 scalar.").arg(layer, kind)
+                : QObject::tr("Name the %1 scalar; '%2' has %3.").arg(kind, layer, names.join(QStringLiteral(", "))));
+        }
+        QString error;
+        QString message;
+        if (setCurrent) {
+            if (name == MeshScalars::currentName(entry, *element)) {
+                MeshFilterRunResult result = success({ QObject::tr("'%1' is already the current %2 scalar.").arg(name, kind) });
+                result.documentModified = false;
+                return result;
+            }
+            if (!MeshScalars::makeCurrent(entry, *element, name, &error))
+                return fail(error);
+            message = QObject::tr("The current %1 scalar of '%2' is now '%3'.").arg(kind, layer, name);
+        } else if (renameScalar) {
+            const QString newName = params.getString(QStringLiteral("newName")).trimmed();
+            if (!MeshScalars::rename(entry, *element, name, newName, &error))
+                return fail(error);
+            if (newName == name) {
+                MeshFilterRunResult result = success({ QObject::tr("The %1 scalar is already named '%2'.").arg(kind, name) });
+                result.documentModified = false;
+                return result;
+            }
+            message = QObject::tr("Renamed the %1 scalar '%2' of '%3' to '%4'.").arg(kind, name, layer, newName);
+        } else {
+            if (!MeshScalars::remove(entry, *element, name, &error))
+                return fail(error);
+            message = QObject::tr("Removed the %1 scalar '%2' from '%3'.").arg(kind, name, layer);
+        }
+        doc.markMeshScalarChanged(meshIndex, message);
+        if (!setCurrent)
+            return success({ message });
+        // Asking to see it: a layer drawn in another color source would show nothing new.
+        const MeshFilterVisualizationAttribute shown =
+            *element == MeshScalars::Element::Face ? MeshFilterVisualizationAttribute::FaceQuality
+            : *element == MeshScalars::Element::Edge ? MeshFilterVisualizationAttribute::EdgeQuality
+                                                     : MeshFilterVisualizationAttribute::VertexQuality;
+        return qualitySuccess(meshIndex, shown, { message });
+    }
 
     if (filterId == QString::fromLatin1(kFilterFilling)) {
         vcg::tri::UpdateColor<VCGMesh>::PerVertexConstant(

@@ -88,9 +88,11 @@
         "FV",
         "VG",
         "VN",
-        "FN",
-        "VQ"
-      ]
+        "FN"
+      ],
+      "scalarOutputs": {
+        "vertex": "@scratch"
+      }
     },
     {
       "id": "flip_edges_by_curvature",
@@ -160,9 +162,11 @@
       "outputModifies": [
         "FV",
         "VN",
-        "FN",
-        "VQ"
-      ]
+        "FN"
+      ],
+      "scalarOutputs": {
+        "vertex": "@scratch"
+      }
     },
     {
       "id": "smooth_vertices_by_surface_preserving_laplacian_vcglib",

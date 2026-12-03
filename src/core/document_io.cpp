@@ -266,6 +266,8 @@ Document::ImportedTextureInfo Document::prepareImportedMesh(
     vcg::tri::UpdateBounding<VCGMesh>::Box(entry.mesh);
     computeMissingNormals(entry.mesh, loadMask);
     entry.ioMask = loadMask;
+    // A file's scalar carries no name MeshLab reads yet: it is the default one.
+    entry.currentScalarNames = {};
     QStringList guesses;
     entry.materialSet = normalizeMaterialSet(filename, loadedMaterialSet, entry.mesh, &guesses);
 
@@ -650,6 +652,7 @@ int Document::reloadMesh(int index, const MeshFilterParameterValues *options, QS
 
     deepCopyMesh(reloadedMesh, entry.mesh);
     entry.ioMask = staged.ioMask;
+    entry.currentScalarNames = staged.currentScalarNames;
     entry.loadOptions = loadOptions;
     // The name is the user's label, not the file's: reloading the contents keeps it.
     entry.sourcePath = sourcePath;

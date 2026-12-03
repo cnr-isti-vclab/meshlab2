@@ -476,6 +476,10 @@ struct SceneRasterProjectedDrawItem {
         const QMatrix4x4 &view,
         const QRect &viewportRect);
     void updateQualityHistogramOverlay();
+    // The fixed color map range belongs to the scalar it was set for, by name: when the
+    // scalar the histogram shows becomes another, by Set Current Scalar or by another layer
+    // becoming current, the range set for that one comes back, or the sampled range.
+    void syncFixedRangeToScalarName();
     // Whether the quality histogram claims real space on the right of the view (rather than
     // floating over it): only in Scene3D, and only once there is a current mesh for it to
     // describe -- matching updateQualityHistogramOverlay()'s own conditions for showing
@@ -1193,6 +1197,15 @@ struct SceneRasterProjectedDrawItem {
         RenderQualityRange range;
     };
     mutable std::map<std::pair<std::uint64_t, QualityElement>, SampledQualityRange> m_sampledQualityRanges;
+    // syncFixedRangeToScalarName's state: the scalar the settings' fixed range is for, and the
+    // fixed range of each scalar it was set for before.
+    struct ScalarFixedRange {
+        bool fixed = false;
+        float minV = 0.0f;
+        float maxV = 1.0f;
+    };
+    QString m_fixedRangeScalarName;
+    std::map<QString, ScalarFixedRange> m_fixedRangesByScalar;
     // Cached decorator counts for the current mesh (recomputed on geometry change).
     struct DecoratorCounts {
         bool valid = false;

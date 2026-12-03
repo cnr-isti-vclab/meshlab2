@@ -377,6 +377,8 @@ const QHash<QString, QString> &expectedRefusals()
 
         // Needs a value no default can supply: a formula, a name, a viewport.
         {QStringLiteral("rename_current_mesh_layer"),                      QStringLiteral("needs a new name")},
+        {QStringLiteral("rename_scalar"),                                  QStringLiteral("needs the new name (FilterTests::namedScalarsAreKeptSwappedAndUndone drives it)")},
+        {QStringLiteral("set_current_scalar"),                             QStringLiteral("needs the name of a scalar that is not current, which no rung holds (FilterTests::namedScalarsAreKeptSwappedAndUndone drives it)")},
         {QStringLiteral("project_vertices_onto_line_of_sight"),            QStringLiteral("needs an attribute name")},
         {QStringLiteral("select_by_screen_rectangle"),                     QStringLiteral("needs a live camera state")},
         {QStringLiteral("select_by_screen_polygon"),                       QStringLiteral("needs a live camera state (FilterTests::polygonSelectionTakesWhatTheLassoEncloses drives it)")},

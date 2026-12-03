@@ -440,6 +440,26 @@ up front, or with a `success = false` result that says why.
   Declaring a selection code is what makes the framework append the
   `Selection now contains …` line to a filter's log output, so a filter that marks
   face edges and declares only `FS` will report the wrong counts.
+- **Name the scalars you write** in `scalarOutputs`, one entry per `VQ`, `FQ` or `EQ`, keyed
+  `vertex`, `face`, `edge` ([Named Scalars](data_model.md#named-scalars)):
+
+  ```json
+  "outputModifies": ["VQ"],
+  "scalarOutputs": { "vertex": "geodesic_distance" }
+  ```
+
+  A value is a lowercase snake_case name; or `{ "parameter": "CurvatureType", "names":
+  { "mean": "mean_curvature", ... } }`, a name for every option of an enum parameter; or a
+  rule: `@current` for an edit in place, which keeps the scalar's name; `@vertex` or `@face`
+  for a transfer, which takes the name of that element's scalar; `@scratch` for a filter
+  that only borrows `Q()` as working storage -- it then does **not** declare the code, and
+  the framework puts the user's scalar back after the run. Do not store or name anything
+  yourself: write `Q()` as before, and the framework keeps the scalar you replaced under its
+  own name and gives yours the declared one. One quantity has one name whichever backend
+  computes it, so `geodesic_distance` from vcglib replaces `geodesic_distance` from libigl.
+  A code without an entry is named after the filter id until its manifest names it.
+  `tests/test_filter_descriptors.cpp` checks the keys, the rules, the names and the option
+  tables.
 - **Reuse vcglib** — the `vcglib/` submodule at the repo root — for all 3D
   computation.
 - **Parallelize heavy per-element loops** with `std::thread` when independent.

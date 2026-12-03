@@ -18,6 +18,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 // ---------------------------------------
@@ -77,6 +78,7 @@ struct MeshSnapshot {
     bool visible = false;
     int ioMask = 0;
     int polygonFaceCount = -1;
+    std::array<QString, 3> currentScalarNames;
     MeshFilterParameterValues loadOptions;
     // Shared, immutable geometry; never null after capture. Its selection, colors and
     // scalars are those of the state that made it, whose revisions geometryLayerRevisions
@@ -218,10 +220,20 @@ struct MeshAttributeLayer {
     std::vector<std::uint32_t> faceColors;
     std::vector<std::uint32_t> edgeColors;
 
-    // Scalar (what the UI calls quality): one float per element.
+    // Scalar (what the code calls quality): the current one's values, one float per element.
     std::vector<float> vertexScalars;
     std::vector<float> faceScalars;
     std::vector<float> edgeScalars;
+    // And the named scalars that are not current (MeshScalars), per element kind in
+    // MeshScalars::Element order: every one the state holds, with an empty vector for one whose
+    // values equal the copy's of that name. Without namedScalarsCaptured -- a layer made only
+    // to say "as the copy" -- the state's named scalars are the copy's.
+    struct NamedScalar {
+        std::string name;
+        std::vector<float> values;
+    };
+    std::array<std::vector<NamedScalar>, 3> namedScalars;
+    bool namedScalarsCaptured = false;
 };
 
 // ---------------------------------------

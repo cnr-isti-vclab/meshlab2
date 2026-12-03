@@ -271,8 +271,6 @@ MeshFilterRunResult TriOptimizeFilterPlugin::runFilter(
             setAllWritable(mesh);
 
             entry.ioMask |= Mask::IOM_VERTNORMAL | Mask::IOM_FACENORMAL;
-            if (metric == QStringLiteral("topology"))
-                entry.ioMask |= Mask::IOM_VERTQUALITY;
             doc.markMeshGeometryChanged(
                 meshIndex,
                 QObject::tr("Applied planar edge flip optimization on '%1'").arg(entry.name));
@@ -286,23 +284,11 @@ MeshFilterRunResult TriOptimizeFilterPlugin::runFilter(
         }
 
         if (filterId == QString::fromLatin1(kCurvatureFlip)) {
-            const bool selected = params.getBool(QStringLiteral("selectedOnly"));
-            // The flip keeps each vertex's curvature in its quality, and needs it on the border
-            // of the selection too -- an inside edge's metric reads all four of its corners --
-            // but those border vertices also belong to unselected faces, whose scalar must not
-            // change. Their quality is computed for the metric and put back afterwards.
-            std::vector<std::pair<size_t, float>> borderQuality;
-            if (selected) {
-                std::vector<bool> onUnselected(mesh.vert.size(), false);
-                for (const VCGFace &f : mesh.face)
-                    if (!f.IsD() && !f.IsS())
-                        for (int k = 0; k < 3; ++k)
-                            onUnselected[size_t(vcg::tri::Index(mesh, f.cV(k)))] = true;
-                for (size_t k = 0; k < mesh.vert.size(); ++k)
-                    if (onUnselected[k] && !mesh.vert[k].IsD())
-                        borderQuality.push_back({ k, mesh.vert[k].Q() });
+            // The flip keeps each vertex's curvature in its scalar, the border of the selection
+            // included -- an inside edge's metric reads all four of its corners. The manifest
+            // declares the scalar @scratch, so the framework puts the user's back afterwards.
+            if (params.getBool(QStringLiteral("selectedOnly")))
                 restrictWritableToSelectedFaces(mesh);
-            }
 
             vcg::tri::UpdateTopology<VCGMesh>::VertexFace(mesh);
             vcg::tri::UpdateTopology<VCGMesh>::TestVertexFace(mesh);
@@ -319,13 +305,11 @@ MeshFilterRunResult TriOptimizeFilterPlugin::runFilter(
                 performed = runSinglePassEdgeFlip<AbsCEFlip>(mesh, pp);
             else
                 performed = runSinglePassEdgeFlip<MeanCEFlip>(mesh, pp);
-            for (const auto &[index, quality] : borderQuality)
-                mesh.vert[index].Q() = quality;
 
             normalizeGeometryAfterOptimization(mesh);
             setAllWritable(mesh);
 
-            entry.ioMask |= Mask::IOM_VERTNORMAL | Mask::IOM_FACENORMAL | Mask::IOM_VERTQUALITY;
+            entry.ioMask |= Mask::IOM_VERTNORMAL | Mask::IOM_FACENORMAL;
             doc.markMeshGeometryChanged(
                 meshIndex,
                 QObject::tr("Applied curvature edge flip optimization on '%1'").arg(entry.name));

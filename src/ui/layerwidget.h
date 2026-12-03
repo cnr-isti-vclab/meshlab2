@@ -135,6 +135,17 @@ private:
     void editTextureName(QTreeWidgetItem *textureItem);
     // Runs the filter `filterId` through the main window, as the filter panel would.
     void requestFilterRun(const QString &filterId, const QVariantMap &parameters);
+    // Run one of the scalar filters (Set Current, Rename, Remove Scalar) on the scalar of a
+    // scalar row, with `parameters` added to its element and name. Taken from the row first:
+    // a dialog in between may rebuild the tree.
+    struct ScalarRowRef {
+        int meshIndex = -1;
+        int element = 0;  // MeshScalars::Element
+        QString name;
+    };
+    ScalarRowRef scalarRowRef(QTreeWidgetItem *scalarItem);
+    void requestScalarFilterRun(const ScalarRowRef &scalar, const QString &filterId,
+                                QVariantMap parameters = {});
     // Opens the in-place editor on the name of mesh `meshIndex`, in whichever view is shown.
     void editMeshName(int meshIndex);
     // Asks for an image file and runs Set Texture from File on that one texture.

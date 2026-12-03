@@ -2,6 +2,7 @@
 
 #include "selectionscope.h"
 
+#include <QMap>
 #include <QMetaType>
 #include <QVariant>
 #include <QString>
@@ -232,6 +233,21 @@ inline constexpr const char *kAssignMatrix = "assign_matrix";
 inline constexpr const char *kBakePositions = "bake_positions";
 }
 
+// One entry of a descriptor's scalarOutputs: either a name, or `parameter` and the name for
+// each of its enum options in `names`. A name that starts with `@` is a rule instead:
+//   @current   the framework leaves the names as the run left them: an edit in place keeps
+//              its scalar's name, and Set Current, Rename and Remove Scalar set names themselves
+//   @vertex    a transfer: the name of the vertex scalar the run started from
+//   @face      the same, from the face scalar
+//   @scratch   the run uses the scalar as working storage, and the framework puts back
+//              the one it found
+struct MeshFilterScalarOutput
+{
+    QString name;
+    QString parameter;
+    QMap<QString, QString> names;
+};
+
 struct MeshFilterDescriptor
 {
     QString id;
@@ -288,6 +304,12 @@ struct MeshFilterDescriptor
     // FA=face attributes  FS=face selection  FP=face polygon (faux-edge) bits
     // WT=wedge texcoords  TX=texture images  TM=per-mesh transform matrix
     QStringList outputModifies;
+
+    // What the scalars this filter writes are called (`scalarOutputs` in filters.json), keyed
+    // "vertex", "face", "edge" to match VQ, FQ and EQ above. The framework stores the scalar
+    // the run replaced under its own name and gives the new one this. A kind the filter writes
+    // without an entry is named after the filter. See docs/design/adding_a_filter.md.
+    QMap<QString, MeshFilterScalarOutput> scalarOutputs;
 
     // Codes declaring volatile mesh data the framework must prepare before
     // calling runFilter().  The framework executes the corresponding VCG

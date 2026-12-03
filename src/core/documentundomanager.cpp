@@ -27,9 +27,13 @@ qint64 layerBytes(const MeshAttributeLayer &layer)
                + layer.edgeSelectionBits.capacity() + layer.faceEdgeSelectionBits.capacity())
         + qint64(layer.vertexColors.capacity() + layer.faceColors.capacity()
                  + layer.edgeColors.capacity());
-    const qint64 floats =
+    qint64 floats =
         qint64(layer.vertexScalars.capacity() + layer.faceScalars.capacity()
                + layer.edgeScalars.capacity());
+    for (const auto &named : layer.namedScalars) {
+        for (const MeshAttributeLayer::NamedScalar &s : named)
+            floats += qint64(s.values.capacity());
+    }
     return words * qint64(sizeof(std::uint32_t)) + floats * qint64(sizeof(float));
 }
 

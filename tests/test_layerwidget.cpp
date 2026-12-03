@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "layerwidget.h"
+#include "meshscalars.h"
 #include "textureassociationutils.h"
 
 #include <QImage>
@@ -37,6 +38,7 @@ private slots:
     void reloadWithOptionsIsOfferedForFormatsWithOptions();
     void selectedCountsFollowEverySelectionChange();
     void countRowsListOnlyTheKindsALayerHas();
+    void scalarRowsListEveryNamedScalar();
 };
 
 namespace {
@@ -701,6 +703,52 @@ void LayerWidgetTests::countRowsListOnlyTheKindsALayerHas()
     QCOMPARE(cells(0), QStringLiteral("2||"));
     QCOMPARE(cells(1), QStringLiteral("3|2|"));
     QCOMPARE(cells(2), QStringLiteral("3||1"));
+}
+
+// A row per named scalar, the current one first and marked; a double-click on another runs Set
+// Current Scalar with its element and name. An int attribute is not a scalar, nor listed as one.
+void LayerWidgetTests::scalarRowsListEveryNamedScalar()
+{
+    Document doc;
+    const int index = addTinyMesh(doc, QStringLiteral("surface"));
+    Document::MeshEntry &entry = doc.mesh(index);
+    entry.ioMask |= vcg::tri::io::Mask::IOM_VERTQUALITY | vcg::tri::io::Mask::IOM_FACEQUALITY;
+    entry.currentScalarNames[size_t(MeshScalars::Element::Vertex)] = QStringLiteral("height");
+    MeshScalars::store(entry.mesh, MeshScalars::Element::Vertex, "curvature", { 1, 2, 3 });
+    vcg::tri::Allocator<VCGMesh>::AddPerVertexAttribute<int>(entry.mesh, "label");
+    doc.markMeshScalarChanged(index);
+
+    LayerWidget widget(&doc);
+    widget.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&widget));
+    QSignalSpy runs(&widget, &LayerWidget::filterRunRequested);
+    QTreeWidget *tree = nullptr;
+    for (QTreeWidget *candidate : widget.findChildren<QTreeWidget *>()) {
+        if (candidate->topLevelItemCount() == 1)
+            tree = candidate;
+    }
+    QVERIFY(tree);
+    QStringList rows;
+    QTreeWidgetItem *curvature = nullptr;
+    QTreeWidgetItem *layer = tree->topLevelItem(0);
+    for (int c = 0; c < layer->childCount(); ++c) {
+        QTreeWidgetItem *row = layer->child(c);
+        if (row->text(1).endsWith(QStringLiteral("Scalar")) || row->text(1).endsWith(QStringLiteral("Attr")))
+            rows << row->text(1) + QLatin1Char('=') + row->text(2);
+        if (row->text(2) == QStringLiteral("curvature"))
+            curvature = row;
+    }
+    QCOMPARE(rows, QStringList({ QStringLiteral("VAttr=I[label]"),
+                                 QStringLiteral("VScalar=height (current)"),
+                                 QStringLiteral("VScalar=curvature"),
+                                 QStringLiteral("FScalar=quality") }));
+    QVERIFY(curvature);
+    emit tree->itemDoubleClicked(curvature, 2);
+    QCOMPARE(runs.count(), 1);
+    QVERIFY(runs.last().at(0).toString().endsWith(QStringLiteral("set_current_scalar")));
+    const QVariantMap params = runs.last().at(2).toMap();
+    QCOMPARE(params.value(QStringLiteral("element")).toString(), QStringLiteral("vertex"));
+    QCOMPARE(params.value(QStringLiteral("name")).toString(), QStringLiteral("curvature"));
 }
 
 QTEST_MAIN(LayerWidgetTests)

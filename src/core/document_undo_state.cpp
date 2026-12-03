@@ -40,6 +40,7 @@ UndoState Document::captureUndoState() const
         snap.ioMask             = entry->ioMask;
         snap.loadOptions        = entry->loadOptions;
         snap.polygonFaceCount   = entry->polygonFaceCount;
+        snap.currentScalarNames = entry->currentScalarNames;
         // Pointers, not payloads: immutability makes sharing the capture.
         snap.pluginData         = entry->pluginData;
 
@@ -188,6 +189,7 @@ void Document::restoreUndoState(const UndoState &state, bool keepUnchangedMeshes
                 entry->visible          = snap.visible;
                 entry->ioMask           = snap.ioMask;
                 entry->polygonFaceCount = snap.polygonFaceCount;
+                entry->currentScalarNames = snap.currentScalarNames;
                 entry->pluginData       = snap.pluginData;
                 m_meshes.push_back(std::move(entry));
             }

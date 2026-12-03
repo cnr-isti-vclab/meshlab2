@@ -234,6 +234,9 @@
     }
       ],
       "outputModifies": ["EQ"],
+      "scalarOutputs": {
+        "edge": "@current"
+      },
       "inputPrepare": ["VE"]
     },
     {
@@ -599,7 +602,10 @@
       ],
       "outputModifies": [
         "VQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
     },
     {
       "id": "compute_face_scalar_by_expression",
@@ -657,7 +663,10 @@
       ],
       "outputModifies": [
         "FQ"
-      ]
+      ],
+      "scalarOutputs": {
+        "face": "@current"
+      }
     },
     {
       "id": "parametrize_per_vertex_by_expression",

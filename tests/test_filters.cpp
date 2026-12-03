@@ -24,6 +24,7 @@
 #include "document_internal.h"
 #include <QDir>
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "selectionscope.h"
 #include "layerdata.h"
 
@@ -665,6 +666,8 @@ private slots:
     void screenSelectionTouchingTakesWhatTheRegionGrazes();
     void visibleOnlyTouchingCountsAFaceSeenByACorner();
     void selectionKeepsPolygonsWhole();
+    void namedScalarsAreKeptSwappedAndUndone();
+    void scratchScalarIsPutBack();
     void expressionsReadCustomAttributesAsTheirOwnType();
     void documentedExpressionExamplesRun();
     void incrementalSelectionPreservesEdges();
@@ -10032,7 +10035,9 @@ void FilterTests::triOptimizeFiltersRunOnLoadedMesh()
         const MeshFilterRunResult result = doc.runFilter(curvatureKey, {});
         QVERIFY2(result.success, qPrintable(result.errorMessage));
         QVERIFY(result.documentModified);
-        QVERIFY((doc.mesh(0).ioMask & vcg::tri::io::Mask::IOM_VERTQUALITY) != 0);
+        // The flip computes curvature into vertex quality as working storage (scalarOutputs
+        // "@scratch"): the mesh had no vertex scalar, and the run leaves it without one.
+        QVERIFY((doc.mesh(0).ioMask & vcg::tri::io::Mask::IOM_VERTQUALITY) == 0);
     }
 
     {
@@ -17159,6 +17164,165 @@ void FilterTests::visibleOnlyTouchingCountsAFaceSeenByACorner()
 // that replaces the selection takes a polygon it reaches part of; one that edits it takes a
 // polygon it adds to and drops one it takes from; the rectangle decides before combining.
 // Counts are in polygons.
+// Named scalars (MeshScalars and the run step of MeshFilterPluginManager): a filter that writes a
+// new name keeps the scalar it replaced, the same name replaces it, an edit in place keeps the
+// name, the three scalar filters swap, rename and remove, and undo brings every state back.
+void FilterTests::namedScalarsAreKeptSwappedAndUndone()
+{
+    using MeshScalars::Element;
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 2);
+    for (VCGVertex &v : sphere.vert)
+        v.Q() = v.P().X();
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sphere);
+    Document doc;
+    const int layer = doc.addMesh(sphere, QStringLiteral("sphere"), vcg::tri::io::Mask::IOM_VERTQUALITY);
+    doc.setCurrentMeshIndex(layer);
+    const std::vector<float> xs = MeshScalars::currentValues(doc.mesh(layer).mesh, Element::Vertex);
+
+    const auto run = [&](const QString &id, const MeshFilterParameterValues &params = {}) {
+        const MeshFilterRunResult r = doc.runFilter(filterKeyForId(doc, id), params);
+        if (!r.success)
+            qWarning() << id << r.errorMessage;
+        return r;
+    };
+    const auto scalarFilter = [&](const QString &id, const QString &name, const QString &newName = {}) {
+        MeshFilterParameterValues p;
+        p.insert(QStringLiteral("element"), QStringLiteral("vertex"));
+        p.insert(QStringLiteral("name"), name);
+        if (!newName.isNull())
+            p.insert(QStringLiteral("newName"), newName);
+        return run(id, p);
+    };
+    const auto entry = [&]() -> Document::MeshEntry & { return doc.mesh(layer); };
+    const auto current = [&]() { return MeshScalars::currentName(entry(), Element::Vertex); };
+    const auto stored = [&]() { return MeshScalars::storedNames(entry().mesh, Element::Vertex); };
+    const auto values = [&](const QString &name) {
+        return name == current() ? MeshScalars::currentValues(entry().mesh, Element::Vertex)
+                                 : MeshScalars::storedValues(entry().mesh, Element::Vertex, name.toStdString());
+    };
+    // A state of the layer's vertex scalars: names, the current one first, and their values.
+    using State = std::vector<std::pair<QString, std::vector<float>>>;
+    const auto state = [&]() {
+        State out;
+        for (const QString &name : MeshScalars::names(entry(), Element::Vertex))
+            out.push_back({ name, values(name) });
+        return out;
+    };
+
+    // A file's scalar is named by default.
+    QCOMPARE(current(), QStringLiteral("quality"));
+    QVERIFY(stored().isEmpty());
+    std::vector<State> history { state() };
+
+    // A filter whose manifest names nothing writes under its own id, and keeps what it replaced.
+    MeshFilterRunResult r = run(QStringLiteral("compute_curvature_discrete"));
+    QVERIFY(r.success);
+    QCOMPARE(current(), QStringLiteral("compute_curvature_discrete"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("KG"), QStringLiteral("KH"), QStringLiteral("quality") }));
+    QCOMPARE(values(QStringLiteral("quality")), xs);
+    QVERIFY2(r.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("kept as 'quality'")),
+             qPrintable(r.infoMessages.join(QLatin1Char(' '))));
+    // Mean curvature is what the filter copies into the scalar by default.
+    QCOMPARE(values(current()), values(QStringLiteral("KH")));
+    history.push_back(state());
+
+    // The same name replaces: nothing more is kept.
+    QVERIFY(run(QStringLiteral("compute_curvature_discrete")).success);
+    QCOMPARE(stored().size(), 3);
+    history.push_back(state());
+
+    // An edit in place keeps the name.
+    QVERIFY(run(QStringLiteral("normalize_vertex_scalar")).success);
+    QCOMPARE(current(), QStringLiteral("compute_curvature_discrete"));
+    QCOMPARE(stored().size(), 3);
+    const std::vector<float> normalized = values(current());
+    QCOMPARE(*std::max_element(normalized.begin(), normalized.end()), 1.0f);
+    history.push_back(state());
+
+    // A transfer takes the name of what it transfers, and keeps nothing it did not replace.
+    QVERIFY(run(QStringLiteral("transfer_scalar_from_vertex_to_face")).success);
+    QCOMPARE(MeshScalars::currentName(entry(), Element::Face), QStringLiteral("compute_curvature_discrete"));
+    QVERIFY(MeshScalars::storedNames(entry().mesh, Element::Face).isEmpty());
+
+    // Set Current is a swap, and costs no geometry copy.
+    const std::uint64_t geometryRevision = entry().geometryRevision;
+    QVERIFY(scalarFilter(QStringLiteral("set_current_scalar"), QStringLiteral("quality")).success);
+    QCOMPARE(current(), QStringLiteral("quality"));
+    QCOMPARE(values(QStringLiteral("quality")), xs);
+    QCOMPARE(values(QStringLiteral("compute_curvature_discrete")), normalized);
+    QVERIFY(!stored().contains(QStringLiteral("quality")));
+    QCOMPARE(entry().geometryRevision, geometryRevision);
+    history.push_back(state());
+    QVERIFY(!scalarFilter(QStringLiteral("set_current_scalar"), QStringLiteral("nothing")).success);
+
+    // Rename, stored and current; a name must be an identifier no other attribute has.
+    QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("compute_curvature_discrete"),
+                         QStringLiteral("curvature")).success);
+    QVERIFY(scalarFilter(QStringLiteral("rename_scalar"), QString(), QStringLiteral("x")).success);
+    QCOMPARE(current(), QStringLiteral("x"));
+    QCOMPARE(values(QStringLiteral("curvature")), normalized);
+    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x"), QStringLiteral("1x")).success);
+    QVERIFY(!scalarFilter(QStringLiteral("rename_scalar"), QStringLiteral("x"), QStringLiteral("KH")).success);
+    history.push_back(state());
+
+    // Remove, stored and current: the element is left without a current scalar.
+    QVERIFY(scalarFilter(QStringLiteral("remove_scalar"), QStringLiteral("curvature")).success);
+    QVERIFY(scalarFilter(QStringLiteral("remove_scalar"), QString()).success);
+    QVERIFY(!MeshScalars::hasCurrent(entry(), Element::Vertex));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("KG"), QStringLiteral("KH") }));
+    history.push_back(state());
+
+    // Undo walks back through every state, names and values; redo forward again. Each scalar
+    // filter is its own step, as is the transfer, so the walk skips the states between.
+    const std::vector<int> undos { 2, 2, 2, 1, 1, 1 };
+    for (int i = int(history.size()) - 1; i > 0; --i) {
+        for (int k = 0; k < undos[size_t(history.size() - 1 - size_t(i))]; ++k)
+            QVERIFY(doc.undo());
+        QVERIFY2(state() == history[size_t(i - 1)], qPrintable(QStringLiteral("after undoing to state %1").arg(i - 1)));
+    }
+    for (size_t i = 1; i < history.size(); ++i) {
+        for (int k = 0; k < undos[history.size() - 1 - i]; ++k)
+            QVERIFY(doc.redo());
+        QVERIFY2(state() == history[i], qPrintable(QStringLiteral("after redoing to state %1").arg(i)));
+    }
+
+    // A run that fails leaves no copy behind.
+    const size_t attributes = entry().mesh.vert_attr.size();
+    MeshFilterParameterValues broken;
+    broken.insert(QStringLiteral("q"), QStringLiteral("x +"));
+    QVERIFY(!run(QStringLiteral("compute_vertex_scalar_by_expression"), broken).success);
+    QCOMPARE(entry().mesh.vert_attr.size(), attributes);
+}
+
+// A filter that uses the scalar as working storage (@scratch) leaves the user's as it was,
+// and leaves none where there was none.
+void FilterTests::scratchScalarIsPutBack()
+{
+    using MeshScalars::Element;
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 2);
+    for (VCGVertex &v : sphere.vert)
+        v.Q() = v.P().Y();
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sphere);
+    Document doc;
+    const int layer = doc.addMesh(sphere, QStringLiteral("sphere"), vcg::tri::io::Mask::IOM_VERTQUALITY);
+    doc.setCurrentMeshIndex(layer);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("rename_scalar")),
+                          { { QStringLiteral("newName"), QStringLiteral("height") } }).success);
+    const std::vector<float> heights = MeshScalars::currentValues(doc.mesh(layer).mesh, Element::Vertex);
+
+    const MeshFilterRunResult r = doc.runFilter(filterKeyForId(doc, QStringLiteral("flip_edges_by_curvature")), {});
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(MeshScalars::currentName(doc.mesh(layer), Element::Vertex), QStringLiteral("height"));
+    QCOMPARE(MeshScalars::currentValues(doc.mesh(layer).mesh, Element::Vertex), heights);
+    QVERIFY(MeshScalars::storedNames(doc.mesh(layer).mesh, Element::Vertex).isEmpty());
+
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("remove_scalar")), {}).success);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("flip_edges_by_curvature")), {}).success);
+    QVERIFY(!MeshScalars::hasCurrent(doc.mesh(layer), Element::Vertex));
+}
+
 void FilterTests::selectionKeepsPolygonsWhole()
 {
     VCGMesh m;

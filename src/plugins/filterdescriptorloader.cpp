@@ -356,6 +356,22 @@ MeshFilterDescriptor parseFilter(const QJsonObject &obj)
     for (const QJsonValue &m : mods)
         d.outputModifies << m.toString();
 
+    // Kept as written; the descriptor tests check the keys, the rules and the option tables.
+    const QJsonObject scalarOutputs = obj.value(QStringLiteral("scalarOutputs")).toObject();
+    for (auto it = scalarOutputs.constBegin(); it != scalarOutputs.constEnd(); ++it) {
+        MeshFilterScalarOutput out;
+        if (it.value().isString()) {
+            out.name = it.value().toString();
+        } else {
+            const QJsonObject table = it.value().toObject();
+            out.parameter = table.value(QStringLiteral("parameter")).toString();
+            const QJsonObject names = table.value(QStringLiteral("names")).toObject();
+            for (auto n = names.constBegin(); n != names.constEnd(); ++n)
+                out.names.insert(n.key(), n.value().toString());
+        }
+        d.scalarOutputs.insert(it.key(), out);
+    }
+
     const QJsonValue tagValue = obj.value(QStringLiteral("outputTag"));
     if (tagValue.isString())
         d.outputTag << tagValue.toString();
