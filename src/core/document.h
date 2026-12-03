@@ -76,6 +76,13 @@ public:
         std::uint64_t selectionRevision = 0;
         std::uint64_t colorRevision = 0;
         std::uint64_t scalarRevision = 0;
+        // The average distance from a vertex to its six nearest, which the @pointSpacing
+        // bound token resolves to (FilterDescriptorLoader), kept for the geometryRevision it
+        // was computed at: every menu refresh resolves every descriptor, and the kd-tree it
+        // needs costs about 0.14 s per million points.
+        mutable bool pointSpacingValid = false;
+        mutable std::uint64_t pointSpacingRevision = 0;
+        mutable double pointSpacing = 0;
         QMatrix4x4 transform;
         QString name;
         QString sourcePath;

@@ -49,6 +49,7 @@ struct MeshLabProjectMeshEntry {
     QString sourcePath;
     QMatrix4x4 transform;
     bool hasTransform = false;
+    bool visible = true;
 };
 
 struct MeshLabProjectPlaneEntry {

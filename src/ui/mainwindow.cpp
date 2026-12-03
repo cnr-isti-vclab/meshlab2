@@ -1346,6 +1346,12 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_doc, &Document::meshVisibilityChanged, this, [this](int index, bool visible) {
         if (m_syncingVisibilityProxy)
             return;
+        // A newly loaded project layer starts with its saved visibility in each view.
+        if (m_doc->isBulkLoading()) {
+            for (RenderWidget *view : std::as_const(m_renderWidgets))
+                view->setMeshVisible(index, visible);
+            return;
+        }
         RenderWidget *view = currentRenderWidget();
         if (!view)
             return;
