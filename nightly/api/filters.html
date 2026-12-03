@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 435 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 432 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -1054,27 +1054,6 @@ ApproxMean uses the radius of the fitted sphere as an approximation of the mean 
 
 <hr class="docutils" />
 </section>
-<section id="filter-define-custom-edge-scalar-attribute">
-<span id="define-custom-edge-scalar-attribute"></span><h2>Define Custom Edge Scalar Attribute<a class="headerlink" href="#filter-define-custom-edge-scalar-attribute" title="Link to this heading">¶</a></h2>
-<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Custom</span></code></p>
-<p><strong>Plugin:</strong> meshlab2.filter.expression</p>
-<p>Defines and fills a custom per-edge scalar attribute.</p>
-<dl class="py function">
-<dt class="sig sig-object py" id="meshlab.ms.define_custom_edge_scalar_attribute">
-<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">define_custom_edge_scalar_attribute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.define_custom_edge_scalar_attribute" title="Link to this definition">¶</a></dt>
-<dd><p>Add a new per-edge custom scalar attribute to the current <strong>polyline layer</strong> and fill it with the defined function.</p>
-<p>Attribute names must contain only letters, numbers and underscores. The attribute is read by name in the edge expression filters (<em>Select Edges by Expression</em>, <em>Compute Edge Color by Expression</em>, <em>Compute Edge Scalar by Expression</em>), and survives undo and Duplicate Layer; it is not saved to file.</p>
-<p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, the position along the edge’s chain <code class="docutils literal notranslate"><span class="pre">es</span> <span class="pre">earc</span> <span class="pre">eidx</span> <span class="pre">ech</span></code>, other custom edge attributes, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>name</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">CustomAttrName</span></code>) — Name of the new custom attribute.</p></li>
-<li><p><strong>expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">elen</span></code>) — Expression used to compute the scalar attribute.</p></li>
-<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
-</ul>
-</dd></dl>
-
-<hr class="docutils" />
-</section>
 <section id="filter-define-custom-face-point-attribute">
 <span id="define-custom-face-point-attribute"></span><h2>Define Custom Face Point Attribute<a class="headerlink" href="#filter-define-custom-face-point-attribute" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Custom</span></code></p>
@@ -1100,28 +1079,6 @@ A point attribute called <code class="docutils literal notranslate"><span class=
 
 <hr class="docutils" />
 </section>
-<section id="filter-define-custom-face-scalar-attribute">
-<span id="define-custom-face-scalar-attribute"></span><h2>Define Custom Face Scalar Attribute<a class="headerlink" href="#filter-define-custom-face-scalar-attribute" title="Link to this heading">¶</a></h2>
-<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Custom</span></code></p>
-<p><strong>Plugin:</strong> meshlab2.filter.expression</p>
-<p>Defines and fills a custom per-face scalar attribute.</p>
-<dl class="py function">
-<dt class="sig sig-object py" id="meshlab.ms.define_custom_face_scalar_attribute">
-<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">define_custom_face_scalar_attribute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.define_custom_face_scalar_attribute" title="Link to this definition">¶</a></dt>
-<dd><p>Add a new Per-Face custom scalar attribute to current mesh and fill it with the defined function.<br />
-Attribute names must contain only letters, numbers and underscores.<br />
-The name specified for the attribute can be used in other filter functions.</p>
-<p><strong>Variables.</strong> Evaluated once per face: the corners (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z2</span></code>, <code class="docutils literal notranslate"><span class="pre">nx0</span> <span class="pre">…</span> <span class="pre">nz2</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a2</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span> <span class="pre">q2</span></code>), the face’s own <code class="docutils literal notranslate"><span class="pre">fnx</span> <span class="pre">fny</span> <span class="pre">fnz</span></code>, <code class="docutils literal notranslate"><span class="pre">fr</span> <span class="pre">fg</span> <span class="pre">fb</span> <span class="pre">fa</span></code>, <code class="docutils literal notranslate"><span class="pre">fq</span></code>, <code class="docutils literal notranslate"><span class="pre">fi</span></code>, <code class="docutils literal notranslate"><span class="pre">fsel</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>name</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">CustomAttrName</span></code>) — Name of the new custom attribute.</p></li>
-<li><p><strong>expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">fi</span></code>) — Expression used to compute the scalar attribute.</p></li>
-<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
-</ul>
-</dd></dl>
-
-<hr class="docutils" />
-</section>
 <section id="filter-define-custom-vertex-point-attribute">
 <span id="define-custom-vertex-point-attribute"></span><h2>Define Custom Vertex Point Attribute<a class="headerlink" href="#filter-define-custom-vertex-point-attribute" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Custom</span></code></p>
@@ -1141,28 +1098,6 @@ A point attribute called <code class="docutils literal notranslate"><span class=
 <li><p><strong>x_expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">x</span></code>) — Expression for X component.</p></li>
 <li><p><strong>y_expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">y</span></code>) — Expression for Y component.</p></li>
 <li><p><strong>z_expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">z</span></code>) — Expression for Z component.</p></li>
-<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
-</ul>
-</dd></dl>
-
-<hr class="docutils" />
-</section>
-<section id="filter-define-custom-vertex-scalar-attribute">
-<span id="define-custom-vertex-scalar-attribute"></span><h2>Define Custom Vertex Scalar Attribute<a class="headerlink" href="#filter-define-custom-vertex-scalar-attribute" title="Link to this heading">¶</a></h2>
-<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Custom</span></code></p>
-<p><strong>Plugin:</strong> meshlab2.filter.expression</p>
-<p>Defines and fills a custom per-vertex scalar attribute.</p>
-<dl class="py function">
-<dt class="sig sig-object py" id="meshlab.ms.define_custom_vertex_scalar_attribute">
-<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">define_custom_vertex_scalar_attribute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.define_custom_vertex_scalar_attribute" title="Link to this definition">¶</a></dt>
-<dd><p>Add a new Per-Vertex custom scalar attribute to current mesh and fill it with the defined function.<br />
-Attribute names must contain only letters, numbers and underscores.<br />
-The name specified for the attribute can be used in other filter functions.</p>
-<p><strong>Variables.</strong> Evaluated once per vertex: <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span></code>, <code class="docutils literal notranslate"><span class="pre">nx</span> <span class="pre">ny</span> <span class="pre">nz</span></code>, <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">g</span> <span class="pre">b</span> <span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">vi</span></code>, <code class="docutils literal notranslate"><span class="pre">vsel</span></code> and the bounding box (<code class="docutils literal notranslate"><span class="pre">zmin</span></code>, <code class="docutils literal notranslate"><span class="pre">zdim</span></code>, <code class="docutils literal notranslate"><span class="pre">bbdiag</span></code>, …) are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
-<p><strong>Parameters:</strong></p>
-<ul class="simple">
-<li><p><strong>name</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">CustomAttrName</span></code>) — Name of the new custom attribute.</p></li>
-<li><p><strong>expr</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">x</span></code>) — Expression used to compute the scalar attribute.</p></li>
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
 </ul>
 </dd></dl>
@@ -1532,6 +1467,7 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_edge_scalar_by_expression</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_edge_scalar_by_expression" title="Link to this definition">¶</a></dt>
 <dd><p>Scalar function using muparser lib to write one value per edge of a <strong>polyline layer</strong>. Feed the result to <em>Colorize Edges by Scalar</em>, or tick <em>Map into Color</em> here to do both in one step.</p>
 <p>Edge scalars survive a PLY round trip as a <code class="docutils literal notranslate"><span class="pre">quality</span></code> property on the edge element; tick <em>Edge Scalar</em> in the save dialog to keep them.</p>
+<p><strong>Scalars by name.</strong> With <em>Scalar Name</em> empty, the result rewrites the current edge scalar. A name makes it a new scalar, made current, and keeps the one it replaces under that one’s name: this is how a quantity is carried into a later step. Every edge scalar reads in expressions by its name, the current one also as <code class="docutils literal notranslate"><span class="pre">eq</span></code>, so <code class="docutils literal notranslate"><span class="pre">height</span> <span class="pre">/</span> <span class="pre">bbdiag</span></code> reads the scalar named <code class="docutils literal notranslate"><span class="pre">height</span></code> whether it is current or not.</p>
 <p><strong>Variables.</strong> Evaluated once per edge of the polyline: the endpoints (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a1</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>), the edge’s own <code class="docutils literal notranslate"><span class="pre">er</span> <span class="pre">eg</span> <span class="pre">eb</span> <span class="pre">ea</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ei</span></code>, <code class="docutils literal notranslate"><span class="pre">esel</span></code>, its length <code class="docutils literal notranslate"><span class="pre">elen</span></code>, midpoint <code class="docutils literal notranslate"><span class="pre">emx</span> <span class="pre">emy</span> <span class="pre">emz</span></code> and direction <code class="docutils literal notranslate"><span class="pre">edx</span> <span class="pre">edy</span> <span class="pre">edz</span></code>, the position along the edge’s chain <code class="docutils literal notranslate"><span class="pre">es</span> <span class="pre">earc</span> <span class="pre">eidx</span> <span class="pre">ech</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -1615,16 +1551,16 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <span id="compute-face-scalar-by-expression"></span><h2>Compute Face Scalar by Expression<a class="headerlink" href="#filter-compute-face-scalar-by-expression" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.expression</p>
-<p>Computes per-face scalar quality from an expression.</p>
+<p>Computes a per-face scalar from an expression.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.compute_face_scalar_by_expression">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_face_scalar_by_expression</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_face_scalar_by_expression" title="Link to this definition">¶</a></dt>
-<dd><p>Quality function using muparser to generate new Quality for every face<br />
-Insert three function each one for quality of the three vertex of a face</p>
+<dd><p>Scalar function using muparser to write one value per face. Feed the result to <em>Colorize Faces by Scalar</em>, or tick <em>Also Bake To Color</em> here to do both in one step.</p>
+<p><strong>Scalars by name.</strong> With <em>Scalar Name</em> empty, the result rewrites the current face scalar. A name makes it a new scalar, made current, and keeps the one it replaces under that one’s name: this is how a quantity is carried into a later step. Every face scalar reads in expressions by its name, the current one also as <code class="docutils literal notranslate"><span class="pre">fq</span></code>, so <code class="docutils literal notranslate"><span class="pre">height</span> <span class="pre">/</span> <span class="pre">bbdiag</span></code> reads the scalar named <code class="docutils literal notranslate"><span class="pre">height</span></code> whether it is current or not.</p>
 <p><strong>Variables.</strong> Evaluated once per face: the corners (<code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z2</span></code>, <code class="docutils literal notranslate"><span class="pre">nx0</span> <span class="pre">…</span> <span class="pre">nz2</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">…</span> <span class="pre">a2</span></code>, <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span> <span class="pre">q2</span></code>), the face’s own <code class="docutils literal notranslate"><span class="pre">fnx</span> <span class="pre">fny</span> <span class="pre">fnz</span></code>, <code class="docutils literal notranslate"><span class="pre">fr</span> <span class="pre">fg</span> <span class="pre">fb</span> <span class="pre">fa</span></code>, <code class="docutils literal notranslate"><span class="pre">fq</span></code>, <code class="docutils literal notranslate"><span class="pre">fi</span></code>, <code class="docutils literal notranslate"><span class="pre">fsel</span></code>, and the bounding box are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
-<li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">x0+y0+z0</span></code>) — Expression for quality output.</p></li>
+<li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">x0+y0+z0</span></code>) — Expression evaluated per face; its value becomes the face scalar.</p></li>
 <li><p><strong>name</strong> (<em>string</em>, default: ``) — Empty, the expression rewrites the current face scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.</p></li>
 <li><p><strong>normalize</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Normalize computed quality into range [0, 1].</p></li>
 <li><p><strong>map</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Also write a per-face color ramp. Disabled by default because MeshLab automatically switches to face-quality visualization after the quality is computed.</p></li>
@@ -2011,15 +1947,16 @@ Insert three function each one for quality of the three vertex of a face</p>
 <span id="compute-vertex-scalar-by-expression"></span><h2>Compute Vertex Scalar by Expression<a class="headerlink" href="#filter-compute-vertex-scalar-by-expression" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.expression</p>
-<p>Computes per-vertex scalar quality from an expression.</p>
+<p>Computes a per-vertex scalar from an expression.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.compute_vertex_scalar_by_expression">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_vertex_scalar_by_expression</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_vertex_scalar_by_expression" title="Link to this definition">¶</a></dt>
-<dd><p>Quality function using muparser to generate new Quality for every vertex</p>
+<dd><p>Scalar function using muparser to write one value per vertex. Feed the result to <em>Colorize Vertices by Scalar</em>, or tick <em>Also Bake To Color</em> here to do both in one step.</p>
+<p><strong>Scalars by name.</strong> With <em>Scalar Name</em> empty, the result rewrites the current vertex scalar. A name makes it a new scalar, made current, and keeps the one it replaces under that one’s name: this is how a quantity is carried into a later step. Every vertex scalar reads in expressions by its name, the current one also as <code class="docutils literal notranslate"><span class="pre">q</span></code>, so <code class="docutils literal notranslate"><span class="pre">height</span> <span class="pre">/</span> <span class="pre">bbdiag</span></code> reads the scalar named <code class="docutils literal notranslate"><span class="pre">height</span></code> whether it is current or not.</p>
 <p><strong>Variables.</strong> Evaluated once per vertex: <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span></code>, <code class="docutils literal notranslate"><span class="pre">nx</span> <span class="pre">ny</span> <span class="pre">nz</span></code>, <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">g</span> <span class="pre">b</span> <span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">vi</span></code>, <code class="docutils literal notranslate"><span class="pre">vsel</span></code> and the bounding box (<code class="docutils literal notranslate"><span class="pre">zmin</span></code>, <code class="docutils literal notranslate"><span class="pre">zdim</span></code>, <code class="docutils literal notranslate"><span class="pre">bbdiag</span></code>, …) are available. The full list of variables and functions is in the <a class="reference external" href="https://cnr-isti-vclab.github.io/meshlab2/expressions.html">expression reference</a>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
-<li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">vi</span></code>) — Expression for quality output.</p></li>
+<li><p><strong>q</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">vi</span></code>) — Expression evaluated per vertex; its value becomes the vertex scalar.</p></li>
 <li><p><strong>name</strong> (<em>string</em>, default: ``) — Empty, the expression rewrites the current vertex scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.</p></li>
 <li><p><strong>normalize</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Normalize computed quality into range [0, 1].</p></li>
 <li><p><strong>map</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Also write a per-vertex color ramp. Disabled by default because MeshLab automatically switches to vertex-quality visualization after the quality is computed.</p></li>
@@ -10401,24 +10338,12 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.define_custom_edge_point_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_edge_point_attribute()</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#filter-define-custom-edge-scalar-attribute">Define Custom Edge Scalar Attribute</a><ul>
-<li><a class="reference internal" href="#meshlab.ms.define_custom_edge_scalar_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_edge_scalar_attribute()</span></code></a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#filter-define-custom-face-point-attribute">Define Custom Face Point Attribute</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.define_custom_face_point_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_face_point_attribute()</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#filter-define-custom-face-scalar-attribute">Define Custom Face Scalar Attribute</a><ul>
-<li><a class="reference internal" href="#meshlab.ms.define_custom_face_scalar_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_face_scalar_attribute()</span></code></a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#filter-define-custom-vertex-point-attribute">Define Custom Vertex Point Attribute</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.define_custom_vertex_point_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_vertex_point_attribute()</span></code></a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#filter-define-custom-vertex-scalar-attribute">Define Custom Vertex Scalar Attribute</a><ul>
-<li><a class="reference internal" href="#meshlab.ms.define_custom_vertex_scalar_attribute"><code class="docutils literal notranslate"><span class="pre">ms.define_custom_vertex_scalar_attribute()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-compute-face-normals">Compute Face Normals</a><ul>

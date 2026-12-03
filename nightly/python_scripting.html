@@ -324,7 +324,10 @@ side. Both execute in the same <code class="docutils literal notranslate"><span 
 script remain available at the console prompt and vice versa.</p>
 <p>Useful entry points:</p>
 <ul class="simple">
-<li><p>Run the editor contents with the <code class="docutils literal notranslate"><span class="pre">Run</span></code> button or <code class="docutils literal notranslate"><span class="pre">Ctrl+Enter</span></code> / <code class="docutils literal notranslate"><span class="pre">Cmd+Return</span></code>.</p></li>
+<li><p>Run the editor contents with the <code class="docutils literal notranslate"><span class="pre">Run</span></code> button or <code class="docutils literal notranslate"><span class="pre">Ctrl+Enter</span></code> / <code class="docutils literal notranslate"><span class="pre">Cmd+Return</span></code>.
+The console reports the script’s starting working directory and whether it
+finished or failed. Relative paths such as <code class="docutils literal notranslate"><span class="pre">cubes_offset.mlp</span></code> resolve from
+the working directory. Use an absolute path to choose the exact destination.</p></li>
 <li><p>Use the console for quick one-line calls and Up/Down history navigation.</p></li>
 <li><p>Use the filter panel’s copy-to-console action when you need exact parameter ids.</p></li>
 <li><p>Use the undo graph’s <code class="docutils literal notranslate"><span class="pre">Generate</span> <span class="pre">Python</span> <span class="pre">Script</span></code> command to export the current

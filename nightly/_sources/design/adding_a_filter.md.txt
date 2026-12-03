@@ -448,7 +448,8 @@ up front, or with a `success = false` result that says why.
   "scalarOutputs": { "vertex": "geodesic_distance" }
   ```
 
-  A value is a lowercase snake_case name; or `{ "parameter": "CurvatureType", "names":
+  A value is a lowercase snake_case name, and not an expression variable (`q`, `fi`, `elen`,
+  …: `MeshScalars::isValidName`, which tier 1 checks); or `{ "parameter": "CurvatureType", "names":
   { "mean": "mean_curvature", ... } }`, a name for every option of an enum parameter, or for
   `"true"` and `"false"` of a bool one (`SignedDist`: `signed_distance_to_reference`,
   `distance_to_reference`) -- an option that writes nothing to that element is `@current`
@@ -457,7 +458,7 @@ up front, or with a `success = false` result that says why.
   `@scratch` for a filter that only borrows `Q()` as working storage -- it then does **not**
   declare the code, and the framework puts the user's scalar back after the run;
   `@parameter:<id>` for a name the user types in a string parameter (an empty one is
-  `@current`), checked as an identifier before the run; `@result` when the name depends on
+  `@current`), checked by the same rule before the run; `@result` when the name depends on
   more than one parameter or on another layer -- the filter returns it in
   `MeshFilterRunResult::scalarNames`, keyed by element, a name or `@current` (the two
   attribute transfers take the source layer's name, `MeshScalars::currentName`). Do not

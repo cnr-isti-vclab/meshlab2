@@ -280,7 +280,11 @@ edge – and one of each kind is <strong>current</strong>: VCGLib’s <code clas
 <code class="docutils literal notranslate"><span class="pre">MeshEntry::currentScalarNames</span></code>. An empty name reads as <code class="docutils literal notranslate"><span class="pre">quality</span></code>, the name of a scalar a file
 brought or a filter left on a layer it created. The others are VCGLib named float attributes of
 their element, and a name is stored once: the current scalar is never also an attribute.
-Everything that reads the scalar – filters, the renderer, the histogram – reads the current
+A name is an identifier and not an expression variable (<code class="docutils literal notranslate"><span class="pre">MeshScalars::isValidName</span></code>), because
+the expression filters read every scalar by its name: the current one under its name as well
+as <code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">fq</span></code> or <code class="docutils literal notranslate"><span class="pre">eq</span></code>, the stored ones with the other attributes. <code class="docutils literal notranslate"><span class="pre">MeshScalars::isExpressionVariable</span></code>
+lists the variables and the parser’s two constants; the descriptor tests hold it to the plugins’
+<code class="docutils literal notranslate"><span class="pre">DefineVar</span></code> calls. Everything that reads the scalar – filters, the renderer, the histogram – reads the current
 one, as before; files and Python reach the others by name (below). <code class="docutils literal notranslate"><span class="pre">MeshScalars</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/meshscalars.h</span></code>) is the one place that lists,
 swaps (<code class="docutils literal notranslate"><span class="pre">makeCurrent</span></code>), renames and removes them; an attribute counts as a scalar by the type
 VCGLib recorded at its creation, since VCGLib’s own lookup matches an int or a color by size.
@@ -317,7 +321,7 @@ layer, not a copy of the mesh.</p>
 in <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext::currentScalarNames</span></code> (and <code class="docutils literal notranslate"><span class="pre">MeshIOSceneLayer</span></code>’s) on the way in, in
 <code class="docutils literal notranslate"><span class="pre">MeshIOSaveOptions::currentScalarNames</span></code> (and <code class="docutils literal notranslate"><span class="pre">MeshIOSceneLayerView</span></code>’s), filled by the Document,
 on the way out; the stored ones are the mesh’s float attributes either way.
-<code class="docutils literal notranslate"><span class="pre">prepareImportedMesh</span></code> takes a file’s name only if it is an identifier no attribute of the
+<code class="docutils literal notranslate"><span class="pre">prepareImportedMesh</span></code> takes a file’s name only if it is a valid name no attribute of the
 element has, and otherwise logs it and keeps <code class="docutils literal notranslate"><span class="pre">quality</span></code>. One rule in every format: the save mask
 (<code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code>, <code class="docutils literal notranslate"><span class="pre">EQ</span></code>) decides whether the <em>current</em> scalar is written; the stored ones always are.</p>
 <ul class="simple">
@@ -327,8 +331,9 @@ scalar is a float property of its own name; a name VCGLib reads into a standard 
 (<code class="docutils literal notranslate"><span class="pre">quality</span></code>, <code class="docutils literal notranslate"><span class="pre">radius</span></code>, <code class="docutils literal notranslate"><span class="pre">red</span></code>, <code class="docutils literal notranslate"><span class="pre">nx</span></code> … – <code class="docutils literal notranslate"><span class="pre">ImporterPLY</span></code>’s <code class="docutils literal notranslate"><span class="pre">VertDesc</span></code> and <code class="docutils literal notranslate"><span class="pre">FaceDesc</span></code>) is written
 as <code class="docutils literal notranslate"><span class="pre">scalar_&lt;name&gt;</span></code>, and so is one that would read back as escaped. Reading, every numeric
 property of <code class="docutils literal notranslate"><span class="pre">vertex</span></code> and <code class="docutils literal notranslate"><span class="pre">face</span></code> that VCGLib leaves alone becomes a stored scalar, whatever its
-type, read as float; a name that is not an identifier is made one (<code class="docutils literal notranslate"><span class="pre">MeshScalars::nameFrom</span></code>),
-giving way to those that are. VCGLib reads at most 64 of them per element (<code class="docutils literal notranslate"><span class="pre">MAX_USER_DATA</span></code>)
+type, read as float; a name that is not valid is made one (<code class="docutils literal notranslate"><span class="pre">MeshScalars::nameFrom</span></code>: <code class="docutils literal notranslate"><span class="pre">_</span></code> for
+each character an identifier cannot hold, before a leading digit, after an expression
+variable), giving way to those that are. VCGLib reads at most 64 of them per element (<code class="docutils literal notranslate"><span class="pre">MAX_USER_DATA</span></code>)
 and the load says which it left out. Stored <em>edge</em> scalars are not written: <code class="docutils literal notranslate"><span class="pre">PlyInfo</span></code> has no
 edge properties, so a polyline layer saved in a project keeps only its current one.</p></li>
 <li><p><strong>LAS</strong> reads intensity as the current scalar <code class="docutils literal notranslate"><span class="pre">intensity</span></code>, and <code class="docutils literal notranslate"><span class="pre">scan_angle</span></code> and <code class="docutils literal notranslate"><span class="pre">gps_time</span></code>,

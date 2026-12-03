@@ -37,7 +37,11 @@ edge -- and one of each kind is **current**: VCGLib's `Q()`, present when `ioMas
 `MeshEntry::currentScalarNames`. An empty name reads as `quality`, the name of a scalar a file
 brought or a filter left on a layer it created. The others are VCGLib named float attributes of
 their element, and a name is stored once: the current scalar is never also an attribute.
-Everything that reads the scalar -- filters, the renderer, the histogram -- reads the current
+A name is an identifier and not an expression variable (`MeshScalars::isValidName`), because
+the expression filters read every scalar by its name: the current one under its name as well
+as `q`, `fq` or `eq`, the stored ones with the other attributes. `MeshScalars::isExpressionVariable`
+lists the variables and the parser's two constants; the descriptor tests hold it to the plugins'
+`DefineVar` calls. Everything that reads the scalar -- filters, the renderer, the histogram -- reads the current
 one, as before; files and Python reach the others by name (below). `MeshScalars` (`src/core/meshscalars.h`) is the one place that lists,
 swaps (`makeCurrent`), renames and removes them; an attribute counts as a scalar by the type
 VCGLib recorded at its creation, since VCGLib's own lookup matches an int or a color by size.
@@ -77,7 +81,7 @@ In files, the current scalar goes where each format keeps its one scalar, and it
 in `MeshIOLoadContext::currentScalarNames` (and `MeshIOSceneLayer`'s) on the way in, in
 `MeshIOSaveOptions::currentScalarNames` (and `MeshIOSceneLayerView`'s), filled by the Document,
 on the way out; the stored ones are the mesh's float attributes either way.
-`prepareImportedMesh` takes a file's name only if it is an identifier no attribute of the
+`prepareImportedMesh` takes a file's name only if it is a valid name no attribute of the
 element has, and otherwise logs it and keeps `quality`. One rule in every format: the save mask
 (`VQ`, `FQ`, `EQ`) decides whether the *current* scalar is written; the stored ones always are.
 
@@ -88,8 +92,9 @@ element has, and otherwise logs it and keeps `quality`. One rule in every format
   (`quality`, `radius`, `red`, `nx` ... -- `ImporterPLY`'s `VertDesc` and `FaceDesc`) is written
   as `scalar_<name>`, and so is one that would read back as escaped. Reading, every numeric
   property of `vertex` and `face` that VCGLib leaves alone becomes a stored scalar, whatever its
-  type, read as float; a name that is not an identifier is made one (`MeshScalars::nameFrom`),
-  giving way to those that are. VCGLib reads at most 64 of them per element (`MAX_USER_DATA`)
+  type, read as float; a name that is not valid is made one (`MeshScalars::nameFrom`: `_` for
+  each character an identifier cannot hold, before a leading digit, after an expression
+  variable), giving way to those that are. VCGLib reads at most 64 of them per element (`MAX_USER_DATA`)
   and the load says which it left out. Stored *edge* scalars are not written: `PlyInfo` has no
   edge properties, so a polyline layer saved in a project keeps only its current one.
 - **LAS** reads intensity as the current scalar `intensity`, and `scan_angle` and `gps_time`,

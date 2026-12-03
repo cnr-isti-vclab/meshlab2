@@ -252,10 +252,10 @@ the user can see listed but cannot draw, chart, select by, save or reach from Py
 proposal makes them one thing: <strong>a layer holds any number of named scalars per element kind,
 and one of each kind is current.</strong> The current one is what every filter, the renderer and the
 histogram already read, so almost none of them change.</p>
-<p>Status: <strong>stages 1, 2 and 3 implemented</strong> (2026-12-02, 2026-12-03), as described in
-<a class="reference internal" href="../data_model.html#named-scalars"><span class="std std-ref">Data Model</span></a> and recorded in §7; stage 4’s <code class="docutils literal notranslate"><span class="pre">name</span></code> parameter
-too; the rest of stage 4 not started. The direction (option B
-of three) and the four decisions at the end were taken on 2026-12-02.</p>
+<p>Status: <strong>all four stages implemented</strong> (2026-12-02, 2026-12-03), as described in
+<a class="reference internal" href="../data_model.html#named-scalars"><span class="std std-ref">Data Model</span></a> and <a class="reference internal" href="../../expressions.html#scalars-by-name"><span class="std std-ref">expressions.md</span></a>
+and recorded in §7. Left for later: the categorical flag and integer scalars of decision 2.
+The direction (option B of three) and the four decisions at the end were taken on 2026-12-02.</p>
 <p>See also: <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> (the undo attribute layers, custom attributes),
 <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a> (output codes, <code class="docutils literal notranslate"><span class="pre">requireVertexQuality</span></code>),
 <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a> (<code class="docutils literal notranslate"><span class="pre">scalar</span></code> user-facing, <code class="docutils literal notranslate"><span class="pre">quality</span></code> in code),
@@ -1106,6 +1106,35 @@ the field’s prototype with the value 0 and refuses limits that exclude it. The
 widened to hold 0.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">document.h</span></code> declares its signals with <code class="docutils literal notranslate"><span class="pre">Q_SIGNALS</span></code>, so that <code class="docutils literal notranslate"><span class="pre">io_usd</span></code>, built with
 <code class="docutils literal notranslate"><span class="pre">QT_NO_KEYWORDS</span></code> for LightUSD, can include <code class="docutils literal notranslate"><span class="pre">meshscalars.h</span></code>.</p></li>
+</ul>
+<p><strong>Stage 4 as built</strong> (2026-12-03): an expression reads every scalar by its name, and the
+three <em>Define Custom … Scalar Attribute</em> filters are gone. Where it settles or departs from §4.3,
+§4.5 and §6:</p>
+<ul class="simple">
+<li><p>The binder defines the current scalar’s name on the slot of <code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">fq</span></code> or <code class="docutils literal notranslate"><span class="pre">eq</span></code>, in every
+expression filter of that element, not only the scalar ones; the stored scalars were already
+bound with the other attributes. During a run that replaces the scalar, <code class="docutils literal notranslate"><span class="pre">Q()</span></code> still holds the
+one set aside, so <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code> reads the input, not the output being written.</p></li>
+<li><p>The list of expression variables moved from the plugin to <code class="docutils literal notranslate"><span class="pre">MeshScalars::isExpressionVariable</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">isValidName</span></code> refuses them, so the rule holds wherever a name is given: a manifest’s
+<code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code> (tier 1), a <code class="docutils literal notranslate"><span class="pre">&#64;parameter</span></code> name and <em>Rename Scalar</em> before the run, a file’s name
+on load. <code class="docutils literal notranslate"><span class="pre">nameFrom</span></code> appends <code class="docutils literal notranslate"><span class="pre">_</span></code> to a variable, so a PLY property <code class="docutils literal notranslate"><span class="pre">vi</span></code> loads as <code class="docutils literal notranslate"><span class="pre">vi_</span></code>. A tier-1
+test (<code class="docutils literal notranslate"><span class="pre">expressionVariablesCannotNameAScalar</span></code>) holds the list to the plugins’ <code class="docutils literal notranslate"><span class="pre">DefineVar</span></code> calls.</p></li>
+<li><p>The plugin’s list lacked the 18 edge variables (<code class="docutils literal notranslate"><span class="pre">elen</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">es</span></code> …) and muParser’s constants:
+an edge attribute called <code class="docutils literal notranslate"><span class="pre">elen</span></code> replaced the edge length in edge expressions, and an attribute
+called <code class="docutils literal notranslate"><span class="pre">_pi</span></code> made <code class="docutils literal notranslate"><span class="pre">DefineVar</span></code> throw, so every expression filter of that element failed on the
+layer with “an unknown error”. Both are in the list now, and the binder also skips names
+longer than muParser’s 100-character limit, which threw as well.</p></li>
+<li><p>Function names are not reserved: muParser reads a name followed by <code class="docutils literal notranslate"><span class="pre">(</span></code> as the function before
+it looks for a variable, so a scalar called <code class="docutils literal notranslate"><span class="pre">sum</span></code> leaves <code class="docutils literal notranslate"><span class="pre">sum(1,</span> <span class="pre">2)</span></code> alone. <code class="docutils literal notranslate"><span class="pre">rnd</span></code> and
+<code class="docutils literal notranslate"><span class="pre">randInt</span></code>, which the plugin’s list held, are names like any other now.</p></li>
+<li><p><em>Define Custom … Point Attribute</em> refuses the current scalar’s name too: <code class="docutils literal notranslate"><span class="pre">MeshScalars::store</span></code>
+replaces whatever attribute has the name it stores under, so the next swap would have erased
+the point attribute.</p></li>
+<li><p>Retiring the scalar filters changes what “define” did: the new scalar is made current, where
+the old filter left the current one alone. <em>Set Current Scalar</em> goes back to it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">perVertexVariablesReferenceMarkdown</span></code> and its three siblings, dead since the descriptors moved
+to JSON (<code class="docutils literal notranslate"><span class="pre">e17d1686</span></code>), are removed.</p></li>
 </ul>
 <p>Each stage is tested in its tier: the descriptor rule in tier 1; the smoke sweep already undoes
 and redoes every filter that changes the set of attribute names; behaviour (naming, swapping,

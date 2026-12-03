@@ -375,49 +375,31 @@ from the source and are not checked mechanically.</p>
 <td><p>per-wedge texture coordinates</p></td>
 <td><p>yes</p></td>
 </tr>
-<tr class="row-even"><td><p>Define Custom Vertex Scalar Attribute</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">define_custom_vertex_scalar_attribute</span></code></p></td>
-<td><p>vertex</p></td>
-<td><p>a named scalar attribute</p></td>
-<td><p>no</p></td>
-</tr>
-<tr class="row-odd"><td><p>Define Custom Face Scalar Attribute</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">define_custom_face_scalar_attribute</span></code></p></td>
-<td><p>face</p></td>
-<td><p>a named scalar attribute</p></td>
-<td><p>no</p></td>
-</tr>
-<tr class="row-even"><td><p>Define Custom Edge Scalar Attribute</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">define_custom_edge_scalar_attribute</span></code></p></td>
-<td><p>edge</p></td>
-<td><p>a named scalar attribute</p></td>
-<td><p>no</p></td>
-</tr>
-<tr class="row-odd"><td><p>Define Custom Vertex Point Attribute</p></td>
+<tr class="row-even"><td><p>Define Custom Vertex Point Attribute</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">define_custom_vertex_point_attribute</span></code></p></td>
 <td><p>vertex</p></td>
 <td><p>a named 3D point attribute</p></td>
 <td><p>no</p></td>
 </tr>
-<tr class="row-even"><td><p>Define Custom Face Point Attribute</p></td>
+<tr class="row-odd"><td><p>Define Custom Face Point Attribute</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">define_custom_face_point_attribute</span></code></p></td>
 <td><p>face</p></td>
 <td><p>a named 3D point attribute</p></td>
 <td><p>no</p></td>
 </tr>
-<tr class="row-odd"><td><p>Define Custom Edge Point Attribute</p></td>
+<tr class="row-even"><td><p>Define Custom Edge Point Attribute</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">define_custom_edge_point_attribute</span></code></p></td>
 <td><p>edge</p></td>
 <td><p>a named 3D point attribute</p></td>
 <td><p>no</p></td>
 </tr>
-<tr class="row-even"><td><p>Create Isosurface from Expression</p></td>
+<tr class="row-odd"><td><p>Create Isosurface from Expression</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">create_isosurface_from_expression</span></code></p></td>
 <td><p>sample point</p></td>
 <td><p>a new mesh</p></td>
 <td><p>no</p></td>
 </tr>
-<tr class="row-odd"><td><p>Refine by User Expression</p></td>
+<tr class="row-even"><td><p>Refine by User Expression</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">refine_by_user_expression</span></code></p></td>
 <td><p>edge</p></td>
 <td><p>new vertices and faces</p></td>
@@ -542,7 +524,7 @@ coordinates (its transform is not applied):</p>
 <td><p>color, each from 0 to 255</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">q</span></code></p></td>
-<td><p>scalar</p></td>
+<td><p>the current scalar, also read under its name (<a class="reference internal" href="#scalars-by-name"><span class="xref myst">Scalars by name</span></a>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vi</span></code></p></td>
 <td><p>index of the vertex</p></td>
@@ -597,7 +579,7 @@ coordinates (its transform is not applied):</p>
 <td><p>the face’s own normal</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fq</span></code></p></td>
-<td><p>the face’s own scalar; 0 if the layer has none</p></td>
+<td><p>the face’s own current scalar, also read under its name; 0 if the layer has none</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fi</span></code></p></td>
 <td><p>index of the face</p></td>
@@ -650,7 +632,7 @@ face. What it adds is its own properties and a few quantities derived from the e
 <td><p>the edge’s own color</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eq</span></code></p></td>
-<td><p>the edge’s own scalar</p></td>
+<td><p>the edge’s own current scalar, also read under its name</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ei</span></code></p></td>
 <td><p>index of the edge</p></td>
@@ -697,29 +679,44 @@ box and no mesh to read.</p></li>
 <li><p><em><strong>Refine by User Expression</strong></em> has two formulas that see different things. The <strong>edge
 predicate</strong> sees the endpoints’ <code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">…</span> <span class="pre">z1</span></code>, <code class="docutils literal notranslate"><span class="pre">nx0</span> <span class="pre">…</span> <span class="pre">nz1</span></code>, <code class="docutils literal notranslate"><span class="pre">r0</span> <span class="pre">g0</span> <span class="pre">b0</span></code> and <code class="docutils literal notranslate"><span class="pre">r1</span> <span class="pre">g1</span> <span class="pre">b1</span></code>
 (no alpha), and <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">q1</span></code>. The <strong>split-point formulas</strong> see only <code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">y0</span> <span class="pre">z0</span> <span class="pre">x1</span> <span class="pre">y1</span> <span class="pre">z1</span></code>.
-Neither sees the bounding box or custom attributes. The predicate is tried with the
+Neither sees the bounding box, scalars by name or custom attributes. The predicate is tried with the
 endpoints in <strong>both</strong> orders and the edge is refined if either is true, so a predicate
 like <code class="docutils literal notranslate"><span class="pre">q0</span> <span class="pre">&gt;</span> <span class="pre">q1</span></code> matches every edge whose endpoints differ.</p></li>
 </ul>
 </section>
 </section>
+<section id="scalars-by-name">
+<h2>Scalars by name<a class="headerlink" href="#scalars-by-name" title="Link to this heading">¶</a></h2>
+<p>A layer can hold several scalars per element, each with a name: <code class="docutils literal notranslate"><span class="pre">height</span></code>, <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code>,
+a file’s <code class="docutils literal notranslate"><span class="pre">intensity</span></code>. One of them is current: the one <code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">fq</span></code> or <code class="docutils literal notranslate"><span class="pre">eq</span></code> reads, and the one
+the renderer and the scalar filters use. An expression reads <strong>every scalar by its name</strong>,
+the current one too, so <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span> <span class="pre">/</span> <span class="pre">bbdiag</span></code> means the same whether that scalar is
+current or not.</p>
+<p><em>Compute … Scalar by Expression</em> with a <strong>Scalar Name</strong> makes its result a new scalar of
+that name, made current; the one it replaces is kept under its own name. That is how a
+quantity is carried into a later step (see <a class="reference internal" href="#examples"><span class="xref myst">Examples</span></a>). With the name empty, the
+result rewrites the current scalar, which keeps its name. A current scalar nobody named, such
+as a file’s <code class="docutils literal notranslate"><span class="pre">quality</span></code> property, is called <code class="docutils literal notranslate"><span class="pre">quality</span></code>.</p>
+</section>
 <section id="custom-attributes">
 <h2>Custom attributes<a class="headerlink" href="#custom-attributes" title="Link to this heading">¶</a></h2>
-<p><em>Define Custom … Attribute</em> stores the result of a formula on every element under a name,
-and later expression filters can then read it <strong>by that name</strong>.</p>
-<ul class="simple">
-<li><p>A <strong>scalar</strong> attribute <code class="docutils literal notranslate"><span class="pre">height</span></code> is read as <code class="docutils literal notranslate"><span class="pre">height</span></code>.</p></li>
-<li><p>A <strong>point</strong> attribute <code class="docutils literal notranslate"><span class="pre">dir</span></code> is read as three variables, <code class="docutils literal notranslate"><span class="pre">dir_x</span></code>, <code class="docutils literal notranslate"><span class="pre">dir_y</span></code>, <code class="docutils literal notranslate"><span class="pre">dir_z</span></code>.</p></li>
-<li><p>An <strong>integer</strong> attribute, such as an identifier or a label from a file, is also read by
-its name. No filter writes one.</p></li>
-<li><p>A vertex attribute is seen by vertex filters, a face attribute by face filters and an
-edge attribute by edge filters, <strong>not across</strong>: a face filter that mentions a vertex
-attribute is refused with <code class="docutils literal notranslate"><span class="pre">Unexpected</span> <span class="pre">token</span></code>.</p></li>
-</ul>
-<p>A name may use letters, digits and underscores and must not start with a digit. A name that
-is already a variable (<code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">fi</span></code>, <code class="docutils literal notranslate"><span class="pre">zmid</span></code>, …) is refused when you define the attribute.
-An attribute that arrives some other way, from a file, with an unusable name is skipped
-without a message.</p>
+<p><em>Define Custom … Point Attribute</em> stores three formulas’ results on every element under a
+name, and later expression filters read it as three variables: a point attribute <code class="docutils literal notranslate"><span class="pre">dir</span></code> is
+<code class="docutils literal notranslate"><span class="pre">dir_x</span></code>, <code class="docutils literal notranslate"><span class="pre">dir_y</span></code>, <code class="docutils literal notranslate"><span class="pre">dir_z</span></code>. An <strong>integer</strong> attribute, such as an identifier or a label from
+a file, is read by its name too. No filter writes one.</p>
+<p>A vertex scalar or attribute is seen by vertex filters, a face one by face filters and an
+edge one by edge filters, <strong>not across</strong>: a face filter that mentions a vertex scalar is
+refused with <code class="docutils literal notranslate"><span class="pre">Unexpected</span> <span class="pre">token</span></code>.</p>
+</section>
+<section id="names">
+<h2>Names<a class="headerlink" href="#names" title="Link to this heading">¶</a></h2>
+<p>A name may use letters, digits and underscores, must not start with a digit, and must not
+be a variable of any element (<code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">fi</span></code>, <code class="docutils literal notranslate"><span class="pre">elen</span></code>, <code class="docutils literal notranslate"><span class="pre">zmid</span></code>, …) or a constant (<code class="docutils literal notranslate"><span class="pre">_pi</span></code>, <code class="docutils literal notranslate"><span class="pre">_e</span></code>): an
+expression would read the variable instead. A filter given such a name is refused before it
+changes anything. A scalar a file brings under such a name is renamed as it loads: <code class="docutils literal notranslate"><span class="pre">_</span></code>
+replaces each character a name cannot hold, goes before a leading digit (<code class="docutils literal notranslate"><span class="pre">2nd</span></code> becomes
+<code class="docutils literal notranslate"><span class="pre">_2nd</span></code>) and after a variable (<code class="docutils literal notranslate"><span class="pre">vi</span></code> becomes <code class="docutils literal notranslate"><span class="pre">vi_</span></code>). Any other attribute with an unusable
+name is skipped without a message.</p>
 </section>
 <section id="working-on-the-selection">
 <h2>Working on the selection<a class="headerlink" href="#working-on-the-selection" title="Link to this heading">¶</a></h2>
@@ -750,9 +747,9 @@ Blue <code class="docutils literal notranslate"><span class="pre">255-255*(z-zmi
 Expression</em>: Red <code class="docutils literal notranslate"><span class="pre">127.5*(fnx+1)</span></code>, Green <code class="docutils literal notranslate"><span class="pre">127.5*(fny+1)</span></code>, Blue <code class="docutils literal notranslate"><span class="pre">127.5*(fnz+1)</span></code>, Alpha <code class="docutils literal notranslate"><span class="pre">255</span></code>.</p>
 <p><strong>Mark the selected faces green, with the checkbox off.</strong> <em>Compute Face Color by
 Expression</em>: Red <code class="docutils literal notranslate"><span class="pre">0</span></code>, Green <code class="docutils literal notranslate"><span class="pre">fsel*255</span></code>, Blue <code class="docutils literal notranslate"><span class="pre">0</span></code>, Alpha <code class="docutils literal notranslate"><span class="pre">255</span></code>.</p>
-<p><strong>Carry a measurement into a later step.</strong> <em>Define Custom Vertex Scalar Attribute</em>: name
-<code class="docutils literal notranslate"><span class="pre">height</span></code>, formula <code class="docutils literal notranslate"><span class="pre">z-zmin</span></code>. Then <em>Compute Vertex Color by Expression</em>: Red <code class="docutils literal notranslate"><span class="pre">255*height/zdim</span></code>,
-Green <code class="docutils literal notranslate"><span class="pre">0</span></code>, Blue <code class="docutils literal notranslate"><span class="pre">0</span></code>, Alpha <code class="docutils literal notranslate"><span class="pre">255</span></code>.</p>
+<p><strong>Carry a measurement into a later step.</strong> <em>Compute Vertex Scalar by Expression</em>: Scalar
+Function <code class="docutils literal notranslate"><span class="pre">z-zmin</span></code>, Scalar Name <code class="docutils literal notranslate"><span class="pre">height</span></code>. Then <em>Compute Vertex Color by Expression</em>: Red
+<code class="docutils literal notranslate"><span class="pre">255*height/zdim</span></code>, Green <code class="docutils literal notranslate"><span class="pre">0</span></code>, Blue <code class="docutils literal notranslate"><span class="pre">0</span></code>, Alpha <code class="docutils literal notranslate"><span class="pre">255</span></code>.</p>
 <p><strong>Ripple a surface.</strong> <em>Compute Vertex Coordinates by Expression</em>: X <code class="docutils literal notranslate"><span class="pre">x</span></code>, Y <code class="docutils literal notranslate"><span class="pre">y</span></code>,
 Z <code class="docutils literal notranslate"><span class="pre">z+0.1*sin(10*x)</span></code>.</p>
 <p><strong>Refine only the upper half.</strong> <em>Refine by User Expression</em>: edge predicate
@@ -848,7 +845,9 @@ exist.</p></li>
 <li><a class="reference internal" href="#the-two-filters-that-are-different">The two filters that are different</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#scalars-by-name">Scalars by name</a></li>
 <li><a class="reference internal" href="#custom-attributes">Custom attributes</a></li>
+<li><a class="reference internal" href="#names">Names</a></li>
 <li><a class="reference internal" href="#working-on-the-selection">Working on the selection</a></li>
 <li><a class="reference internal" href="#examples">Examples</a></li>
 <li><a class="reference internal" href="#what-to-expect">What to expect</a></li>

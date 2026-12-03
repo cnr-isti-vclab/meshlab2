@@ -360,7 +360,7 @@ display name leads with a word that is not here.
 |---|---|---|
 | Mesh element | `vertex`, `face`, `edge`, `wedge` | `point` (for vertex), `triangle`, `corner` |
 | Per-element qualifier | `per-vertex`, `per-face`, `per-wedge`, `per-mesh` | `vertex-wise`, `PerVertex` in prose |
-| Per-element scalar attribute | `scalar` / `scalar field` (user-facing) · `quality` (code/API only). A layer holds several per element, each **named** (lowercase snake_case, a valid expression identifier, saying what the value is: `geodesic_distance`, `mean_curvature`); the one filters, the color map and the histogram read is **the current scalar** (2026-12-02, [Named Scalars](proposals/scalar_fields.md)) | `quality` in user-facing text, `value`; `active`, `selected` or `primary` scalar for the current one |
+| Per-element scalar attribute | `scalar` / `scalar field` (user-facing) · `quality` (code/API only). A layer holds several per element, each **named** (lowercase snake_case, a valid expression identifier and no expression variable, saying what the value is: `geodesic_distance`, `mean_curvature`); the one filters, the color map and the histogram read is **the current scalar** (2026-12-02, [Named Scalars](proposals/scalar_fields.md)) | `quality` in user-facing text, `value`; `active`, `selected` or `primary` scalar for the current one |
 | Texture coordinates | `UV` (user-facing), `texcoord` (code/API) | `tex coords`, `UVW`, `st` |
 | UV creation | `parametrization` | `parameterization`, `unwrapping` |
 | Connected piece of a UV layout (2026-10-01) | `UV island` — the faces reachable from one another across edges whose UVs agree on both sides, so the mesh borders and the UV seams bound it | `UV shell` |

@@ -7,10 +7,10 @@ proposal makes them one thing: **a layer holds any number of named scalars per e
 and one of each kind is current.** The current one is what every filter, the renderer and the
 histogram already read, so almost none of them change.
 
-Status: **stages 1, 2 and 3 implemented** (2026-12-02, 2026-12-03), as described in
-[Data Model](../data_model.md#named-scalars) and recorded in §7; stage 4's `name` parameter
-too; the rest of stage 4 not started. The direction (option B
-of three) and the four decisions at the end were taken on 2026-12-02.
+Status: **all four stages implemented** (2026-12-02, 2026-12-03), as described in
+[Data Model](../data_model.md#named-scalars) and [expressions.md](../../expressions.md#scalars-by-name)
+and recorded in §7. Left for later: the categorical flag and integer scalars of decision 2.
+The direction (option B of three) and the four decisions at the end were taken on 2026-12-02.
 
 See also: [Data Model](../data_model.md) (the undo attribute layers, custom attributes),
 [Adding a Filter](../adding_a_filter.md) (output codes, `requireVertexQuality`),
@@ -435,6 +435,35 @@ Found on the way, and fixed:
   widened to hold 0.
 - `document.h` declares its signals with `Q_SIGNALS`, so that `io_usd`, built with
   `QT_NO_KEYWORDS` for LightUSD, can include `meshscalars.h`.
+
+**Stage 4 as built** (2026-12-03): an expression reads every scalar by its name, and the
+three *Define Custom … Scalar Attribute* filters are gone. Where it settles or departs from §4.3,
+§4.5 and §6:
+
+- The binder defines the current scalar's name on the slot of `q`, `fq` or `eq`, in every
+  expression filter of that element, not only the scalar ones; the stored scalars were already
+  bound with the other attributes. During a run that replaces the scalar, `Q()` still holds the
+  one set aside, so `geodesic_distance` reads the input, not the output being written.
+- The list of expression variables moved from the plugin to `MeshScalars::isExpressionVariable`,
+  and `isValidName` refuses them, so the rule holds wherever a name is given: a manifest's
+  `scalarOutputs` (tier 1), a `@parameter` name and *Rename Scalar* before the run, a file's name
+  on load. `nameFrom` appends `_` to a variable, so a PLY property `vi` loads as `vi_`. A tier-1
+  test (`expressionVariablesCannotNameAScalar`) holds the list to the plugins' `DefineVar` calls.
+- The plugin's list lacked the 18 edge variables (`elen`, `eq`, `es` …) and muParser's constants:
+  an edge attribute called `elen` replaced the edge length in edge expressions, and an attribute
+  called `_pi` made `DefineVar` throw, so every expression filter of that element failed on the
+  layer with "an unknown error". Both are in the list now, and the binder also skips names
+  longer than muParser's 100-character limit, which threw as well.
+- Function names are not reserved: muParser reads a name followed by `(` as the function before
+  it looks for a variable, so a scalar called `sum` leaves `sum(1, 2)` alone. `rnd` and
+  `randInt`, which the plugin's list held, are names like any other now.
+- *Define Custom … Point Attribute* refuses the current scalar's name too: `MeshScalars::store`
+  replaces whatever attribute has the name it stores under, so the next swap would have erased
+  the point attribute.
+- Retiring the scalar filters changes what "define" did: the new scalar is made current, where
+  the old filter left the current one alone. *Set Current Scalar* goes back to it.
+- `perVertexVariablesReferenceMarkdown` and its three siblings, dead since the descriptors moved
+  to JSON (`e17d1686`), are removed.
 
 Each stage is tested in its tier: the descriptor rule in tier 1; the smoke sweep already undoes
 and redoes every filter that changes the set of attribute names; behaviour (naming, swapping,
