@@ -7,9 +7,9 @@ proposal makes them one thing: **a layer holds any number of named scalars per e
 and one of each kind is current.** The current one is what every filter, the renderer and the
 histogram already read, so almost none of them change.
 
-Status: **stages 1 and 2 implemented** (2026-12-02, 2026-12-03), as described in
+Status: **stages 1, 2 and 3 implemented** (2026-12-02, 2026-12-03), as described in
 [Data Model](../data_model.md#named-scalars) and recorded in §7; stage 4's `name` parameter
-too; stage 3 and the rest of stage 4 not started. The direction (option B
+too; the rest of stage 4 not started. The direction (option B
 of three) and the four decisions at the end were taken on 2026-12-02.
 
 See also: [Data Model](../data_model.md) (the undo attribute layers, custom attributes),
@@ -398,6 +398,43 @@ read under `QualityWeight` cannot be declared, since `requireVertexQuality` woul
 mesh without a scalar when the option is off; `SaveBarycentric`'s `NearestFaceIndex` and
 `NearestVertexIndex` float attributes are scalars by type but are not snake_case and are not
 in §4.5. The two TrueForm isocontour filters require a vertex scalar (§4.3).
+
+**Stage 3 as built** (2026-12-03): files and Python reach every scalar by name, as
+[Data Model](../data_model.md#named-scalars) describes. Where it settles or departs from §4.6:
+
+- PLY names the current scalar in a header comment (`comment current_vertex_scalar <name>`),
+  for which VCGLib's `PlyInfo` gained `comments`, written by `ExporterPLY`. Its values stay in
+  `quality`, so other tools still read them. A stored scalar whose name VCGLib reads into a
+  standard field, `quality` above all (a scalar the run kept under the default name), is
+  written as `scalar_<name>`.
+- PLY reads *every* numeric property VCGLib leaves alone, not only float ones: other tools'
+  files carry a return count as `uchar`, a simulation's field as `double`, a segment label as
+  `uint`. VCGLib's importer could not: it typed a user attribute by the file's type, so a
+  descriptor reading `double` into a float attribute wrote 8 bytes from a 4-byte value. It now
+  types it by the memory type, which plylib converts to.
+- Stored edge scalars are not written to PLY (no edge properties in `PlyInfo`), nor face
+  scalars to USD; USD is not read back. Decision 2 is left for later: the LAS integer fields
+  are still integer attributes.
+- The save mask governs only the current scalar; stored ones are always written, in every
+  format.
+- LAS and E57 find their fields by name, so the current scalar is written as intensity only
+  when no scalar is called that. Before, making `gps_time` current to look at it wrote GPS time
+  as intensity and left the GPS field out.
+
+Found on the way, and fixed:
+
+- `ExporterPLY::Save` takes the mesh non-const, so `PlyAttributeHelper` took its loading
+  constructor and left the const handles the writer reads null: any save of a named attribute
+  through `PlyInfo` dereferenced null, VCGLib's own `trimesh_attribute_ply` sample included
+  (SIGSEGV at its save; it runs to the end with the fix).
+- VCGLib's ASCII PLY writer printed named float attributes with `%f`, six decimals (2e-8 came
+  back 0), and printed the float temporary for two `double` properties; they are written as the
+  standard fields are, `%.*g` with the type's digits.
+- E57 export failed (`ErrorValueOutOfBounds`) whenever no intensity was 0: libE57Format builds
+  the field's prototype with the value 0 and refuses limits that exclude it. The limits are
+  widened to hold 0.
+- `document.h` declares its signals with `Q_SIGNALS`, so that `io_usd`, built with
+  `QT_NO_KEYWORDS` for LightUSD, can include `meshscalars.h`.
 
 Each stage is tested in its tier: the descriptor rule in tier 1; the smoke sweep already undoes
 and redoes every filter that changes the set of attribute names; behaviour (naming, swapping,

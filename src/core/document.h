@@ -577,7 +577,7 @@ public:
     CpuImageMemoryStats cpuImageMemoryStats() const;
     UndoMemoryStats undoMemoryStats() const;
 
-signals:
+Q_SIGNALS: // not `signals`: io_usd includes this header with QT_NO_KEYWORDS
     // A project load has put all its layers in. While it runs, meshAdded and its companions
     // are still emitted per layer, but views that rebuild themselves from the whole
     // document (the layer tree, the filter menus) wait for this instead: a rebuild that
@@ -689,7 +689,7 @@ private:
         QString selected;
     };
     ImportedTextureInfo prepareImportedMesh(MeshEntry &entry, const QString &filename, int loadMask,
-        const MeshIOMaterialSet &loadedMaterialSet);
+        const MeshIOMaterialSet &loadedMaterialSet, const std::array<QString, 3> &currentScalarNames);
     void logImportedMesh(const MeshEntry &entry, int loadMask, const ImportedTextureInfo &textures);
     // What a save hands an exporter for a layer: the texture assets with the file that holds
     // each image (none when no file does, and the exporter writes it), and the mask -- the one

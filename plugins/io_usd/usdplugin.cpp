@@ -6,6 +6,7 @@
 
 #include "meshioplugin.h"
 #include "meshiopluginmanager.h"
+#include "meshscalars.h"
 
 #include <vcg/complex/algorithms/clean.h>
 #include <vcg/complex/algorithms/polygon_support.h>
@@ -973,19 +974,30 @@ void writeMaterial(ln::LayerBuilder &b, const std::string &path, const std::stri
 // from faux edges as PLY's exporter does (VISITED is scratch state, FF adjacency enabled for
 // the save), each face with its representative triangle's color and texture slot, and the
 // edges as polylines, one curve per chain (Clean::EdgeMeshChains), so that a polyline's
-// vertices stay shared when it is read back.
+// vertices stay shared when it is read back. The vertex scalars come by name, the current one
+// (currentName, which the mask may leave out) first.
 struct LayerArrays
 {
     bool faces = false, faceColors = false, translucent = false;
-    std::vector<float> points, normals, colors, opacities, scalars, vertexSt, wedgeSt;
+    std::vector<float> points, normals, colors, opacities, vertexSt, wedgeSt;
+    std::vector<std::pair<QString, std::vector<float>>> scalars;
     std::vector<int32_t> counts, indices, faceSlot;
     std::vector<float> curvePoints, curveColors;
     std::vector<int32_t> curveCounts;
 };
 
-LayerArrays gatherLayer(VCGMesh &mesh, int mask)
+LayerArrays gatherLayer(VCGMesh &mesh, int mask, const QString &currentName)
 {
     LayerArrays a;
+    std::vector<MeshScalars::VertexField> scalarFields;
+    if ((mask & M::IOM_VERTQUALITY) && !currentName.isEmpty()) {
+        a.scalars.emplace_back(currentName, std::vector<float>());
+        scalarFields.push_back(MeshScalars::vertexField(mesh, currentName, currentName));
+    }
+    for (const QString &name : MeshScalars::storedNames(mesh, MeshScalars::Element::Vertex)) {
+        a.scalars.emplace_back(name, std::vector<float>());
+        scalarFields.push_back(MeshScalars::vertexField(mesh, QString(), name));
+    }
     a.faces = mesh.FN() > 0;
     const bool polygons = a.faces && (mask & M::IOM_BITPOLYGONAL);
     const bool vertexColors = (mask & M::IOM_VERTCOLOR) != 0;
@@ -1007,8 +1019,8 @@ LayerArrays gatherLayer(VCGMesh &mesh, int mask)
             a.opacities.push_back(v.cC()[3] / 255.0f);
             a.translucent |= v.cC()[3] < 255;
         }
-        if (mask & M::IOM_VERTQUALITY)
-            a.scalars.push_back(v.cQ());
+        for (size_t k = 0; k < scalarFields.size(); ++k)
+            a.scalars[k].second.push_back(scalarFields[k](v));
         if (vertexTexCoords)
             a.vertexSt.insert(a.vertexSt.end(), { v.cT().U(), v.cT().V() });
     }
@@ -1147,7 +1159,7 @@ void writeLayer(ln::LayerBuilder &b, const MeshIOSceneLayerView &view, int mask,
 {
     VCGMesh &mesh = *view.mesh;
     const MeshIOTextureContext *context = view.textures;
-    const LayerArrays a = gatherLayer(mesh, mask);
+    const LayerArrays a = gatherLayer(mesh, mask, view.currentScalarNames[size_t(MeshScalars::Element::Vertex)]);
     const uint16_t uniform = ln::PropSlot::kFlagUniform;
     const bool surface = a.faces || a.curveCounts.empty();
     const std::string name = primName(view.label, QStringLiteral("Mesh"), taken);
@@ -1198,9 +1210,15 @@ void writeLayer(ln::LayerBuilder &b, const MeshIOSceneLayerView &view, int mask,
                 ln::Value::MakeFloatCompArray(wedge ? a.wedgeSt : a.vertexSt, ln::TypeId::Texcoord2f, 2), "texCoord2f[]");
             setInterpolation(b, "primvars:st", wedge ? "faceVarying" : "vertex");
         }
-        if (!a.scalars.empty()) {
-            addTyped(b, "primvars:scalar", ln::Value::MakeFloatArray(a.scalars), "float[]");
-            setInterpolation(b, "primvars:scalar", "vertex");
+        // Each vertex scalar as a primvar of its name, which other tools import as an attribute
+        // of that name: scalar_<name> for the names of the primvars written above, and so that
+        // no two meet, for the names that start that way.
+        for (const auto &[scalarName, values] : a.scalars) {
+            static const QStringList standard { "displayColor", "displayOpacity", "st" };
+            const bool escape = standard.contains(scalarName) || scalarName.startsWith(QLatin1String("scalar_"));
+            const std::string primvar = "primvars:" + (escape ? "scalar_" + scalarName : scalarName).toStdString();
+            addTyped(b, primvar, ln::Value::MakeFloatArray(values), "float[]");
+            setInterpolation(b, primvar, "vertex");
         }
 
         std::map<int, std::string> slotMaterial;
@@ -1368,6 +1386,7 @@ public:
         view.mask = options.mask;
         view.label = QFileInfo(filename).completeBaseName();
         view.textures = textureContext;
+        view.currentScalarNames = options.currentScalarNames;
         return writeStage(filename, { view }, options, cb, false);
     }
 

@@ -2,6 +2,7 @@
 
 #include "meshioplugin.h"
 #include "meshiopluginmanager.h"
+#include "meshscalars.h"
 
 #include <wrap/io_trimesh/export_obj.h>
 #include <wrap/io_trimesh/export_off.h>
@@ -24,6 +25,8 @@
 #include <cctype>
 #include <cstdio>
 #include <memory>
+#include <sstream>
+#include <string_view>
 
 namespace {
 constexpr int kErrSaveUnsupportedFormat = -1000;
@@ -34,12 +37,16 @@ constexpr int kErrSaveStlBase = -4000;
 constexpr int kErrSaveOffBase = -5000;
 constexpr int kErrPtxOpen = -6000;
 constexpr int kErrPtxRead = -6001;
+// A PLY load error of VCGLib's (ImporterPLY::ErrorMsg), encoded as the save errors are.
+constexpr int kErrLoadPlyBase = -7000;
 // The STL load option (loadParameters).
 constexpr auto kMergeDuplicateVertices = "mergeDuplicateVertices";
 // The PTX load options.
 constexpr auto kPtxPointsOnly = "pointsOnly";
 constexpr auto kPtxFlipFaces = "flipFaces";
 constexpr auto kPtxMaxAngle = "maxAngle";
+// What the scalar a PTX scan's fourth column becomes is called: the return's intensity.
+constexpr auto kPtxScalarName = "intensity";
 
 QString normalizedExtension(const QString &filename)
 {
@@ -187,6 +194,153 @@ int readPtxScans(const QString &filename, const MeshFilterParameterValues &optio
     loadMask = M::IOM_VERTCOORD | M::IOM_VERTCOLOR | M::IOM_VERTQUALITY
         | (info.pointsonly ? M::IOM_VERTNORMAL : M::IOM_FACEINDEX);
     return 0;
+}
+
+// ---- PLY scalars -------------------------------------------------------------------------
+// A PLY file keeps a layer's scalars (docs/design/data_model.md#named-scalars) as properties of
+// the vertex and face elements. The current scalar is the standard `quality` property, which
+// every PLY reader knows, and a header comment names it ("comment current_vertex_scalar
+// curvature") when it is not the default; edges have a current scalar too. Each stored scalar is
+// a float property of its own name. Reading, every numeric property VCGLib leaves alone becomes
+// a stored scalar: that is how files from other tools bring their per-element values.
+
+using PlyImporter = vcg::tri::io::ImporterPLY<VCGMesh>;
+using MeshScalars::Element;
+
+// "current_vertex_scalar": the header comment naming an element's current scalar.
+std::string currentScalarComment(Element element)
+{
+    return "current_" + MeshScalars::elementKey(element).toStdString() + "_scalar";
+}
+
+// Whether VCGLib's importer reads a property of this name into a standard field (ImporterPLY's
+// VertDesc and FaceDesc tables), whatever its type.
+bool isStandardPlyProperty(Element element, const std::string &name)
+{
+    const bool vertex = element == Element::Vertex;
+    const int count = vertex ? _VERTDESC_LAST_ : _FACEDESC_LAST_;
+    for (int i = 0; i < count; ++i)
+        if (name == (vertex ? PlyImporter::VertDesc(i) : PlyImporter::FaceDesc(i)).propname)
+            return true;
+    return false;
+}
+
+// A stored scalar is written under its name, unless VCGLib would read that property into a
+// standard field -- `quality`, the current scalar's, above all -- and then as scalar_<name>.
+// A name that would read back as escaped is escaped too, so the mapping goes both ways.
+constexpr std::string_view kEscapePrefix = "scalar_";
+bool needsEscape(Element element, const std::string &name)
+{
+    return isStandardPlyProperty(element, name)
+        || (name.rfind(kEscapePrefix, 0) == 0 && needsEscape(element, name.substr(kEscapePrefix.size())));
+}
+std::string plyPropertyName(Element element, const std::string &name)
+{
+    return needsEscape(element, name) ? std::string(kEscapePrefix) + name : name;
+}
+std::string scalarNameOfPlyProperty(Element element, const std::string &property)
+{
+    const std::string unescaped = property.rfind(kEscapePrefix, 0) == 0 ? property.substr(kEscapePrefix.size()) : std::string();
+    return !unescaped.empty() && needsEscape(element, unescaped) ? unescaped : property;
+}
+
+// Reads the header of a PLY file and sets info up to load its scalars: the names of the
+// current ones, from the comments, into context, and a float attribute on mesh, with its
+// descriptor, for every other numeric property of the vertex and face elements. A property
+// whose name is an identifier keeps it; the others are made one (MeshScalars::nameFrom) and
+// suffixed when that is taken, by another property or by the current scalar. VCGLib reads at
+// most MAX_USER_DATA bytes of them per element; the rest are left out, and context says so.
+void preparePlyScalars(const char *path, VCGMesh &mesh, vcg::tri::io::PlyInfo &info, MeshIOLoadContext &context)
+{
+    vcg::ply::PlyFile header;
+    if (header.Open(path, vcg::ply::PlyFile::MODE_READ) == -1)
+        return; // the importer reports it
+    for (const std::string &comment : header.comments) {
+        std::istringstream words(comment);
+        std::string key, name;
+        words >> key >> name;
+        for (Element element : MeshScalars::kElements)
+            if (key == currentScalarComment(element) && !name.empty())
+                context.currentScalarNames[size_t(element)] = QString::fromStdString(name);
+    }
+    // Every property VCGLib reads into a standard field is marked as stored (bestored).
+    for (int i = 0; i < _VERTDESC_LAST_; ++i)
+        header.AddToRead(PlyImporter::VertDesc(i));
+    for (int i = 0; i < _FACEDESC_LAST_; ++i)
+        header.AddToRead(PlyImporter::FaceDesc(i));
+
+    constexpr size_t kMaxScalars = MAX_USER_DATA / sizeof(float);
+    for (const vcg::ply::PlyElement &plyElement : header.elements) {
+        const bool vertex = plyElement.name == "vertex";
+        if (!vertex && plyElement.name != "face")
+            continue;
+        const Element element = vertex ? Element::Vertex : Element::Face;
+        // The current scalar's name, as the Document will take it (prepareImportedMesh).
+        QStringList taken;
+        for (const vcg::ply::PlyProperty &property : plyElement.props)
+            if (property.name == "quality" && property.bestored) {
+                const QString &named = context.currentScalarNames[size_t(element)];
+                taken << (MeshScalars::isValidName(named) ? named : QString::fromLatin1(MeshScalars::kDefaultName));
+            }
+        std::vector<std::pair<const vcg::ply::PlyProperty *, QString>> scalars;
+        for (const bool valid : { true, false })
+            for (const vcg::ply::PlyProperty &property : plyElement.props) {
+                const QString read = QString::fromStdString(scalarNameOfPlyProperty(element, property.name));
+                if (property.islist || property.bestored || MeshScalars::isValidName(read) != valid)
+                    continue;
+                const QString base = MeshScalars::nameFrom(read);
+                QString name = base;
+                for (int n = 2; taken.contains(name); ++n)
+                    name = QStringLiteral("%1_%2").arg(base).arg(n);
+                taken << name;
+                scalars.emplace_back(&property, name);
+            }
+        if (scalars.size() > kMaxScalars) {
+            QStringList skipped;
+            for (size_t i = kMaxScalars; i < scalars.size(); ++i)
+                skipped << QString::fromStdString(scalars[i].first->name);
+            context.messages << QObject::tr("Read %1 %2 scalars and left out the other %3: %4.")
+                                    .arg(kMaxScalars).arg(MeshScalars::elementLabel(element)).arg(skipped.size())
+                                    .arg(skipped.join(QStringLiteral(", ")));
+            scalars.resize(kMaxScalars);
+        }
+        for (const auto &[property, name] : scalars) {
+            const std::string key = name.toStdString();
+            const auto type = vcg::ply::PlyTypes(property->tipo);
+            if (vertex) {
+                vcg::tri::Allocator<VCGMesh>::GetPerVertexAttribute<float>(mesh, key);
+                info.addPerVertexScalarAttribute(key, type, property->name);
+                info.VertDescriptorVec.back().memtype1 = vcg::ply::T_FLOAT;
+            } else {
+                vcg::tri::Allocator<VCGMesh>::GetPerFaceAttribute<float>(mesh, key);
+                info.addPerFaceScalarAttribute(key, type, property->name);
+                info.FaceDescriptorVec.back().memtype1 = vcg::ply::T_FLOAT;
+            }
+        }
+    }
+}
+
+// The PLY save's header: the stored vertex and face scalars as float properties, and the names
+// of the current scalars it writes. Stored edge scalars are not written: VCGLib's PlyInfo has
+// no edge properties.
+void preparePlyScalarSave(const VCGMesh &mesh, int saveMask, const MeshIOSaveOptions &options,
+                          vcg::tri::io::PlyInfo &info)
+{
+    info.mask = saveMask;
+    for (Element element : { Element::Vertex, Element::Face })
+        for (const QString &name : MeshScalars::storedNames(mesh, element)) {
+            const std::string key = name.toStdString();
+            if (element == Element::Vertex)
+                info.AddPerVertexFloatAttribute(key, plyPropertyName(element, key));
+            else
+                info.AddPerFaceFloatAttribute(key, plyPropertyName(element, key));
+        }
+    for (Element element : MeshScalars::kElements) {
+        const QString &name = options.currentScalarNames[size_t(element)];
+        if ((saveMask & MeshScalars::ioMaskBit(element)) && !name.isEmpty()
+            && name != QLatin1String(MeshScalars::kDefaultName))
+            info.comments.push_back(currentScalarComment(element) + " " + name.toStdString());
+    }
 }
 
 bool saveWritesTextureReferences(int saveMask)
@@ -406,10 +560,12 @@ public:
     int load(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask,
         MeshIOMaterialSet *outMaterialSet, MeshIOLoadContext &context) const override
     {
-        if (normalizedExtension(filename) == QLatin1String("ptx")) {
+        const QString ext = normalizedExtension(filename);
+        if (ext == QLatin1String("ptx") || ext == QLatin1String("ply")) {
             if (outMaterialSet)
                 outMaterialSet->clear();
-            return loadPtx(filename, mesh, cb, outLoadMask, context);
+            return ext == QLatin1String("ply") ? loadPly(filename, mesh, cb, outLoadMask, context)
+                                               : loadPtx(filename, mesh, cb, outLoadMask, context);
         }
         const int err = MeshIOPlugin::load(filename, mesh, cb, outLoadMask, outMaterialSet, context);
         if (err != 0 || normalizedExtension(filename) != QLatin1String("stl")
@@ -432,9 +588,10 @@ public:
         int loadMask = 0;
         const QFileInfo fi(filename);
         const QString ext = fi.suffix().toLower();
-        if (ext == QLatin1String("ptx")) {
+        if (ext == QLatin1String("ptx") || ext == QLatin1String("ply")) {
             MeshIOLoadContext context;
-            return loadPtx(filename, mesh, cb, outLoadMask, context);
+            return ext == QLatin1String("ply") ? loadPly(filename, mesh, cb, outLoadMask, context)
+                                               : loadPtx(filename, mesh, cb, outLoadMask, context);
         }
         const QString previousCwd = QDir::currentPath();
         bool switchedCwd = false;
@@ -483,6 +640,7 @@ public:
             layer.mesh = std::move(scans[i]);
             layer.loadMask = loadMask;
             layer.label = QStringLiteral("%1 scan %2").arg(base).arg(i + 1);
+            layer.currentScalarNames[size_t(Element::Vertex)] = QString::fromLatin1(kPtxScalarName);
             layers.push_back(std::move(layer));
         }
         return 0;
@@ -549,12 +707,9 @@ public:
                 && !mesh.face.IsFFAdjacencyEnabled();
             if (restoreDisabledFF)
                 mesh.face.EnableFFAdjacency();
-            const int err = vcg::tri::io::ExporterPLY<VCGMesh>::Save(
-                mesh,
-                path,
-                saveMask,
-                options.binary,
-                cb);
+            vcg::tri::io::PlyInfo info;
+            preparePlyScalarSave(mesh, saveMask, options, info);
+            const int err = vcg::tri::io::ExporterPLY<VCGMesh>::Save(mesh, path, options.binary, info, cb);
             if (restoreDisabledFF)
                 mesh.face.DisableFFAdjacency();
             return reportTextures(encodeExporterError(kErrSavePlyBase, err));
@@ -605,6 +760,8 @@ public:
             return QObject::tr("Failed to write or copy one or more texture files");
 
         int exporterErr = 0;
+        if (decodeExporterError(errCode, kErrLoadPlyBase, &exporterErr))
+            return QString::fromLatin1(PlyImporter::ErrorMsg(exporterErr));
         if (decodeExporterError(errCode, kErrSavePlyBase, &exporterErr))
             return QString::fromLatin1(vcg::tri::io::ExporterPLY<VCGMesh>::ErrorMsg(exporterErr));
         if (decodeExporterError(errCode, kErrSaveObjBase, &exporterErr))
@@ -621,10 +778,26 @@ public:
     {
         if (normalizedExtension(filename) == QLatin1String("ptx"))
             return true;
+        if (int plyErr = 0; decodeExporterError(errCode, kErrLoadPlyBase, &plyErr))
+            return PlyImporter::ErrorCritical(plyErr);
         return vcg::tri::io::Importer<VCGMesh>::ErrorCritical(errCode);
     }
 
 private:
+    // VCGLib's importer, with the file's scalars (preparePlyScalars).
+    static int loadPly(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask,
+        MeshIOLoadContext &context)
+    {
+        const QByteArray path = QFile::encodeName(filename);
+        vcg::tri::io::PlyInfo info;
+        info.cb = cb;
+        preparePlyScalars(path.constData(), mesh, info, context);
+        const int err = PlyImporter::Open(mesh, path.constData(), info);
+        if (outLoadMask)
+            *outLoadMask = info.mask;
+        return encodeExporterError(kErrLoadPlyBase, err);
+    }
+
     // All the scans in one layer, as E57 does; sceneLayerCount says Import Layers reads them apart.
     static int loadPtx(const QString &filename, VCGMesh &mesh, vcg::CallBackPos *cb, int *outLoadMask,
         MeshIOLoadContext &context)
@@ -637,6 +810,7 @@ private:
         for (const auto &scan : scans)
             vcg::tri::Append<VCGMesh, VCGMesh>::Mesh(mesh, *scan);
         context.sceneLayerCount = int(scans.size());
+        context.currentScalarNames[size_t(Element::Vertex)] = QString::fromLatin1(kPtxScalarName);
         if (outLoadMask)
             *outLoadMask = loadMask;
         return 0;

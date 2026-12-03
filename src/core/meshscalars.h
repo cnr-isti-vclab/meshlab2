@@ -38,6 +38,9 @@ int ioMaskBit(Element element);
 
 // A name is an identifier, so that an expression can bind it as it is.
 bool isValidName(const QString &name);
+// A valid name for a scalar a file calls text: each character an identifier cannot hold becomes
+// '_', and a '_' goes first when text starts with a digit or is empty.
+QString nameFrom(const QString &text);
 
 bool hasCurrent(const Document::MeshEntry &entry, Element element);
 // The current scalar's name; empty when there is none.
@@ -57,6 +60,18 @@ void store(VCGMesh &mesh, Element element, const std::string &name, const std::v
 void removeStored(VCGMesh &mesh, Element element, const std::string &name);
 std::vector<float> currentValues(const VCGMesh &mesh, Element element);
 void setCurrentValues(VCGMesh &mesh, Element element, const std::vector<float> &values);
+
+// A vertex scalar a format writes to a field of its own, found by name as a save sees the layer:
+// the current one, in Q(), when currentName (MeshIOSaveOptions::currentScalarNames, empty when
+// the save leaves the current scalar out) is name, else the stored one. Absent when neither is.
+struct VertexField
+{
+    bool present = false;
+    bool current = false;
+    VCGMesh::PerVertexAttributeHandle<float> stored;
+    float operator()(const VCGVertex &v) { return current ? v.cQ() : stored[v]; }
+};
+VertexField vertexField(VCGMesh &mesh, const QString &currentName, const QString &name);
 
 // Make a stored scalar current: the current one, if any, is stored under its name. Fails, with
 // a message, on a name the element does not hold.

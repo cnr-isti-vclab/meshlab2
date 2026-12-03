@@ -1,5 +1,6 @@
 #include "pymesh.h"
 #include "document.h"
+#include "meshscalars.h"
 #include "vcgmesh.h"
 
 #include <QString>
@@ -7,6 +8,7 @@
 #include <cstdint>
 
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/vector.h>
 
 namespace nb = nanobind;
 
@@ -192,12 +194,47 @@ auto PyMesh::vertexColorMatrix() const -> nb::ndarray<nb::numpy, double, nb::sha
     });
 }
 
-auto PyMesh::vertexScalarArray() const -> nb::ndarray<nb::numpy, double, nb::shape<-1>>
+namespace {
+MeshScalars::Element scalarElement(const std::string &key)
 {
-    const auto &cm = this->cm();
-    return makeScalarArray(cm.VN(), [&cm](int i) {
-        return cm.vert[i].Q();
-    });
+    if (const auto element = MeshScalars::parseElement(QString::fromStdString(key)))
+        return *element;
+    throw nb::value_error(("element must be 'vertex', 'face' or 'edge', not '" + key + "'").c_str());
+}
+}
+
+auto PyMesh::scalarArray(const std::string &elementKey, const std::string &name) const
+    -> nb::ndarray<nb::numpy, double, nb::shape<-1>>
+{
+    const MeshScalars::Element element = scalarElement(elementKey);
+    const Document::MeshEntry &entry = m_doc->mesh(m_index);
+    const QString key = QString::fromStdString(name);
+    std::vector<float> values;
+    if (key.isEmpty() || key == MeshScalars::currentName(entry, element))
+        values = MeshScalars::currentValues(entry.mesh, element);
+    else if (MeshScalars::storedNames(entry.mesh, element).contains(key))
+        values = MeshScalars::storedValues(entry.mesh, element, name);
+    else
+        throw nb::value_error(("no " + elementKey + " scalar is called '" + name + "'; there are: "
+                               + MeshScalars::names(entry, element).join(QStringLiteral(", ")).toStdString())
+                                  .c_str());
+    const int n = element == MeshScalars::Element::Vertex ? entry.mesh.VN()
+        : element == MeshScalars::Element::Face           ? entry.mesh.FN()
+                                                          : entry.mesh.EN();
+    return makeScalarArray(n, [&values](int i) { return values[size_t(i)]; });
+}
+
+std::vector<std::string> PyMesh::scalarNames(const std::string &element) const
+{
+    std::vector<std::string> out;
+    for (const QString &name : MeshScalars::names(m_doc->mesh(m_index), scalarElement(element)))
+        out.push_back(name.toStdString());
+    return out;
+}
+
+std::string PyMesh::currentScalarName(const std::string &element) const
+{
+    return MeshScalars::currentName(m_doc->mesh(m_index), scalarElement(element)).toStdString();
 }
 
 auto PyMesh::faceNormalMatrix() const -> nb::ndarray<nb::numpy, double, nb::shape<-1, 3>>
@@ -284,7 +321,23 @@ void registerPyMesh(nb::module_ &m)
         .def("face_matrix", &PyMesh::faceMatrix)
         .def("vertex_normal_matrix", &PyMesh::vertexNormalMatrix)
         .def("vertex_color_matrix", &PyMesh::vertexColorMatrix)
-        .def("vertex_scalar_array", &PyMesh::vertexScalarArray)
+        .def("vertex_scalar_array",
+             [](const PyMesh &m, const std::string &name) { return m.scalarArray("vertex", name); },
+             nb::arg("name") = "",
+             "The values of the vertex scalar called name, one per vertex; of the current scalar "
+             "when name is empty.")
+        .def("face_scalar_array",
+             [](const PyMesh &m, const std::string &name) { return m.scalarArray("face", name); },
+             nb::arg("name") = "", "As vertex_scalar_array, one value per face.")
+        .def("edge_scalar_array",
+             [](const PyMesh &m, const std::string &name) { return m.scalarArray("edge", name); },
+             nb::arg("name") = "", "As vertex_scalar_array, one value per polyline edge.")
+        .def("scalar_names", &PyMesh::scalarNames, nb::arg("element") = "vertex",
+             "The names of the scalars of an element ('vertex', 'face' or 'edge'), the current "
+             "one first.")
+        .def("current_scalar_name", &PyMesh::currentScalarName, nb::arg("element") = "vertex",
+             "The name of the element's current scalar, the one filters and the renderer read; "
+             "empty when it has none.")
         .def("face_normal_matrix", &PyMesh::faceNormalMatrix)
         .def("face_color_matrix", &PyMesh::faceColorMatrix)
         .def("vertex_tex_coord_matrix", &PyMesh::vertexTexCoordMatrix)

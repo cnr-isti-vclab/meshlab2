@@ -181,7 +181,7 @@ wrong roughness from glTF; stage 3 added the channel (§6.1).
 | vertex normals | `normals`, vertex interpolation |
 | vertex or wedge texture coordinates | `primvars:st`, vertex or faceVarying |
 | vertex or face color | `primvars:displayColor` (and `displayOpacity`), vertex or uniform |
-| vertex scalar | `primvars:scalar`, float, vertex (by the vocabulary's user-facing word) |
+| vertex scalar | `primvars:<name>`, float, vertex, one per [named scalar](../data_model.md#named-scalars), the current one first (`primvars:scalar` until 2026-12) |
 | texture slots | one `UsdShadeMaterial` per slot with a `UsdPreviewSurface` and a `UsdUVTexture` per channel present (base color, normal, occlusion, roughness), bound by one `GeomSubset` per slot |
 | document unit | `metersPerUnit`; nothing authored while the unit is not set |
 | | `upAxis` `Y`, as MeshLab's default view shows the coordinates (decided 2026-11-28; stage 1 wrote `Z`). A Y-up stage read as it is comes back as it was; a Z-up stage read as it is comes back declared Y-up, until a layer records the frame it came from (5.3) |

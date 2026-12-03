@@ -2,6 +2,7 @@
 
 #include "meshioplugin.h"
 #include "meshiopluginmanager.h"
+#include "meshscalars.h"
 
 #include <wrap/io_trimesh/io_mask.h>
 
@@ -30,6 +31,8 @@ constexpr int kErrSaveUnsupportedFormat = -1000;
 constexpr int kErrSaveNoPoints = -1001;
 constexpr int kErrSaveWriteFailed = -1002;
 constexpr int kErrLoadLibrary = -5;
+// What the scalar read from a point's intensity is called, and the one written back to it.
+constexpr auto kIntensity = "intensity";
 
 QString normalizedExtension(const QString &filename)
 {
@@ -232,10 +235,15 @@ public:
     {
         if (outMaterialSet)
             outMaterialSet->clear();
-        const int err = loadOrReport(filename, mesh, cb, outLoadMask, context.origin);
+        int loadMask = 0;
+        const int err = loadOrReport(filename, mesh, cb, &loadMask, context.origin);
+        if (outLoadMask)
+            *outLoadMask = loadMask;
         // The E57 standard (ASTM E2807) has its Cartesian coordinates in meters.
         if (err == 0)
             context.unit = LengthUnit::Meter;
+        if (loadMask & vcg::tri::io::Mask::IOM_VERTQUALITY)
+            context.currentScalarNames[size_t(MeshScalars::Element::Vertex)] = QString::fromLatin1(kIntensity);
         return err;
     }
 
@@ -505,7 +513,14 @@ public:
 
         const bool exportColors = (saveMask & vcg::tri::io::Mask::IOM_VERTCOLOR) != 0;
         const bool exportNormals = (saveMask & vcg::tri::io::Mask::IOM_VERTNORMAL) != 0;
-        const bool exportIntensity = (saveMask & vcg::tri::io::Mask::IOM_VERTQUALITY) != 0;
+        // The scalar called intensity, current or stored, else the current one (which the mask
+        // may leave out).
+        const QString current = (saveMask & vcg::tri::io::Mask::IOM_VERTQUALITY)
+            ? options.currentScalarNames[size_t(MeshScalars::Element::Vertex)] : QString();
+        MeshScalars::VertexField intensityField = MeshScalars::vertexField(mesh, current, kIntensity);
+        if (!intensityField.present && !current.isEmpty())
+            intensityField.present = intensityField.current = true;
+        const bool exportIntensity = intensityField.present;
 
         size_t pointCount = 0;
         for (const auto &v : mesh.vert) {
@@ -581,7 +596,7 @@ public:
             }
 
             if (exportIntensity) {
-                const double q = double(v.cQ());
+                const double q = double(intensityField(v));
                 const double iq = std::isfinite(q) ? q : 0.0;
                 intensity[outIndex] = iq;
                 iMin = std::min(iMin, iq);
@@ -646,9 +661,12 @@ public:
             if (exportIntensity) {
                 data3D.pointFields.intensityField = true;
                 data3D.pointFields.intensityNodeType = e57::NumericalNodeType::Double;
+                // The data's range, widened to hold 0: libE57Format builds the field's prototype
+                // node with the value 0 and refuses limits that exclude it
+                // (ErrorValueOutOfBounds), so intensities from 10 to 50 could not be saved.
                 if (std::isfinite(iMin) && std::isfinite(iMax)) {
-                    data3D.intensityLimits.intensityMinimum = iMin;
-                    data3D.intensityLimits.intensityMaximum = iMax;
+                    data3D.intensityLimits.intensityMinimum = std::min(iMin, 0.0);
+                    data3D.intensityLimits.intensityMaximum = std::max(iMax, 0.0);
                 }
             }
 

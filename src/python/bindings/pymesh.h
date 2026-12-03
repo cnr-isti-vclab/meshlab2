@@ -4,6 +4,7 @@
 #include <nanobind/ndarray.h>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 class Document;
 class VCGMesh;
@@ -29,7 +30,10 @@ public:
     nb::ndarray<nb::numpy, int32_t, nb::shape<-1, 3>> faceMatrix() const;
     nb::ndarray<nb::numpy, double, nb::shape<-1, 3>> vertexNormalMatrix() const;
     nb::ndarray<nb::numpy, double, nb::shape<-1, 4>> vertexColorMatrix() const;
-    nb::ndarray<nb::numpy, double, nb::shape<-1>> vertexScalarArray() const;
+    // The values of the scalar called name, or of the current one when name is empty.
+    nb::ndarray<nb::numpy, double, nb::shape<-1>> scalarArray(const std::string &element, const std::string &name) const;
+    std::vector<std::string> scalarNames(const std::string &element) const;
+    std::string currentScalarName(const std::string &element) const;
     nb::ndarray<nb::numpy, double, nb::shape<-1, 3>> faceNormalMatrix() const;
     nb::ndarray<nb::numpy, double, nb::shape<-1, 4>> faceColorMatrix() const;
 

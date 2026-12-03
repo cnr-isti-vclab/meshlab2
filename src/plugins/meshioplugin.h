@@ -130,6 +130,12 @@ struct MeshIOSaveOptions
     // other format writes the coordinates as the layer holds them, relative to it.
     // Document::saveMesh fills it in.
     vcg::Point3d origin = vcg::Point3d(0, 0, 0);
+    // The names of the layer's current scalars -- the values in Q() -- indexed by
+    // MeshScalars::Element (vertex, face, edge): "quality" for one nobody named, empty for an
+    // element that has none. For the formats that can record them; the scalars that are not
+    // current are the mesh's named float attributes (MeshScalars::storedNames). Document::saveMesh
+    // fills it in.
+    std::array<QString, 3> currentScalarNames;
 };
 
 // What a load is told, and tells back, besides the mesh.
@@ -156,6 +162,12 @@ struct MeshIOLoadContext
     // of the file that load() has just merged into one. Above 1 the Document says that Import
     // Layers reads them apart.
     int sceneLayerCount = 0;
+    // Out: what the file calls the scalars it loaded into Q(), indexed by MeshScalars::Element
+    // (vertex, face, edge); empty for the default name, "quality". The scalars that are not
+    // current are loaded as named float attributes, under names that are identifiers
+    // (MeshScalars::isValidName). The Document refuses a current name that is not one, or that
+    // an attribute of the element already has.
+    std::array<QString, 3> currentScalarNames;
 };
 
 // Whether a box lies too far from zero for float coordinates: the float step at its centre is
@@ -230,6 +242,8 @@ struct MeshIOSceneLayer
     QMatrix4x4 transform;
     QString label;
     bool visible = true;
+    // As MeshIOLoadContext::currentScalarNames, for this layer.
+    std::array<QString, 3> currentScalarNames;
 };
 
 struct MeshIOTextureContext;
@@ -243,6 +257,8 @@ struct MeshIOSceneLayerView
     QMatrix4x4 transform;
     QString label;
     const MeshIOTextureContext *textures = nullptr;
+    // As MeshIOSaveOptions::currentScalarNames, for this layer.
+    std::array<QString, 3> currentScalarNames;
 };
 
 // Where the image file a mesh file names is (meshFilePath, the name as the file states it), or

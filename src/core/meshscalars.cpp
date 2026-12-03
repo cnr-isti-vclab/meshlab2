@@ -130,6 +130,16 @@ bool isValidName(const QString &name)
     return identifier.match(name).hasMatch();
 }
 
+QString nameFrom(const QString &text)
+{
+    static const QRegularExpression invalid(QStringLiteral("[^A-Za-z0-9_]"));
+    QString name = text;
+    name.replace(invalid, QStringLiteral("_"));
+    if (name.isEmpty() || name.front().isDigit())
+        name.prepend(QLatin1Char('_'));
+    return name;
+}
+
 bool hasCurrent(const Document::MeshEntry &entry, Element element)
 {
     return (entry.ioMask & ioMaskBit(element)) != 0;
@@ -233,6 +243,19 @@ void setCurrentValues(VCGMesh &mesh, Element element, const std::vector<float> &
         for (size_t i = 0; i < std::min(values.size(), elements.size()); ++i)
             elements[i].Q() = values[i];
     });
+}
+
+VertexField vertexField(VCGMesh &mesh, const QString &currentName, const QString &name)
+{
+    VertexField field;
+    const std::string key = name.toStdString();
+    if (!name.isEmpty() && currentName == name) {
+        field.present = field.current = true;
+    } else if (hasStored<Kind<Element::Vertex>>(mesh, key)) {
+        field.stored = Kind<Element::Vertex>::find(mesh, key);
+        field.present = true;
+    }
+    return field;
 }
 
 bool makeCurrent(Document::MeshEntry &entry, Element element, const QString &name, QString *error)

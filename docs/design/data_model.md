@@ -37,8 +37,8 @@ edge -- and one of each kind is **current**: VCGLib's `Q()`, present when `ioMas
 `MeshEntry::currentScalarNames`. An empty name reads as `quality`, the name of a scalar a file
 brought or a filter left on a layer it created. The others are VCGLib named float attributes of
 their element, and a name is stored once: the current scalar is never also an attribute.
-Everything that reads the scalar -- filters, the renderer, the histogram, PLY, Python -- reads the
-current one, as before. `MeshScalars` (`src/core/meshscalars.h`) is the one place that lists,
+Everything that reads the scalar -- filters, the renderer, the histogram -- reads the current
+one, as before; files and Python reach the others by name (below). `MeshScalars` (`src/core/meshscalars.h`) is the one place that lists,
 swaps (`makeCurrent`), renames and removes them; an attribute counts as a scalar by the type
 VCGLib recorded at its creation, since VCGLib's own lookup matches an int or a color by size.
 Integer attributes are not scalars yet (decision 2 of the
@@ -72,6 +72,37 @@ In undo the scalar attribute layer holds the current values and every named scal
 layer -- a scalar whose values equal the copy's of that name stores its name alone -- and the
 current names ride in `MeshSnapshot` by value. A swap, a rename or a removal therefore costs a
 layer, not a copy of the mesh.
+
+In files, the current scalar goes where each format keeps its one scalar, and its name travels
+in `MeshIOLoadContext::currentScalarNames` (and `MeshIOSceneLayer`'s) on the way in, in
+`MeshIOSaveOptions::currentScalarNames` (and `MeshIOSceneLayerView`'s), filled by the Document,
+on the way out; the stored ones are the mesh's float attributes either way.
+`prepareImportedMesh` takes a file's name only if it is an identifier no attribute of the
+element has, and otherwise logs it and keeps `quality`. One rule in every format: the save mask
+(`VQ`, `FQ`, `EQ`) decides whether the *current* scalar is written; the stored ones always are.
+
+- **PLY** (`io_vcg`) keeps the current scalar in the standard `quality` property, which every
+  PLY reader knows, and names it in a header comment, `comment current_vertex_scalar
+  curvature` (likewise `face` and `edge`), when it is not `quality`. A stored vertex or face
+  scalar is a float property of its own name; a name VCGLib reads into a standard field
+  (`quality`, `radius`, `red`, `nx` ... -- `ImporterPLY`'s `VertDesc` and `FaceDesc`) is written
+  as `scalar_<name>`, and so is one that would read back as escaped. Reading, every numeric
+  property of `vertex` and `face` that VCGLib leaves alone becomes a stored scalar, whatever its
+  type, read as float; a name that is not an identifier is made one (`MeshScalars::nameFrom`),
+  giving way to those that are. VCGLib reads at most 64 of them per element (`MAX_USER_DATA`)
+  and the load says which it left out. Stored *edge* scalars are not written: `PlyInfo` has no
+  edge properties, so a polyline layer saved in a project keeps only its current one.
+- **LAS** reads intensity as the current scalar `intensity`, and `scan_angle` and `gps_time`,
+  when its load options keep them, as stored ones. Saving finds each field's scalar by name, current or stored
+  (`MeshScalars::vertexField`); intensity, without a scalar of that name, is the current one
+  unless that is `scan_angle` or `gps_time`. **E57** and **PTX** read intensity as `intensity`
+  too, and E57 writes the scalar of that name, else the current one.
+- **USD** writes every vertex scalar as `primvars:<name>`, the current one first, and
+  `scalar_<name>` for `displayColor`, `displayOpacity`, `st` and the names that start that
+  way. It reads none back.
+- **Python**: `Mesh.vertex_scalar_array(name="")`, `face_scalar_array`, `edge_scalar_array`
+  (the current scalar for an empty name), `scalar_names(element)`, current first, and
+  `current_scalar_name(element)`.
 
 ## Raster Data Type
 
