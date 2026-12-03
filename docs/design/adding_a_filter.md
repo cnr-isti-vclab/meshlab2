@@ -455,7 +455,12 @@ up front, or with a `success = false` result that says why.
   there; or a rule: `@current` for an edit in place, which keeps the scalar's name;
   `@vertex` or `@face` for a transfer, which takes the name of that element's scalar;
   `@scratch` for a filter that only borrows `Q()` as working storage -- it then does **not**
-  declare the code, and the framework puts the user's scalar back after the run. Do not
+  declare the code, and the framework puts the user's scalar back after the run;
+  `@parameter:<id>` for a name the user types in a string parameter (an empty one is
+  `@current`), checked as an identifier before the run; `@result` when the name depends on
+  more than one parameter or on another layer -- the filter returns it in
+  `MeshFilterRunResult::scalarNames`, keyed by element, a name or `@current` (the two
+  attribute transfers take the source layer's name, `MeshScalars::currentName`). Do not
   name anything yourself: write `Q()` as before, and the framework keeps the scalar you
   replaced under its own name and gives yours the declared one. A filter that computes a
   second quantity alongside may store it with `MeshScalars::store` under the name other
@@ -463,9 +468,18 @@ up front, or with a `success = false` result that says why.
   over the copy the framework set aside under that name. One quantity has one name whichever
   backend computes it, so `geodesic_distance` from vcglib replaces `geodesic_distance` from
   libigl. Tier 1 fails a filter that declares `VQ`, `FQ` or `EQ` without naming it.
-  A code without an entry is named after the filter id until its manifest names it.
   `tests/test_filter_descriptors.cpp` checks the keys, the rules, the names and the option
-  tables.
+  tables. A `NewMeshes` filter declares no output code but one: a scalar code it names, when
+  it also writes the scalar of the layer it reads (*Sample Surface by Voronoi Relaxation*).
+
+  `scalarOutputs` is about the current layer. **A layer you create names its scalars
+  itself**, right after `addMesh`: `MeshScalars::nameCurrent(entry, element, name)` for a
+  quantity of its own (`hausdorff_distance`, a `circumradius` per face), or
+  `MeshScalars::carryNames(entry, { &source })` when its values are the source's, copied or
+  interpolated -- samples, a copy, a piece -- which keeps the source's names, and leaves one
+  unnamed where several sources disagree. Both do nothing on an element the layer has no
+  scalar for; a scalar left unnamed reads as `quality`. Do not set `IOM_*QUALITY` on a layer
+  whose `Q()` you did not fill: the scalar would be zeros under a name.
 - **Reuse vcglib** — the `vcglib/` submodule at the repo root — for all 3D
   computation.
 - **Parallelize heavy per-element loops** with `std::thread` when independent.

@@ -57,9 +57,12 @@ scalar change, so undo captures it. A failed run, or one that changed nothing, f
 The name can follow an enum or bool parameter, so *Compute Curvature (TrueForm)* leaves
 `mean_curvature` by default and `gaussian_curvature` when asked for that. `@current` -- edits
 in place, the scalar filters themselves, and an option that writes nothing to that element --
-leaves the names as the run left them. Two transfers that take the name from another layer
-declare none yet and are named after the filter id (proposal
-[§7](proposals/scalar_fields.md#7-staging)). *Set Current Scalar*,
+leaves the names as the run left them. A name can also come from a string parameter
+(`@parameter:name`, the expression filters) or from the run (`@result`,
+`MeshFilterRunResult::scalarNames`: the transfers, which take the source layer's name). A layer
+a filter creates is named by the filter, since there is no scalar to keep there:
+`MeshScalars::nameCurrent` for its own quantity, `carryNames` for values that are its sources'.
+*Set Current Scalar*,
 *Rename Scalar* and *Remove Scalar* (`filter_colorproc`) change the set, as filters so that each
 change is an undo step and a line in a script; removing the current scalar leaves the element
 without one.

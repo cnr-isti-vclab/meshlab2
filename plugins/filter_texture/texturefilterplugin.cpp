@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "meshioplugin.h"
 #include "src/core/pushpull.h"
 #include "rastering.h"
@@ -572,8 +573,10 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
             | Mask::IOM_FACENORMAL | (entry.ioMask & (Mask::IOM_VERTCOLOR | Mask::IOM_VERTQUALITY))
             | (par.gridStep > 0 ? Mask::IOM_BITPOLYGONAL : 0);  // the grid's quads, as faux diagonals
         const int newIndex = doc.addMesh(patch, {}, ioMask);
-        if (newIndex >= 0)
+        if (newIndex >= 0) {
             doc.mesh(newIndex).transform = entry.transform;  // a piece of the same surface, in its frame
+            MeshScalars::carryNames(doc.mesh(newIndex), { &entry });
+        }
         doc.finishFilterProgress(true, QObject::tr("Flattened the patch."));
 
         MeshFilterRunResult result;
@@ -1756,6 +1759,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         }
         Document::MeshEntry &outputEntry = doc.mesh(outputIndex);
         outputEntry.transform = outputTransform;
+        MeshScalars::carryNames(outputEntry, { &sourceEntry });  // the source, copied
 
         // The new layer reads the old images through the source's materials, and holds the packed
         // ones once resampled.

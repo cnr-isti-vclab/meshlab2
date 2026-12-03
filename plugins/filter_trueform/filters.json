@@ -672,7 +672,8 @@
       "outputDomain": "NewMeshes",
       "inputRequirements": {
         "requireVertices": true,
-        "requireFaces": true
+        "requireFaces": true,
+        "requireVertexQuality": true
       },
       "categories": [
         "Creation/Primitives"
@@ -1761,7 +1762,8 @@
       "outputDomain": "NewMeshes",
       "inputRequirements": {
         "requireVertices": true,
-        "requireFaces": true
+        "requireFaces": true,
+        "requireVertexQuality": true
       },
       "shortDescription": "Split the surface along contours of the vertex scalar field.",
       "longDescriptionMarkdown": "Cuts the surface along evenly spaced contours of the **per-vertex scalar field**, so the band between each pair of successive contour values becomes its own set of faces, with real edges along the boundaries.\n\nWhere *Create Polyline from Scalar Isocontour (TrueForm)* draws the contour lines, this one cuts the mesh at them: the bands are geometry, so they can be coloured separately, split into layers, exported, or measured. Contour a height field and you get terraces; contour a geodesic distance and you get rings you can separate.\n\nEvery band is kept, so the result is the whole surface cut up rather than a filtered part of it.\n\nCompute a scalar first — a constant field has nothing to cut along, and the filter says so.",

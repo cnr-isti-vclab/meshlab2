@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "textureassociationutils.h"
 #include <QFile>
 #include <QFileInfo>
@@ -97,6 +98,7 @@ void copyMaterialMetadata(const Document::MeshEntry &src, Document::MeshEntry &d
     dst.textureFilePaths = src.textureFilePaths;
     dst.materialSet = src.materialSet;
     dst.ioMask |= (src.ioMask & (Mask::IOM_WEDGTEXCOORD | Mask::IOM_VERTTEXCOORD | Mask::IOM_VERTCOLOR | Mask::IOM_FACECOLOR | Mask::IOM_VERTQUALITY | Mask::IOM_FACEQUALITY));
+    MeshScalars::carryNames(dst, { &src });
 }
 
 void rebuildNormalsAndBounds(VCGMesh &mesh)
@@ -773,6 +775,10 @@ MeshFilterRunResult LayerFilterPlugin::runFilter(
         const int newIndex = doc.addMesh(mergedMesh, {}, mergedMask);
         if (newIndex < 0)
             return fail(QObject::tr("Failed to create merged layer."));
+        std::vector<const Document::MeshEntry *> sources;
+        for (int index : sourceIndices)
+            sources.push_back(&doc.mesh(index));
+        MeshScalars::carryNames(doc.mesh(newIndex), sources);
         const std::uint64_t mergedMeshId = doc.mesh(newIndex).meshId;
         const QString mergedName = doc.mesh(newIndex).name;
         doc.mesh(newIndex).transform.setToIdentity();

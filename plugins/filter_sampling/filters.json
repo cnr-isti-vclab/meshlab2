@@ -835,7 +835,10 @@
         "VC",
         "VQ",
         "VS"
-      ]
+      ],
+      "scalarOutputs": {
+        "vertex": "@result"
+      }
     },
     {
       "id": "remesh_uniformly_by_volumetric_resampling",

@@ -677,6 +677,9 @@
         }
       ],
       "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@result"
+      },
       "referenceIds": []
     }
   ]

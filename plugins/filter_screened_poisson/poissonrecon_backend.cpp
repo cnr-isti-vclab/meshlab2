@@ -1,6 +1,7 @@
 #include "poissonrecon_backend.h"
 
 #include "document.h"
+#include "meshscalars.h"
 #include "poissonrecon_adapter.h"
 
 #include "Src/Geometry.h"
@@ -146,6 +147,7 @@ MeshFilterRunResult finalizeMeshResult(
     Document &doc,
     VCGMesh &outputMesh,
     bool preserveColor,
+    const QString &scalarName,
     const QString &finishMessage,
     const QStringList &infoMessages)
 {
@@ -168,6 +170,9 @@ MeshFilterRunResult finalizeMeshResult(
         doc.finishFilterProgress(false, message);
         return { false, false, message };
     }
+    // What the vertices carry: the density the level set was extracted at, or the source's
+    // level for an isosurface.
+    MeshScalars::nameCurrent(doc.mesh(newIndex), MeshScalars::Element::Vertex, scalarName);
 
     doc.finishFilterProgress(true, finishMessage);
     MeshFilterRunResult result;
@@ -1106,6 +1111,7 @@ MeshFilterRunResult runScreenedPoissonFilter(
         doc,
         outputMesh,
         preserveColor,
+        QStringLiteral("density"),
         mergeVisible
             ? QObject::tr("Reconstructed from %1 visible layers").arg(meshIndices.size())
             : QObject::tr("Reconstructed from the current layer"),
@@ -1247,6 +1253,7 @@ MeshFilterRunResult runSSDReconFilter(
         doc,
         outputMesh,
         preserveColor,
+        QStringLiteral("density"),
         mergeVisible
             ? QObject::tr("Reconstructed from %1 visible layers").arg(meshIndices.size())
             : QObject::tr("Reconstructed from the current layer"),
@@ -1308,7 +1315,8 @@ MeshFilterRunResult runIsosurfaceFromScalarFilter(Document &doc, int meshIndex, 
         return { false, false, message };
     }
     MeshFilterRunResult result = finalizeMeshResult(
-        doc, outputMesh, false, QObject::tr("Created the isosurface"),
+        doc, outputMesh, false, MeshScalars::currentName(doc.mesh(meshIndex), MeshScalars::Element::Vertex),
+        QObject::tr("Created the isosurface"),
         { QObject::tr("Fitted the scalar of %1 vertices of '%2' with an octree of depth %3, and extracted the "
                       "isosurface at %4: %5 vertices, %6 faces.")
               .arg(positions.size()).arg(doc.mesh(meshIndex).name).arg(depth).arg(isoValue)
@@ -1367,6 +1375,9 @@ MeshFilterRunResult runScalarTransferFilter(Document &doc, int targetIndex, int 
     if (outside > 0)
         result.infoMessages << QObject::tr("%1 vertices lie outside the region the fit spans and kept their scalar.").arg(outside);
     result.visualizationHints.push_back({ targetIndex, MeshFilterVisualizationAttribute::VertexQuality });
+    // The values are the source's scalar, so the target's takes its name ("@result").
+    if (const QString name = MeshScalars::currentName(source, MeshScalars::Element::Vertex); !name.isEmpty())
+        result.scalarNames[QStringLiteral("vertex")] = name;
     result.outputValues["vertices_set"] = qlonglong(set);
     result.outputValues["vertices_outside"] = qlonglong(outside);
     return result;

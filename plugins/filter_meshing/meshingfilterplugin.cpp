@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "uvlayer.h"
 #include <QVector3D>
 #include <wrap/io_trimesh/io_mask.h>
@@ -1077,7 +1078,9 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             }
             vcg::tri::UpdateBounding<VCGMesh>::Box(output);
             vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(output);
-            const int newIndex = doc.addMesh(output, {}, entry.ioMask);
+            // VCGLib's clustering cells keep no scalar: the result would hold zeros.
+            const int newIndex = doc.addMesh(
+                output, {}, entry.ioMask & ~(Mask::IOM_VERTQUALITY | Mask::IOM_FACEQUALITY | Mask::IOM_EDGEQUALITY));
             if (newIndex >= 0)
                 doc.mesh(newIndex).transform = doc.mesh(ci).transform;  // in the frame of the layer it came from
             return success(true,
@@ -2042,6 +2045,7 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             const int newIndex = doc.addMesh(unrolled, {}, ioMask);
             if (newIndex < 0)
                 return fail(QObject::tr("Failed to add unrolled mesh layer."));
+            MeshScalars::carryNames(doc.mesh(newIndex), { &doc.mesh(ci) });  // the source's elements, copied
             return success(true, { QObject::tr("Created unrolled mesh layer.") }, { newIndex });
         }
 
@@ -2330,6 +2334,7 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             if (idx < 0)
                 return fail(QObject::tr("Failed to create the Reeb graph layer."));
             doc.mesh(idx).transform = doc.mesh(ci).transform;  // in the frame of the layer it came from
+            MeshScalars::carryNames(doc.mesh(idx), { &doc.mesh(ci) });  // a node holds the function's value
             MeshFilterRunResult r = success(true, {
                 QObject::tr("Reeb graph: %1 nodes, %2 arcs, %3 independent cycles (the genus, on a closed surface).")
                     .arg(graph.VN()).arg(graph.EN()).arg(cycles) }, { idx });
@@ -2407,6 +2412,7 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
                 if (idx < 0)
                     return fail(QObject::tr("Failed to create the %1 loop layer.").arg(name));
                 doc.mesh(idx).transform = doc.mesh(ci).transform;  // in the frame of the layer it came from
+                MeshScalars::nameCurrent(doc.mesh(idx), MeshScalars::Element::Edge, QStringLiteral("loop_index"));
                 created << idx;
                 info << QObject::tr("%1 %2 loop(s), length %3 to %4.")
                             .arg(family->size()).arg(name)
@@ -2551,6 +2557,7 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             if (idx < 0)
                 return fail(QObject::tr("Failed to create the seam polyline layer."));
             doc.mesh(idx).transform = doc.mesh(ci).transform;  // in the frame of the layer it came from
+            MeshScalars::nameCurrent(doc.mesh(idx), MeshScalars::Element::Edge, QStringLiteral("seam_discrepancy"));
             QStringList info;
             info << QObject::tr("%1 seam edge(s) of the %2 the UV cut.").arg(int(seamCount)).arg(seams.found);
             info << (withValues

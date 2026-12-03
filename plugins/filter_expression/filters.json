@@ -207,6 +207,14 @@
           "default": "elen"
         },
         {
+          "id": "name",
+          "label": "Scalar Name",
+          "help": "Empty, the expression rewrites the current edge scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
           "id": "normalize",
           "label": "Normalize",
           "help": "Rescale the computed values into [0, 1] once every edge has been evaluated.",
@@ -235,7 +243,7 @@
       ],
       "outputModifies": ["EQ"],
       "scalarOutputs": {
-        "edge": "@current"
+        "edge": "@parameter:name"
       },
       "inputPrepare": ["VE"]
     },
@@ -574,6 +582,14 @@
           "default": "vi"
         },
         {
+          "id": "name",
+          "label": "Scalar Name",
+          "help": "Empty, the expression rewrites the current vertex scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
           "id": "normalize",
           "label": "Normalize",
           "help": "Normalize computed quality into range [0, 1].",
@@ -604,7 +620,7 @@
         "VQ"
       ],
       "scalarOutputs": {
-        "vertex": "@current"
+        "vertex": "@parameter:name"
       }
     },
     {
@@ -633,6 +649,14 @@
           "group": "main",
           "type": "string",
           "default": "x0+y0+z0"
+        },
+        {
+          "id": "name",
+          "label": "Scalar Name",
+          "help": "Empty, the expression rewrites the current face scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.",
+          "group": "main",
+          "type": "string",
+          "default": ""
         },
         {
           "id": "normalize",
@@ -665,7 +689,7 @@
         "FQ"
       ],
       "scalarOutputs": {
-        "face": "@current"
+        "face": "@parameter:name"
       }
     },
     {

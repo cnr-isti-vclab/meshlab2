@@ -67,6 +67,14 @@ bool rename(Document::MeshEntry &entry, Element element, const QString &from, co
 // Remove a scalar. Removing the current one leaves the element without a current scalar; the
 // stored ones stay, for Set Current Scalar to choose from.
 bool remove(Document::MeshEntry &entry, Element element, const QString &name, QString *error);
+// Name the current scalar of a layer a filter has just created: a new quantity, or the name of
+// the scalar its values came from (currentName of the source). The framework names what a
+// filter writes on the current layer, where it has a scalar to keep; a new layer has none.
+// Nothing happens when the element has no current scalar.
+void nameCurrent(Document::MeshEntry &entry, Element element, const QString &name);
+// nameCurrent for every element, after the sources' current scalars: for a layer whose scalars
+// are theirs, copied or interpolated. Sources that name a scalar differently leave it unnamed.
+void carryNames(Document::MeshEntry &created, const std::vector<const Document::MeshEntry *> &sources);
 
 // The current scalar of one element of one layer, set aside before a filter run that writes the
 // scalar and put back or kept after it (MeshFilterPluginManager::runFilter). It waits in an

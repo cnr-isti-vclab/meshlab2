@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "vcgmesh.h"
 
 #include <wrap/io_trimesh/io_mask.h>
@@ -446,8 +447,11 @@ MeshFilterRunResult runVolumeSampling(const FilterParams &params, Document &doc)
             meshIndex,
             montecarloVolume,
             Mask::IOM_VERTCOLOR | Mask::IOM_VERTQUALITY);
-        if (montecarloIndex >= 0)
+        if (montecarloIndex >= 0) {
+            MeshScalars::nameCurrent(doc.mesh(montecarloIndex), MeshScalars::Element::Vertex,
+                                     QStringLiteral("distance_to_surface"));
             newMeshes.push_back(montecarloIndex);
+        }
 
         if (params.getBool(QStringLiteral("poissonFiltering"))) {
             VCGMesh poissonVolume;
@@ -468,8 +472,10 @@ MeshFilterRunResult runVolumeSampling(const FilterParams &params, Document &doc)
             meshIndex,
             surfaceSampling,
             Mask::IOM_VERTNORMAL | Mask::IOM_VERTCOLOR | Mask::IOM_VERTQUALITY);
-        if (surfaceIndex >= 0)
+        if (surfaceIndex >= 0) {
+            MeshScalars::carryNames(doc.mesh(surfaceIndex), { &doc.mesh(meshIndex) });  // surface samples, interpolated
             newMeshes.push_back(surfaceIndex);
+        }
 
         if (newMeshes.isEmpty()) {
             doc.finishFilterProgress(false, QObject::tr("Volumetric Sampling produced no output meshes."));
@@ -589,16 +595,21 @@ MeshFilterRunResult runVoronoiScaffolding(const FilterParams &params, Document &
             meshIndex,
             montecarloVolume,
             Mask::IOM_VERTCOLOR | Mask::IOM_VERTQUALITY);
-        if (montecarloIndex >= 0)
+        if (montecarloIndex >= 0) {
+            MeshScalars::nameCurrent(doc.mesh(montecarloIndex), MeshScalars::Element::Vertex,
+                                     QStringLiteral("distance_to_surface"));
             newMeshes.push_back(montecarloIndex);
+        }
 
         const int surfaceIndex = addDerivedMesh(
             doc,
             meshIndex,
             poissonSurface,
             Mask::IOM_VERTNORMAL | Mask::IOM_VERTCOLOR | Mask::IOM_VERTQUALITY);
-        if (surfaceIndex >= 0)
+        if (surfaceIndex >= 0) {
+            MeshScalars::carryNames(doc.mesh(surfaceIndex), { &doc.mesh(meshIndex) });  // surface samples, interpolated
             newMeshes.push_back(surfaceIndex);
+        }
 
         if (newMeshes.isEmpty()) {
             doc.finishFilterProgress(false, QObject::tr("Voronoi Scaffolding produced no output meshes."));

@@ -234,13 +234,20 @@ inline constexpr const char *kBakePositions = "bake_positions";
 }
 
 // One entry of a descriptor's scalarOutputs: either a name, or `parameter` and the name for
-// each of its enum options in `names`. A name that starts with `@` is a rule instead:
+// each of its enum options, or for "true" and "false" of a bool, in `names`. A name that
+// starts with `@` is a rule instead:
 //   @current   the framework leaves the names as the run left them: an edit in place keeps
 //              its scalar's name, and Set Current, Rename and Remove Scalar set names themselves
 //   @vertex    a transfer: the name of the vertex scalar the run started from
 //   @face      the same, from the face scalar
 //   @scratch   the run uses the scalar as working storage, and the framework puts back
 //              the one it found
+//   @parameter:<id>  the user names it, in that string parameter; empty means @current
+//   @result    the run names it, in MeshFilterRunResult::scalarNames, when the name depends
+//              on more than one parameter or on another layer's scalar
+// It describes the current layer. A filter names the scalars of the layers it creates itself
+// (MeshScalars::nameCurrent, or carryNames for its sources' values), as there is nothing there
+// to keep.
 struct MeshFilterScalarOutput
 {
     QString name;
@@ -442,6 +449,9 @@ struct MeshFilterRunResult
     // a filled section. One entry per new layer, in the order they were added; a short
     // list names the first few and leaves the rest to the declared tag.
     QStringList outputTags;
+    // For a manifest that declares a scalar "@result": what the run wrote, keyed "vertex",
+    // "face" or "edge" -- a name, or "@current" when it wrote nothing there.
+    QMap<QString, QString> scalarNames;
     QVector<MeshFilterVisualizationHint> visualizationHints;
     // Visibility sets for the run to leave behind -- the layers an alignment placed, say, so that
     // one click shows them. The framework stores each in the filter's undo step, from the indices

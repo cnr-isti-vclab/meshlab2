@@ -302,6 +302,25 @@ bool remove(Document::MeshEntry &entry, Element element, const QString &name, QS
     return true;
 }
 
+void nameCurrent(Document::MeshEntry &entry, Element element, const QString &name)
+{
+    if (hasCurrent(entry, element))
+        entry.currentScalarNames[size_t(element)] = name == QLatin1String(kDefaultName) ? QString() : name;
+}
+
+void carryNames(Document::MeshEntry &created, const std::vector<const Document::MeshEntry *> &sources)
+{
+    for (Element element : kElements) {
+        QStringList found;
+        for (const Document::MeshEntry *source : sources) {
+            if (hasCurrent(*source, element) && !found.contains(currentName(*source, element)))
+                found << currentName(*source, element);
+        }
+        if (found.size() == 1)
+            nameCurrent(created, element, found.front());
+    }
+}
+
 // ---- Aside ------------------------------------------------------------------------------
 
 namespace {

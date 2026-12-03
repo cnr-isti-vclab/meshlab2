@@ -7,9 +7,9 @@ proposal makes them one thing: **a layer holds any number of named scalars per e
 and one of each kind is current.** The current one is what every filter, the renderer and the
 histogram already read, so almost none of them change.
 
-Status: **stage 1 implemented** (2026-12-02), as described in
-[Data Model](../data_model.md#named-scalars); **stage 2 in part** (2026-12-03, §7); stages 3
-and 4 not started. The direction (option B
+Status: **stages 1 and 2 implemented** (2026-12-02, 2026-12-03), as described in
+[Data Model](../data_model.md#named-scalars) and recorded in §7; stage 4's `name` parameter
+too; stage 3 and the rest of stage 4 not started. The direction (option B
 of three) and the four decisions at the end were taken on 2026-12-02.
 
 See also: [Data Model](../data_model.md) (the undo attribute layers, custom attributes),
@@ -343,6 +343,61 @@ of the two transfers below. Where it settles or departs from §4:
   `NewMeshes` filter, may declare no output code (`checkCodes`), so it goes with the
   layer-creating filters of §4.4; the rest of §4.3 and §4.4, `outlierScore`, and
   `@parameter:name`.
+
+**Stage 2, second part, as built** (2026-12-03): every scalar a filter writes or creates has a
+name, and the pending table is gone. Where it settles or departs from §3 and §4:
+
+- `@source` is not a manifest rule. A layer a filter *creates* has no scalar to keep, so the
+  framework has nothing to do there: the filter names it right after `addMesh`, with
+  `MeshScalars::nameCurrent` for its own quantity or `MeshScalars::carryNames` for its
+  sources' values (several sources that disagree leave it unnamed, `quality`). A transfer onto
+  the current layer declares `@result` and returns the name in
+  `MeshFilterRunResult::scalarNames`.
+- `@parameter:<id>` names the scalar after a string parameter; an empty value is `@current`,
+  and the name is checked (an identifier, not a non-scalar attribute) before the run. The three
+  expression filters have a `name` parameter now, ahead of stage 4.
+- A `NewMeshes` filter may declare a scalar code it names (`checkCodes`), for
+  `sample_surface_by_voronoi_relaxation`, which writes its source layer's scalar:
+  `voronoi_seed_distance`, `voronoi_border_distance` or `voronoi_region_area`.
+- The isosurface keeps writing the level, named after the source's scalar, as the TrueForm
+  isocontours are, rather than writing nothing (§4.4).
+
+| filter | name | evidence |
+| --- | --- | --- |
+| `transfer_vertex_attributes_from_another_layer` | `@result`: the source's name with `QualityTransfer`, else `transfer_distance` with `QualityDistance` | `samplingfilterplugin.cpp`, `QualityTransfer` written after the distance in `LocalRedetailSampler::AddVert` |
+| `transfer_vertex_scalar_by_smooth_interpolation` | `@result`: the source's name | `poissonrecon_backend.cpp`, `runScalarTransferFilter` |
+| `compute_vertex_scalar_by_expression`, `_face_`, `_edge_` (3) | `@parameter:name` | manifest |
+| 5 of the 6 sampling filters of §4.4 (not the clustering, below) and the Poisson-disk Monte Carlo layer | the source's (`carryNames` in `addDerivedMesh`) | `BaseSampler` interpolates `Q()` |
+| `measure_hausdorff_distance` (2 layers) | `hausdorff_distance` | `HausdorffSampler` |
+| `reconstruct_surface_by_screened_poisson`, `reconstruct_surface_by_smooth_signed_distance` | `density` | `appendToMesh` writes the density; SSD was missing from §4.4 |
+| `create_isosurface_from_vertex_scalar` | the source's | the level |
+| `reconstruct_surface_by_alpha_shape` | `circumradius` (face) | `cgalfilterplugin.cpp` |
+| `create_reeb_graph_from_vertex_scalar` | the source's | a node holds the function's value |
+| `create_handle_and_tunnel_loops` | `loop_index` (edge) | `loops.edge[e].Q() = li + 1` |
+| `create_polyline_from_uv_seams` | `seam_discrepancy` (edge) | `withValues` |
+| `create_polyline_from_scalar_isocontour_trueform` | the source's vertex scalar, on edges | each edge holds its level |
+| `create_polyline_from_boundary_rims_trueform` | `rim_index` (edge) | missing from §4.4 |
+| the 4 Geogram booleans | the operands' (`carryNames`: unnamed when they disagree) | `transferAttributes` |
+| `sample_volume`, `create_voronoi_scaffolding` | `distance_to_surface` on the volume samples, the source's on the surface samples | `voronoi_volume_sampling.h`: `Q() = fabs(d)`; `MeshSampler` interpolates and `ImportData` copies |
+| `parametrize_by_cylindrical_projection`, `pack_texture_images`, `parametrize_surface_along_polyline_local_flattening`, `extract_selected_faces`, `extract_selected_vertices`, `split_into_connected_components`, `merge_visible_layers` | the source's (`carryNames`) | copies of the source's elements; missing from §4.4 |
+| `select_outliers` | `outlier_score`, stored, not current; replaces the values when it is current | VCGLib's `outlierScore`, moved |
+
+Found on the way, and fixed:
+
+- `transfer_vertex_attributes_from_another_layer` stored the distance (`QualityDistance`) only
+  when sampling vertices; on the default surface path the scalar kept its old values. Asking
+  for the distance alone was also refused ("enable at least one attribute transfer option").
+- `sample_vertices_by_clustering` and `simplify_by_vertex_clustering` copied the source's
+  scalar bits into the new layer's mask, but VCGLib's clustering cells keep no scalar: the
+  layer held zeros, which `carryNames` would have named after the source. The bits are
+  cleared.
+
+Left as they are: `sample_volume`'s Poisson-filtered seed layer, whose `Q()` is VCGLib's
+working sum (`voronoi_volume_sampling.h:345`, 389), stays unnamed; the quadric simplification's
+read under `QualityWeight` cannot be declared, since `requireVertexQuality` would refuse a
+mesh without a scalar when the option is off; `SaveBarycentric`'s `NearestFaceIndex` and
+`NearestVertexIndex` float attributes are scalars by type but are not snake_case and are not
+in §4.5. The two TrueForm isocontour filters require a vertex scalar (§4.3).
 
 Each stage is tested in its tier: the descriptor rule in tier 1; the smoke sweep already undoes
 and redoes every filter that changes the set of attribute names; behaviour (naming, swapping,

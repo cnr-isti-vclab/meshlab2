@@ -1,6 +1,7 @@
 #include "geogrambooleans.h"
 
 #include "document.h"
+#include "meshscalars.h"
 #include "filterparam.h"
 #include "geogrammeshadapter.h"
 
@@ -435,6 +436,7 @@ MeshFilterRunResult runGeogramBooleanFilter(
         doc.finishFilterProgress(false, error);
         return fail(error);
     }
+    MeshScalars::carryNames(doc.mesh(newMeshIndex), { &firstEntry, &secondEntry });  // transferred
 
     doc.finishFilterProgress(true, QObject::tr("Generated boolean result mesh."));
 

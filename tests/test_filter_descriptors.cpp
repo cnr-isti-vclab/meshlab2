@@ -669,11 +669,22 @@ void FilterDescriptorTests::checkCodes(const MeshFilterDescriptor &d,
     // VS/FS does. On a filter that produces new layers instead there is no current mesh
     // being modified, so the codes describe nothing and the two consumers above would be
     // acting on a mesh the filter never touched. 28 filters had accumulated one anyway.
-    if (!d.outputModifies.isEmpty()
+    // The one exception is a scalar code named in scalarOutputs: a filter that creates layers
+    // can still write its source layer's scalar (Sample Surface by Voronoi Relaxation), and
+    // the framework then keeps the scalar it replaced.
+    QStringList unexplained;
+    for (const QString &code : d.outputModifies) {
+        const bool namedScalar = code.size() == 2 && code.at(1) == QLatin1Char('Q')
+            && std::any_of(d.scalarOutputs.keyBegin(), d.scalarOutputs.keyEnd(),
+                           [&](const QString &key) { return !key.isEmpty() && key.at(0).toUpper() == code.at(0); });
+        if (!namedScalar)
+            unexplained << code;
+    }
+    if (!unexplained.isEmpty()
         && d.outputDomain != MeshFilterOutputDomain::ModifyCurrentMesh) {
         problems << QStringLiteral("declares outputModifies (%1) but does not modify the "
                                    "current mesh")
-                        .arg(d.outputModifies.join(QStringLiteral(", ")));
+                        .arg(unexplained.join(QStringLiteral(", ")));
     }
     for (const QString &code : d.outputModifies) {
         if (!outputModifyCodes().contains(code))
@@ -740,8 +751,17 @@ void FilterDescriptorTests::checkScalarOutputs(const MeshFilterDescriptor &d,
             }
             continue;
         }
+        if (out.name.startsWith(QLatin1String("@parameter:"))) {
+            const QString id = out.name.mid(int(qstrlen("@parameter:")));
+            const auto p = std::find_if(d.parameters.begin(), d.parameters.end(),
+                                        [&](const MeshFilterParameterDescriptor &q) { return q.id == id; });
+            if (p == d.parameters.end() || p->type != MeshFilterParameterType::String)
+                problems << QStringLiteral("scalarOutputs %1 is named by '%2', which is no string parameter").arg(key, id);
+            continue;
+        }
         if (out.name.startsWith(QLatin1Char('@'))) {
             const bool known = out.name == QLatin1String("@current") || scratch
+                || out.name == QLatin1String("@result")
                 || (out.name == QLatin1String("@vertex") && *element != MeshScalars::Element::Vertex)
                 || (out.name == QLatin1String("@face") && *element != MeshScalars::Element::Face);
             if (!known)
@@ -816,22 +836,14 @@ void FilterDescriptorTests::selectionFiltersDeclareWhatTheySelect()
 }
 
 // A filter that writes a scalar (VQ, FQ, EQ) says what it is called, so that the framework does
-// not fall back on the filter's id (docs/design/proposals/scalar_fields.md, section 4). The
-// pending table fails in both directions: a filter that gains its entry leaves the table.
+// not fall back on the filter's id (docs/design/proposals/scalar_fields.md, section 4).
 void FilterDescriptorTests::scalarWritersNameWhatTheyWrite()
 {
-    static const QMap<QString, QString> kPending = {
-        { QStringLiteral("transfer_vertex_scalar_by_smooth_interpolation"),
-          QStringLiteral("takes the name of the source layer's scalar (@source)") },
-        { QStringLiteral("transfer_vertex_attributes_from_another_layer"),
-          QStringLiteral("the name depends on two booleans, QualityTransfer and QualityDistance") },
-    };
     static const std::array<std::pair<const char *, const char *>, 3> kCodes { {
         { "VQ", "vertex" }, { "FQ", "face" }, { "EQ", "edge" },
     } };
 
     QStringList offenders;
-    QSet<QString> seen;
     int writers = 0;
     for (const auto &info : m_infos) {
         const MeshFilterDescriptor &d = info.descriptor;
@@ -845,17 +857,8 @@ void FilterDescriptorTests::scalarWritersNameWhatTheyWrite()
                 unnamed << QLatin1String(code);
         }
         writers += writes ? 1 : 0;
-        seen.insert(d.id);
-        if (kPending.contains(d.id)) {
-            if (unnamed.isEmpty())
-                offenders << QStringLiteral("%1 names its scalars now: remove it from the pending table").arg(d.id);
-        } else if (!unnamed.isEmpty()) {
+        if (!unnamed.isEmpty())
             offenders << QStringLiteral("%1 (%2 without scalarOutputs)").arg(d.id, unnamed.join(QLatin1Char(',')));
-        }
-    }
-    for (auto it = kPending.constBegin(); it != kPending.constEnd(); ++it) {
-        if (!seen.contains(it.key()))
-            offenders << QStringLiteral("%1 is pending but no such filter exists").arg(it.key());
     }
 
     QVERIFY2(writers > 40, qPrintable(QStringLiteral("only %1 scalar writers found").arg(writers)));

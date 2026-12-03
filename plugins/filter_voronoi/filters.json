@@ -194,7 +194,18 @@
             }
           ]
         }
-      ]
+      ],
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "scalarField",
+          "names": {
+            "seed_distance": "voronoi_seed_distance",
+            "border_distance": "voronoi_border_distance",
+            "region_area": "voronoi_region_area"
+          }
+        }
+      }
     },
     {
       "id": "sample_volume",

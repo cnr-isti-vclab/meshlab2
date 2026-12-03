@@ -669,6 +669,8 @@ private slots:
     void namedScalarsAreKeptSwappedAndUndone();
     void scalarNameFollowsABooleanOrIsLeftAlone();
     void scratchScalarIsPutBack();
+    void expressionScalarIsNamedByItsParameter();
+    void createdLayersNameTheirScalars();
     void expressionsReadCustomAttributesAsTheirOwnType();
     void documentedExpressionExamplesRun();
     void incrementalSelectionPreservesEdges();
@@ -8560,13 +8562,15 @@ void FilterTests::trueFormCurveFamilyProducesPolylines()
         QVERIFY2(doc.runFilter(sphereKey, {}).success, "create_sphere failed");
         const int sphere = doc.currentMeshIndex();
 
-        // Without a scalar field the filter must explain itself rather than fail blankly.
+        // Without a scalar field the filter must explain itself rather than fail blankly: the
+        // requirement it declares says what is missing.
         MeshFilterParameterValues iso;
         doc.setCurrentMeshIndex(sphere);
         iso.insert(QStringLiteral("contourCount"), 5);
         const MeshFilterRunResult constantField = doc.runFilter(isoKey, iso);
-        if (!constantField.success)
-            QVERIFY(constantField.errorMessage.contains(QStringLiteral("constant")));
+        QVERIFY(!constantField.success);
+        QVERIFY2(constantField.errorMessage.contains(QStringLiteral("vertex scalars")),
+                 qPrintable(constantField.errorMessage));
     }
 }
 
@@ -9216,11 +9220,12 @@ void FilterTests::trueFormRepairAndIsobands()
         const vcg::Point3f centre = d.mesh(s).mesh.bbox.Center();
         for (VCGVertex &v : d.mesh(s).mesh.vert)
             v.Q() = v.cP().Y() - centre.Y();
+        d.mesh(s).ioMask |= vcg::tri::io::Mask::IOM_VERTQUALITY;
         const vcg::Box3f before = d.mesh(s).mesh.bbox;
         const int beforeF = d.mesh(s).mesh.FN();
 
         MeshFilterParameterValues p;
-        doc.setCurrentMeshIndex(s);
+        d.setCurrentMeshIndex(s);
         p.insert(QStringLiteral("contourCount"), 4);
         const MeshFilterRunResult r = d.runFilter(cutKey, p);
         QVERIFY2(r.success, qPrintable(r.errorMessage));
@@ -17396,6 +17401,152 @@ void FilterTests::scratchScalarIsPutBack()
     QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("remove_scalar")), {}).success);
     QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("flip_edges_by_curvature")), {}).success);
     QVERIFY(!MeshScalars::hasCurrent(doc.mesh(layer), Element::Vertex));
+}
+
+// An expression names its scalar in its `name` parameter: a new name keeps the scalar it
+// replaces, an empty one edits in place, a stored one is replaced, and one that is not an
+// identifier fails the run before it changes anything.
+void FilterTests::expressionScalarIsNamedByItsParameter()
+{
+    using MeshScalars::Element;
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 2);
+    for (VCGVertex &v : sphere.vert)
+        v.Q() = v.P().Z();
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sphere);
+    Document doc;
+    const int layer = doc.addMesh(sphere, QStringLiteral("sphere"), vcg::tri::io::Mask::IOM_VERTQUALITY);
+    doc.setCurrentMeshIndex(layer);
+    const std::vector<float> zs = MeshScalars::currentValues(doc.mesh(layer).mesh, Element::Vertex);
+    const auto expression = [&](const QString &q, const QString &name) {
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("compute_vertex_scalar_by_expression")),
+                             { { QStringLiteral("q"), q }, { QStringLiteral("name"), name } });
+    };
+    const auto current = [&]() { return MeshScalars::currentName(doc.mesh(layer), Element::Vertex); };
+    const auto stored = [&]() { return MeshScalars::storedNames(doc.mesh(layer).mesh, Element::Vertex); };
+    const auto values = [&]() { return MeshScalars::currentValues(doc.mesh(layer).mesh, Element::Vertex); };
+
+    QVERIFY(expression(QStringLiteral("q * 2"), QStringLiteral("double_z")).success);
+    QCOMPARE(current(), QStringLiteral("double_z"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("quality") }));
+    QCOMPARE(MeshScalars::storedValues(doc.mesh(layer).mesh, Element::Vertex, "quality"), zs);
+    QCOMPARE(values()[1], 2 * zs[1]);
+
+    QVERIFY(expression(QStringLiteral("q + 1"), QString()).success);
+    QCOMPARE(current(), QStringLiteral("double_z"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("quality") }));
+    QCOMPARE(values()[1], 2 * zs[1] + 1);
+
+    QVERIFY(expression(QStringLiteral("0"), QStringLiteral("quality")).success);
+    QCOMPARE(current(), QStringLiteral("quality"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("double_z") }));
+    QCOMPARE(values()[1], 0.0f);
+
+    const MeshFilterRunResult bad = expression(QStringLiteral("q"), QStringLiteral("2 bad"));
+    QVERIFY(!bad.success);
+    QVERIFY2(bad.errorMessage.contains(QStringLiteral("not a valid scalar name")), qPrintable(bad.errorMessage));
+    QCOMPARE(current(), QStringLiteral("quality"));
+    QCOMPARE(stored(), QStringList({ QStringLiteral("double_z") }));
+}
+
+// A layer a filter creates names its scalars itself: after the quantity it computes, or after
+// the source's when its values are the source's; undo and redo keep the names. A transfer names
+// what it wrote at run time, and Select Outliers keeps its probability as a scalar.
+void FilterTests::createdLayersNameTheirScalars()
+{
+    using MeshScalars::Element;
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 3);
+    for (VCGVertex &v : sphere.vert)
+        v.Q() = v.P().Z();
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sphere);
+    VCGMesh bigger;
+    vcg::tri::Sphere(bigger, 3);
+    for (VCGVertex &v : bigger.vert)
+        v.P() *= 1.5f;
+    vcg::tri::UpdateBounding<VCGMesh>::Box(bigger);
+    Document doc;
+    const int layer = doc.addMesh(sphere, QStringLiteral("sphere"), vcg::tri::io::Mask::IOM_VERTQUALITY);
+    const int other = doc.addMesh(bigger, QStringLiteral("bigger"), 0);
+    doc.setCurrentMeshIndex(layer);
+    const auto run = [&](const QString &id, const MeshFilterParameterValues &params) {
+        const MeshFilterRunResult r = doc.runFilter(filterKeyForId(doc, id), params);
+        if (!r.success)
+            qWarning() << id << r.errorMessage;
+        return r;
+    };
+    const auto name = [&](int index) { return MeshScalars::currentName(doc.mesh(index), Element::Vertex); };
+    const auto stored = [&](int index) { return MeshScalars::storedNames(doc.mesh(index).mesh, Element::Vertex); };
+    QVERIFY(run(QStringLiteral("rename_scalar"), { { QStringLiteral("newName"), QStringLiteral("height") } }).success);
+
+    MeshFilterRunResult r = run(QStringLiteral("sample_surface_by_monte_carlo"), { { QStringLiteral("SampleNum"), 200 } });
+    QVERIFY(r.success);
+    QCOMPARE(r.newMeshIndices.size(), 1);
+    const std::uint64_t samples = doc.mesh(r.newMeshIndices.front()).meshId;
+    QCOMPARE(name(r.newMeshIndices.front()), QStringLiteral("height"));
+    QVERIFY(doc.undo());
+    QCOMPARE(doc.indexOfMeshId(samples), -1);
+    QVERIFY(doc.redo());
+    QVERIFY(doc.indexOfMeshId(samples) >= 0);
+    QCOMPARE(name(doc.indexOfMeshId(samples)), QStringLiteral("height"));
+
+    doc.setCurrentMeshIndex(layer);
+    r = run(QStringLiteral("measure_hausdorff_distance"),
+            { { QStringLiteral("SampledMesh"), layer }, { QStringLiteral("TargetMesh"), other },
+              { QStringLiteral("SaveSample"), true } });
+    QVERIFY(r.success);
+    QCOMPARE(r.newMeshIndices.size(), 2);
+    for (int index : r.newMeshIndices)
+        QCOMPARE(name(index), QStringLiteral("hausdorff_distance"));
+
+    doc.setCurrentMeshIndex(layer);
+    r = run(QStringLiteral("split_into_connected_components"), {});
+    QVERIFY(r.success);
+    QCOMPARE(name(r.newMeshIndices.front()), QStringLiteral("height"));
+    // Merging layers whose scalars have different names does not pick one.
+    r = run(QStringLiteral("merge_visible_layers"), { { QStringLiteral("DeleteLayer"), false } });
+    QVERIFY(r.success);
+    QCOMPARE(name(r.newMeshIndices.front()), QStringLiteral("quality"));
+
+    // The attribute transfer writes the source's scalar, or the distance to the source -- also
+    // when sampling its surface, half a radius away.
+    doc.setCurrentMeshIndex(other);
+    const auto transfer = [&](const char *option) {
+        return run(QStringLiteral("transfer_vertex_attributes_from_another_layer"),
+                   { { QStringLiteral("sourceMesh"), layer }, { QStringLiteral("ColorTransfer"), false },
+                     { QStringLiteral("UpperBound"), 1.0 }, { QString::fromLatin1(option), true } });
+    };
+    QVERIFY(transfer("QualityTransfer").success);
+    QCOMPARE(name(other), QStringLiteral("height"));
+    QVERIFY(transfer("QualityDistance").success);
+    QCOMPARE(name(other), QStringLiteral("transfer_distance"));
+    QCOMPARE(stored(other), QStringList({ QStringLiteral("height") }));
+    const std::vector<float> distances = MeshScalars::currentValues(doc.mesh(other).mesh, Element::Vertex);
+    const auto [low, high] = std::minmax_element(distances.begin(), distances.end());
+    QVERIFY2(*low > 0.45f && *high < 0.55f, qPrintable(QStringLiteral("%1 .. %2").arg(*low).arg(*high)));
+    r = run(QStringLiteral("transfer_vertex_scalar_by_smooth_interpolation"),
+            { { QStringLiteral("sourceMesh"), layer }, { QStringLiteral("cellSize"), 0.2 } });
+    QVERIFY(r.success);
+    QCOMPARE(name(other), QStringLiteral("height"));
+    QCOMPARE(stored(other), QStringList({ QStringLiteral("transfer_distance") }));
+
+    // VCGLib's outlierScore becomes the scalar outlier_score; made current, a second run replaces it.
+    doc.setCurrentMeshIndex(layer);
+    QVERIFY(run(QStringLiteral("select_outliers"), {}).success);
+    QCOMPARE(name(layer), QStringLiteral("height"));
+    QCOMPARE(stored(layer), QStringList({ QStringLiteral("outlier_score") }));
+    QVERIFY(!MeshScalars::nameInUse(doc.mesh(layer).mesh, Element::Vertex, QStringLiteral("outlierScore")));
+    QVERIFY(run(QStringLiteral("set_current_scalar"), { { QStringLiteral("name"), QStringLiteral("outlier_score") } }).success);
+    QVERIFY(run(QStringLiteral("select_outliers"), {}).success);
+    QCOMPARE(name(layer), QStringLiteral("outlier_score"));
+    QCOMPARE(stored(layer), QStringList({ QStringLiteral("height") }));
+
+    // Voronoi relaxation creates the samples and writes the distance on its source.
+    r = run(QStringLiteral("sample_surface_by_voronoi_relaxation"),
+            { { QStringLiteral("sampleNum"), 5 }, { QStringLiteral("iterNum"), 2 } });
+    QVERIFY(r.success);
+    QCOMPARE(name(layer), QStringLiteral("voronoi_seed_distance"));
+    QCOMPARE(stored(layer), QStringList({ QStringLiteral("height"), QStringLiteral("outlier_score") }));
 }
 
 void FilterTests::selectionKeepsPolygonsWhole()

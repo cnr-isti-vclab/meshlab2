@@ -1,6 +1,7 @@
 #include "cgalfilterplugin.h"
 
 #include "document.h"
+#include "meshscalars.h"
 #include "meshfilterpluginmanager.h"
 #include "vcgmesh.h"
 
@@ -360,6 +361,7 @@ MeshFilterRunResult runAlphaShape(const FilterParams &params, Document &doc)
         return fail(message);
     }
     doc.mesh(newIndex).transform = doc.mesh(meshIndex).transform;  // built from its local coordinates
+    MeshScalars::nameCurrent(doc.mesh(newIndex), MeshScalars::Element::Face, QStringLiteral("circumradius"));
     doc.finishFilterProgress(true, QObject::tr("Generated alpha shape."));
 
     QStringList info;

@@ -3,6 +3,7 @@
 #include "document.h"
 #include "filterparam.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "vcgmesh.h"
 
 #include <QMatrix3x3>
@@ -1308,7 +1309,7 @@ MeshFilterRunResult runIsocurves(const FilterParams &params, Document &doc)
             }
             segmentCount += added;
         }
-        return finishPolylineLayer(
+        MeshFilterRunResult result = finishPolylineLayer(
             doc, output, segmentCount, pathCount, QObject::tr("Isocontours"),
             QObject::tr("No contours were produced at the requested values."),
             { QObject::tr("From '%1'.").arg(doc.mesh(index).name),
@@ -1320,6 +1321,11 @@ MeshFilterRunResult runIsocurves(const FilterParams &params, Document &doc)
               QObject::tr("Each edge carries its contour value as its scalar. Run "
                           "Colorize Edges by Scalar to see the levels apart.") },
             Mask::IOM_EDGEQUALITY);
+        // A contour's value is a level of the vertex scalar it was cut from.
+        if (result.success)
+            MeshScalars::nameCurrent(doc.mesh(result.newMeshIndices.front()), MeshScalars::Element::Edge,
+                                     MeshScalars::currentName(doc.mesh(index), MeshScalars::Element::Vertex));
+        return result;
     } catch (const std::exception &e) {
         const QString message = QObject::tr("TrueForm isocurves failed: %1")
                                     .arg(QString::fromLocal8Bit(e.what()));
@@ -1395,6 +1401,7 @@ MeshFilterRunResult runBoundaryRims(const FilterParams &params, Document &doc)
                 output, QObject::tr("Rim %1").arg(k + 1),
                 Mask::IOM_EDGEINDEX | Mask::IOM_EDGEQUALITY);
             if (newIndex >= 0) {
+                MeshScalars::nameCurrent(doc.mesh(newIndex), MeshScalars::Element::Edge, QStringLiteral("rim_index"));
                 newIndices.push_back(newIndex);
                 outputTags << QStringLiteral("rim %1 %2")
                                   .arg(k + 1)

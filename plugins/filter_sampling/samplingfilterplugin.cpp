@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "textureassociationutils.h"
 #include "vcgmesh.h"
 #include <wrap/io_trimesh/io_mask.h>
@@ -279,6 +280,8 @@ public:
             ? vcg::tri::GetClosestFaceAlongNormal(*m, unifGridFace, startPoint, vertex.cN(), Scalar(distUpperBound), dist, closestPoint)
             : unifGridFace.GetClosest(pointDistanceFunctor, markerFunctor, startPoint, distUpperBound, dist, closestPoint);
 
+        if (storeDistanceAsQualityFlag)
+            vertex.Q() = dist;
         if (!nearestFace && storeBarycentricCoordsAsAttributesFlag) {
             perVertBarycentricCoordsHandle[vertex] = Point(0, 0, 0);
             perVertNearestFaceIndex[vertex] = -1.0f;
@@ -460,6 +463,8 @@ int addDerivedMesh(
 {
     const int newIndex = doc.addMesh(mesh, {}, ioMask);
     doc.setMeshTransform(newIndex, doc.meshTransform(sourceMeshIndex), QString());
+    // A sample's scalar is the source's, interpolated.
+    MeshScalars::carryNames(doc.mesh(newIndex), { &doc.mesh(sourceMeshIndex) });
     return newIndex;
 }
 
@@ -811,11 +816,12 @@ MeshFilterRunResult SamplingFilterPlugin::runFilter(
         }
 
         vcg::tri::UpdateBounding<VCGMesh>::Box(output);
+        // VCGLib's clustering cells keep no scalar: the samples would hold zeros.
         const int newIndex = addDerivedMesh(
             doc,
             meshIndex,
             output,
-            pointCloudIoMask(entry, (entry.ioMask & Mask::IOM_VERTNORMAL) != 0, sourceHasColor, sourceHasQuality));
+            pointCloudIoMask(entry, (entry.ioMask & Mask::IOM_VERTNORMAL) != 0, sourceHasColor, false));
         return successResult(
             { QObject::tr("Generated %1 clustered samples.").arg(output.VN()) },
             { newIndex });
@@ -1130,6 +1136,9 @@ MeshFilterRunResult SamplingFilterPlugin::runFilter(
                 {},
                 Mask::IOM_VERTQUALITY);
             newMeshIndices << sampleIdx << closestIdx;
+            for (int index : { sampleIdx, closestIdx })
+                MeshScalars::nameCurrent(doc.mesh(index), MeshScalars::Element::Vertex,
+                                         QStringLiteral("hausdorff_distance"));
         }
         MeshFilterRunResult result = successResult(infoMessages, newMeshIndices);
         for (int newMeshIndex : newMeshIndices) {
@@ -1202,7 +1211,7 @@ MeshFilterRunResult SamplingFilterPlugin::runFilter(
         const bool saveBarycentric = params.getBool(QStringLiteral("SaveBarycentric"));
         const bool onlySelected = params.getBool(QStringLiteral("selectedOnly"));
         if (!transferGeometry && !transferNormals && !transferColor && !transferQuality
-            && !transferSelection && !saveBarycentric) {
+            && !transferSelection && !qualityDistance && !saveBarycentric) {
             return failResult(QObject::tr("Enable at least one attribute transfer option."));
         }
 
@@ -1320,9 +1329,17 @@ MeshFilterRunResult SamplingFilterPlugin::runFilter(
                 targetMeshIndex,
                 QObject::tr("Transferred vertex attributes from '%1'").arg(sourceEntry.name));
         }
-        return modifiedResult(
+        MeshFilterRunResult result = modifiedResult(
             { QObject::tr("Transferred attributes from '%1' to '%2'.")
                   .arg(meshName(doc, sourceMeshIndex), meshName(doc, targetMeshIndex)) });
+        // The scalar the run wrote ("@result" in the manifest): the source's, carried over, wins
+        // over the distance, as in the sampler.
+        const QString sourceScalar = MeshScalars::currentName(sourceEntry, MeshScalars::Element::Vertex);
+        if (transferQuality && !sourceScalar.isEmpty())
+            result.scalarNames[QStringLiteral("vertex")] = sourceScalar;
+        else if (!transferQuality && qualityDistance)
+            result.scalarNames[QStringLiteral("vertex")] = QStringLiteral("transfer_distance");
+        return result;
     }
 
     if (filterId == QString::fromLatin1(kFilterUniformMeshResampling)) {

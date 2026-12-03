@@ -164,6 +164,8 @@ void keepPolygonsWhole(VCGMesh &m, const std::vector<bool> &before)
 
 constexpr QLatin1StringView kScalarCurrent("@current");
 constexpr QLatin1StringView kScalarScratch("@scratch");
+constexpr QLatin1StringView kScalarResult("@result");
+constexpr QLatin1StringView kScalarParameter("@parameter:");
 
 // One element kind of the current layer whose scalar a run writes or uses as scratch.
 struct ScalarOutputRun {
@@ -203,7 +205,41 @@ QString resolvedScalarName(const MeshFilterDescriptor &descriptor, MeshScalars::
         return nameOf(MeshScalars::Element::Vertex);
     if (out.name == QLatin1String("@face"))
         return nameOf(MeshScalars::Element::Face);
+    if (out.name.startsWith(kScalarParameter)) {
+        const QString name = params.getString(out.name.mid(kScalarParameter.size())).trimmed();
+        return name.isEmpty() ? QString(kScalarCurrent) : name;
+    }
     return out.name;
+}
+
+// Before the run: a name the current layer cannot take -- one the user typed that is no
+// identifier, or one another attribute of that element already has -- fails the run.
+bool checkScalarNames(const MeshFilterDescriptor &descriptor, const FilterParams &params, const Document &doc,
+                      QString &error)
+{
+    const int index = doc.currentMeshIndex();
+    if (index < 0 || index >= doc.meshCount())
+        return true;
+    const Document::MeshEntry &entry = doc.mesh(index);
+    for (MeshScalars::Element element : MeshScalars::kElements) {
+        if (!descriptor.scalarOutputs.contains(MeshScalars::elementKey(element)))
+            continue;
+        const QString name = resolvedScalarName(descriptor, element, params, entry);
+        if (name.startsWith(QLatin1Char('@')))
+            continue;
+        if (!MeshScalars::isValidName(name)) {
+            error = QObject::tr("'%1' is not a valid scalar name: use letters, digits and underscores, not "
+                                "starting with a digit.").arg(name);
+            return false;
+        }
+        if (MeshScalars::nameInUse(entry.mesh, element, name)
+            && !MeshScalars::storedNames(entry.mesh, element).contains(name)) {
+            error = QObject::tr("'%1' already has a %2 attribute named '%3' that is not a scalar.")
+                        .arg(entry.name, MeshScalars::elementLabel(element), name);
+            return false;
+        }
+    }
+    return true;
 }
 
 // Before the run: the kinds the filter writes (VQ, FQ, EQ) or borrows (@scratch), on the
@@ -255,8 +291,9 @@ void dropScalarsAside(Document &doc, ScalarNaming &naming)
 
 // After a successful run: name what it wrote, keep what it replaced under its own name,
 // put back what it borrowed. A layer the run did not touch keeps its scalars as they were.
-void nameScalarsAfterRun(Document &doc, ScalarNaming &naming, QStringList &infoMessages)
+void nameScalarsAfterRun(Document &doc, ScalarNaming &naming, MeshFilterRunResult &result)
 {
+    QStringList &infoMessages = result.infoMessages;
     const int index = doc.indexOfMeshId(naming.meshId);
     if (index < 0 || naming.runs.empty())
         return;
@@ -269,6 +306,15 @@ void nameScalarsAfterRun(Document &doc, ScalarNaming &naming, QStringList &infoM
     for (ScalarOutputRun &run : naming.runs) {
         const MeshScalars::Element element = run.element;
         const QString kind = MeshScalars::elementLabel(element);
+        if (run.name == kScalarResult) {
+            run.name = result.scalarNames.value(MeshScalars::elementKey(element), QString(kScalarCurrent));
+            // Nothing written there, or the same name: the scalar keeps its name.
+            if (run.name == kScalarCurrent || run.name == run.previousName) {
+                if (run.aside)
+                    run.aside->drop(entry);
+                continue;
+            }
+        }
         if (run.name == kScalarScratch) {
             if (run.aside && run.aside->holds()) {
                 if (!run.aside->restore(entry)) {
@@ -1252,6 +1298,8 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
             parameterError
         };
     }
+    if (!checkScalarNames(*targetDescriptor, FilterParams(normalizedParameters), doc, parameterError))
+        return { false, false, parameterError };
 
     const int originalCurrentMeshIndex = doc.currentMeshIndex();
     ScriptAction scriptAction;
@@ -1403,7 +1451,7 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
         }
 
         if (result.documentModified)
-            nameScalarsAfterRun(doc, scalarNaming, result.infoMessages);
+            nameScalarsAfterRun(doc, scalarNaming, result);
         else
             dropScalarsAside(doc, scalarNaming);
 

@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "meshfilterpluginmanager.h"
+#include "meshscalars.h"
 #include "textureassociationutils.h"
 #include "viewpointoccluder.h"
 #include "viewtrackball.h"
@@ -1585,9 +1586,21 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
             vcg::tri::OutlierRemoval<VCGMesh>::SelectLoOPOutliers(mesh, kdTree, kNearest, threshold);
         if (doc.isOperationCancelRequested())
             return interruptResult();
-        // The outlierScore attribute it leaves is content the selection revision does not
-        // cover: an undo that keeps the layer would keep the attribute too.
-        doc.markMeshMaterialChanged(meshIndex, QObject::tr("Stored outlierScore on '%1'").arg(entry.name));
+        // VCGLib leaves the probability in the attribute outlierScore; it is kept as the scalar
+        // outlier_score, for Set Current Scalar or an expression to threshold again. When that
+        // scalar is current, from an earlier run, its values are replaced instead: a name is
+        // stored once.
+        {
+            using MeshScalars::Element;
+            const QString name = QStringLiteral("outlier_score");
+            const std::vector<float> scores = MeshScalars::storedValues(mesh, Element::Vertex, "outlierScore");
+            MeshScalars::removeStored(mesh, Element::Vertex, "outlierScore");
+            if (MeshScalars::currentName(entry, Element::Vertex) == name)
+                MeshScalars::setCurrentValues(mesh, Element::Vertex, scores);
+            else
+                MeshScalars::store(mesh, Element::Vertex, name.toStdString(), scores);
+        }
+        doc.markMeshScalarChanged(meshIndex, QObject::tr("Stored outlier_score on '%1'").arg(entry.name));
         return selectionResult(
             meshIndex,
             entry,
