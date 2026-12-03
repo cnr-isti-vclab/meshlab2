@@ -29,6 +29,16 @@ MeshFilterRunResult fail(const QString &message)
     return { false, false, message };
 }
 
+// Geogram's segmentation can spatially reorder the mesh for parallel work.
+// Facet attributes follow that permutation, and corners retain their order
+// within each facet. Keep the source indices on the facets until writeback.
+void trackSourceFaces(GeoAdapter::GeoMesh &input, ::GEO::Attribute<::GEO::index_t> &sourceFaces)
+{
+    sourceFaces.bind(input.mesh.facets.attributes(), "meshlab_source_face");
+    for (const ::GEO::index_t f : input.mesh.facets)
+        sourceFaces[f] = ::GEO::index_t(input.faceToSourceIndex[size_t(f)]);
+}
+
 ::GEO::ChartParameterizer chartParameterizer(const QString &id)
 {
     if (id == QLatin1StringView("projection"))
@@ -69,31 +79,32 @@ MeshFilterRunResult fail(const QString &message)
 // per-vertex path geogramparametrization takes.
 bool writeWedgeTexCoords(
     Document::MeshEntry &entry,
-    const ::GEO::Mesh &geoMesh,
-    const GeoAdapter::GeoMesh &source,
+    const GeoAdapter::GeoMesh &input,
+    const ::GEO::Attribute<::GEO::index_t> &sourceFaces,
     const std::vector<std::array<float, 2>> &uv,
     QString &error)
 {
     VCGMesh &mesh = entry.mesh;
     mesh.face.EnableWedgeTexCoord();
 
-    const ::GEO::index_t facetCount = geoMesh.facets.nb();
-    if (size_t(facetCount) != source.faceToSourceIndex.size()) {
+    const auto &facets = input.mesh.facets;
+    const ::GEO::index_t facetCount = facets.nb();
+    if (size_t(facetCount) != input.faceToSourceIndex.size()) {
         error = QObject::tr("geogram returned %1 faces for %2 input faces.")
                     .arg(facetCount)
-                    .arg(source.faceToSourceIndex.size());
+                    .arg(input.faceToSourceIndex.size());
         return false;
     }
 
     for (::GEO::index_t f = 0; f < facetCount; ++f) {
-        const int sourceFaceIndex = source.faceToSourceIndex[size_t(f)];
-        if (sourceFaceIndex < 0 || size_t(sourceFaceIndex) >= mesh.face.size())
+        const ::GEO::index_t sourceFaceIndex = sourceFaces[f];
+        if (size_t(sourceFaceIndex) >= mesh.face.size())
             continue;
         VCGFace &face = mesh.face[size_t(sourceFaceIndex)];
         if (face.IsD())
             continue;
         for (int corner = 0; corner < 3; ++corner) {
-            const ::GEO::index_t c = geoMesh.facets.corner(f, ::GEO::index_t(corner));
+            const ::GEO::index_t c = facets.corner(f, ::GEO::index_t(corner));
             if (size_t(c) >= uv.size())
                 continue;
             face.WT(corner).U() = uv[size_t(c)][0];
@@ -127,6 +138,8 @@ MeshFilterRunResult runSegmentation(
     if (!GeoAdapter::meshToGeo(entry.mesh, input, error))
         return fail(error);
     input.mesh.facets.connect();
+    ::GEO::Attribute<::GEO::index_t> sourceFaces;
+    trackSourceFaces(input, sourceFaces);
 
     doc.beginFilterProgress(QObject::tr("Compute chart segmentation"));
     if (vcg::CallBackPos *cb = doc.progressCallback())
@@ -158,8 +171,8 @@ MeshFilterRunResult runSegmentation(
 
     VCGMesh &mesh = entry.mesh;
     for (size_t f = 0; f < charts.size() && f < input.faceToSourceIndex.size(); ++f) {
-        const int sourceFaceIndex = input.faceToSourceIndex[f];
-        if (sourceFaceIndex < 0 || size_t(sourceFaceIndex) >= mesh.face.size())
+        const ::GEO::index_t sourceFaceIndex = sourceFaces[::GEO::index_t(f)];
+        if (size_t(sourceFaceIndex) >= mesh.face.size())
             continue;
         VCGFace &face = mesh.face[size_t(sourceFaceIndex)];
         if (!face.IsD())
@@ -221,6 +234,8 @@ MeshFilterRunResult runGeogramAtlasFilter(
     if (!GeoAdapter::meshToGeo(entry.mesh, input, error))
         return fail(error);
     input.mesh.facets.connect();
+    ::GEO::Attribute<::GEO::index_t> sourceFaces;
+    trackSourceFaces(input, sourceFaces);
 
     const QString label = isAtlas ? QObject::tr("atlas") : QObject::tr("chart packing");
     doc.beginFilterProgress(QObject::tr("Parametrize by %1").arg(label));
@@ -269,7 +284,7 @@ MeshFilterRunResult runGeogramAtlasFilter(
 
     std::vector<std::array<float, 2>> uv;
     if (!GeoAdapter::readCornerTexCoords(input.mesh, uv, error)
-        || !writeWedgeTexCoords(entry, input.mesh, input, uv, error)) {
+        || !writeWedgeTexCoords(entry, input, sourceFaces, uv, error)) {
         doc.finishFilterProgress(false, error);
         return fail(error);
     }

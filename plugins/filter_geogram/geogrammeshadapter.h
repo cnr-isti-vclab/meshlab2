@@ -80,8 +80,9 @@ bool readVertexTexCoords(
 
 // The facet-corner counterpart: geogram's atlas pipeline and its packers store
 // UVs per corner rather than per vertex, which maps to MeshLab's per-wedge
-// texture coordinates. Indexed by GEO corner index, so the caller walks facets
-// through faceToSourceIndex.
+// texture coordinates. Indexed by the current GEO corner index. After an
+// operation that can reorder facets, use an attached facet attribute to find
+// the source face.
 bool readCornerTexCoords(
     const ::GEO::Mesh &in,
     std::vector<std::array<float, 2>> &uv,

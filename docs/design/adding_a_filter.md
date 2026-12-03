@@ -414,6 +414,13 @@ up front, or with a `success = false` result that says why.
 
 ## Best practices / what's expected
 
+- **Keep source indices with elements that a library can reorder.** Geogram's atlas
+  maker can run the same parallel segmentation as *Compute Chart Segmentation (geogram)*,
+  which permutes the temporary mesh's facets and vertices. Both writebacks use a Geogram
+  facet attribute holding the original MeshLab face index. Geogram preserves each facet's
+  corner order, so per-wedge UVs go back to the original corners and the source mesh
+  keeps its connectivity.
+
 - **Declare `outputModifies` accurately** — the framework keys compaction, the selection
   report and the polygon count off it, and the UI shows it. The codes, as the UI spells them
   out (`FilterPresentation::modifiedDataLabels`):
