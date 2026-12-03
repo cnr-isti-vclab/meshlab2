@@ -593,7 +593,7 @@ wrong roughness from glTF; stage 3 added the channel (§6.1).</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">primvars:displayColor</span></code> (and <code class="docutils literal notranslate"><span class="pre">displayOpacity</span></code>), vertex or uniform</p></td>
 </tr>
 <tr class="row-odd"><td><p>vertex scalar</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">primvars:scalar</span></code>, float, vertex (by the vocabulary’s user-facing word)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">primvars:&lt;name&gt;</span></code>, float, vertex, one per <a class="reference internal" href="../data_model.html#named-scalars"><span class="std std-ref">named scalar</span></a>, the current one first (<code class="docutils literal notranslate"><span class="pre">primvars:scalar</span></code> until 2026-12)</p></td>
 </tr>
 <tr class="row-even"><td><p>texture slots</p></td>
 <td><p>one <code class="docutils literal notranslate"><span class="pre">UsdShadeMaterial</span></code> per slot with a <code class="docutils literal notranslate"><span class="pre">UsdPreviewSurface</span></code> and a <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> per channel present (base color, normal, occlusion, roughness), bound by one <code class="docutils literal notranslate"><span class="pre">GeomSubset</span></code> per slot</p></td>

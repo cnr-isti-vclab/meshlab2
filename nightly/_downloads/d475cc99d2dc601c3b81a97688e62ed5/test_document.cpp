@@ -23,6 +23,7 @@
 #include "textureresampling.h"
 #include <QImageReader>
 #include "layerdata.h"
+#include "meshscalars.h"
 #include "helperprocess.h"
 #include "processmemoryinfo.h"
 #include <vcg/complex/allocate.h>
@@ -159,6 +160,8 @@ private slots:
     void plyFloatVertexColorsLoad();
     void plyEdgeColorsLoadAndRoundTrip();
     void plyEdgeScalarsRoundTrip();
+    void plyScalarsRoundTrip();
+    void plyReadsOtherToolsProperties();
     void polygonalOffExportSurvivesMalformedFaces();
     void saveAndLoadEmbeddedGLBTexture();
     void saveAndLoadDracoGLB();
@@ -184,6 +187,8 @@ private slots:
     void e57FarFromZeroKeepsItsPrecision();
     void lasFarFromZeroKeepsItsPrecision();
     void lasLoadOptions();
+    void lasScalarsKeepTheirFields();
+    void usdWritesEachVertexScalarByName();
     void layersFloatCannotHoldAreRefused();
     void fbxImportsLayersAndMaterials();
     void misnamedTexturesAreFound();
@@ -1769,6 +1774,8 @@ void DocumentTests::ptxScansOpenMergedOrAsLayers()
     Document points;
     QCOMPARE(points.loadMesh(path), 0);
     QCOMPARE(points.meshCount(), 1);
+    // Each sample's fourth value, the return's intensity, is the scalar, named so.
+    QCOMPARE(MeshScalars::currentName(points.mesh(0), MeshScalars::Element::Vertex), QStringLiteral("intensity"));
     const VCGMesh &cloud = points.mesh(0).mesh;
     QCOMPARE(cloud.FN(), 0);
     QVERIFY(cloud.VN() > 9);
@@ -1792,6 +1799,7 @@ void DocumentTests::ptxScansOpenMergedOrAsLayers()
     QVERIFY2(layers.importLayers(path, &error, triangles) == 0, qPrintable(error));
     QCOMPARE(layers.meshCount(), 2);
     QCOMPARE(layers.mesh(0).name, QStringLiteral("room scan 1"));
+    QCOMPARE(MeshScalars::currentName(layers.mesh(1), MeshScalars::Element::Vertex), QStringLiteral("intensity"));
     QCOMPARE(layers.mesh(0).mesh.FN(), 8);
     QCOMPARE(layers.mesh(1).mesh.FN(), 1);
 
@@ -4166,6 +4174,198 @@ void DocumentTests::plyEdgeScalarsRoundTrip()
     QVERIFY(!(bareDoc.mesh(bareIndex).ioMask & Mask::IOM_EDGEQUALITY));
 }
 
+namespace {
+// The header of a PLY file, up to end_header.
+QString plyHeader(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    QString header;
+    while (!file.atEnd()) {
+        const QString line = QString::fromLatin1(file.readLine());
+        header += line;
+        if (line.startsWith(QLatin1String("end_header")))
+            break;
+    }
+    return header;
+}
+
+// Relative: ASCII PLY writes floats with 7 significant digits, however small.
+bool closeTo(float a, float b)
+{
+    return std::abs(a - b) <= 1e-6f * std::max(std::abs(a), std::abs(b));
+}
+}
+
+// A layer's scalars survive a PLY save, binary and ASCII: the current ones in `quality`, with
+// the names a header comment records, and the stored ones as properties of their own -- `quality`
+// among them, written under another name because VCGLib reads `quality` as the current one.
+void DocumentTests::plyScalarsRoundTrip()
+{
+    using Mask = vcg::tri::io::Mask;
+    using MeshScalars::Element;
+
+    VCGMesh tetra;
+    vcg::tri::Tetrahedron(tetra);
+    Document doc;
+    const int index = doc.addMesh(tetra, QStringLiteral("scalars"),
+        Mask::IOM_VERTCOORD | Mask::IOM_FACEINDEX | Mask::IOM_VERTQUALITY | Mask::IOM_FACEQUALITY);
+    QVERIFY(index >= 0);
+    Document::MeshEntry &entry = doc.mesh(index);
+    // Deliberately awkward values: tiny, negative, large, zero.
+    const std::vector<float> curvature { 1e-7f, -3.25f, 12345.678f, 0.0f };
+    const std::vector<float> quality { 0.5f, 1.5f, 2.5f, 3.5f };
+    const std::vector<float> thickness { -1e-6f, 2e-8f, 7.0f, 1e6f };
+    const std::vector<float> escapedLooking { 9.0f, 8.0f, 7.0f, 6.0f };
+    const std::vector<float> faceCurrent { 0.25f, -0.25f, 4.0f, 8.0f };
+    const std::vector<float> region { 1.0f, 2.0f, 3.0f, 4.0f };
+    MeshScalars::setCurrentValues(entry.mesh, Element::Vertex, curvature);
+    MeshScalars::nameCurrent(entry, Element::Vertex, QStringLiteral("curvature"));
+    MeshScalars::store(entry.mesh, Element::Vertex, "quality", quality);
+    MeshScalars::store(entry.mesh, Element::Vertex, "thickness", thickness);
+    // A name that would read as an escaped one
+    MeshScalars::store(entry.mesh, Element::Vertex, "scalar_radius", escapedLooking);
+    MeshScalars::setCurrentValues(entry.mesh, Element::Face, faceCurrent);
+    MeshScalars::store(entry.mesh, Element::Face, "region", region);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    for (const bool binary : { false, true }) {
+        const QString path = dir.filePath(binary ? QStringLiteral("binary.ply") : QStringLiteral("ascii.ply"));
+        MeshIOSaveOptions options;
+        options.binary = binary;
+        QCOMPARE(doc.saveMesh(index, path, options), 0);
+
+        const QString header = plyHeader(path);
+        QVERIFY2(header.contains(QLatin1String("comment current_vertex_scalar curvature\n")), qPrintable(header));
+        QVERIFY2(!header.contains(QLatin1String("current_face_scalar")), qPrintable(header));
+        QVERIFY2(header.contains(QLatin1String("property float scalar_quality\n")), qPrintable(header));
+        QVERIFY2(header.contains(QLatin1String("property float scalar_scalar_radius\n")), qPrintable(header));
+        QVERIFY2(header.contains(QLatin1String("property float thickness\n")), qPrintable(header));
+
+        Document reloaded;
+        const int reloadedIndex = reloaded.loadMesh(path);
+        QVERIFY2(reloadedIndex >= 0, qPrintable(path));
+        const Document::MeshEntry &loaded = reloaded.mesh(reloadedIndex);
+        QCOMPARE(MeshScalars::names(loaded, Element::Vertex),
+                 QStringList({ "curvature", "quality", "scalar_radius", "thickness" }));
+        QCOMPARE(MeshScalars::names(loaded, Element::Face), QStringList({ "quality", "region" }));
+        const auto same = [](const std::vector<float> &got, const std::vector<float> &want) {
+            if (got.size() != want.size())
+                return false;
+            for (size_t i = 0; i < got.size(); ++i)
+                if (!closeTo(got[i], want[i]))
+                    return false;
+            return true;
+        };
+        QVERIFY(same(MeshScalars::currentValues(loaded.mesh, Element::Vertex), curvature));
+        QVERIFY(same(MeshScalars::storedValues(loaded.mesh, Element::Vertex, "quality"), quality));
+        QVERIFY(same(MeshScalars::storedValues(loaded.mesh, Element::Vertex, "thickness"), thickness));
+        QVERIFY(same(MeshScalars::storedValues(loaded.mesh, Element::Vertex, "scalar_radius"), escapedLooking));
+        QVERIFY(same(MeshScalars::currentValues(loaded.mesh, Element::Face), faceCurrent));
+        QVERIFY(same(MeshScalars::storedValues(loaded.mesh, Element::Face, "region"), region));
+    }
+}
+
+// Other tools' PLY files carry their per-element values as properties of any numeric type and
+// any name: each one VCGLib leaves alone is read, as float, into a stored scalar. A name that is
+// not an identifier is made one, giving way to the names that already are.
+void DocumentTests::plyReadsOtherToolsProperties()
+{
+    using MeshScalars::Element;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("foreign.ply"));
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("ply\n"
+                   "format binary_little_endian 1.0\n"
+                   "comment current_face_scalar not-a-name\n"
+                   "element vertex 3\n"
+                   "property float x\n"
+                   "property float y\n"
+                   "property float z\n"
+                   "property double temperature\n"
+                   "property uint label\n"
+                   "property uchar flow-rate\n"
+                   "property short flow_rate\n"
+                   "property float quality\n"
+                   "element face 1\n"
+                   "property list uchar int vertex_indices\n"
+                   "property float quality\n"
+                   "property ushort 2nd\n"
+                   "end_header\n");
+        QDataStream out(&file);
+        out.setByteOrder(QDataStream::LittleEndian);
+        out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+        const double temperature[3] = { 21.5, -40.25, 1e10 };
+        const quint32 label[3] = { 7u, 4000000000u, 0u };
+        const quint8 flowDash[3] = { 1, 2, 255 };
+        const qint16 flowUnderscore[3] = { -300, 0, 300 };
+        for (int i = 0; i < 3; ++i) {
+            out << float(i) << float(i == 1) << float(i == 2);
+            out.setFloatingPointPrecision(QDataStream::DoublePrecision);
+            out << temperature[i];
+            out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+            out << label[i] << flowDash[i] << flowUnderscore[i] << float(10 * i);
+        }
+        out << quint8(3) << qint32(0) << qint32(1) << qint32(2) << 0.75f << quint16(65000);
+    }
+
+    Document doc;
+    const int index = doc.loadMesh(path);
+    QVERIFY(index >= 0);
+    const Document::MeshEntry &entry = doc.mesh(index);
+    QCOMPARE(MeshScalars::names(entry, Element::Vertex),
+             QStringList({ "quality", "flow_rate", "flow_rate_2", "label", "temperature" }));
+    QCOMPARE(MeshScalars::currentValues(entry.mesh, Element::Vertex), std::vector<float>({ 0.0f, 10.0f, 20.0f }));
+    QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Vertex, "temperature"),
+             std::vector<float>({ 21.5f, -40.25f, 1e10f }));
+    QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Vertex, "label"),
+             std::vector<float>({ 7.0f, float(4000000000u), 0.0f }));
+    // flow_rate is an identifier already, and keeps its name; flow-rate is made one, and yields.
+    QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Vertex, "flow_rate"),
+             std::vector<float>({ -300.0f, 0.0f, 300.0f }));
+    QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Vertex, "flow_rate_2"),
+             std::vector<float>({ 1.0f, 2.0f, 255.0f }));
+    // The face's current scalar is named by a comment that cannot name one: it keeps the default.
+    QCOMPARE(MeshScalars::names(entry, Element::Face), QStringList({ "quality", "_2nd" }));
+    QCOMPARE(MeshScalars::currentValues(entry.mesh, Element::Face), std::vector<float>({ 0.75f }));
+    QCOMPARE(MeshScalars::storedValues(entry.mesh, Element::Face, "_2nd"), std::vector<float>({ 65000.0f }));
+}
+
+// Every vertex scalar goes to USD as a primvar of its name, the one current included; a name
+// that is a standard primvar's is written as scalar_<name>.
+void DocumentTests::usdWritesEachVertexScalarByName()
+{
+    using MeshScalars::Element;
+    VCGMesh tetra;
+    vcg::tri::Tetrahedron(tetra);
+    Document doc;
+    const int index = doc.addMesh(tetra, QStringLiteral("scalars"),
+        vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEINDEX | vcg::tri::io::Mask::IOM_VERTQUALITY);
+    Document::MeshEntry &entry = doc.mesh(index);
+    MeshScalars::setCurrentValues(entry.mesh, Element::Vertex, { 1, 2, 3, 4 });
+    MeshScalars::nameCurrent(entry, Element::Vertex, QStringLiteral("curvature"));
+    MeshScalars::store(entry.mesh, Element::Vertex, "thickness", { 5, 6, 7, 8 });
+    MeshScalars::store(entry.mesh, Element::Vertex, "st", { 9, 9, 9, 9 });
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("scalars.usda"));
+    if (doc.saveMaskCapability(path) == 0)
+        QSKIP("This build has no USD support.");
+    QCOMPARE(doc.saveMesh(index, path), 0);
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString usda = QString::fromUtf8(file.readAll());
+    QVERIFY2(usda.contains(QLatin1String("float[] primvars:curvature = [1, 2, 3, 4]")), qPrintable(usda));
+    QVERIFY2(usda.contains(QLatin1String("float[] primvars:thickness = [5, 6, 7, 8]")), qPrintable(usda));
+    QVERIFY2(usda.contains(QLatin1String("float[] primvars:scalar_st = [9, 9, 9, 9]")), qPrintable(usda));
+    QVERIFY(!usda.contains(QLatin1String("primvars:scalar ")));
+}
+
 void DocumentTests::plyEdgeColorsLoadAndRoundTrip()
 {
     using Mask = vcg::tri::io::Mask;
@@ -5049,6 +5249,19 @@ void DocumentTests::e57RoundTripsPointAttributes()
         QCOMPARE(v.cN(), mesh.vert[size_t(i)].cN());
         QCOMPARE(v.cQ(), mesh.vert[size_t(i)].cQ());
     }
+    QCOMPARE(MeshScalars::currentName(entry, MeshScalars::Element::Vertex), QStringLiteral("intensity"));
+
+    // The scalar called intensity is written as intensity, whichever scalar is current; values
+    // that do not reach down to 0 included.
+    Document::MeshEntry &edited = source.mesh(index);
+    MeshScalars::nameCurrent(edited, MeshScalars::Element::Vertex, QStringLiteral("curvature"));
+    MeshScalars::store(edited.mesh, MeshScalars::Element::Vertex, "intensity", { 10, 20, 30, 40, 50 });
+    const QString byName = dir.filePath(QStringLiteral("by_name.e57"));
+    QCOMPARE(source.saveMesh(index, byName, options), 0);
+    Document reloaded;
+    QCOMPARE(reloaded.loadMesh(byName), 0);
+    QCOMPARE(MeshScalars::currentValues(reloaded.mesh(0).mesh, MeshScalars::Element::Vertex),
+             std::vector<float>({ 10, 20, 30, 40, 50 }));
 }
 
 // A posed scan with one pinhole photo, itself posed relative to the scan (tilted 30 degrees
@@ -5641,6 +5854,44 @@ void DocumentTests::lasLoadOptions()
     QVERIFY(!Alloc::IsValidHandle(bare.mesh, Alloc::FindPerVertexAttribute<int>(bare.mesh, "classification")));
     QVERIFY(bare.mesh.vert[123].cQ() == 0.0f);
     QVERIFY(bare.mesh.vert[123].cC() == vcg::Color4b(vcg::Color4b::White));
+#endif
+}
+
+// A LAS file's intensity is the current scalar, named so; the fields kept as scalars go back
+// to their fields by name, whichever of them is current: making GPS time current to look at it
+// does not write it as intensity, nor leave it out.
+void DocumentTests::lasScalarsKeepTheirFields()
+{
+#if !__has_include(<laszip/laszip_api.h>)
+    QSKIP("This build has no LAS support.");
+#else
+    using MeshScalars::Element;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("grid.las"));
+    QVERIFY(writeLasGrid(path, false));
+    const MeshFilterParameterValues keepGps { { QStringLiteral("keepGpsTime"), true } };
+    Document doc;
+    QCOMPARE(doc.loadMesh(path, nullptr, QString(), nullptr, keepGps), 0);
+    Document::MeshEntry &entry = doc.mesh(0);
+    QCOMPARE(MeshScalars::names(entry, Element::Vertex), QStringList({ "intensity", "gps_time" }));
+    const std::vector<float> gps = MeshScalars::storedValues(entry.mesh, Element::Vertex, "gps_time");
+    QString error;
+    QVERIFY2(MeshScalars::makeCurrent(entry, Element::Vertex, QStringLiteral("gps_time"), &error), qPrintable(error));
+
+    const QString saved = dir.filePath(QStringLiteral("saved.las"));
+    QCOMPARE(doc.saveMesh(0, saved), 0);
+    Document reloaded;
+    QCOMPARE(reloaded.loadMesh(saved, nullptr, QString(), nullptr, keepGps), 0);
+    const Document::MeshEntry &back = reloaded.mesh(0);
+    QCOMPARE(back.mesh.VN(), entry.mesh.VN());
+    QCOMPARE(MeshScalars::names(back, Element::Vertex), QStringList({ "intensity", "gps_time" }));
+    const std::vector<float> gpsBack = MeshScalars::storedValues(back.mesh, Element::Vertex, "gps_time");
+    for (size_t i = 0; i < back.mesh.vert.size(); ++i) {
+        // the grid's intensity is its point index
+        QCOMPARE(back.mesh.vert[i].cQ(), float(lasGridIndex(*reloaded.origin(), back.mesh.vert[i].cP())));
+        QVERIFY(std::abs(gpsBack[i] - gps[i]) < 1e-4f);
+    }
 #endif
 }
 

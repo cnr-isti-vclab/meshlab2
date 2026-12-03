@@ -280,8 +280,8 @@ edge – and one of each kind is <strong>current</strong>: VCGLib’s <code clas
 <code class="docutils literal notranslate"><span class="pre">MeshEntry::currentScalarNames</span></code>. An empty name reads as <code class="docutils literal notranslate"><span class="pre">quality</span></code>, the name of a scalar a file
 brought or a filter left on a layer it created. The others are VCGLib named float attributes of
 their element, and a name is stored once: the current scalar is never also an attribute.
-Everything that reads the scalar – filters, the renderer, the histogram, PLY, Python – reads the
-current one, as before. <code class="docutils literal notranslate"><span class="pre">MeshScalars</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/meshscalars.h</span></code>) is the one place that lists,
+Everything that reads the scalar – filters, the renderer, the histogram – reads the current
+one, as before; files and Python reach the others by name (below). <code class="docutils literal notranslate"><span class="pre">MeshScalars</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/meshscalars.h</span></code>) is the one place that lists,
 swaps (<code class="docutils literal notranslate"><span class="pre">makeCurrent</span></code>), renames and removes them; an attribute counts as a scalar by the type
 VCGLib recorded at its creation, since VCGLib’s own lookup matches an int or a color by size.
 Integer attributes are not scalars yet (decision 2 of the
@@ -313,6 +313,36 @@ without one.</p>
 layer – a scalar whose values equal the copy’s of that name stores its name alone – and the
 current names ride in <code class="docutils literal notranslate"><span class="pre">MeshSnapshot</span></code> by value. A swap, a rename or a removal therefore costs a
 layer, not a copy of the mesh.</p>
+<p>In files, the current scalar goes where each format keeps its one scalar, and its name travels
+in <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext::currentScalarNames</span></code> (and <code class="docutils literal notranslate"><span class="pre">MeshIOSceneLayer</span></code>’s) on the way in, in
+<code class="docutils literal notranslate"><span class="pre">MeshIOSaveOptions::currentScalarNames</span></code> (and <code class="docutils literal notranslate"><span class="pre">MeshIOSceneLayerView</span></code>’s), filled by the Document,
+on the way out; the stored ones are the mesh’s float attributes either way.
+<code class="docutils literal notranslate"><span class="pre">prepareImportedMesh</span></code> takes a file’s name only if it is an identifier no attribute of the
+element has, and otherwise logs it and keeps <code class="docutils literal notranslate"><span class="pre">quality</span></code>. One rule in every format: the save mask
+(<code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code>, <code class="docutils literal notranslate"><span class="pre">EQ</span></code>) decides whether the <em>current</em> scalar is written; the stored ones always are.</p>
+<ul class="simple">
+<li><p><strong>PLY</strong> (<code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>) keeps the current scalar in the standard <code class="docutils literal notranslate"><span class="pre">quality</span></code> property, which every
+PLY reader knows, and names it in a header comment, <code class="docutils literal notranslate"><span class="pre">comment</span> <span class="pre">current_vertex_scalar</span> <span class="pre">curvature</span></code> (likewise <code class="docutils literal notranslate"><span class="pre">face</span></code> and <code class="docutils literal notranslate"><span class="pre">edge</span></code>), when it is not <code class="docutils literal notranslate"><span class="pre">quality</span></code>. A stored vertex or face
+scalar is a float property of its own name; a name VCGLib reads into a standard field
+(<code class="docutils literal notranslate"><span class="pre">quality</span></code>, <code class="docutils literal notranslate"><span class="pre">radius</span></code>, <code class="docutils literal notranslate"><span class="pre">red</span></code>, <code class="docutils literal notranslate"><span class="pre">nx</span></code> … – <code class="docutils literal notranslate"><span class="pre">ImporterPLY</span></code>’s <code class="docutils literal notranslate"><span class="pre">VertDesc</span></code> and <code class="docutils literal notranslate"><span class="pre">FaceDesc</span></code>) is written
+as <code class="docutils literal notranslate"><span class="pre">scalar_&lt;name&gt;</span></code>, and so is one that would read back as escaped. Reading, every numeric
+property of <code class="docutils literal notranslate"><span class="pre">vertex</span></code> and <code class="docutils literal notranslate"><span class="pre">face</span></code> that VCGLib leaves alone becomes a stored scalar, whatever its
+type, read as float; a name that is not an identifier is made one (<code class="docutils literal notranslate"><span class="pre">MeshScalars::nameFrom</span></code>),
+giving way to those that are. VCGLib reads at most 64 of them per element (<code class="docutils literal notranslate"><span class="pre">MAX_USER_DATA</span></code>)
+and the load says which it left out. Stored <em>edge</em> scalars are not written: <code class="docutils literal notranslate"><span class="pre">PlyInfo</span></code> has no
+edge properties, so a polyline layer saved in a project keeps only its current one.</p></li>
+<li><p><strong>LAS</strong> reads intensity as the current scalar <code class="docutils literal notranslate"><span class="pre">intensity</span></code>, and <code class="docutils literal notranslate"><span class="pre">scan_angle</span></code> and <code class="docutils literal notranslate"><span class="pre">gps_time</span></code>,
+when its load options keep them, as stored ones. Saving finds each field’s scalar by name, current or stored
+(<code class="docutils literal notranslate"><span class="pre">MeshScalars::vertexField</span></code>); intensity, without a scalar of that name, is the current one
+unless that is <code class="docutils literal notranslate"><span class="pre">scan_angle</span></code> or <code class="docutils literal notranslate"><span class="pre">gps_time</span></code>. <strong>E57</strong> and <strong>PTX</strong> read intensity as <code class="docutils literal notranslate"><span class="pre">intensity</span></code>
+too, and E57 writes the scalar of that name, else the current one.</p></li>
+<li><p><strong>USD</strong> writes every vertex scalar as <code class="docutils literal notranslate"><span class="pre">primvars:&lt;name&gt;</span></code>, the current one first, and
+<code class="docutils literal notranslate"><span class="pre">scalar_&lt;name&gt;</span></code> for <code class="docutils literal notranslate"><span class="pre">displayColor</span></code>, <code class="docutils literal notranslate"><span class="pre">displayOpacity</span></code>, <code class="docutils literal notranslate"><span class="pre">st</span></code> and the names that start that
+way. It reads none back.</p></li>
+<li><p><strong>Python</strong>: <code class="docutils literal notranslate"><span class="pre">Mesh.vertex_scalar_array(name=&quot;&quot;)</span></code>, <code class="docutils literal notranslate"><span class="pre">face_scalar_array</span></code>, <code class="docutils literal notranslate"><span class="pre">edge_scalar_array</span></code>
+(the current scalar for an empty name), <code class="docutils literal notranslate"><span class="pre">scalar_names(element)</span></code>, current first, and
+<code class="docutils literal notranslate"><span class="pre">current_scalar_name(element)</span></code>.</p></li>
+</ul>
 </section>
 <section id="raster-data-type">
 <h2>Raster Data Type<a class="headerlink" href="#raster-data-type" title="Link to this heading">¶</a></h2>

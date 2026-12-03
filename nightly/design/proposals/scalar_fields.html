@@ -252,9 +252,9 @@ the user can see listed but cannot draw, chart, select by, save or reach from Py
 proposal makes them one thing: <strong>a layer holds any number of named scalars per element kind,
 and one of each kind is current.</strong> The current one is what every filter, the renderer and the
 histogram already read, so almost none of them change.</p>
-<p>Status: <strong>stages 1 and 2 implemented</strong> (2026-12-02, 2026-12-03), as described in
+<p>Status: <strong>stages 1, 2 and 3 implemented</strong> (2026-12-02, 2026-12-03), as described in
 <a class="reference internal" href="../data_model.html#named-scalars"><span class="std std-ref">Data Model</span></a> and recorded in §7; stage 4’s <code class="docutils literal notranslate"><span class="pre">name</span></code> parameter
-too; stage 3 and the rest of stage 4 not started. The direction (option B
+too; the rest of stage 4 not started. The direction (option B
 of three) and the four decisions at the end were taken on 2026-12-02.</p>
 <p>See also: <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> (the undo attribute layers, custom attributes),
 <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a> (output codes, <code class="docutils literal notranslate"><span class="pre">requireVertexQuality</span></code>),
@@ -1070,6 +1070,43 @@ read under <code class="docutils literal notranslate"><span class="pre">QualityW
 mesh without a scalar when the option is off; <code class="docutils literal notranslate"><span class="pre">SaveBarycentric</span></code>’s <code class="docutils literal notranslate"><span class="pre">NearestFaceIndex</span></code> and
 <code class="docutils literal notranslate"><span class="pre">NearestVertexIndex</span></code> float attributes are scalars by type but are not snake_case and are not
 in §4.5. The two TrueForm isocontour filters require a vertex scalar (§4.3).</p>
+<p><strong>Stage 3 as built</strong> (2026-12-03): files and Python reach every scalar by name, as
+<a class="reference internal" href="../data_model.html#named-scalars"><span class="std std-ref">Data Model</span></a> describes. Where it settles or departs from §4.6:</p>
+<ul class="simple">
+<li><p>PLY names the current scalar in a header comment (<code class="docutils literal notranslate"><span class="pre">comment</span> <span class="pre">current_vertex_scalar</span> <span class="pre">&lt;name&gt;</span></code>),
+for which VCGLib’s <code class="docutils literal notranslate"><span class="pre">PlyInfo</span></code> gained <code class="docutils literal notranslate"><span class="pre">comments</span></code>, written by <code class="docutils literal notranslate"><span class="pre">ExporterPLY</span></code>. Its values stay in
+<code class="docutils literal notranslate"><span class="pre">quality</span></code>, so other tools still read them. A stored scalar whose name VCGLib reads into a
+standard field, <code class="docutils literal notranslate"><span class="pre">quality</span></code> above all (a scalar the run kept under the default name), is
+written as <code class="docutils literal notranslate"><span class="pre">scalar_&lt;name&gt;</span></code>.</p></li>
+<li><p>PLY reads <em>every</em> numeric property VCGLib leaves alone, not only float ones: other tools’
+files carry a return count as <code class="docutils literal notranslate"><span class="pre">uchar</span></code>, a simulation’s field as <code class="docutils literal notranslate"><span class="pre">double</span></code>, a segment label as
+<code class="docutils literal notranslate"><span class="pre">uint</span></code>. VCGLib’s importer could not: it typed a user attribute by the file’s type, so a
+descriptor reading <code class="docutils literal notranslate"><span class="pre">double</span></code> into a float attribute wrote 8 bytes from a 4-byte value. It now
+types it by the memory type, which plylib converts to.</p></li>
+<li><p>Stored edge scalars are not written to PLY (no edge properties in <code class="docutils literal notranslate"><span class="pre">PlyInfo</span></code>), nor face
+scalars to USD; USD is not read back. Decision 2 is left for later: the LAS integer fields
+are still integer attributes.</p></li>
+<li><p>The save mask governs only the current scalar; stored ones are always written, in every
+format.</p></li>
+<li><p>LAS and E57 find their fields by name, so the current scalar is written as intensity only
+when no scalar is called that. Before, making <code class="docutils literal notranslate"><span class="pre">gps_time</span></code> current to look at it wrote GPS time
+as intensity and left the GPS field out.</p></li>
+</ul>
+<p>Found on the way, and fixed:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ExporterPLY::Save</span></code> takes the mesh non-const, so <code class="docutils literal notranslate"><span class="pre">PlyAttributeHelper</span></code> took its loading
+constructor and left the const handles the writer reads null: any save of a named attribute
+through <code class="docutils literal notranslate"><span class="pre">PlyInfo</span></code> dereferenced null, VCGLib’s own <code class="docutils literal notranslate"><span class="pre">trimesh_attribute_ply</span></code> sample included
+(SIGSEGV at its save; it runs to the end with the fix).</p></li>
+<li><p>VCGLib’s ASCII PLY writer printed named float attributes with <code class="docutils literal notranslate"><span class="pre">%f</span></code>, six decimals (2e-8 came
+back 0), and printed the float temporary for two <code class="docutils literal notranslate"><span class="pre">double</span></code> properties; they are written as the
+standard fields are, <code class="docutils literal notranslate"><span class="pre">%.*g</span></code> with the type’s digits.</p></li>
+<li><p>E57 export failed (<code class="docutils literal notranslate"><span class="pre">ErrorValueOutOfBounds</span></code>) whenever no intensity was 0: libE57Format builds
+the field’s prototype with the value 0 and refuses limits that exclude it. The limits are
+widened to hold 0.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">document.h</span></code> declares its signals with <code class="docutils literal notranslate"><span class="pre">Q_SIGNALS</span></code>, so that <code class="docutils literal notranslate"><span class="pre">io_usd</span></code>, built with
+<code class="docutils literal notranslate"><span class="pre">QT_NO_KEYWORDS</span></code> for LightUSD, can include <code class="docutils literal notranslate"><span class="pre">meshscalars.h</span></code>.</p></li>
+</ul>
 <p>Each stage is tested in its tier: the descriptor rule in tier 1; the smoke sweep already undoes
 and redoes every filter that changes the set of attribute names; behaviour (naming, swapping,
 <code class="docutils literal notranslate"><span class="pre">&#64;scratch</span></code> restoring, undo without a geometry copy) in <code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code>.</p>
