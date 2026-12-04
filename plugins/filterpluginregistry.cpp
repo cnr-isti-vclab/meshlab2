@@ -71,6 +71,9 @@
 #if MESHLAB2_PLUGIN_FILTER_CREATE_ENABLED
 #include "plugins/filter_create/createfilterplugin.h"
 #endif
+#if MESHLAB2_PLUGIN_FILTER_BAS_RELIEF_ENABLED
+#include "plugins/filter_bas_relief/basrelieffilterplugin.h"
+#endif
 #if MESHLAB2_PLUGIN_FILTER_GEODESIC_ENABLED
 #include "plugins/filter_geodesic/geodesicfilterplugin.h"
 #endif
@@ -190,6 +193,9 @@ void registerBuiltinMeshFilterPlugins(MeshFilterPluginManager &pluginManager)
 #endif
 #if MESHLAB2_PLUGIN_FILTER_CREATE_ENABLED
     registerCreateFilterPlugin(pluginManager);
+#endif
+#if MESHLAB2_PLUGIN_FILTER_BAS_RELIEF_ENABLED
+    registerBasReliefFilterPlugin(pluginManager);
 #endif
 #if MESHLAB2_PLUGIN_FILTER_GEODESIC_ENABLED
     registerGeodesicFilterPlugin(pluginManager);

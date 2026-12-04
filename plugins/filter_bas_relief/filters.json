@@ -1,0 +1,524 @@
+{
+  "pluginId": "meshlab2.filter.bas_relief",
+  "references": [
+    {
+      "id": "cignoni1997relief",
+      "type": "article-journal",
+      "title": "Computer-Assisted Generation of Bas- and High-Reliefs",
+      "author": [
+        {
+          "family": "Cignoni",
+          "given": "Paolo"
+        },
+        {
+          "family": "Montani",
+          "given": "Claudio"
+        },
+        {
+          "family": "Scopigno",
+          "given": "Roberto"
+        }
+      ],
+      "container-title": "Journal of Graphics Tools",
+      "volume": "2",
+      "issue": "3",
+      "page": "15-28",
+      "issued": {
+        "date-parts": [
+          [
+            1997
+          ]
+        ]
+      },
+      "DOI": "10.1080/10867651.1997.10487476"
+    },
+    {
+      "id": "weyrich2007relief",
+      "type": "article-journal",
+      "title": "Digital Bas-Relief from 3D Scenes",
+      "author": [
+        {
+          "family": "Weyrich",
+          "given": "Tim"
+        },
+        {
+          "family": "Deng",
+          "given": "Jia"
+        },
+        {
+          "family": "Barnes",
+          "given": "Connelly"
+        },
+        {
+          "family": "Rusinkiewicz",
+          "given": "Szymon"
+        },
+        {
+          "family": "Finkelstein",
+          "given": "Adam"
+        }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "26",
+      "issue": "3",
+      "page": "32",
+      "issued": {
+        "date-parts": [
+          [
+            2007
+          ]
+        ]
+      },
+      "DOI": "10.1145/1276377.1276417"
+    },
+    {
+      "id": "kerber2010relief",
+      "type": "article-journal",
+      "title": "Real-time Generation of Digital Bas-Reliefs",
+      "author": [
+        {
+          "family": "Kerber",
+          "given": "Jens"
+        },
+        {
+          "family": "Tevs",
+          "given": "Art"
+        },
+        {
+          "family": "Belyaev",
+          "given": "Alexander"
+        },
+        {
+          "family": "Zayer",
+          "given": "Rhaleb"
+        },
+        {
+          "family": "Seidel",
+          "given": "Hans-Peter"
+        }
+      ],
+      "container-title": "Computer-Aided Design and Applications",
+      "volume": "7",
+      "issue": "4",
+      "page": "465-478",
+      "issued": {
+        "date-parts": [
+          [
+            2010
+          ]
+        ]
+      },
+      "DOI": "10.3722/cadaps.2010.465-478"
+    }
+  ],
+  "filters": [
+    {
+      "id": "create_bas_relief_cignoni",
+      "categories": [
+        "Creation"
+      ],
+      "name": "Create Bas-Relief (Cignoni)",
+      "pythonName": "create_bas_relief_cignoni",
+      "shortDescription": "Embosses the depth of the visible surface onto a plate.",
+      "longDescriptionMarkdown": "Uses the camera projection to preserve the planarity of visible surfaces. With a perspective camera, nearer shapes project larger and have more relief. The background starts at the deepest surface point of the layer, so empty space behind it does not consume any relief height. Simple depth scaling keeps scene depth order and may leave little room for small details when the scene has large depth gaps. The current layer is sampled from the chosen camera to create a closed rectangular plate.",
+      "tags": [
+        "relief",
+        "depth",
+        "camera"
+      ],
+      "referenceIds": [
+        "cignoni1997relief"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "Bas-Relief Cignoni",
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Camera",
+          "type": "camerastate",
+          "group": "main",
+          "help": "Capture the current view or load a saved camera to choose what goes on the plate."
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution",
+          "type": "int",
+          "group": "main",
+          "help": "Number of samples along the longer side. Increasing it captures finer detail and adds triangles.",
+          "default": 256,
+          "min": 16,
+          "max": 1024
+        },
+        {
+          "id": "reliefHeight",
+          "label": "Relief Height (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Height range of the front surface as a percentage of the longer side of the plate.",
+          "default": 1.5,
+          "min": 0.01,
+          "max": 30
+        },
+        {
+          "id": "backingThickness",
+          "label": "Backing Thickness (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Thickness below the lowest point on the front surface, as a percentage of the longer side.",
+          "default": 1,
+          "min": 0.01,
+          "max": 30
+        }
+      ]
+    },
+    {
+      "id": "create_bas_relief_weyrich",
+      "categories": [
+        "Creation"
+      ],
+      "name": "Create Bas-Relief (Weyrich)",
+      "pythonName": "create_bas_relief_weyrich",
+      "shortDescription": "Compresses large depth gradients while preserving small slopes.",
+      "longDescriptionMarkdown": "Changes slope magnitudes with a logarithmic curve and integrates the resulting gradient field. Silhouette handling controls steps at occlusions, and optional diffusion lets you raise fine details. The current layer is sampled from the chosen camera to create a closed rectangular plate.",
+      "tags": [
+        "relief",
+        "depth",
+        "camera"
+      ],
+      "referenceIds": [
+        "weyrich2007relief"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "Bas-Relief Weyrich",
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Camera",
+          "type": "camerastate",
+          "group": "main",
+          "help": "Capture the current view or load a saved camera to choose what goes on the plate."
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution",
+          "type": "int",
+          "group": "main",
+          "help": "Number of samples along the longer side. Increasing it captures finer detail and adds triangles.",
+          "default": 256,
+          "min": 16,
+          "max": 1024
+        },
+        {
+          "id": "reliefHeight",
+          "label": "Relief Height (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Height range of the front surface as a percentage of the longer side of the plate.",
+          "default": 1.5,
+          "min": 0.01,
+          "max": 30
+        },
+        {
+          "id": "backingThickness",
+          "label": "Backing Thickness (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Thickness below the lowest point on the front surface, as a percentage of the longer side.",
+          "default": 1,
+          "min": 0.01,
+          "max": 30
+        },
+        {
+          "id": "compression",
+          "label": "Gradient Compression",
+          "type": "double",
+          "group": "main",
+          "help": "Strength of the logarithmic compression. Larger values reduce steep slopes more strongly.",
+          "default": 1,
+          "min": 0,
+          "max": 32
+        },
+        {
+          "id": "silhouetteThreshold",
+          "label": "Silhouette Threshold",
+          "type": "double",
+          "group": "advanced",
+          "help": "Slope at which an interior jump is treated as an occlusion, in normalized height per long side of the plate.",
+          "default": 8,
+          "min": 0.1,
+          "max": 256,
+          "decimals": 2
+        },
+        {
+          "id": "silhouetteStep",
+          "label": "Silhouette Step",
+          "type": "double",
+          "group": "advanced",
+          "help": "Replacement slope at a silhouette, in normalized height per long side of the plate. Zero removes the original depth jump.",
+          "default": 0,
+          "min": 0,
+          "max": 4,
+          "decimals": 3
+        },
+        {
+          "id": "flatBackground",
+          "label": "Flat Background",
+          "type": "bool",
+          "group": "advanced",
+          "help": "Fix uncovered samples to one height. Turn off to allow the background to recede along silhouettes.",
+          "default": true
+        },
+        {
+          "id": "fineDetailGain",
+          "label": "Fine Detail Gain",
+          "type": "double",
+          "group": "advanced",
+          "help": "Gain of one detail band in the compressed gradient field. One leaves the field unchanged.",
+          "default": 1,
+          "min": 0,
+          "max": 8
+        },
+        {
+          "id": "diffusionIterations",
+          "label": "Diffusion Iterations",
+          "type": "int",
+          "group": "advanced",
+          "help": "Number of silhouette-aware steps used to separate fine from coarse gradients.",
+          "default": 12,
+          "min": 0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "id": "create_bas_relief_kerber_range",
+      "categories": [
+        "Creation"
+      ],
+      "name": "Create Bas-Relief (Kerber Range)",
+      "pythonName": "create_bas_relief_kerber_range",
+      "shortDescription": "Compresses the base height field and enhances fine detail.",
+      "longDescriptionMarkdown": "Decomposes the masked depth field with bilateral filtering and diffusion, then recombines the base, coarse and fine bands. It retains coarse structure and depth ordering. The current layer is sampled from the chosen camera to create a closed rectangular plate.",
+      "tags": [
+        "relief",
+        "depth",
+        "camera"
+      ],
+      "referenceIds": [
+        "kerber2010relief"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "Bas-Relief Kerber Range",
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Camera",
+          "type": "camerastate",
+          "group": "main",
+          "help": "Capture the current view or load a saved camera to choose what goes on the plate."
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution",
+          "type": "int",
+          "group": "main",
+          "help": "Number of samples along the longer side. Increasing it captures finer detail and adds triangles.",
+          "default": 256,
+          "min": 16,
+          "max": 1024
+        },
+        {
+          "id": "reliefHeight",
+          "label": "Relief Height (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Height range of the front surface as a percentage of the longer side of the plate.",
+          "default": 1.5,
+          "min": 0.01,
+          "max": 30
+        },
+        {
+          "id": "backingThickness",
+          "label": "Backing Thickness (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Thickness below the lowest point on the front surface, as a percentage of the longer side.",
+          "default": 1,
+          "min": 0.01,
+          "max": 30
+        },
+        {
+          "id": "baseCompression",
+          "label": "Base Compression",
+          "type": "double",
+          "group": "main",
+          "help": "Factor by which the low-frequency component is reduced before recombination.",
+          "default": 4,
+          "min": 1,
+          "max": 32
+        },
+        {
+          "id": "fineDetailGain",
+          "label": "Fine Detail Gain",
+          "type": "double",
+          "group": "main",
+          "help": "How strongly to raise the finest spatial detail. One keeps its original strength.",
+          "default": 2,
+          "min": 0,
+          "max": 8
+        },
+        {
+          "id": "spatialSigma",
+          "label": "Bilateral Width",
+          "type": "double",
+          "group": "main",
+          "help": "Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.",
+          "default": 2,
+          "min": 0.25,
+          "max": 8
+        },
+        {
+          "id": "rangeSigma",
+          "label": "Range Sigma",
+          "type": "double",
+          "group": "advanced",
+          "help": "Bilateral tolerance in normalized input height. Increase it to smooth across larger height differences.",
+          "default": 0.08,
+          "min": 0.001,
+          "max": 1,
+          "decimals": 4
+        },
+        {
+          "id": "diffusionIterations",
+          "label": "Diffusion Iterations",
+          "type": "int",
+          "group": "advanced",
+          "help": "Number of diffusion steps that split the residual into coarse and fine bands.",
+          "default": 20,
+          "min": 0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "id": "create_bas_relief_kerber_gradient",
+      "categories": [
+        "Creation"
+      ],
+      "name": "Create Bas-Relief (Kerber Gradient)",
+      "pythonName": "create_bas_relief_kerber_gradient",
+      "shortDescription": "Rejects depth jumps and enhances fine slopes with bilateral filtering.",
+      "longDescriptionMarkdown": "Separates coarse and fine gradients after rejecting outliers and integrates the recombined field. It emphasizes small features under strong height compression. The current layer is sampled from the chosen camera to create a closed rectangular plate.",
+      "tags": [
+        "relief",
+        "depth",
+        "camera"
+      ],
+      "referenceIds": [
+        "kerber2010relief"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "Bas-Relief Kerber Gradient",
+      "parameters": [
+        {
+          "id": "camera",
+          "label": "Camera",
+          "type": "camerastate",
+          "group": "main",
+          "help": "Capture the current view or load a saved camera to choose what goes on the plate."
+        },
+        {
+          "id": "resolution",
+          "label": "Resolution",
+          "type": "int",
+          "group": "main",
+          "help": "Number of samples along the longer side. Increasing it captures finer detail and adds triangles.",
+          "default": 256,
+          "min": 16,
+          "max": 1024
+        },
+        {
+          "id": "reliefHeight",
+          "label": "Relief Height (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Height range of the front surface as a percentage of the longer side of the plate.",
+          "default": 1.5,
+          "min": 0.01,
+          "max": 30
+        },
+        {
+          "id": "backingThickness",
+          "label": "Backing Thickness (%)",
+          "type": "double",
+          "group": "main",
+          "help": "Thickness below the lowest point on the front surface, as a percentage of the longer side.",
+          "default": 1,
+          "min": 0.01,
+          "max": 30
+        },
+        {
+          "id": "baseCompression",
+          "label": "Base Compression",
+          "type": "double",
+          "group": "main",
+          "help": "Factor by which the low-frequency component is reduced before recombination.",
+          "default": 4,
+          "min": 1,
+          "max": 32
+        },
+        {
+          "id": "spatialSigma",
+          "label": "Bilateral Width",
+          "type": "double",
+          "group": "main",
+          "help": "Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.",
+          "default": 2,
+          "min": 0.25,
+          "max": 8
+        },
+        {
+          "id": "rangeSigma",
+          "label": "Range Sigma",
+          "type": "double",
+          "group": "advanced",
+          "help": "Bilateral tolerance in normalized input height difference per sample. Increase it to smooth across larger changes in slope.",
+          "default": 0.015,
+          "min": 0.001,
+          "max": 1,
+          "decimals": 4
+        },
+        {
+          "id": "outlierTolerance",
+          "label": "Outlier Tolerance",
+          "type": "double",
+          "group": "advanced",
+          "help": "Threshold in standard deviations for foreground gradients. Smaller values suppress more internal depth jumps.",
+          "default": 3,
+          "min": 0.5,
+          "max": 20
+        }
+      ]
+    }
+  ]
+}

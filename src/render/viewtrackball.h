@@ -175,6 +175,10 @@ public:
     // behind the eye and ignores it.
     QMatrix4x4 projectionMatrix(float aspect, float minFarDistance = 0.0f,
                                 float maxNearDistance = std::numeric_limits<float>::infinity()) const;
+    // Keep the framing and projection type, using the given eye-space planes.
+    // farDistance must exceed nearDistance, which must be positive for perspective.
+    QMatrix4x4 projectionMatrixForClipPlanes(float aspect, float nearDistance,
+                                            float farDistance) const;
     // The ray through the pixel `pos` of a viewport of `viewportSize`, for the current
     // rotation. Perspective: it starts at the eye and passes through the pixel. Orthographic:
     // it runs along the view direction and starts where the pixel meets the near plane.

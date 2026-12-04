@@ -29,6 +29,7 @@
 #include <vcg/complex/algorithms/update/normal.h>
 #include <vcg/complex/algorithms/update/selection.h>
 #include <vcg/complex/algorithms/update/topology.h>
+#include <vcg/space/clip_half_space.h>
 #include <vcg/space/intersection2.h>
 #include <vcg/math/base.h>
 #include <vcg/space/colorspace.h>
@@ -429,16 +430,12 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
             const auto add = [](const QVector4D &c) {
                 outline.push_back(vcg::Point2d((c.x() / c.w()) * 0.5 + 0.5, (c.y() / c.w()) * 0.5 + 0.5));
             };
-            // Sutherland-Hodgman against the one plane. A segment is walked as a closed
-            // outline of two whose second side is the first reversed, so it crosses once.
-            for (int k = 0; k < n; ++k) {
-                const QVector4D &a = clip[k];
-                const QVector4D &b = clip[(k + 1) % n];
-                if (a.w() > kNearW)
-                    add(a);
-                if ((a.w() > kNearW) != (b.w() > kNearW) && (n > 2 || k == 0))
-                    add(a + (b - a) * ((kNearW - a.w()) / (b.w() - a.w())));
-            }
+            vcg::ClipOutlineByHalfSpace(
+                clip, n, vcg::HalfSpaceBoundary::Open, vcg::ClosingEdgeOrder::AfterLast,
+                [](const QVector4D &v) { return v.w() - kNearW; },
+                [](const QVector4D &a, const QVector4D &b, float, float) {
+                    return a + (b - a) * ((kNearW - a.w()) / (b.w() - a.w()));
+                }, add);
             if (outline.empty())
                 return false;
             // The region's box rejects most elements before the exact test, which would

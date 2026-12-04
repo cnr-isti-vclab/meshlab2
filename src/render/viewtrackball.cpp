@@ -746,20 +746,27 @@ QMatrix4x4 ViewTrackball::projectionMatrix(float aspect, float minFarDistance,
         // however far out the plane goes, so it is already nearly all paid at 10x.
         farPlane = qMin(minFarDistance, farPlane * 1.0e4f);
     }
+    float fittedNear = nearPlane;
+    if (m_projection == Projection::Orthographic && std::isfinite(maxNearDistance)
+        && maxNearDistance < nearPlane)
+        fittedNear = qMax(maxNearDistance, nearPlane - 1.0e4f * (farPlane - nearPlane));
+    return projectionMatrixForClipPlanes(aspect, fittedNear, farPlane);
+}
+
+QMatrix4x4 ViewTrackball::projectionMatrixForClipPlanes(float aspect, float nearDistance,
+                                                       float farDistance) const
+{
     QMatrix4x4 proj;
     if (m_projection == Projection::Orthographic) {
         // The volume is H tall, H = 2 * distance * tan(fovY / 2), the height perspective
         // frames at the orbit centre, and as wide as the aspect makes it. Depth is linear,
         // so the planes cost no precision however far apart they are; `near` may be negative.
-        float orthoNear = nearPlane;
-        if (std::isfinite(maxNearDistance) && maxNearDistance < orthoNear)
-            orthoNear = qMax(maxNearDistance, orthoNear - 1.0e4f * (farPlane - orthoNear));
         const float halfH = m_distance * std::tan(0.5f * qDegreesToRadians(m_fovYDeg));
         const float halfW = halfH * aspect;
-        proj.ortho(-halfW, halfW, -halfH, halfH, orthoNear, farPlane);
+        proj.ortho(-halfW, halfW, -halfH, halfH, nearDistance, farDistance);
         return proj;
     }
-    proj.perspective(m_fovYDeg, aspect, nearPlane, farPlane);
+    proj.perspective(m_fovYDeg, aspect, nearDistance, farDistance);
     return proj;
 }
 

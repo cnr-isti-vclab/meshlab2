@@ -208,6 +208,12 @@ if (TARGET MeshLab2PluginFilterCreate)
     target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_FILTER_CREATE_ENABLED=1)
 endif()
 
+add_subdirectory(filter_bas_relief)
+if (TARGET MeshLab2PluginFilterBasRelief)
+    target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginFilterBasRelief)
+    target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_FILTER_BAS_RELIEF_ENABLED=1)
+endif()
+
 add_subdirectory(filter_geodesic)
 if (TARGET MeshLab2PluginFilterGeodesic)
     target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginFilterGeodesic)
