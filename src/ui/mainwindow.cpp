@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "aboutdialog.h"
+#include "buildinfo.h"
 #include "filterpluginsinfodialog.h"
 #include "filterparam.h"
 #include "document.h"
@@ -363,7 +364,7 @@ MainWindow::~MainWindow() = default;
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
-    setWindowTitle(QStringLiteral("MeshLab " MESHLAB2_DISPLAY_VERSION));
+    setWindowTitle(QStringLiteral("MeshLab ") + MeshLab2BuildInfo::displayVersion());
     setAcceptDrops(true);
     if (QScreen *screen = QGuiApplication::primaryScreen()) {
         const QRect avail = screen->availableGeometry();
@@ -1590,7 +1591,7 @@ MainWindow::MainWindow(QWidget *parent)
 // and why it carries no more than that, is in updatecheck.h.
 void MainWindow::setUpUpdateCheck()
 {
-    m_updateCheck = new UpdateCheck(QStringLiteral(MESHLAB2_DISPLAY_VERSION), this);
+    m_updateCheck = new UpdateCheck(MeshLab2BuildInfo::displayVersion(), this);
 
     m_updateNotice = new QLabel(statusBar());
     m_updateNotice->setTextFormat(Qt::RichText);
@@ -1631,7 +1632,7 @@ void MainWindow::setUpUpdateCheck()
                 this,
                 tr("Check for Updates"),
                 tr("MeshLab %1 is available. You are running %2.")
-                    .arg(release.version, QStringLiteral(MESHLAB2_DISPLAY_VERSION)),
+                    .arg(release.version, MeshLab2BuildInfo::displayVersion()),
                 QMessageBox::Open | QMessageBox::Close,
                 QMessageBox::Open);
             if (answer == QMessageBox::Open)
@@ -1643,7 +1644,7 @@ void MainWindow::setUpUpdateCheck()
             this,
             tr("Check for Updates"),
             tr("MeshLab %1 is the latest release. You are running %2.")
-                .arg(release.version, QStringLiteral(MESHLAB2_DISPLAY_VERSION)));
+                .arg(release.version, MeshLab2BuildInfo::displayVersion()));
     });
 
     connect(m_updateCheck, &UpdateCheck::failed, this, [this](const QString &message) {

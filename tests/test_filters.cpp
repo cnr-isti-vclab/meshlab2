@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QDirIterator>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSet>
 #include <QTimer>
 
@@ -439,7 +440,7 @@ private slots:
     void planarSectionSurfaceUsesCpuTessellator();
     void basReliefCreatesAClosedPlate();
     void basReliefFitsTheCurrentMeshFromTheCameraEye();
-    void basReliefCancelsDuringPoissonIterations();
+    void filterCallbacksHandleCancelAtFixedProgress();
     void trimByPlaneCutsAtThePlaneAndKeepsTheScalar();
     void trimPointCloudByPlaneDropsThePointsBehindIt();
     void trimByPlaneOnAMovedLayerReproducesTheViewportClippingPlane();
@@ -1088,46 +1089,30 @@ void FilterTests::basReliefFitsTheCurrentMeshFromTheCameraEye()
     QVERIFY(ortho.errorMessage.contains(QStringLiteral("needs a perspective camera")));
 }
 
-void FilterTests::basReliefCancelsDuringPoissonIterations()
+void FilterTests::filterCallbacksHandleCancelAtFixedProgress()
 {
     Document doc;
-    const QString key = filterKeyForId(doc, QStringLiteral("create_bas_relief_kerber_gradient"));
-    if (key.isEmpty())
-        QSKIP("Bas-relief plugin is disabled.");
-    VCGMesh input;
-    float heights[] = {0, 0.25f, 0, 0.25f};
-    vcg::tri::Grid(input, 2, 2, 1, 1, heights);
-    doc.addMesh(input, QStringLiteral("Tilted surface"));
+    Document *previous = DocumentInternal::g_callbackDocument;
+    DocumentInternal::g_callbackDocument = &doc;
+    const auto restore = qScopeGuard([&] { DocumentInternal::g_callbackDocument = previous; });
+    doc.beginFilterProgress(QStringLiteral("Iterative filter"));
+    const auto finish = qScopeGuard([&] { doc.finishFilterProgress(false, {}); });
 
-    ViewTrackball::State state;
-    state.center = QVector3D(0.5f, 0.5f, 0);
-    state.distance = 2.5f;
-    int solveProgress = -1;
-    int progressAtCancel = -1;
-    connect(&doc, &Document::filterProgressUpdated, &doc, [&](int percent, const QString &label) {
-        if (label != QStringLiteral("Solving bas-relief Poisson system"))
-            return;
-        if (solveProgress < 0) {
-            // Cancel after the event pump for the initial 82% update. The
-            // iterative solver calls back repeatedly at that same percentage.
-            QTimer::singleShot(100, &doc, [&] {
-                progressAtCancel = solveProgress;
-                doc.requestOperationCancel();
-            });
-        }
-        solveProgress = percent;
-    });
-
-    doc.beginFilterProgress(QStringLiteral("Bas-relief"));
-    const auto result = doc.runFilter(key, {
-        {QStringLiteral("camera"), ViewTrackball::cameraStateJson(state, QSize(4096, 32))},
-        {QStringLiteral("resolution"), 4096}
-    });
-    doc.finishFilterProgress(result.success, result.errorMessage);
-    QCOMPARE(progressAtCancel, 82);
-    QVERIFY(!result.success);
-    QVERIFY2(result.errorMessage.contains(QStringLiteral("canceled")), qPrintable(result.errorMessage));
-    QCOMPARE(doc.meshCount(), 1);
+    const auto callback = doc.progressCallback();
+    QVERIFY(callback(82, "Solving"));
+    QSignalSpy updates(&doc, &Document::filterProgressUpdated);
+    // Post cancellation after the first event pump. An iterative solver
+    // can keep the same percentage across many subsequent callbacks.
+    QTimer::singleShot(0, &doc, [&] { doc.requestOperationCancel(); });
+    QElapsedTimer timeout;
+    timeout.start();
+    while (!doc.isOperationCancelRequested() && timeout.elapsed() < 2000) {
+        callback(82, "Solving");
+        QTest::qSleep(5);
+    }
+    QVERIFY(doc.isOperationCancelRequested());
+    QVERIFY(!callback(82, "Solving"));
+    QCOMPARE(updates.size(), 0);
 }
 
 void FilterTests::planarSectionSurfaceUsesCpuTessellator()

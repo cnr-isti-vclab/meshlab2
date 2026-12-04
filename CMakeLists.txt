@@ -501,9 +501,17 @@ if(MESHLAB2_RELEASE_BUILD)
 else()
     string(TIMESTAMP MESHLAB2_DISPLAY_VERSION "%Y.%m.%d" UTC)
 endif()
+string(TIMESTAMP MESHLAB2_BUILD_DATE "%Y-%m-%d" UTC)
+# These values change at every commit, so they go into one generated source that
+# configure_file rewrites only when they differ. As compile definitions they would change
+# the command line of every file in the executable, and each commit would recompile all
+# of them.
+configure_file("${MESHLAB2_SOURCE_DIR}/src/ui/buildinfo.cpp.in"
+               "${CMAKE_CURRENT_BINARY_DIR}/buildinfo.cpp" @ONLY)
+target_sources(MeshLab2 PRIVATE
+    src/ui/buildinfo.h
+    "${CMAKE_CURRENT_BINARY_DIR}/buildinfo.cpp")
 target_compile_definitions(MeshLab2 PRIVATE
-    MESHLAB2_BUILD_ID="${MESHLAB2_BUILD_ID}"
-    MESHLAB2_DISPLAY_VERSION="${MESHLAB2_DISPLAY_VERSION}"
     # Only a release checks for updates on its own: every other build is named by the day
     # it was configured, which is not a version and would make the comparison meaningless.
     # Help > Check for Updates stays available everywhere, so the feature can be tried.

@@ -138,6 +138,15 @@ all, the same trap as Debug.
 > code is 4–18× slower per stage. A "loading 3M faces got 4× slower" report once traced
 > entirely to the running app being the unoptimized build.
 
+> **One ninja at a time per build tree.** Every ninja run, `ninja -t deps` and `-t commands`
+> included, may rewrite `.ninja_log` and `.ninja_deps` to compact them; a second ninja
+> running in the same tree keeps writing to the replaced files, its records are lost, and
+> the next build recompiles everything it built — once measured at about 640 untouched
+> objects. The maintainer builds `build-release` from VS Code and several sessions may run
+> at once, so do your iterative builds and investigations in a tree of your own, and touch
+> `build-release` only for the final rebuild, after `pgrep -fl ninja` shows no other build
+> there.
+
 A `.claude/worktrees/*` worktree has **empty submodules** and cannot be built in place,
 since initializing them is a forbidden git action. Copy it out to a scratch directory
 (`rsync -a --exclude .git`), copy the main checkout's `vcglib/` and `external/*` in after
