@@ -145,6 +145,14 @@
           "help": "Capture the current view or load a saved camera to choose what goes on the plate."
         },
         {
+          "id": "fitToMesh",
+          "label": "Fit to Mesh",
+          "type": "bool",
+          "group": "main",
+          "help": "Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.",
+          "default": false
+        },
+        {
           "id": "resolution",
           "label": "Resolution",
           "type": "int",
@@ -207,6 +215,14 @@
           "type": "camerastate",
           "group": "main",
           "help": "Capture the current view or load a saved camera to choose what goes on the plate."
+        },
+        {
+          "id": "fitToMesh",
+          "label": "Fit to Mesh",
+          "type": "bool",
+          "group": "main",
+          "help": "Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.",
+          "default": false
         },
         {
           "id": "resolution",
@@ -333,6 +349,14 @@
           "help": "Capture the current view or load a saved camera to choose what goes on the plate."
         },
         {
+          "id": "fitToMesh",
+          "label": "Fit to Mesh",
+          "type": "bool",
+          "group": "main",
+          "help": "Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.",
+          "default": false
+        },
+        {
           "id": "resolution",
           "label": "Resolution",
           "type": "int",
@@ -446,6 +470,14 @@
           "type": "camerastate",
           "group": "main",
           "help": "Capture the current view or load a saved camera to choose what goes on the plate."
+        },
+        {
+          "id": "fitToMesh",
+          "label": "Fit to Mesh",
+          "type": "bool",
+          "group": "main",
+          "help": "Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.",
+          "default": false
         },
         {
           "id": "resolution",

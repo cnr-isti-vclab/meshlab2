@@ -15,9 +15,15 @@ Four filters in one plugin. The existing screen rasterizer and camera state are
 reused. The mesh-independent height processing and regular-grid plate builder
 live in vcglib. The plugin owns the camera, mesh transform and document changes.
 
-The camera's recorded viewport sets the aspect, with a square fallback for
-camera states without a viewport. The resolution sets the number of samples
-along the longer side. The plate lies in the XY plane with the bottom-left
+By default the camera's recorded viewport sets the framing and aspect, with a
+square fallback for camera states without a viewport. **Fit to Mesh** uses the
+same perspective framing as Snapshot's **Fit the image to the scene**, applied
+to the current layer's triangle surface. It keeps the eye fixed and adjusts
+the camera aim, field of view, and image aspect to enclose the surface. The
+live view stays as it was. Fit requires a perspective camera from which the
+whole surface can be framed. The resolution sets the number of samples along
+the longer side in both modes. Integer rounding retains the whole fit and the
+samples stay square. The plate lies in the XY plane with the bottom-left
 sample at the origin and positive Z facing the viewer. Its scale comes from the
 camera's framing plane through its orbit center. Relief height and backing
 thickness are fractions of the longer side. The backing extends below the

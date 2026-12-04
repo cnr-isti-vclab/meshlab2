@@ -24,6 +24,31 @@ constexpr QLatin1StringView kWeyrich("create_bas_relief_weyrich");
 constexpr QLatin1StringView kKerberRange("create_bas_relief_kerber_range");
 constexpr QLatin1StringView kKerberGradient("create_bas_relief_kerber_gradient");
 
+// Snapshot's framing works with world-space points. Only vertices used by
+// live triangles contribute to the surface sampled by a relief.
+ViewTrackball::EyeFraming fitToSurface(ViewTrackball &camera, const Document::MeshEntry &entry,
+                                      float &aspect)
+{
+    const auto &mesh = entry.mesh;
+    std::vector<QVector3D> points;
+    points.reserve(mesh.VN());
+    std::vector<bool> seen(mesh.vert.size());
+    for (const auto &face : mesh.face) {
+        if (face.IsD())
+            continue;
+        for (int i = 0; i < 3; ++i) {
+            const auto vi = vcg::tri::Index(mesh, face.cV(i));
+            if (seen[vi])
+                continue;
+            seen[vi] = true;
+            const QVector3D p = transformPoint(entry.transform, face.cP(i));
+            if (std::isfinite(p.x()) && std::isfinite(p.y()) && std::isfinite(p.z()))
+                points.push_back(p);
+        }
+    }
+    return camera.frameFromEye(points, aspect, true);
+}
+
 // Eye-space depth is affine over each triangle, so the farthest surface
 // point is a face corner. Unreferenced vertices do not contribute to relief.
 float farthestSurfaceDepth(const VCGMesh &mesh, const QMatrix4x4 &viewFromLocal)
@@ -141,10 +166,24 @@ public:
 
         const auto &entry = doc.mesh(doc.currentMeshIndex());
         const int resolution = params.getInt(QStringLiteral("resolution"));
-        const double aspect = viewport.isEmpty() ? 1 : double(viewport.width()) / viewport.height();
+        const bool fit = params.getBool(QStringLiteral("fitToMesh"));
+        double aspect = viewport.isEmpty() ? 1 : double(viewport.width()) / viewport.height();
+        if (fit) {
+            float fittedAspect = 0.0f;
+            const auto framing = fitToSurface(camera, entry, fittedAspect);
+            if (framing != ViewTrackball::EyeFraming::Framed)
+                return {false, false, ViewTrackball::eyeFramingText(framing)};
+            if (!std::isfinite(fittedAspect) || fittedAspect <= 0)
+                return {false, false, QObject::tr("The fitted mesh has no image area.")};
+            aspect = fittedAspect;
+        }
+        // Round a fitted grid towards a slightly wider aspect to retain
+        // both sides of the fit while keeping square samples.
         const Relief::Grid grid = {
-            aspect >= 1 ? resolution : std::max(2, int(std::lround(resolution * aspect))),
-            aspect <= 1 ? resolution : std::max(2, int(std::lround(resolution / aspect)))
+            aspect >= 1 ? resolution : std::max(2, fit ? int(std::ceil(resolution * aspect))
+                                                       : int(std::lround(resolution * aspect))),
+            aspect <= 1 ? resolution : std::max(2, fit ? int(std::floor(resolution / aspect))
+                                                       : int(std::lround(resolution / aspect)))
         };
         // Use the rounded grid's aspect so the distance between adjacent
         // samples is the same horizontally and vertically.

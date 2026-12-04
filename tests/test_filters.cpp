@@ -437,6 +437,7 @@ private slots:
     void basicFiltersRunOnLoadedMesh();
     void planarSectionSurfaceUsesCpuTessellator();
     void basReliefCreatesAClosedPlate();
+    void basReliefFitsTheCurrentMeshFromTheCameraEye();
     void trimByPlaneCutsAtThePlaneAndKeepsTheScalar();
     void trimPointCloudByPlaneDropsThePointsBehindIt();
     void trimByPlaneOnAMovedLayerReproducesTheViewportClippingPlane();
@@ -1031,6 +1032,58 @@ void FilterTests::basReliefCreatesAClosedPlate()
     QVERIFY2(flatResult.success, qPrintable(flatResult.errorMessage));
     const auto &flatBox = doc.mesh(flatResult.newMeshIndices.front()).mesh.bbox;
     QVERIFY(std::abs(flatBox.DimZ() / flatBox.DimX() - 0.02f) < 1e-5f);
+}
+
+void FilterTests::basReliefFitsTheCurrentMeshFromTheCameraEye()
+{
+    Document doc;
+    VCGMesh input;
+    float heights[] = {0.0f, 0.25f, 0.0f, 0.25f};
+    vcg::tri::Grid(input, 2, 2, 1, 2, heights);
+    // Neither this isolated point nor another layer belongs to the relief.
+    vcg::tri::Allocator<VCGMesh>::AddVertex(input, vcg::Point3f(50, 0, 0));
+    doc.addMesh(input, QStringLiteral("Other layer"));
+    doc.mesh(0).transform.translate(-50, 0, 0);
+    const int layer = doc.addMesh(input, QStringLiteral("Portrait surface"));
+    doc.mesh(layer).transform.translate(1.5f, 0.0f, 0.0f);
+
+    ViewTrackball::State state;
+    state.center = QVector3D(0.5f, 1.0f, 0.0f);
+    state.distance = 5;
+    QVariantMap params = {
+        {QStringLiteral("camera"), ViewTrackball::cameraStateJson(state, QSize(640, 160))},
+        {QStringLiteral("resolution"), 64}
+    };
+    const QString cignoni = filterKeyForId(doc, QStringLiteral("create_bas_relief_cignoni"));
+    if (cignoni.isEmpty())
+        QSKIP("Bas-relief plugin is disabled.");
+    const auto full = doc.runFilter(cignoni, params);
+    QVERIFY2(full.success, qPrintable(full.errorMessage));
+    const auto &fullBox = doc.mesh(full.newMeshIndices.front()).mesh.bbox;
+    QVERIFY(fullBox.DimX() > 4 * fullBox.DimY());
+
+    params.insert(QStringLiteral("fitToMesh"), true);
+    for (const QString &method : {QStringLiteral("cignoni"), QStringLiteral("weyrich"),
+                                 QStringLiteral("kerber_range"), QStringLiteral("kerber_gradient")}) {
+        doc.setCurrentMeshIndex(layer);
+        const auto result = doc.runFilter(
+            filterKeyForId(doc, QStringLiteral("create_bas_relief_") + method), params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        const auto &plate = doc.mesh(result.newMeshIndices.front()).mesh;
+        const float aspect = plate.bbox.DimX() / plate.bbox.DimY();
+        QVERIFY(aspect > 0.4f && aspect < 0.6f);
+        QVERIFY(plate.bbox.DimX() < 0.2f * fullBox.DimX());
+        // The fit uses the whole sample budget on the tall side of the plate.
+        const float spacing = plate.vert[1].cP().X() - plate.vert[0].cP().X();
+        QVERIFY(std::abs(plate.bbox.DimY() / spacing - 63.0f) < 1e-3f);
+    }
+
+    doc.setCurrentMeshIndex(layer);
+    state.projection = Projection::Orthographic;
+    params.insert(QStringLiteral("camera"), ViewTrackball::cameraStateJson(state, QSize(640, 160)));
+    const auto ortho = doc.runFilter(cignoni, params);
+    QVERIFY(!ortho.success);
+    QVERIFY(ortho.errorMessage.contains(QStringLiteral("needs a perspective camera")));
 }
 
 void FilterTests::planarSectionSurfaceUsesCpuTessellator()
