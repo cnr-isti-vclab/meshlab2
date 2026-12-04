@@ -193,6 +193,7 @@ private slots:
     void fbxImportsLayersAndMaterials();
     void misnamedTexturesAreFound();
     void gltfNodeMatricesAndMirroring();
+    void gltfAccessorsRespectBufferViews();
     void theDocumentOriginTravelsWithTheProject();
     void savingWritesTheTexturesNoFileHolds();
     void savingNamesTheLayersFileAndUndoKeepsIt();
@@ -6239,6 +6240,54 @@ void DocumentTests::gltfNodeMatricesAndMirroring()
         QVERIFY((local.vert[1].cP() - VCGMesh::CoordType(1, 0, 0)).Norm() < 1e-6f);
         const VCGFace &f = local.face[0];
         QVERIFY(((f.cV(1)->cP() - f.cV(0)->cP()) ^ (f.cV(2)->cP() - f.cV(0)->cP())) * f.cV(0)->cN() > 0);
+    }
+}
+
+void DocumentTests::gltfAccessorsRespectBufferViews()
+{
+    const float positions[] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+    QByteArray bin(reinterpret_cast<const char *>(positions), sizeof(positions));
+    bin.append("\x00\x01\x02\x00", 4);
+    const QString fixture = QStringLiteral(R"({
+  "asset": { "version": "2.0" },
+  "scenes": [ { "nodes": [0] } ],
+  "nodes": [ { "mesh": 0 } ],
+  "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0 }, "indices": 1 } ] } ],
+  "accessors": [
+    { "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0,0,0], "max": [1,1,0] },
+    { "bufferView": 1, "componentType": 5121, "count": 3, "type": "SCALAR" }
+  ],
+  "bufferViews": [
+    { "buffer": 0, "byteLength": %1, "byteStride": 16 },
+    { "buffer": 0, "byteOffset": 44, "byteLength": %2 }
+  ],
+  "buffers": [ { "byteLength": 48, "uri": "data:application/octet-stream;base64,%3" } ]
+})");
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("triangle.gltf"));
+    // The positions have no padding after the last element. All the actual
+    // reads fit the backing buffer even when a declared view is shortened.
+    const struct { int positions, indices; bool valid; } cases[] = {
+        {44, 3, true}, {43, 3, false}, {44, 2, false}, {44, 5, false}
+    };
+    for (const auto &test : cases) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        const QByteArray json = fixture.arg(test.positions).arg(test.indices)
+                                    .arg(QString::fromLatin1(bin.toBase64())).toUtf8();
+        QCOMPARE(file.write(json), json.size());
+        file.close();
+
+        Document doc;
+        const int result = doc.loadMesh(path);
+        if (test.valid) {
+            QCOMPARE(result, 0);
+            QCOMPARE(doc.mesh(0).mesh.FN(), 1);
+        } else {
+            QVERIFY(result != 0);
+            QCOMPARE(doc.meshCount(), 0);
+        }
     }
 }
 

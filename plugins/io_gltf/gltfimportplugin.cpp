@@ -190,24 +190,26 @@ bool makeAccessorView(const tinygltf::Model &model, int accessorIndex, AccessorV
     if (compSize == 0 || compCount <= 0)
         return false;
 
-    const size_t minStride = compSize * size_t(compCount);
-    const size_t stride = accessor.ByteStride(bufferView) > 0
-        ? size_t(accessor.ByteStride(bufferView))
-        : minStride;
-    if (stride < minStride)
+    const size_t elementSize = compSize * size_t(compCount);
+    const size_t stride = bufferView.byteStride == 0 ? elementSize : bufferView.byteStride;
+    if (stride < elementSize || stride % compSize != 0)
         return false;
 
-    const size_t baseOffset = size_t(bufferView.byteOffset) + size_t(accessor.byteOffset);
-    if (baseOffset > buffer.data.size())
+    if (bufferView.byteOffset > buffer.data.size()
+        || bufferView.byteLength > buffer.data.size() - bufferView.byteOffset
+        || accessor.byteOffset > bufferView.byteLength)
         return false;
 
-    const size_t count = size_t(accessor.count);
-    if (count > 0) {
-        const size_t lastElementOffset = baseOffset + (count - 1) * stride;
-        if (lastElementOffset + minStride > buffer.data.size())
-            return false;
-    }
+    // The final element needs its own bytes, but no padding after it. Use
+    // division so the bounds check never multiplies a file-supplied count.
+    const size_t available = bufferView.byteLength - accessor.byteOffset;
+    const size_t count = accessor.count;
+    if (count == 0 || available < elementSize || count - 1 > (available - elementSize) / stride)
+        return false;
 
+    const size_t baseOffset = bufferView.byteOffset + accessor.byteOffset;
+    if (baseOffset % compSize != 0)
+        return false;
     view.data = buffer.data.data() + baseOffset;
     view.stride = stride;
     view.count = count;
@@ -1240,6 +1242,7 @@ private:
         int skippedUnsupportedPrimitiveCount = 0;
         int skippedMissingPositionCount = 0;
         int skippedInvalidPositionAccessorCount = 0;
+        int skippedInvalidIndexAccessorCount = 0;
         int textureDecodeFailureCount = 0;
         int textureMissingFileCount = 0;
 
@@ -1531,6 +1534,11 @@ private:
                         ++skippedInvalidPositionAccessorCount;
                         continue;
                     }
+                    const bool hasIndices = prim.indices >= 0;
+                    if (hasIndices && !makeAccessorView(model, prim.indices, idxView)) {
+                        ++skippedInvalidIndexAccessorCount;
+                        continue;
+                    }
                     const auto nIt = prim.attributes.find("NORMAL");
                     if (nIt != prim.attributes.end() && makeAccessorView(model, nIt->second, nrmView) && nrmView.componentCount >= 3)
                         t->hasVertexNormals = true;
@@ -1540,8 +1548,6 @@ private:
                     const auto cIt = prim.attributes.find("COLOR_0");
                     if (cIt != prim.attributes.end() && makeAccessorView(model, cIt->second, colView) && colView.componentCount >= 3)
                         t->hasVertexColors = true;
-                    const bool hasIndices = (prim.indices >= 0) && makeAccessorView(model, prim.indices, idxView);
-
                     const int texSlot = slotOf(*t, prim.material);
                     const vcg::Color4b baseColor = primitiveBaseColor(*t, prim.material);
                     const QMatrix3x3 normalMat = bake.normalMatrix();
@@ -1709,6 +1715,13 @@ private:
                 processNode(int(ni), identity);
         }
 
+        if (skippedInvalidIndexAccessorCount > 0) {
+            reportProgress(
+                cb,
+                100,
+                QObject::tr("glTF warning: skipped %1 primitive(s) with invalid index accessor.")
+                    .arg(skippedInvalidIndexAccessorCount));
+        }
         if (targets.empty() || std::all_of(targets.begin(), targets.end(), [](const auto &t) { return t->mesh.VN() == 0; })) {
             reportProgress(cb, 0, QObject::tr("glTF error: no supported geometry could be imported."));
             return kErrInvalidData;
