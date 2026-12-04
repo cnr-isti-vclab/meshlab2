@@ -2,7 +2,8 @@
 
 Which algorithms of CGAL's [Point Set Processing](https://doc.cgal.org/latest/Point_set_processing_3/index.html)
 package become MeshLab filters, in what order, under which names, and the framework support
-they share. **Proposed 2026-12-03; plan and order approved the same day; nothing implemented.**
+they share. **Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the `@pointSpacing`
+token implemented 2026-12-03 (below); stages 2 and 3 not.**
 
 See also: [Vocabulary](../vocabulary.md), [Adding a Filter](../adding_a_filter.md),
 [LAS/LAZ Support](las_support.md), [Named Scalars](scalar_fields.md).
@@ -16,9 +17,8 @@ two functions of this package: `compute_average_spacing` and `mst_orient_normals
 `edge_aware_upsample_point_set.h`, `vcm_estimate_normals.h`, `vcm_estimate_edges.h`,
 `poisson_eliminate.h`, `cluster_point_set.h`, `structure_point_set.h`,
 `scanline_orient_normals.h`), and so is TBB (`vcpkg.json`), which the parallel WLOP and
-bilateral smoothing need. Stages 1 and 2 add no dependency. Every function takes CGAL's
-`callback` named parameter (progress 0 to 1, `false` interrupts), so every filter reports
-progress and can be canceled.
+bilateral smoothing need. Stages 1 and 2 add no dependency. CGAL's `callback` named parameter
+(progress 0 to 1, `false` interrupts) is **not** used: see stage 1.
 
 ## Inventory
 
@@ -67,6 +67,58 @@ behavioural test on a noisy sampled shape of known geometry (a sphere and a cube
 Gaussian noise at a known fraction of the spacing): smoothing lowers the distance to the true
 surface, normals agree with the true ones within a measured angle, the feature edges of the
 cube are found and its faces are not, WLOP's output spacing is more uniform than its input's.
+
+### Stage 1 as implemented (2026-12-03)
+
+The six filters are in `filter_cgal`, sharing one body (`runPointSet`: live vertices as tagged
+points, the CGAL call, the result written back by index). Measured by
+`FilterTests::cgalPointSetProcessingStage1` on a unit sphere of 5000 points with radial noise of
+0.01 (a fifth of the spacing) and a cube of 6000 points on its faces:
+
+| Filter | Result |
+|---|---|
+| Jet smoothing (k 24) | mean distance from the sphere 0.0079 → 0.0032 |
+| Jet normals (k 12) | 7.3° from the radial direction on average |
+| Voronoi covariance normals | 1.6° |
+| Feature edges (26.5°) | all 713 points within a spacing of an edge selected, none of 3411 farther than 4 spacings |
+| WLOP (5%) | 250 points; nearest-neighbor spacing varies by 0.07 (std/mean) against 0.48 for a random 5%; closer to the sphere (0.0066 against 0.0079) |
+| Bilateral smoothing (k 120, 30°, 3 iterations), noisy cube | mean distance from the faces 0.0156 → 0.0014; the corners kept (0.981) |
+
+Times on a million points (Release, this Mac): jet smoothing 1.4 s, jet normals 1.0 s, WLOP
+4.1 s, bilateral smoothing 37 s, Voronoi covariance normals and edges 42 s each (one thread: a
+3D Delaunay triangulation of the cloud). They are in the filters' help.
+
+What changed from the plan:
+
+- **No CGAL callback.** In CGAL 6.2 the functions keep the callback as a reference to the
+  temporary `get_parameter` returns by value (`jet_estimate_normals.h:209`); under
+  `Parallel_tag` a polling thread of CGAL's reads it after it is gone, and the first test run
+  crashed there. The parallel path also calls it only from that thread, where the document's
+  progress cannot be called. Progress is reported between stages on the filter's thread, and
+  bilateral smoothing can be canceled between iterations; the others cannot be interrupted.
+  Worth reporting to CGAL (`std::cref` around the callback avoids the dangling reference).
+- **TBB clashes with Qt's `emit`** (`oneapi/tbb/profiling.h` names a member `emit`): the plugin
+  is compiled with `QT_NO_KEYWORDS`, as `io_usd` is for LightUSD's `slots`.
+- **The feature-edge threshold is an angle.** `vcm_is_on_feature_edge` selects when the edge's
+  external angle α satisfies α ≥ (2/√3)√t (`vcm_estimate_edges.h`), so the filter takes
+  *Minimum Edge Angle* in degrees and passes t = ¾α²; CGAL's example threshold 0.16 is 26.5°.
+- **Defaults.** WLOP's radius is CGAL's own default, 8 times the spacing, made visible
+  (`@pointSpacing8x`); the Voronoi covariance radii are 5 and 3 times the spacing (offset and
+  convolution), which gave the results above; bilateral smoothing takes the library's 30°.
+- **Normals' sign.** CGAL's normals are unoriented: each new normal is turned to agree with the
+  point's previous one where there was one, and the log counts the others and points to *Orient
+  Point Cloud Normals*.
+
+### `@pointSpacing` as implemented
+
+`@pointSpacing` and its whole multiples (`@pointSpacing2x`, `@pointSpacing5x`, …) resolve in
+`FilterDescriptorLoader`, only when a descriptor uses them. The value is cached on the layer
+(`MeshEntry::pointSpacing`, with the `geometryRevision` it was computed at), because
+`Document::filterInfos()` resolves every descriptor of every plugin whenever a menu or the
+search is rebuilt: uncached, every refresh would build a kd-tree. On the 5000-point sphere it
+resolves to 0.0486 (a square grid of that density spaces points 0.050 apart); the first
+resolution on a million points takes 0.15 s, later ones nothing. The background worker (2) is
+not built.
 
 ## Stage 2: second implementations and LIDAR
 

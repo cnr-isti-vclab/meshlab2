@@ -18,7 +18,13 @@
 #include <CGAL/Kinetic_surface_reconstruction_3.h>
 #include <CGAL/Point_set_3.h>
 #include <CGAL/Surface_mesh.h>
+#include <CGAL/bilateral_smooth_point_set.h>
 #include <CGAL/compute_average_spacing.h>
+#include <CGAL/jet_estimate_normals.h>
+#include <CGAL/jet_smooth_point_set.h>
+#include <CGAL/vcm_estimate_edges.h>
+#include <CGAL/vcm_estimate_normals.h>
+#include <CGAL/wlop_simplify_and_regularize_point_set.h>
 #include <CGAL/mst_orient_normals.h>
 #include <CGAL/optimal_bounding_box.h>
 #include <CGAL/poisson_surface_reconstruction.h>
@@ -36,6 +42,7 @@
 #include <QStringList>
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <cmath>
 #include <exception>
@@ -57,6 +64,12 @@ constexpr QLatin1StringView kFilterPoisson("reconstruct_surface_by_poisson_cgal"
 constexpr QLatin1StringView kFilterKinetic("reconstruct_surface_by_kinetic_partition");
 constexpr QLatin1StringView kFilterMeshBoundingBox("create_mesh_bounding_box");
 constexpr QLatin1StringView kFilterSceneBoundingBox("create_scene_bounding_box");
+constexpr QLatin1StringView kFilterJetSmooth("smooth_point_cloud_by_jet_fitting_cgal");
+constexpr QLatin1StringView kFilterBilateralSmooth("smooth_point_cloud_by_bilateral_projection_cgal");
+constexpr QLatin1StringView kFilterJetNormals("compute_point_cloud_normals_by_jet_fitting_cgal");
+constexpr QLatin1StringView kFilterVcmNormals("compute_point_cloud_normals_by_voronoi_covariance_cgal");
+constexpr QLatin1StringView kFilterVcmEdges("select_point_cloud_feature_edges_by_voronoi_covariance_cgal");
+constexpr QLatin1StringView kFilterWlop("sample_point_cloud_by_wlop_cgal");
 using Mask = vcg::tri::io::Mask;
 using Kernel = CGAL::Exact_predicates_inexact_constructions_kernel;
 using CgalPoint = Kernel::Point_3;
@@ -1358,6 +1371,262 @@ MeshFilterRunResult runKinetic(const FilterParams &params, Document &doc)
         info);
 }
 
+// ---- Point Set Processing (docs/design/proposals/cgal_point_set_processing.md) ----
+
+using Concurrency = CGAL::Parallel_if_available_tag;
+
+// CGAL's own `callback` named parameter is not used. Under Parallel_tag it is called only from a
+// polling thread of CGAL's (Callback_wrapper), and the document's progress belongs to the thread
+// running the filter; and in CGAL 6.2 the functions keep it as a reference to the temporary that
+// get_parameter returns by value (jet_estimate_normals.h:209), which the polling thread then read
+// after it was gone: a crash on the first call. Progress is reported between stages instead, on
+// the filter's thread, which is also where a cancel is seen.
+using Progress = std::function<bool(int, const char *)>;
+
+// Whether a vertex's normal can orient a new one: the layer has normals, and this one is not null.
+bool usableNormal(const Document::MeshEntry &entry, const VCGVertex &v)
+{
+    return (entry.ioMask & Mask::IOM_VERTNORMAL) && v.cN().SquaredNorm() > 0;
+}
+
+// Writes the points' normals back, by their tagged index. CGAL's normals are unoriented: each is
+// flipped to agree with the vertex's normal when there was one, and the count of the vertices that
+// had none is returned, so the caller can say they need orienting.
+std::size_t writeNormals(Document::MeshEntry &entry, const std::vector<OrientedPoint> &points)
+{
+    std::size_t unoriented = 0;
+    for (const OrientedPoint &p : points) {
+        VCGVertex &v = entry.mesh.vert[std::get<2>(p)];
+        const CgalVector &n = std::get<1>(p);
+        vcg::Point3f normal(float(n.x()), float(n.y()), float(n.z()));
+        if (usableNormal(entry, v)) {
+            if (normal * v.cN() < 0)
+                normal = -normal;
+        } else {
+            ++unoriented;
+        }
+        v.N() = normal;
+    }
+    entry.ioMask |= Mask::IOM_VERTNORMAL;
+    return unoriented;
+}
+
+void writePositions(VCGMesh &mesh, const std::vector<OrientedPoint> &points)
+{
+    for (const OrientedPoint &p : points) {
+        const CgalPoint &q = std::get<0>(p);
+        mesh.vert[std::get<2>(p)].P() = vcg::Point3f(float(q.x()), float(q.y()), float(q.z()));
+    }
+    vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
+    if (mesh.FN() > 0)
+        vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(mesh);
+}
+
+QString unorientedNote(std::size_t unoriented)
+{
+    return QObject::tr("%1 normal(s) had no previous normal to agree with and point either way: run Orient Point "
+                       "Cloud Normals.").arg(unoriented);
+}
+
+// One body for the six filters: the current layer's live vertices as tagged points, `work` run on
+// them with a progress that returns false once canceled, the result written back by `finish`.
+MeshFilterRunResult runPointSet(Document &doc, const QString &title, const char *message, std::size_t minimum,
+                                const std::function<QString(std::vector<OrientedPoint> &, const Progress &)> &work,
+                                const std::function<MeshFilterRunResult(Document::MeshEntry &, int,
+                                                                        std::vector<OrientedPoint> &)> &finish)
+{
+    const int meshIndex = doc.currentMeshIndex();
+    if (meshIndex < 0 || meshIndex >= doc.meshCount())
+        return fail(QObject::tr("No current mesh selected."));
+    Document::MeshEntry &entry = doc.mesh(meshIndex);
+    std::vector<OrientedPoint> points = collectOrientedPoints(entry.mesh);
+    if (points.size() < minimum)
+        return fail(QObject::tr("'%1' has %2 vertices; this filter needs at least %3.")
+                        .arg(entry.name).arg(points.size()).arg(minimum));
+    doc.beginFilterProgress(title);
+    vcg::CallBackPos *cb = doc.progressCallback();
+    bool canceled = false;
+    const Progress progress = [cb, &canceled](int percent, const char *what) {
+        canceled = canceled || (cb && !cb(percent, what));
+        return !canceled;
+    };
+    QString error;
+    try {
+        progress(5, message);
+        error = work(points, progress);
+    } catch (const std::exception &e) {
+        error = QObject::tr("CGAL failed: %1").arg(QString::fromLocal8Bit(e.what()));
+    }
+    if (error.isEmpty() && canceled)
+        error = QObject::tr("Operation canceled.");
+    if (!error.isEmpty()) {
+        doc.finishFilterProgress(false, error);
+        return fail(error);
+    }
+    MeshFilterRunResult result = finish(entry, meshIndex, points);
+    doc.finishFilterProgress(result.success, result.success ? title : result.errorMessage);
+    return result;
+}
+
+MeshFilterRunResult runJetSmooth(const FilterParams &params, Document &doc)
+{
+    const unsigned int k = unsigned(std::max(2, params.getInt(QStringLiteral("neighbors"))));
+    const unsigned int degree = unsigned(std::max(1, params.getInt(QStringLiteral("degree"))));
+    return runPointSet(doc, QObject::tr("Smooth Point Cloud by Jet Fitting"), "Smoothing by jet fitting", k + 1,
+        [&](std::vector<OrientedPoint> &points, const Progress &) {
+            CGAL::jet_smooth_point_set<Concurrency>(points, k,
+                CGAL::parameters::point_map(OrientedPointMap()).degree_fitting(degree).degree_monge(degree));
+            return QString();
+        },
+        [&](Document::MeshEntry &entry, int meshIndex, std::vector<OrientedPoint> &points) {
+            writePositions(entry.mesh, points);
+            doc.markMeshGeometryChanged(meshIndex, QObject::tr("Smoothed '%1' by jet fitting").arg(entry.name));
+            return success({ QObject::tr("Projected %1 points on jets fitted to their %2 nearest neighbors.")
+                                 .arg(points.size()).arg(k) }, -1);
+        });
+}
+
+MeshFilterRunResult runBilateralSmooth(const FilterParams &params, Document &doc)
+{
+    const unsigned int k = unsigned(std::max(2, params.getInt(QStringLiteral("neighbors"))));
+    const double sharpness = params.getDouble(QStringLiteral("sharpnessAngle"));
+    const int iterations = std::max(1, params.getInt(QStringLiteral("iterations")));
+    const int meshIndex = doc.currentMeshIndex();
+    if (meshIndex >= 0 && meshIndex < doc.meshCount()) {
+        const Document::MeshEntry &entry = doc.mesh(meshIndex);
+        if (!(entry.ioMask & Mask::IOM_VERTNORMAL))
+            return fail(QObject::tr("'%1' has no normals: bilateral smoothing needs them. Compute and orient them first.")
+                            .arg(entry.name));
+    }
+    double movement = 0;
+    return runPointSet(doc, QObject::tr("Smooth Point Cloud by Bilateral Projection"), "Smoothing by bilateral projection", k + 1,
+        [&](std::vector<OrientedPoint> &points, const Progress &progress) {
+            for (int i = 0; i < iterations && progress(5 + 90 * i / iterations, "Smoothing by bilateral projection"); ++i)
+                movement = CGAL::bilateral_smooth_point_set<Concurrency>(points, k,
+                    CGAL::parameters::point_map(OrientedPointMap()).normal_map(OrientedNormalMap()).sharpness_angle(sharpness));
+            return QString();
+        },
+        [&](Document::MeshEntry &entry, int meshIndex, std::vector<OrientedPoint> &points) {
+            writePositions(entry.mesh, points);
+            if (entry.mesh.FN() == 0)
+                writeNormals(entry, points);
+            doc.markMeshGeometryChanged(meshIndex, QObject::tr("Smoothed '%1' by bilateral projection").arg(entry.name));
+            return success({ QObject::tr("Projected %1 points over %2 iteration(s); the last moved them by %3 on average.")
+                                 .arg(points.size()).arg(iterations).arg(movement, 0, 'g', 3) }, -1);
+        });
+}
+
+MeshFilterRunResult normalsResult(Document &doc, Document::MeshEntry &entry, int meshIndex,
+                                  std::vector<OrientedPoint> &points, const QString &how)
+{
+    const std::size_t unoriented = writeNormals(entry, points);
+    doc.markMeshGeometryChanged(meshIndex, QObject::tr("Computed the normals of '%1' %2").arg(entry.name, how));
+    QStringList info { QObject::tr("Computed %1 normals %2.").arg(points.size()).arg(how) };
+    if (unoriented > 0)
+        info << unorientedNote(unoriented);
+    return success(info, -1);
+}
+
+MeshFilterRunResult runJetNormals(const FilterParams &params, Document &doc)
+{
+    const unsigned int k = unsigned(std::max(2, params.getInt(QStringLiteral("neighbors"))));
+    const unsigned int degree = unsigned(std::max(1, params.getInt(QStringLiteral("degree"))));
+    return runPointSet(doc, QObject::tr("Compute Point Cloud Normals by Jet Fitting"), "Estimating normals by jet fitting", k + 1,
+        [&](std::vector<OrientedPoint> &points, const Progress &) {
+            CGAL::jet_estimate_normals<Concurrency>(points, k,
+                CGAL::parameters::point_map(OrientedPointMap()).normal_map(OrientedNormalMap()).degree_fitting(degree));
+            return QString();
+        },
+        [&](Document::MeshEntry &entry, int meshIndex, std::vector<OrientedPoint> &points) {
+            return normalsResult(doc, entry, meshIndex, points, QObject::tr("by jet fitting"));
+        });
+}
+
+MeshFilterRunResult runVcmNormals(const FilterParams &params, Document &doc)
+{
+    const double offset = params.getDouble(QStringLiteral("offsetRadius"));
+    const double convolution = params.getDouble(QStringLiteral("convolutionRadius"));
+    if (!(offset > 0) || !(convolution > 0))
+        return fail(QObject::tr("The offset and convolution radii must be positive."));
+    return runPointSet(doc, QObject::tr("Compute Point Cloud Normals by Voronoi Covariance"), "Estimating normals by Voronoi covariance", 4,
+        [&](std::vector<OrientedPoint> &points, const Progress &) {
+            CGAL::vcm_estimate_normals(points, offset, convolution,
+                CGAL::parameters::point_map(OrientedPointMap()).normal_map(OrientedNormalMap()));
+            return QString();
+        },
+        [&](Document::MeshEntry &entry, int meshIndex, std::vector<OrientedPoint> &points) {
+            return normalsResult(doc, entry, meshIndex, points, QObject::tr("by Voronoi covariance"));
+        });
+}
+
+MeshFilterRunResult runVcmEdges(const FilterParams &params, Document &doc)
+{
+    const double offset = params.getDouble(QStringLiteral("offsetRadius"));
+    const double convolution = params.getDouble(QStringLiteral("convolutionRadius"));
+    // vcm_is_on_feature_edge selects a point when the edge's external angle a satisfies
+    // a >= 2 / sqrt(3) * sqrt(threshold) (vcm_estimate_edges.h), so the threshold for an angle is
+    // 3/4 a^2, a in radians: CGAL's example threshold 0.16 is 26.5 degrees.
+    const double angle = params.getDouble(QStringLiteral("minimumAngle")) * M_PI / 180;
+    const double threshold = 0.75 * angle * angle;
+    if (!(offset > 0) || !(convolution > 0))
+        return fail(QObject::tr("The offset and convolution radii must be positive."));
+    std::vector<std::array<double, 6>> covariance;
+    return runPointSet(doc, QObject::tr("Select Point Cloud Feature Edges by Voronoi Covariance"), "Computing the Voronoi covariance", 4,
+        [&](std::vector<OrientedPoint> &points, const Progress &) {
+            CGAL::compute_vcm(points, covariance, offset, convolution, CGAL::parameters::point_map(OrientedPointMap()));
+            return QString();
+        },
+        [&](Document::MeshEntry &entry, int meshIndex, std::vector<OrientedPoint> &points) {
+            std::size_t selected = 0;
+            for (VCGVertex &v : entry.mesh.vert)
+                v.ClearS();
+            for (std::size_t i = 0; i < points.size(); ++i)
+                if (CGAL::vcm_is_on_feature_edge(covariance[i], threshold)) {
+                    entry.mesh.vert[std::get<2>(points[i])].SetS();
+                    ++selected;
+                }
+            doc.markMeshSelectionChanged(meshIndex, QObject::tr("Selected the feature edges of '%1'").arg(entry.name));
+            MeshFilterRunResult result = success({ QObject::tr("Selected %1 of %2 points on edges sharper than %3 degrees.")
+                                                       .arg(selected).arg(points.size())
+                                                       .arg(params.getDouble(QStringLiteral("minimumAngle"))) }, -1);
+            result.outputValues["selected"] = qlonglong(selected);
+            return result;
+        });
+}
+
+MeshFilterRunResult runWlop(const FilterParams &params, Document &doc)
+{
+    const double percentage = params.getDouble(QStringLiteral("percentage"));
+    const double radius = params.getDouble(QStringLiteral("neighborRadius"));
+    const int iterations = std::max(1, params.getInt(QStringLiteral("iterations")));
+    const bool uniform = params.getBool(QStringLiteral("uniformSampling"));
+    if (!(radius > 0))
+        return fail(QObject::tr("The neighbor radius must be positive."));
+    std::vector<CgalPoint> output;
+    return runPointSet(doc, QObject::tr("Sample Point Cloud by WLOP"), "Simplifying and regularizing (WLOP)", 4,
+        [&](std::vector<OrientedPoint> &points, const Progress &) {
+            CGAL::wlop_simplify_and_regularize_point_set<Concurrency>(points, std::back_inserter(output),
+                CGAL::parameters::point_map(OrientedPointMap()).select_percentage(percentage).neighbor_radius(radius)
+                    .number_of_iterations(unsigned(iterations)).require_uniform_sampling(uniform));
+            return output.empty() ? QObject::tr("WLOP produced no points.") : QString();
+        },
+        [&](Document::MeshEntry &entry, int meshIndex, std::vector<OrientedPoint> &points) {
+            const QString source = entry.name; // `entry` may move once the document grows
+            VCGMesh sampled;
+            vcg::tri::Allocator<VCGMesh>::AddVertices(sampled, output.size());
+            for (std::size_t i = 0; i < output.size(); ++i)
+                sampled.vert[i].P() = vcg::Point3f(float(output[i].x()), float(output[i].y()), float(output[i].z()));
+            vcg::tri::UpdateBounding<VCGMesh>::Box(sampled);
+            const int index = doc.addMesh(sampled, QString(), Mask::IOM_VERTCOORD);
+            if (index < 0)
+                return fail(QObject::tr("Failed to add the sampled points to the document."));
+            MeshFilterRunResult result = success({ QObject::tr("Sampled %1 points from the %2 of '%3'.")
+                                                       .arg(output.size()).arg(points.size()).arg(source) }, index);
+            result.sourceMeshIndices.push_back(meshIndex);
+            return result;
+        });
+}
+
 } // namespace
 
 QString CgalFilterPlugin::pluginId() const
@@ -1393,6 +1662,18 @@ MeshFilterRunResult CgalFilterPlugin::runFilter(
         return runPoisson(params, doc);
     if (filterId == QString::fromLatin1(kFilterKinetic))
         return runKinetic(params, doc);
+    if (filterId == QString::fromLatin1(kFilterJetSmooth))
+        return runJetSmooth(params, doc);
+    if (filterId == QString::fromLatin1(kFilterBilateralSmooth))
+        return runBilateralSmooth(params, doc);
+    if (filterId == QString::fromLatin1(kFilterJetNormals))
+        return runJetNormals(params, doc);
+    if (filterId == QString::fromLatin1(kFilterVcmNormals))
+        return runVcmNormals(params, doc);
+    if (filterId == QString::fromLatin1(kFilterVcmEdges))
+        return runVcmEdges(params, doc);
+    if (filterId == QString::fromLatin1(kFilterWlop))
+        return runWlop(params, doc);
     if (filterId != QString::fromLatin1(kFilterAlphaWrap))
         return fail(QObject::tr("Unknown filter id: %1").arg(filterId));
 

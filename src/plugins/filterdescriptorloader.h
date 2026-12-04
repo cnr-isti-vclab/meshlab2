@@ -91,6 +91,9 @@ class Document;
 //   @bboxDiagFifth         - bboxDiag * 0.2
 //   @bboxDiagHalf          - bboxDiag * 0.5
 //   @bboxDiag5x            - bboxDiag * 5.0
+//   @pointSpacing          - the current layer's average distance from a vertex to its six
+//                            nearest, cached on the layer (MeshEntry::pointSpacing)
+//   @pointSpacing<n>x      - a whole multiple of it: @pointSpacing2x, @pointSpacing5x
 //   @documentUnit          - the document's unit, as LengthUnits::scriptId() spells it
 //   @qualityVMin           - per-vertex quality minimum
 //   @qualityVMax           - per-vertex quality maximum
