@@ -47,6 +47,7 @@
 #include <QVector3D>
 #include <QVector4D>
 #include <algorithm>
+#include <cstring>
 #include <exception>
 #include <cmath>
 #include <limits>
@@ -1484,10 +1485,18 @@ CameraShot RenderWidget::cameraShotForViewport(const QSize &pixelSize) const
     return CameraShot::fromVcgShot(shot);
 }
 
+bool RenderWidget::canCaptureSnapshotDepth() const
+{
+    return m_viewMode == ViewMode::Scene3D
+        && m_renderSettings.layerArrangement != LayerArrangement::Grid;
+}
+
 QImage RenderWidget::renderOffscreenToImage(
     const QSize &pixelSize,
     bool transparentBackground,
-    QString *errorMessage)
+    QString *errorMessage,
+    SnapshotDepth *depth,
+    bool includeNormals)
 {
     auto fail = [&](const QString &msg) {
         if (errorMessage)
@@ -1497,6 +1506,9 @@ QImage RenderWidget::renderOffscreenToImage(
 
     if (pixelSize.width() <= 0 || pixelSize.height() <= 0)
         return fail(tr("Invalid snapshot resolution"));
+
+    if (depth && !canCaptureSnapshotDepth())
+        return fail(tr("Depth export requires a single 3D view."));
 
     const QSize oldFixedSize = fixedColorBufferSize();
 
@@ -1523,13 +1535,56 @@ QImage RenderWidget::renderOffscreenToImage(
     loop.exec();
     QObject::disconnect(frameConn);
 
+    // grabFramebuffer renders and completes its QRhi offscreen frame synchronously.
+    // Request the geometry readback in that frame, alongside the color readback.
+    QRhiReadbackResult geometry;
+    m_snapshotDepthReadback = depth ? &geometry : nullptr;
+    m_snapshotNormals = depth && includeNormals;
     QImage result = grabFramebuffer();
+    m_snapshotDepthReadback = nullptr;
+    m_snapshotNormals = false;
 
     setFixedColorBufferSize(oldFixedSize);
     update();
 
     if (result.isNull())
         return fail(tr("Render target capture failed"));
+    if (depth) {
+        constexpr qsizetype pixelBytes = 4 * sizeof(float);
+        const qsizetype pixelCount = qsizetype(pixelSize.width()) * pixelSize.height();
+        if (result.size() != pixelSize || geometry.pixelSize != pixelSize
+            || geometry.format != QRhiTexture::RGBA32F || geometry.data.size() != pixelCount * pixelBytes)
+            return fail(tr("The graphics device could not read back the depth image."));
+
+        SnapshotDepth captured;
+        captured.mask = QImage(pixelSize, QImage::Format_Grayscale8);
+        if (captured.mask.isNull())
+            return fail(tr("Could not allocate the depth mask."));
+        captured.values.resize(size_t(pixelCount));
+        if (includeNormals)
+            captured.normals.resize(size_t(pixelCount) * 3);
+        const int width = pixelSize.width();
+        const int height = pixelSize.height();
+        const bool flip = m_rhi->isYUpInFramebuffer();
+        for (int y = 0; y < height; ++y) {
+            const qsizetype sourceRow = flip ? height - 1 - y : y;
+            const char *row = geometry.data.constData() + sourceRow * width * pixelBytes;
+            uchar *mask = captured.mask.scanLine(y);
+            for (int x = 0; x < width; ++x) {
+                float pixel[4];
+                std::memcpy(pixel, row + x * pixelBytes, pixelBytes);
+                const size_t index = size_t(y) * width + x;
+                captured.values[index] = pixel[3];
+                if (includeNormals)
+                    std::copy_n(pixel, 3, captured.normals.data() + index * 3);
+                // Geometry has a unit normal in a normal capture, or a nonzero
+                // logarithm whenever linear depth is zero in a depth-only capture.
+                mask[x] = std::any_of(std::begin(pixel), std::end(pixel),
+                                      [](float value) { return value != 0.0f; }) ? 255 : 0;
+            }
+        }
+        *depth = std::move(captured);
+    }
     // While the capture flag is still set, so the tiles come out as they were rendered.
     paintTileCaptions(result);
 

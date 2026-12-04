@@ -639,6 +639,35 @@ The backdrop is drawn across the whole target when there is a single tile, rathe
 
 Snapshot-to-raster paths reuse the same view capture mechanics but add the resulting image to `Document` through `addRasterImage(...)` with a `CameraShot` from `RenderWidget::cameraShotForViewport(...)` or from `renderSnapshotFromStateJson(...)`. This is how manual snapshot rasters and the `Render from Render-State JSON` layer filter create raster layers.
 
+**Export depth and foreground mask** adds two files to a Snapshot PNG in a
+single 3D view. For `name.png`, `name-depth.pfm` is grayscale float32 PFM in
+little-endian order with scale 1, stored bottom row first as specified by PFM.
+Values are signed `-Z` in the capture camera's view coordinates, in model
+units after layer transforms. They are axial distances, with zero used for
+uncovered pixels. `name-mask.png` is an 8-bit grayscale image with 255 for
+geometry and 0 for background. The mask and color PNGs both embed the same
+`MeshLab.CameraTrackballState` JSON, including the final size and the fitted
+camera when **Fit the image to the scene** is enabled.
+
+With **Include view-space normals** enabled, `name-normals.pfm` stores three
+signed float32 components per pixel, in X, Y, Z order, with the same PFM byte
+and row order as depth. The axes are camera right, camera up, and toward the
+viewer. The unit normals are oriented to nonnegative view-space Z. Filled
+triangles use the layer's flat or smooth shading choice and points use their
+normals or a view-facing normal when none is available. The capture uses
+mesh normals before material normal maps. Background normals are zero.
+
+Depth and normals come from the same frame and viewport as color. The
+radiance-scaling geometry pass runs on demand and records the nearest filled
+triangle or point at each pixel center before color compositing. Filled
+triangles are two-sided in this pass. Image backgrounds, lines, and
+decorations have no depth or normal. With normals enabled, the pass writes
+the normal and linear depth into the same texel, so they share the depth test
+and mask. A depth-only capture retains a nonzero clamped log depth where
+linear depth is zero, so either encoding distinguishes geometry from the
+all-zero clear value. If color uses radiance scaling, the renderer copies
+the normal capture before restoring the gradient encoding for color shading.
+
 Programmatic snapshots use the same render-state JSON contract. Embedded `mlgui.render_snapshot(...)` and `mlgui.save_snapshot(...)` render through the live active `RenderWidget`; standalone `pymeshlab2.MeshSet.render_snapshot(...)` uses `HeadlessRenderContext`, which owns a hidden `RenderWidget`/QRhi lifecycle for offscreen and batch rendering.
 
 For documentation images that must show the entire application, `MeshLab --capture-window

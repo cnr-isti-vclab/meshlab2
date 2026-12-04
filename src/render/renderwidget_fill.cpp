@@ -288,24 +288,37 @@ void RenderWidget::renderRadianceScalingPrepass(
     QRhiCommandBuffer *cb,
     const std::vector<RenderFramePlan> &plans)
 {
-    QSize targetPixelSize;
-    for (const RenderFramePlan &plan : plans) {
-        const auto asks = [](const auto &item) { return usesRadianceScaling(item.meshSettings); };
-        if (std::any_of(plan.sceneFill.fillItems.begin(), plan.sceneFill.fillItems.end(), asks)
-            || std::any_of(plan.pointItems.begin(), plan.pointItems.end(), asks)) {
-            targetPixelSize = plan.targetPixelSize;
-        }
-    }
-    if (targetPixelSize.isEmpty())
+    if (plans.empty())
+        return;
+    const auto asks = [](const auto &item) { return usesRadianceScaling(item.meshSettings); };
+    const bool gradients = std::any_of(plans.begin(), plans.end(), [&](const RenderFramePlan &plan) {
+        return std::any_of(plan.sceneFill.fillItems.begin(), plan.sceneFill.fillItems.end(), asks)
+            || std::any_of(plan.pointItems.begin(), plan.pointItems.end(), asks);
+    });
+    if (!gradients && !m_snapshotDepthReadback)
         return;
 
-    // The gradient buffer spans the whole render target rather than one tile: the shaders read it
-    // back by absolute framebuffer position, so each tile writes into its own corner of one
-    // shared buffer.
-    ensureRsGradResources(targetPixelSize);
+    // Each tile writes into its own corner of the shared geometry buffer.
+    ensureRsGradResources(plans.front().targetPixelSize);
     if (!m_rsGradRt || !m_rsGradPipeline || !m_rsGradPointsPipeline || !m_rsGradSrb)
         return;
 
+    renderGeometryPrepass(cb, plans, m_snapshotNormals);
+    if (m_snapshotDepthReadback) {
+        auto *updates = m_rhi->nextResourceUpdateBatch();
+        updates->readBackTexture(QRhiReadbackDescription(m_rsGradTexture.get()),
+                                 m_snapshotDepthReadback);
+        cb->resourceUpdate(updates);
+    }
+    // Color shading expects the gradient encoding. The copy above is ordered
+    // before this pass overwrites the texture.
+    if (m_snapshotNormals && gradients)
+        renderGeometryPrepass(cb, plans, false);
+}
+
+void RenderWidget::renderGeometryPrepass(
+    QRhiCommandBuffer *cb, const std::vector<RenderFramePlan> &plans, bool writeNormals)
+{
     cb->beginPass(m_rsGradRt.get(), QColor(0, 0, 0, 0), { 1.0f, 0 }, nullptr);
     for (const RenderFramePlan &plan : plans) {
         setPassViewport(cb, m_rsGradPipeline.get(), plan.rhiViewport());
@@ -331,14 +344,14 @@ void RenderWidget::renderRadianceScalingPrepass(
                     plan.sceneFill.lightDir,
                     MainUbufMaterialOverrides {
                         1.0f, shading == FillShading::Flat ? 1.0f : 0.0f, 1.0f },
-                    ubufOffset);
+                    ubufOffset, writeNormals ? 1.0f : 0.0f);
                 setShaderResourcesWithOffset(cb, m_rsGradSrb.get(), ubufOffset);
                 drawBatchGeometry(cb, batch);
             }
         }
         for (const SceneBufferDrawItem &item : plan.pointItems) {
             drawSceneBufferItem(
-                cb, plan, item, m_rsGradPointsPipeline.get(), item.meshSettings, m_rsGradSrb.get(), true);
+                cb, plan, item, m_rsGradPointsPipeline.get(), item.meshSettings, m_rsGradSrb.get(), true, writeNormals);
         }
     }
     cb->endPass();

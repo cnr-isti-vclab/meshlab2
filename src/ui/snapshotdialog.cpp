@@ -14,6 +14,9 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QDataStream>
+#include <QImageWriter>
+#include <QSaveFile>
 #include <QDir>
 #include <QMessageBox>
 #include <QResizeEvent>
@@ -203,6 +206,18 @@ SnapshotDialog::SnapshotDialog(RenderWidget *view, const QString &suggestedPath,
            "Leave the file name empty to add the raster without writing a PNG."));
     form->addRow(tr("Raster"), m_rasterCheck);
 
+    m_depthCheck = new QCheckBox(tr("Export depth and foreground mask"), this);
+    m_depthCheck->setEnabled(view && view->canCaptureSnapshotDepth());
+    m_depthCheck->setToolTip(m_depthCheck->isEnabled()
+        ? tr("Save floating-point depth in model units and a mask next to the color PNG.")
+        : tr("Depth export requires a single 3D view."));
+    form->addRow(tr("Depth"), m_depthCheck);
+    m_normalsCheck = new QCheckBox(tr("Include view-space normals"), this);
+    m_normalsCheck->setEnabled(false);
+    m_normalsCheck->setToolTip(tr("Save signed floating-point XYZ normals with the same foreground mask."));
+    connect(m_depthCheck, &QCheckBox::toggled, m_normalsCheck, &QCheckBox::setEnabled);
+    form->addRow(QString(), m_normalsCheck);
+
     // --- preview
     auto *previewColumn = new QVBoxLayout();
     columns->addLayout(previewColumn, 1);
@@ -330,13 +345,114 @@ bool SnapshotDialog::addAsRaster() const
     return m_rasterCheck->isChecked();
 }
 
+bool SnapshotDialog::exportDepth() const
+{
+    return m_depthCheck->isChecked();
+}
+
+bool SnapshotDialog::exportNormals() const
+{
+    return exportDepth() && m_normalsCheck->isChecked();
+}
+
+static QString normalsPath(const QString &colorPath)
+{
+    return colorPath.chopped(4) + QStringLiteral("-normals.pfm");
+}
+
+static QString depthPath(const QString &colorPath)
+{
+    return colorPath.chopped(4) + QStringLiteral("-depth.pfm");
+}
+
+static QString maskPath(const QString &colorPath)
+{
+    return colorPath.chopped(4) + QStringLiteral("-mask.png");
+}
+
+// PFM stores float32 rows bottom to top. A scale of -1 specifies
+// little-endian data in the original units. PF stores three floats per pixel.
+static bool writePfm(QSaveFile &file, const QSize &size, int channels,
+                     const std::vector<float> &values, QString *error)
+{
+    if (!file.open(QIODevice::WriteOnly)) {
+        *error = file.errorString();
+        return false;
+    }
+    const QByteArray header = QByteArray(channels == 1 ? "Pf\n" : "PF\n")
+        + QByteArray::number(size.width()) + ' ' + QByteArray::number(size.height()) + "\n-1.0\n";
+    if (file.write(header) != header.size()) {
+        *error = file.errorString();
+        return false;
+    }
+    QDataStream out(&file);
+    out.setByteOrder(QDataStream::LittleEndian);
+    out.setFloatingPointPrecision(QDataStream::SinglePrecision);
+    const int rowSize = size.width() * channels;
+    for (int y = size.height() - 1; y >= 0; --y) {
+        const float *row = values.data() + size_t(y) * rowSize;
+#if Q_BYTE_ORDER == Q_LITTLE_ENDIAN
+        const int rowBytes = rowSize * sizeof(float);
+        if (out.writeRawData(reinterpret_cast<const char *>(row), rowBytes) != rowBytes) {
+            *error = file.errorString();
+            return false;
+        }
+#else
+        for (int x = 0; x < rowSize; ++x)
+            out << row[x];
+#endif
+    }
+    if (out.status() != QDataStream::Ok) {
+        *error = file.errorString();
+        return false;
+    }
+    return true;
+}
+
+bool SnapshotDialog::saveDepth(const SnapshotDepth &depth, const QString &cameraJson,
+                               QString *error) const
+{
+    const QString png = targetPath();
+    QSaveFile pfm(depthPath(png));
+    QSaveFile normalFile(normalsPath(png));
+    QSaveFile maskFile(maskPath(png));
+    if (!writePfm(pfm, depth.mask.size(), 1, depth.values, error)
+        || (exportNormals() && !writePfm(normalFile, depth.mask.size(), 3, depth.normals, error)))
+        return false;
+    if (!maskFile.open(QIODevice::WriteOnly)) {
+        *error = maskFile.errorString();
+        return false;
+    }
+
+    QImage mask = depth.mask;
+    mask.setText(QStringLiteral("MeshLab.CameraTrackballState"), cameraJson);
+    QImageWriter writer(&maskFile, "png");
+    if (!writer.write(mask)) {
+        *error = writer.errorString();
+        return false;
+    }
+    if (!pfm.commit()) {
+        *error = pfm.errorString();
+        return false;
+    }
+    if (exportNormals() && !normalFile.commit()) {
+        *error = normalFile.errorString();
+        return false;
+    }
+    if (!maskFile.commit()) {
+        *error = maskFile.errorString();
+        return false;
+    }
+    return true;
+}
+
 bool SnapshotDialog::fitToScene() const
 {
     return m_fitCheck->isChecked();
 }
 
 QImage SnapshotDialog::capture(const QSize &size, QString *errorMessage, CameraShot *shot,
-                               QString *cameraJson) const
+                               QString *cameraJson, SnapshotDepth *depth) const
 {
     if (!m_view) {
         if (errorMessage)
@@ -386,7 +502,8 @@ QImage SnapshotDialog::capture(const QSize &size, QString *errorMessage, CameraS
         m_view->applySynchronizedTrackballState(m_fittedCamera);
     m_view->setRenderSettings(capture);
     const QImage image =
-        m_view->renderOffscreenToImage(size, mode == Background::Transparent, errorMessage);
+        m_view->renderOffscreenToImage(size, mode == Background::Transparent, errorMessage,
+                                      depth, depth && exportNormals());
     if (shot && !image.isNull())
         *shot = m_view->cameraShotForViewport(image.size());
     if (cameraJson)
@@ -499,39 +616,46 @@ void SnapshotDialog::onSaveRequested()
     const QString path = targetPath();
     if (path.isEmpty()) {
         // No file is fine when the image is only wanted as a raster layer.
-        if (addAsRaster()) {
+        if (addAsRaster() && !exportDepth()) {
             accept();
             return;
         }
         QMessageBox::warning(this, tr("Save Snapshot"),
-                             tr("Enter a file name for the snapshot, or choose to add it as "
-                                "a raster layer."));
+                             exportDepth() ? tr("Enter a file name to export depth.")
+                                           : tr("Enter a file name for the snapshot, or choose to add it "
+                                                "as a raster layer."));
         m_pathEdit->setFocus();
         return;
     }
 
-    const QFileInfo info(path);
-    if (info.exists()) {
+    QStringList paths{path};
+    if (exportDepth())
+        paths << depthPath(path) << maskPath(path);
+    if (exportNormals())
+        paths << normalsPath(path);
+    QStringList existing;
+    for (const QString &filePath : paths) {
+        const QFileInfo info(filePath);
         if (info.isDir()) {
             QMessageBox::warning(
                 this, tr("Save Snapshot"),
                 tr("'%1' is a folder. Give the snapshot a file name inside it.")
-                    .arg(QDir::toNativeSeparators(path)));
+                    .arg(QDir::toNativeSeparators(filePath)));
             m_pathEdit->setFocus();
             return;
         }
-        // QFileDialog asks this for you, but only when the path came from the browser: a
-        // path typed into the field, or one left over from last time, never went near it.
-        const auto answer = QMessageBox::question(
-            this, tr("Overwrite?"),
-            tr("'%1' already exists.\n\nReplace it?")
-                .arg(QDir::toNativeSeparators(path)),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (answer != QMessageBox::Yes)
-            return;
+        if (info.exists() || info.isSymLink())
+            existing << QDir::toNativeSeparators(filePath);
     }
+    if (!existing.isEmpty()
+        && QMessageBox::question(this, tr("Overwrite?"),
+                                 tr("Replace these existing snapshot files?\n\n%1")
+                                     .arg(existing.join(u'\n')),
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+            != QMessageBox::Yes)
+        return;
 
-    const QDir parent = info.absoluteDir();
+    const QDir parent = QFileInfo(path).absoluteDir();
     if (!parent.exists()) {
         QMessageBox::warning(this, tr("Save Snapshot"),
                              tr("The folder '%1' does not exist.")

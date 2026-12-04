@@ -2,7 +2,7 @@
 * Radiance Scaling — gradient buffer pass (pass 1 of 2)                    *
 *                                                                           *
 * Faithful port of 01_buffer.fs (Vergne & Dumas, INRIA 2010).              *
-* Renders (gx, gy, logZ, 1.0) into an RGBA32F intermediate texture.        *
+* Renders (gx, gy, logZ, linearZ) into an RGBA32F intermediate texture.        *
 * Fragments not covered by mesh geometry remain cleared to vec4(0).        *
 *                                                                           *
 * Pass 2 -- the radiance-scaling option of fill_smooth.frag and             *
@@ -34,7 +34,7 @@ layout(location = 1) in vec4 v_meshColor;  // unused; present for vertex layout 
 layout(location = 2) in vec3 v_texInfo;    // unused
 layout(location = 3) in vec3 v_viewPos;
 
-layout(location = 0) out vec4 fragColor;   // (gx, gy, logZ, 1.0)
+layout(location = 0) out vec4 fragColor;   // (gx, gy, logZ, linearZ)
 
 void main()
 {
@@ -62,11 +62,22 @@ void main()
         n = normalize(v_normal);
     }
 
+    if (ub.pointParams.y > 0.5) {
+        // Match the flat and point passes' viewer-facing convention. A
+        // missing smooth normal falls back to the face normal.
+        vec3 faceNormal = normalize(cross(dFdx(v_viewPos), dFdy(v_viewPos)));
+        if (!(dot(n, n) > 0.0))
+            n = faceNormal;
+        n = n.z < 0.0 ? -n : n;
+        fragColor = vec4(n, -v_viewPos.z);
+        return;
+    }
+
     float gs = pow(max(n.z, eps), -foreshortening);
 
     float gx   = -n.x * gs;
     float gy   = -n.y * gs;
     float logZ = log(max(-v_viewPos.z, 0.001));
 
-    fragColor = vec4(gx, gy, logZ, 1.0);
+    fragColor = vec4(gx, gy, logZ, -v_viewPos.z);
 }

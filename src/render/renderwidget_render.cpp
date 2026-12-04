@@ -242,8 +242,8 @@ quint32 RenderWidget::uploadMainUbuf(
         lightDir,
         materialOverrides,
         orthographic);
-    // pointParams.y is otherwise unused; the depth-pick shaders read it as the
-    // encoded mesh id and write it to the pick target's alpha channel.
+    // pointParams.y is pass-specific: picking uses a mesh id, while the
+    // geometry prepass uses it to select the normal encoding for Snapshot.
     ubufData[kUbufPointParamsOffset + 1] = pickId;
     // zw is the inverse size of the whole render target, which is not the inverse viewport
     // size in wireParams.zw once the view draws a grid of tiles. Radiance scaling reads a

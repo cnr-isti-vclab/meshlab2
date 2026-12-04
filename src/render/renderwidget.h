@@ -48,6 +48,14 @@ struct PeerViewCamera {
     float farDist = 0.0f;
 };
 
+// A single geometry capture. Rows run from the top left and depth is
+// -view-space Z in model units. The mask is 255 on geometry and 0 elsewhere.
+struct SnapshotDepth {
+    std::vector<float> values;
+    std::vector<float> normals; // Optional, interleaved signed view-space XYZ.
+    QImage mask;
+};
+
 class RenderWidget : public QRhiWidget
 {
     Q_OBJECT
@@ -171,9 +179,12 @@ public:
     CameraShot cameraShotForViewport(const QSize &pixelSize) const;
     // Offscreen render — blocks until one frame is ready, then grabs the framebuffer.
     // Set transparentBackground=true to clear the color buffer to (0,0,0,0).
+    bool canCaptureSnapshotDepth() const;
     QImage renderOffscreenToImage(const QSize &pixelSize,
                                    bool transparentBackground = false,
-                                   QString *errorMessage = nullptr);
+                                   QString *errorMessage = nullptr,
+                                   SnapshotDepth *depth = nullptr,
+                                   bool includeNormals = false);
     void setPeerViewCameraProvider(std::function<std::vector<PeerViewCamera>()> provider);
     bool showViewFrustumsEnabled() const { return m_renderSettings.showViewCameras; }
     float nearClipDistance() const { return m_trackball.nearClipPlaneDistance(); }
@@ -665,6 +676,8 @@ struct SceneRasterProjectedDrawItem {
     void renderRadianceScalingPrepass(
         QRhiCommandBuffer *cb,
         const std::vector<RenderFramePlan> &plans);
+    void renderGeometryPrepass(QRhiCommandBuffer *cb,
+                               const std::vector<RenderFramePlan> &plans, bool writeNormals);
     // The opaque fills, or (transparent) those below full opacity, drawn after them.
     void renderSceneFillPass(
         QRhiCommandBuffer *cb,
@@ -683,7 +696,8 @@ struct SceneRasterProjectedDrawItem {
         QRhiGraphicsPipeline *pipeline,
         const PerMeshRenderSettings &settings,
         QRhiShaderResourceBindings *srb,
-        bool points = false);
+        bool points = false,
+        bool writeNormals = false);
     void renderSceneBufferItems(
         QRhiCommandBuffer *cb,
         const RenderFramePlan &plan,
@@ -1035,7 +1049,10 @@ struct SceneRasterProjectedDrawItem {
     std::unique_ptr<QRhiGraphicsPipeline> m_toolLineVisiblePipeline;
     int m_toolLineVertexCount = 0;
     // Radiance Scaling gradient buffer (pass 1 pre-pass)
-    std::unique_ptr<QRhiTexture> m_rsGradTexture;          // RGBA32F (gx,gy,logZ,1)
+    // Set only during the synchronous QRhiWidget::grabFramebuffer call.
+    QRhiReadbackResult *m_snapshotDepthReadback = nullptr;
+    bool m_snapshotNormals = false;
+    std::unique_ptr<QRhiTexture> m_rsGradTexture;          // RGBA32F (gx,gy,logZ,linearZ)
     std::unique_ptr<QRhiRenderBuffer> m_rsGradDepth;
     std::unique_ptr<QRhiTextureRenderTarget> m_rsGradRt;
     std::unique_ptr<QRhiRenderPassDescriptor> m_rsGradRp;

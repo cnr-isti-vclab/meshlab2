@@ -15,6 +15,7 @@ class QResizeEvent;
 class QSpinBox;
 class CameraShot;
 class RenderWidget;
+struct SnapshotDepth;
 
 // Everything about a snapshot in one dialog: where it goes, how big, what is behind it and
 // whether the gizmos come along, with a preview of the result. It used to be two dialogs in
@@ -42,6 +43,9 @@ public:
     Background background() const;
     bool includeGizmos() const;
     bool addAsRaster() const;
+    bool exportDepth() const;
+    bool exportNormals() const;
+    bool saveDepth(const SnapshotDepth &depth, const QString &cameraJson, QString *error) const;
     // Whether the image is framed on the scene, as View > Frame Scene from Here does, and
     // given its shape.
     bool fitToScene() const;
@@ -50,7 +54,7 @@ public:
     // Returns a null image and sets errorMessage on failure. `shot` and `cameraJson` get the
     // camera the image was taken with, which is not the view's when it is fitted to the scene.
     QImage capture(const QSize &size, QString *errorMessage, CameraShot *shot = nullptr,
-                   QString *cameraJson = nullptr) const;
+                   QString *cameraJson = nullptr, SnapshotDepth *depth = nullptr) const;
 
 protected:
     void resizeEvent(QResizeEvent *e) override;
@@ -76,6 +80,8 @@ private:
     QCheckBox *m_gizmosCheck = nullptr;
     QCheckBox *m_rasterCheck = nullptr;
     QCheckBox *m_fitCheck = nullptr;
+    QCheckBox *m_depthCheck = nullptr;
+    QCheckBox *m_normalsCheck = nullptr;
     QComboBox *m_gridTileShapeCombo = nullptr;
     QCheckBox *m_gridCaptionsCheck = nullptr;
     QLabel *m_previewLabel = nullptr;

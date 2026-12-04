@@ -479,13 +479,13 @@ void RenderWidget::ensureRsGradResources(const QSize &pixelSize)
     };
     reset();
 
-    // RGBA32F gradient texture: stores (gx, gy, logZ, 1.0) per fragment.
+    // RGBA32F geometry texture: stores (gx, gy, logZ, linearZ) per fragment.
     m_rsGradTexture.reset(
         m_rhi->newTexture(
             QRhiTexture::RGBA32F,
             pixelSize,
             1,
-            QRhiTexture::RenderTarget));
+            QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
     if (!m_rsGradTexture || !m_rsGradTexture->create()) {
         reset();
         return;

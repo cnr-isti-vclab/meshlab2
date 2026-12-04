@@ -3040,7 +3040,9 @@ void MainWindow::saveSnapshotPng()
     QString captureError;
     CameraShot shot;
     QString cameraJson;
-    const QImage snapshot = dialog.capture(dialog.snapshotSize(), &captureError, &shot, &cameraJson);
+    SnapshotDepth depth;
+    const QImage snapshot = dialog.capture(dialog.snapshotSize(), &captureError, &shot, &cameraJson,
+                                           dialog.exportDepth() ? &depth : nullptr);
     if (snapshot.isNull()) {
         const QString msg = tr("Failed to capture snapshot: %1").arg(captureError);
         statusBar()->showMessage(msg, 3500);
@@ -3059,7 +3061,17 @@ void MainWindow::saveSnapshotPng()
             m_doc->writeLog(msg, Document::LogSource::Application);
             return;
         }
-        const QString msg = tr("Snapshot saved to %1").arg(targetPath);
+        if (dialog.exportDepth() && !dialog.saveDepth(depth, cameraJson, &captureError)) {
+            const QString msg = tr("Color snapshot saved, but geometry export failed: %1").arg(captureError);
+            statusBar()->showMessage(msg, 4500);
+            m_doc->writeLog(msg, Document::LogSource::Application);
+            return;
+        }
+        const QString msg = dialog.exportNormals()
+            ? tr("Snapshot, depth, normals and mask saved alongside %1").arg(targetPath)
+            : dialog.exportDepth()
+                ? tr("Snapshot, depth and mask saved alongside %1").arg(targetPath)
+                : tr("Snapshot saved to %1").arg(targetPath);
         statusBar()->showMessage(msg, 3000);
         m_doc->writeLog(msg, Document::LogSource::Application);
     }
