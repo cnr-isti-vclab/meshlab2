@@ -249,7 +249,7 @@
 <p>Which algorithms of CGAL’s <a class="reference external" href="https://doc.cgal.org/latest/Point_set_processing_3/index.html">Point Set Processing</a>
 package become MeshLab filters, in what order, under which names, and the framework support
 they share. <strong>Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>
-token implemented 2026-12-03 (below); stages 2 and 3 not.</strong></p>
+token implemented 2026-12-03, stage 2 on 2026-12-04 (below); stage 3 not.</strong></p>
 <p>See also: <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a>, <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>,
 <a class="reference internal" href="las_support.html"><span class="std std-doc">LAS/LAZ Support</span></a>, <a class="reference internal" href="scalar_fields.html"><span class="std std-doc">Named Scalars</span></a>.</p>
 <section id="why-this-package">
@@ -554,6 +554,64 @@ the scanline id. <em>Keep scan direction</em>, one more load option writing an i
 <code class="docutils literal notranslate"><span class="pre">scan_direction</span></code>, completes the input; the filter derives the scanlines and refuses, with a
 message naming the load options, when neither attribute is there. Any filter that reorders
 vertices before it (compaction after deletion does) breaks the order, and the help says so.</p>
+<section id="stage-2-as-implemented-2026-12-04">
+<h3>Stage 2 as implemented (2026-12-04)<a class="headerlink" href="#stage-2-as-implemented-2026-12-04" title="Link to this heading">¶</a></h3>
+<p>Seven filters in <code class="docutils literal notranslate"><span class="pre">filter_cgal</span></code>, and <em>Keep scan direction</em> in <code class="docutils literal notranslate"><span class="pre">io_las</span></code>. Measured by
+<code class="docutils literal notranslate"><span class="pre">FilterTests::cgalPointSetProcessingStage2</span></code>:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Filter</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Hierarchy clustering (size 10, variation 0.01), 12,000 points on a cube</p></td>
+<td><p>1,883 kept: 21.6% of the points within 0.1 of an edge, 14.4% of those on the faces; the new layer has the source’s attributes and scalar name</p></td>
+</tr>
+<tr class="row-odd"><td><p>Grid (2 spacings, 3 points per cell), the cube plus 300 points of noise in its volume</p></td>
+<td><p>none of the noise kept</p></td>
+</tr>
+<tr class="row-even"><td><p>Poisson elimination (20%), 5000 points on a sphere</p></td>
+<td><p>exactly 1000; spacing varies by 0.11 (std/mean of the nearest-neighbor distance) against 0.52 for a random fifth</p></td>
+</tr>
+<tr class="row-odd"><td><p>Outliers (k 24, 10%, 4 spacings), 50 points scattered around a clean sphere</p></td>
+<td><p>all 50 selected, none of the sphere’s</p></td>
+</tr>
+<tr class="row-even"><td><p>Clusters (3 spacings), two spheres 3 apart</p></td>
+<td><p>two, as the scalar <code class="docutils literal notranslate"><span class="pre">cluster</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Refinement (factor 2), 3000 points on a cube</p></td>
+<td><p>6000; the new points on the faces, 85% of them within 0.1 of an edge</p></td>
+</tr>
+<tr class="row-even"><td><p>Scanlines, a simulated airborne scan (ground, a roof, 60 alternating scanlines), normals randomly flipped</p></td>
+<td><p>all 6000 face the scanner</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On 200,000 points every filter takes under a second, but refinement, 6.3 s to double them.</p>
+<p>What changed from the plan:</p>
+<ul class="simple">
+<li><p><strong>Clusters are a scalar, not layers.</strong> A filter either modifies the current layer or makes new
+ones, and <code class="docutils literal notranslate"><span class="pre">Compute</span></code> is the verb for writing an attribute: <em>Compute Point Cloud Clusters (CGAL)</em>
+writes the scalar <code class="docutils literal notranslate"><span class="pre">cluster</span></code>. Splitting a layer by a vertex scalar is a general filter of its own,
+which LAS classification wants too; not built.</p></li>
+<li><p><strong>The thinning filters keep the input’s points with their attributes.</strong> Hierarchy, grid and
+Poisson elimination make a new layer by duplicating the source (<code class="docutils literal notranslate"><span class="pre">Document::duplicateMesh</span></code>, which
+keeps named attributes and scalar names) and deleting the points not kept; <code class="docutils literal notranslate"><span class="pre">poisson_eliminate</span></code>
+returns positions, matched back to the input exactly. vcglib’s <code class="docutils literal notranslate"><span class="pre">Append</span></code> copies only the
+attributes its destination already has, so a plain copy would have lost <code class="docutils literal notranslate"><span class="pre">classification</span></code> and the
+other LAS fields.</p></li>
+<li><p><strong>Derived layers keep the source’s matrix.</strong> WLOP (stage 1) did not: fixed with the others.</p></li>
+<li><p><strong>Refinement’s new points</strong> take every component but position and normal from the nearest input
+point, so a colored cloud stays colored.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">io_las</span></code> keeps the scan direction flag</strong> as the int attribute <code class="docutils literal notranslate"><span class="pre">scan_direction</span></code> (load option
+<em>Keep scan direction</em>, on by default), read and written back; the LAS test round-trips it.</p></li>
+<li><p><strong>Vocabulary:</strong> <code class="docutils literal notranslate"><span class="pre">Refine</span></code> widened to point clouds, with <code class="docutils literal notranslate"><span class="pre">upsample</span></code>, <code class="docutils literal notranslate"><span class="pre">upsampling</span></code> and <code class="docutils literal notranslate"><span class="pre">densify</span></code> as
+search aliases (<code class="docutils literal notranslate"><span class="pre">FilterPresentation::searchAliases</span></code>).</p></li>
+</ul>
+</section>
 </section>
 <section id="stage-3">
 <h2>Stage 3<a class="headerlink" href="#stage-3" title="Link to this heading">¶</a></h2>
@@ -681,7 +739,10 @@ proposal of its own (it also detects spheres, cylinders, cones and tori).</p></l
 <li><a class="reference internal" href="#pointspacing-as-implemented"><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> as implemented</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#stage-2-second-implementations-and-lidar">Stage 2: second implementations and LIDAR</a></li>
+<li><a class="reference internal" href="#stage-2-second-implementations-and-lidar">Stage 2: second implementations and LIDAR</a><ul>
+<li><a class="reference internal" href="#stage-2-as-implemented-2026-12-04">Stage 2 as implemented (2026-12-04)</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#stage-3">Stage 3</a></li>
 <li><a class="reference internal" href="#the-pointspacing-token">The <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> token</a></li>
 <li><a class="reference internal" href="#conventions-every-filter-follows">Conventions every filter follows</a></li>

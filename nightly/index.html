@@ -321,6 +321,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-normalize-vertex-normals">Normalize Vertex Normals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-face-normals-by-ray-casting">Orient Face Normals by Ray Casting</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-point-cloud-normals">Orient Point Cloud Normals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-point-cloud-normals-by-scanlines-cgal">Orient Point Cloud Normals by Scanlines (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-vertex-normals-by-cameras">Orient Vertex Normals by Cameras</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sharpen-face-normals-by-unsharp-mask">Sharpen Face Normals by Unsharp Mask</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-face-normals">Smooth Face Normals</a></li>
@@ -342,6 +343,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-heat-geodesic-distance-from-selection-libigl">Compute Heat Geodesic Distance from Selection (libigl)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-heat-geodesic-distance-from-selection-vcglib">Compute Heat Geodesic Distance from Selection (vcglib)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-obscurance">Compute Obscurance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-clusters-cgal">Compute Point Cloud Clusters (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-shape-diameter-function">Compute Shape Diameter Function</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-signed-distance-to-mesh-trueform">Compute Signed Distance to Mesh (TrueForm)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-uv-distortion">Compute UV Distortion</a></li>
@@ -420,6 +422,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-trim-surface-by-scalar-isovalue">Trim Surface by Scalar Isovalue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-mesh-elements">Sample Mesh Elements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-offset-surface-recursively">Sample Offset Surface Recursively</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-point-cloud-by-poisson-elimination-cgal">Sample Point Cloud by Poisson Elimination (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-point-cloud-by-voxel-grid-open3d">Sample Point Cloud by Voxel Grid (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-point-cloud-by-wlop-cgal">Sample Point Cloud by WLOP (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-surface-by-monte-carlo">Sample Surface by Monte Carlo</a></li>
@@ -575,7 +578,10 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-by-vertex-clustering">Simplify by Vertex Clustering</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-marching-cubes-mesh-by-edge-collapse">Simplify Marching-Cubes Mesh by Edge Collapse</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-point-cloud">Simplify Point Cloud</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-point-cloud-by-grid-cgal">Simplify Point Cloud by Grid (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-point-cloud-by-hierarchy-clustering-cgal">Simplify Point Cloud by Hierarchy Clustering (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-refine-by-user-expression">Refine by User Expression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-refine-point-cloud-near-edges-cgal">Refine Point Cloud near Edges (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-subdivide-by-butterfly">Subdivide by Butterfly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-subdivide-by-catmull-clark">Subdivide by Catmull-Clark</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-subdivide-by-doo-sabin">Subdivide by Doo-Sabin</a></li>
@@ -650,6 +656,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-faces-by-view-angle">Select Faces by View Angle</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-outliers">Select Outliers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal">Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-outliers-by-neighbor-distance-cgal">Select Point Cloud Outliers by Neighbor Distance (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-outliers-by-radius-open3d">Select Point Cloud Outliers by Radius (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-outliers-statistically-open3d">Select Point Cloud Outliers Statistically (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-vertices-by-expression">Select Vertices by Expression</a></li>

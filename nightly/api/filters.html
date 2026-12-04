@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 442 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 449 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -1396,6 +1396,22 @@ See <a href='https://math.stackexchange.com/questions/305642/'>How to find surfa
 
 <hr class="docutils" />
 </section>
+<section id="filter-orient-point-cloud-normals-by-scanlines-cgal">
+<span id="orient-point-cloud-normals-by-scanlines-cgal"></span><h2>Orient Point Cloud Normals by Scanlines (CGAL)<a class="headerlink" href="#filter-orient-point-cloud-normals-by-scanlines-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Normal</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Orient the normals of an airborne LIDAR scan from its scan angle and scanlines.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.orient_point_cloud_normals_by_scanlines_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">orient_point_cloud_normals_by_scanlines_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.orient_point_cloud_normals_by_scanlines_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Orients the normals of an airborne LIDAR point cloud, in its acquisition order, so that they face the scanner: the points are cut into scanlines, and in each the position of the scanner is estimated, from the scan angle where there is one, then every normal is turned toward it. It is the best choice for 2.5D scans of terrain and cities, where <em>Orient Point Cloud Normals</em> (a spanning tree) goes wrong at walls and occlusions.</p>
+<p>It reads the scalar <code class="docutils literal notranslate"><span class="pre">scan_angle</span></code> and the attribute <code class="docutils literal notranslate"><span class="pre">scan_direction</span></code>, which a LAS or LAZ file gives with its <em>Keep scan angle</em> and <em>Keep scan direction</em> load options, and uses whichever the layer has; with neither, the points must still be in scanline order, and the log says so. The points must be in the file’s order: a filter that reorders vertices first breaks it. The normals must already be computed (<em>Compute Point Cloud Normals</em>); only their sign changes.</p>
+<p>Through CGAL’s <code class="docutils literal notranslate"><span class="pre">scanline_orient_normals</span></code>.</p>
+<p>This filter has no parameters.</p>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-orient-vertex-normals-by-cameras">
 <span id="orient-vertex-normals-by-cameras"></span><h2>Orient Vertex Normals by Cameras<a class="headerlink" href="#filter-orient-vertex-normals-by-cameras" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Normal</span></code></p>
@@ -1861,6 +1877,24 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <ul class="simple">
 <li><p><strong>rays</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">64</span></code>) — Number of rays shot from each face barycenter.</p></li>
 <li><p><strong>tau</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.1</span></code>) — Spatial decay factor used in obscurance accumulation.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-compute-point-cloud-clusters-cgal">
+<span id="compute-point-cloud-clusters-cgal"></span><h2>Compute Point Cloud Clusters (CGAL)<a class="headerlink" href="#filter-compute-point-cloud-clusters-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Number the connected parts of a point cloud: points closer than a radius belong to the same cluster.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.compute_point_cloud_clusters_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_point_cloud_clusters_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_point_cloud_clusters_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Finds the connected parts of a point cloud, where two points are connected when they are closer than <em>Neighbor Radius</em>, and writes each point’s part, numbered from 0, as the vertex scalar <code class="docutils literal notranslate"><span class="pre">cluster</span></code>. The log gives the count; <em>Select Vertices by Scalar</em> then picks one part.</p>
+<p>Through CGAL’s <code class="docutils literal notranslate"><span class="pre">cluster_point_set</span></code>.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>neighborRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing3x</span></code>) — Points closer than this are in the same cluster. Default: 3 times the point spacing.</p></li>
 </ul>
 </dd></dl>
 
@@ -3719,6 +3753,29 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 <ul class="simple">
 <li><p><strong>CellSize</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag01</span></code>) — Subdivision threshold. Smaller values generate denser samples.</p></li>
 <li><p><strong>Offset</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Offset distance applied to the projected samples.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-sample-point-cloud-by-poisson-elimination-cgal">
+<span id="sample-point-cloud-by-poisson-elimination-cgal"></span><h2>Sample Point Cloud by Poisson Elimination (CGAL)<a class="headerlink" href="#filter-sample-point-cloud-by-poisson-elimination-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation/Sampling</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Keep an exact share of a point cloud’s points, evenly spread, by eliminating the most crowded ones.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.sample_point_cloud_by_poisson_elimination_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">sample_point_cloud_by_poisson_elimination_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.sample_point_cloud_by_poisson_elimination_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Thins a point cloud to an exact <em>Percentage</em> of its points with a Poisson-disk spread: every point is weighted by how crowded its neighborhood is, and the most crowded is removed, one at a time, its neighbors’ weights updated, until the count is reached. Unlike <em>Simplify Point Cloud</em>, which prunes by a radius and so reaches a count only roughly, it keeps the count asked for, and the points kept are the input’s own.</p>
+<p>A new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.</p>
+<p>The sample elimination of Yuksel, through CGAL’s <code class="docutils literal notranslate"><span class="pre">poisson_eliminate</span></code>, for points on a surface.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Cem Yuksel. <strong>Sample Elimination for Generating Poisson Disk Sample Sets</strong>. <em>Computer Graphics Forum</em> (2015). <a class="reference external" href="https://doi.org/10.1111/cgf.12538">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>percentage</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">20.0</span></code>) — The share of the points kept, in percent.</p></li>
 </ul>
 </dd></dl>
 
@@ -7456,6 +7513,50 @@ The resampling is done by building a uniform volumetric representation where eac
 
 <hr class="docutils" />
 </section>
+<section id="filter-simplify-point-cloud-by-grid-cgal">
+<span id="simplify-point-cloud-by-grid-cgal"></span><h2>Simplify Point Cloud by Grid (CGAL)<a class="headerlink" href="#filter-simplify-point-cloud-by-grid-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Simplification</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Keep one point per grid cell, dropping the cells too sparse to be surface.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.simplify_point_cloud_by_grid_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">simplify_point_cloud_by_grid_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.simplify_point_cloud_by_grid_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Thins a point cloud on a regular grid: each cell of side <em>Cell Size</em> keeps one of its points, as <em>Sample Point Cloud by Voxel Grid (Open3D)</em> does, but a cell holding fewer than <em>Minimum Points per Cell</em> keeps none, so isolated points and sparse noise go too, in the same pass. The point kept is one of the input’s, not an average.</p>
+<p>A new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.</p>
+<p>Through CGAL’s <code class="docutils literal notranslate"><span class="pre">grid_simplify_point_set</span></code>.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>cellSize</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing2x</span></code>) — The side of the grid’s cells. Default: twice the point spacing.</p></li>
+<li><p><strong>minPointsPerCell</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — A cell with fewer points keeps none: 1 keeps every occupied cell, more drops sparse noise.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-simplify-point-cloud-by-hierarchy-clustering-cgal">
+<span id="simplify-point-cloud-by-hierarchy-clustering-cgal"></span><h2>Simplify Point Cloud by Hierarchy Clustering (CGAL)<a class="headerlink" href="#filter-simplify-point-cloud-by-hierarchy-clustering-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Simplification</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Keep fewer points where the surface is flat and more where it curves, by recursive clustering.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.simplify_point_cloud_by_hierarchy_clustering_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">simplify_point_cloud_by_hierarchy_clustering_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.simplify_point_cloud_by_hierarchy_clustering_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Thins a point cloud adaptively: the points are split in two again and again, along their direction of largest spread, until every cluster has at most <em>Cluster Size</em> points and is flat enough, its <em>surface variation</em> <span class="math notranslate nohighlight">\(\lambda_0 / (\lambda_0 + \lambda_1 + \lambda_2)\)</span> below <em>Maximum Variation</em>; each cluster then keeps the point nearest its centroid. Flat parts end in large clusters and keep few points, curved and creased parts in small ones and keep many, unlike grid or Poisson-disk thinning, which keep the same density everywhere.</p>
+<p>A new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.</p>
+<p>The method of Pauly, Gross and Kobbelt, through CGAL’s <code class="docutils literal notranslate"><span class="pre">hierarchy_simplify_point_set</span></code>.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Mark Pauly, Markus Gross, Leif P. Kobbelt. <strong>Efficient simplification of point-sampled surfaces</strong>. <em>IEEE Visualization 2002</em> (2002). <a class="reference external" href="https://doi.org/10.1109/VISUAL.2002.1183771">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>clusterSize</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">10</span></code>) — The most points a cluster may hold: about how many input points become one, on flat parts. CGAL’s default is 10.</p></li>
+<li><p><strong>maximumVariation</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.01</span></code>) — How flat a cluster must be to stop splitting, as its surface variation: 0 is a plane, 1/3 points spread alike in every direction, where this has no effect. Lower keeps more points on curved parts. CGAL’s example uses 0.01.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-refine-by-user-expression">
 <span id="refine-by-user-expression"></span><h2>Refine by User Expression<a class="headerlink" href="#filter-refine-by-user-expression" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Subdivision</span></code></p>
@@ -7476,6 +7577,32 @@ Arguments accepted are first and second vertex attributes:</p>
 <li><p><strong>y</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">(y0+y1)/2</span></code>) — Expression for Y output.</p></li>
 <li><p><strong>z</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">(z0+z1)/2</span></code>) — Expression for Z output.</p></li>
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the <code class="docutils literal notranslate"><span class="pre">rnd()</span></code> and <code class="docutils literal notranslate"><span class="pre">randInt()</span></code> helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-refine-point-cloud-near-edges-cgal">
+<span id="refine-point-cloud-near-edges-cgal"></span><h2>Refine Point Cloud near Edges (CGAL)<a class="headerlink" href="#filter-refine-point-cloud-near-edges-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Subdivision</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Add points to a point cloud, more of them along its sharp edges, filling small holes.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.refine_point_cloud_near_edges_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">refine_point_cloud_near_edges_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.refine_point_cloud_near_edges_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Densifies a point cloud with normals until it is <em>Size Factor</em> times larger: new points are inserted where the cloud is sparsest, and, with <em>Edge Sensitivity</em> above 0, preferentially along sharp edges, which are kept sharp. Small holes fill along the way. The new points take their normals from the insertion, and every other component (color, scalar) from the nearest input point.</p>
+<p>It needs normals, oriented or not. <em>Sharpness Angle</em> sets how different two normals must be for the points to be on two sides of an edge.</p>
+<p>The edge-aware resampling of Huang et al., through CGAL’s <code class="docutils literal notranslate"><span class="pre">edge_aware_upsample_point_set</span></code>. Doubling 200,000 points takes about 6 s, and cannot be canceled.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Hui Huang, Shihao Wu, Minglun Gong, Daniel Cohen-Or, Uri Ascher, Hao (Richard) Zhang. <strong>Edge-aware point set resampling</strong>. <em>ACM Transactions on Graphics</em> (2013). <a class="reference external" href="https://doi.org/10.1145/2421636.2421645">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>sizeFactor</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">2.0</span></code>) — How many times larger the cloud becomes: 2 doubles it.</p></li>
+<li><p><strong>edgeSensitivity</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — From 0 to 1: how much the new points go to sharp edges rather than spreading evenly. CGAL’s default is 1.</p></li>
+<li><p><strong>sharpnessAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">30.0</span></code>) — In degrees: how different two normals must be for their points to lie on two sides of an edge. CGAL’s default is 30.</p></li>
+<li><p><strong>neighborRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing3x</span></code>) — The neighborhood each insertion looks at: larger fills bigger holes, and makes edge points less regular. Default: 3 times the point spacing, which CGAL falls back to below the spacing.</p></li>
 </ul>
 </dd></dl>
 
@@ -9107,6 +9234,26 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 
 <hr class="docutils" />
 </section>
+<section id="filter-select-point-cloud-outliers-by-neighbor-distance-cgal">
+<span id="select-point-cloud-outliers-by-neighbor-distance-cgal"></span><h2>Select Point Cloud Outliers by Neighbor Distance (CGAL)<a class="headerlink" href="#filter-select-point-cloud-outliers-by-neighbor-distance-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Attribute</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Select the points farthest from their neighbors, up to a share of the cloud.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.select_point_cloud_outliers_by_neighbor_distance_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_point_cloud_outliers_by_neighbor_distance_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_point_cloud_outliers_by_neighbor_distance_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Selects outliers: every point is ranked by the root-mean-square distance to its <em>Neighbors</em> nearest, and the points ranked highest are selected, those farther than <em>Distance Threshold</em>, but never more than <em>Maximum Percentage</em> of the cloud. With a threshold of 0 exactly that percentage is selected. The vertex selection is replaced; delete it with <em>Remove Selected Vertices</em>.</p>
+<p>Through CGAL’s <code class="docutils literal notranslate"><span class="pre">remove_outliers</span></code>, in parallel. It differs from <em>Select Point Cloud Outliers Statistically (Open3D)</em>, which thresholds by the spread of the distances, in taking an absolute distance and a cap on the share.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>neighbors</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">24</span></code>) — How many nearest neighbors each point is measured against. CGAL’s example uses 24.</p></li>
+<li><p><strong>maxPercentage</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">10.0</span></code>) — The most points selected, as a share of the cloud, in percent. CGAL’s default is 10.</p></li>
+<li><p><strong>distanceThreshold</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing4x</span></code>) — Only points whose distance to their neighbors exceeds this are selected; 0 selects exactly the Maximum Percentage. Default: 4 times the point spacing.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-select-point-cloud-outliers-by-radius-open3d">
 <span id="select-point-cloud-outliers-by-radius-open3d"></span><h2>Select Point Cloud Outliers by Radius (Open3D)<a class="headerlink" href="#filter-select-point-cloud-outliers-by-radius-open3d" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Attribute</span></code></p>
@@ -10666,6 +10813,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.orient_point_cloud_normals"><code class="docutils literal notranslate"><span class="pre">ms.orient_point_cloud_normals()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-orient-point-cloud-normals-by-scanlines-cgal">Orient Point Cloud Normals by Scanlines (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.orient_point_cloud_normals_by_scanlines_cgal"><code class="docutils literal notranslate"><span class="pre">ms.orient_point_cloud_normals_by_scanlines_cgal()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-orient-vertex-normals-by-cameras">Orient Vertex Normals by Cameras</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.orient_vertex_normals_by_cameras"><code class="docutils literal notranslate"><span class="pre">ms.orient_vertex_normals_by_cameras()</span></code></a></li>
 </ul>
@@ -10748,6 +10899,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-compute-obscurance">Compute Obscurance</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.compute_obscurance"><code class="docutils literal notranslate"><span class="pre">ms.compute_obscurance()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-compute-point-cloud-clusters-cgal">Compute Point Cloud Clusters (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.compute_point_cloud_clusters_cgal"><code class="docutils literal notranslate"><span class="pre">ms.compute_point_cloud_clusters_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-compute-shape-diameter-function">Compute Shape Diameter Function</a><ul>
@@ -11060,6 +11215,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-sample-offset-surface-recursively">Sample Offset Surface Recursively</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.sample_offset_surface_recursively"><code class="docutils literal notranslate"><span class="pre">ms.sample_offset_surface_recursively()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-sample-point-cloud-by-poisson-elimination-cgal">Sample Point Cloud by Poisson Elimination (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.sample_point_cloud_by_poisson_elimination_cgal"><code class="docutils literal notranslate"><span class="pre">ms.sample_point_cloud_by_poisson_elimination_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-sample-point-cloud-by-voxel-grid-open3d">Sample Point Cloud by Voxel Grid (Open3D)</a><ul>
@@ -11682,8 +11841,20 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.simplify_point_cloud"><code class="docutils literal notranslate"><span class="pre">ms.simplify_point_cloud()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-simplify-point-cloud-by-grid-cgal">Simplify Point Cloud by Grid (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.simplify_point_cloud_by_grid_cgal"><code class="docutils literal notranslate"><span class="pre">ms.simplify_point_cloud_by_grid_cgal()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-simplify-point-cloud-by-hierarchy-clustering-cgal">Simplify Point Cloud by Hierarchy Clustering (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.simplify_point_cloud_by_hierarchy_clustering_cgal"><code class="docutils literal notranslate"><span class="pre">ms.simplify_point_cloud_by_hierarchy_clustering_cgal()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-refine-by-user-expression">Refine by User Expression</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.refine_by_user_expression"><code class="docutils literal notranslate"><span class="pre">ms.refine_by_user_expression()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-refine-point-cloud-near-edges-cgal">Refine Point Cloud near Edges (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.refine_point_cloud_near_edges_cgal"><code class="docutils literal notranslate"><span class="pre">ms.refine_point_cloud_near_edges_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-subdivide-by-butterfly">Subdivide by Butterfly</a><ul>
@@ -11980,6 +12151,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal">Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal"><code class="docutils literal notranslate"><span class="pre">ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-select-point-cloud-outliers-by-neighbor-distance-cgal">Select Point Cloud Outliers by Neighbor Distance (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.select_point_cloud_outliers_by_neighbor_distance_cgal"><code class="docutils literal notranslate"><span class="pre">ms.select_point_cloud_outliers_by_neighbor_distance_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-select-point-cloud-outliers-by-radius-open3d">Select Point Cloud Outliers by Radius (Open3D)</a><ul>

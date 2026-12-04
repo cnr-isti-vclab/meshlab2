@@ -3,7 +3,7 @@
 Which algorithms of CGAL's [Point Set Processing](https://doc.cgal.org/latest/Point_set_processing_3/index.html)
 package become MeshLab filters, in what order, under which names, and the framework support
 they share. **Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the `@pointSpacing`
-token implemented 2026-12-03 (below); stages 2 and 3 not.**
+token implemented 2026-12-03, stage 2 on 2026-12-04 (below); stage 3 not.**
 
 See also: [Vocabulary](../vocabulary.md), [Adding a Filter](../adding_a_filter.md),
 [LAS/LAZ Support](las_support.md), [Named Scalars](scalar_fields.md).
@@ -146,6 +146,43 @@ the scanline id. *Keep scan direction*, one more load option writing an int attr
 `scan_direction`, completes the input; the filter derives the scanlines and refuses, with a
 message naming the load options, when neither attribute is there. Any filter that reorders
 vertices before it (compaction after deletion does) breaks the order, and the help says so.
+
+### Stage 2 as implemented (2026-12-04)
+
+Seven filters in `filter_cgal`, and *Keep scan direction* in `io_las`. Measured by
+`FilterTests::cgalPointSetProcessingStage2`:
+
+| Filter | Result |
+|---|---|
+| Hierarchy clustering (size 10, variation 0.01), 12,000 points on a cube | 1,883 kept: 21.6% of the points within 0.1 of an edge, 14.4% of those on the faces; the new layer has the source's attributes and scalar name |
+| Grid (2 spacings, 3 points per cell), the cube plus 300 points of noise in its volume | none of the noise kept |
+| Poisson elimination (20%), 5000 points on a sphere | exactly 1000; spacing varies by 0.11 (std/mean of the nearest-neighbor distance) against 0.52 for a random fifth |
+| Outliers (k 24, 10%, 4 spacings), 50 points scattered around a clean sphere | all 50 selected, none of the sphere's |
+| Clusters (3 spacings), two spheres 3 apart | two, as the scalar `cluster` |
+| Refinement (factor 2), 3000 points on a cube | 6000; the new points on the faces, 85% of them within 0.1 of an edge |
+| Scanlines, a simulated airborne scan (ground, a roof, 60 alternating scanlines), normals randomly flipped | all 6000 face the scanner |
+
+On 200,000 points every filter takes under a second, but refinement, 6.3 s to double them.
+
+What changed from the plan:
+
+- **Clusters are a scalar, not layers.** A filter either modifies the current layer or makes new
+  ones, and `Compute` is the verb for writing an attribute: *Compute Point Cloud Clusters (CGAL)*
+  writes the scalar `cluster`. Splitting a layer by a vertex scalar is a general filter of its own,
+  which LAS classification wants too; not built.
+- **The thinning filters keep the input's points with their attributes.** Hierarchy, grid and
+  Poisson elimination make a new layer by duplicating the source (`Document::duplicateMesh`, which
+  keeps named attributes and scalar names) and deleting the points not kept; `poisson_eliminate`
+  returns positions, matched back to the input exactly. vcglib's `Append` copies only the
+  attributes its destination already has, so a plain copy would have lost `classification` and the
+  other LAS fields.
+- **Derived layers keep the source's matrix.** WLOP (stage 1) did not: fixed with the others.
+- **Refinement's new points** take every component but position and normal from the nearest input
+  point, so a colored cloud stays colored.
+- **`io_las` keeps the scan direction flag** as the int attribute `scan_direction` (load option
+  *Keep scan direction*, on by default), read and written back; the LAS test round-trips it.
+- **Vocabulary:** `Refine` widened to point clouds, with `upsample`, `upsampling` and `densify` as
+  search aliases (`FilterPresentation::searchAliases`).
 
 ## Stage 3
 

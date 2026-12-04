@@ -537,6 +537,7 @@ private slots:
     void pointInterpolantContoursAndTransfersAScalar();
     void adaptiveUnsharpMaskAmplifiesItsBand();
     void cgalPointSetProcessingStage1();
+    void cgalPointSetProcessingStage2();
     void filtersMakingTexturesAddOneOnEachRun();
     void open3dFeatureMatchingCanUseAllVisibleLayersAsReference();
     void open3dFeatureMatchingCanEstimateItsQualityWithIcp();
@@ -8232,6 +8233,243 @@ void FilterTests::cgalPointSetProcessingStage1()
                before, after, corner);
         QVERIFY(after < before / 2);
         QVERIFY(corner > 0.95);
+    }
+}
+
+// CGAL Point Set Processing, stage 2, on clouds whose answers are known.
+// - Hierarchy clustering keeps a larger share of the cube's points near its edges than on its faces,
+//   and the new layer carries the source's attributes and scalar name.
+// - The grid with three points per cell drops sparse noise scattered through the cube's volume.
+// - Poisson elimination keeps exactly 20%, more evenly spaced than a random 20%.
+// - Outliers scattered around a clean sphere are selected, and almost no sphere point.
+// - Two spheres 3 apart are two clusters, written as the scalar `cluster`.
+// - Refinement doubles the cube's points, the new ones on its faces.
+// - Scanline orientation turns randomly flipped normals of a simulated airborne scan (ground and a
+//   flat roof, scanlines alternating in direction) all to face the scanner.
+void FilterTests::cgalPointSetProcessingStage2()
+{
+    Document probe;
+    auto key = [&](const char *id) { return filterKeyForId(probe, QString::fromLatin1(id)); };
+    if (key("simplify_point_cloud_by_hierarchy_clustering_cgal").isEmpty())
+        QSKIP("CGAL plugin is not available in this build.");
+    namespace M = vcg::tri::io;
+    using Alloc = vcg::tri::Allocator<VCGMesh>;
+    std::mt19937 random(7);
+    std::uniform_real_distribution<float> u(-1.f, 1.f);
+    std::normal_distribution<float> normal(0.f, 1.f);
+    auto cube = [&](VCGMesh &m, int n) {
+        Alloc::AddVertices(m, size_t(n));
+        for (size_t i = 0; i < m.vert.size(); ++i) {
+            const int axis = int(i % 3), side = (i / 3) % 2 ? 1 : -1;
+            vcg::Point3f p(u(random), u(random), u(random)), nn(0, 0, 0);
+            p[axis] = float(side);
+            nn[axis] = float(side);
+            m.vert[i].P() = p;
+            m.vert[i].N() = nn;
+        }
+    };
+    auto sphere = [&](VCGMesh &m, int n, vcg::Point3f center) {
+        const size_t first = m.vert.size();
+        Alloc::AddVertices(m, size_t(n));
+        for (size_t i = first; i < m.vert.size(); ++i) {
+            vcg::Point3f d(normal(random), normal(random), normal(random));
+            d.Normalize();
+            m.vert[i].P() = center + d;
+            m.vert[i].N() = d;
+        }
+    };
+    auto add = [](Document &doc, VCGMesh &m, int mask = M::Mask::IOM_VERTNORMAL) {
+        vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+        const int i = doc.addMesh(m, QStringLiteral("cloud"), mask);
+        doc.setCurrentMeshIndex(i);
+        return i;
+    };
+    auto run = [](Document &doc, const QString &k, const MeshFilterParameterValues &params = {}) {
+        const MeshFilterRunResult r = doc.runFilter(k, params);
+        if (!r.success)
+            qWarning("%s", qPrintable(r.errorMessage));
+        qDebug("  %s", qPrintable(r.infoMessages.join(QStringLiteral(" | "))));
+        return r;
+    };
+    auto nearEdge = [](const vcg::Point3f &p, double band) {
+        int at = 0;
+        for (int a = 0; a < 3; ++a)
+            at += 1 - std::abs(p[a]) < band;
+        return at >= 2;
+    };
+
+    // Hierarchy clustering: adaptive, and the attributes come along.
+    {
+        Document doc;
+        VCGMesh m;
+        cube(m, 12000);
+        auto tag = Alloc::GetPerVertexAttribute<int>(m, "tag");
+        for (size_t i = 0; i < m.vert.size(); ++i)
+            tag[i] = int(i), m.vert[i].Q() = float(i);
+        const int source = add(doc, m, M::Mask::IOM_VERTNORMAL | M::Mask::IOM_VERTQUALITY);
+        MeshScalars::nameCurrent(doc.mesh(source), MeshScalars::Element::Vertex, QStringLiteral("index"));
+        const MeshFilterRunResult r = run(doc, key("simplify_point_cloud_by_hierarchy_clustering_cgal"));
+        QVERIFY(r.success);
+        const Document::MeshEntry &out = doc.mesh(r.newMeshIndices.front());
+        int inEdge = 0, outEdge = 0, inFace = 0, outFace = 0;
+        for (const VCGVertex &v : doc.mesh(source).mesh.vert)
+            (nearEdge(v.cP(), 0.1) ? inEdge : inFace)++;
+        auto outTag = Alloc::FindPerVertexAttribute<int>(const_cast<VCGMesh &>(out.mesh), "tag");
+        QVERIFY(Alloc::IsValidHandle(out.mesh, outTag));
+        for (const VCGVertex &v : out.mesh.vert) {
+            (nearEdge(v.cP(), 0.1) ? outEdge : outFace)++;
+            QCOMPARE(v.cQ(), float(outTag[v]));                                 // scalar and attribute, same point
+            QVERIFY(doc.mesh(source).mesh.vert[size_t(outTag[v])].cP() == v.cP()); // the input's own point
+        }
+        const double edgeShare = double(outEdge) / inEdge, faceShare = double(outFace) / inFace;
+        qDebug("hierarchy: kept %d of %d points; %.3f of those near the edges, %.3f of those on the faces; layer '%s', scalar '%s'",
+               out.mesh.VN(), doc.mesh(source).mesh.VN(), edgeShare, faceShare, qPrintable(out.name),
+               qPrintable(MeshScalars::currentName(out, MeshScalars::Element::Vertex)));
+        QCOMPARE(out.name, QStringLiteral("cloud (hierarchy simplified)"));
+        QCOMPARE(MeshScalars::currentName(out, MeshScalars::Element::Vertex), QStringLiteral("index"));
+        QVERIFY(edgeShare > 1.3 * faceShare); // measured 0.216 against 0.144
+    }
+
+    // The grid, three points per cell: the cube's faces stay, the noise in its volume goes.
+    {
+        Document doc;
+        VCGMesh m;
+        cube(m, 12000);
+        const size_t surface = m.vert.size();
+        Alloc::AddVertices(m, 300);
+        for (size_t i = surface; i < m.vert.size(); ++i)
+            m.vert[i].P() = vcg::Point3f(u(random), u(random), u(random)) * 0.9f;
+        add(doc, m);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("minPointsPerCell"), 3);
+        const MeshFilterRunResult r = run(doc, key("simplify_point_cloud_by_grid_cgal"), params);
+        QVERIFY(r.success);
+        int noise = 0;
+        for (const VCGVertex &v : doc.mesh(r.newMeshIndices.front()).mesh.vert)
+            noise += std::max({ std::abs(v.cP()[0]), std::abs(v.cP()[1]), std::abs(v.cP()[2]) }) < 0.95f;
+        qDebug("grid: kept %d points, %d of the 300 noise points", doc.mesh(r.newMeshIndices.front()).mesh.VN(), noise);
+        QVERIFY(noise < 15);
+        QVERIFY(doc.mesh(r.newMeshIndices.front()).mesh.VN() > 1000);
+    }
+
+    // Poisson elimination: the exact count, evenly spread.
+    {
+        Document doc;
+        VCGMesh m;
+        sphere(m, 5000, vcg::Point3f(0, 0, 0));
+        add(doc, m);
+        const MeshFilterRunResult r = run(doc, key("sample_point_cloud_by_poisson_elimination_cgal"));
+        QVERIFY(r.success);
+        const VCGMesh &out = doc.mesh(r.newMeshIndices.front()).mesh;
+        auto variation = [](const std::vector<vcg::Point3f> &pts) {
+            std::vector<double> d(pts.size(), 1e9);
+            for (size_t a = 0; a < pts.size(); ++a)
+                for (size_t b = 0; b < pts.size(); ++b)
+                    if (a != b)
+                        d[a] = std::min(d[a], double(vcg::Distance(pts[a], pts[b])));
+            double mean = 0, var = 0;
+            for (double x : d) mean += x;
+            mean /= d.size();
+            for (double x : d) var += (x - mean) * (x - mean);
+            return std::sqrt(var / d.size()) / mean;
+        };
+        std::vector<vcg::Point3f> kept, every5th;
+        for (const VCGVertex &v : out.vert) kept.push_back(v.cP());
+        for (size_t i = 0; i < 1000; ++i) every5th.push_back(doc.mesh(0).mesh.vert[i * 5].cP());
+        const double vk = variation(kept), vr = variation(every5th);
+        qDebug("poisson elimination: %d points; spacing varies by %.2f, a random fifth by %.2f", out.VN(), vk, vr);
+        QCOMPARE(out.VN(), 1000);
+        QVERIFY(vk < vr / 2);
+    }
+
+    // Outliers around a clean sphere.
+    {
+        Document doc;
+        VCGMesh m;
+        sphere(m, 5000, vcg::Point3f(0, 0, 0));
+        Alloc::AddVertices(m, 50);
+        for (size_t i = 5000; i < m.vert.size(); ++i) {
+            vcg::Point3f d(normal(random), normal(random), normal(random));
+            m.vert[i].P() = d.normalized() * (1.3f + 0.7f * std::abs(u(random)));
+        }
+        const int i = add(doc, m);
+        QVERIFY(run(doc, key("select_point_cloud_outliers_by_neighbor_distance_cgal")).success);
+        int found = 0, wrong = 0;
+        for (size_t k = 0; k < doc.mesh(i).mesh.vert.size(); ++k)
+            (k >= 5000 ? found : wrong) += doc.mesh(i).mesh.vert[k].IsS();
+        qDebug("outliers: %d of 50 selected, and %d of the 5000 sphere points", found, wrong);
+        QVERIFY(found >= 45);
+        QVERIFY(wrong < 25);
+    }
+
+    // Two spheres, two clusters.
+    {
+        Document doc;
+        VCGMesh m;
+        sphere(m, 3000, vcg::Point3f(0, 0, 0));
+        sphere(m, 3000, vcg::Point3f(3, 0, 0));
+        const int i = add(doc, m);
+        const MeshFilterRunResult r = run(doc, key("compute_point_cloud_clusters_cgal"));
+        QVERIFY(r.success);
+        const VCGMesh &c = doc.mesh(i).mesh;
+        bool consistent = c.vert[0].cQ() != c.vert[3000].cQ();
+        for (size_t k = 0; k < c.vert.size(); ++k)
+            consistent = consistent && c.vert[k].cQ() == c.vert[k < 3000 ? 0 : 3000].cQ();
+        qDebug("clusters: %lld; scalar '%s'", r.outputValues.value(QStringLiteral("clusters")).toLongLong(),
+               qPrintable(MeshScalars::currentName(doc.mesh(i), MeshScalars::Element::Vertex)));
+        QCOMPARE(r.outputValues.value(QStringLiteral("clusters")).toLongLong(), 2);
+        QVERIFY(consistent);
+        QCOMPARE(MeshScalars::currentName(doc.mesh(i), MeshScalars::Element::Vertex), QStringLiteral("cluster"));
+    }
+
+    // Refinement: twice the points, the new ones on the cube's faces.
+    {
+        Document doc;
+        VCGMesh m;
+        cube(m, 3000);
+        const int i = add(doc, m);
+        const MeshFilterRunResult r = run(doc, key("refine_point_cloud_near_edges_cgal"));
+        QVERIFY(r.success);
+        const VCGMesh &out = doc.mesh(i).mesh;
+        double off = 0;
+        int nearEdges = 0;
+        for (size_t k = 3000; k < out.vert.size(); ++k) {
+            const vcg::Point3f &p = out.vert[k].cP();
+            off = std::max(off, double(1 - std::max({ std::abs(p[0]), std::abs(p[1]), std::abs(p[2]) })));
+            nearEdges += nearEdge(p, 0.1);
+        }
+        qDebug("refinement: %d points; the new ones at most %.4f from the faces, %d of %d near an edge", out.VN(), off,
+               nearEdges, out.VN() - 3000);
+        QVERIFY(out.VN() >= 5900 && out.VN() <= 6100);
+        QVERIFY(off < 0.02);
+    }
+
+    // Scanline orientation of a simulated airborne scan: the scanner flies along y at height 100,
+    // each scanline sweeps the angle from -30 to 30 degrees and back, the direction flag flipping;
+    // ground at z = 0 and a flat roof at z = 10 over |x| < 10. Normals randomly flipped.
+    {
+        Document doc;
+        VCGMesh m;
+        auto angle = Alloc::GetPerVertexAttribute<float>(m, "scan_angle");
+        auto direction = Alloc::GetPerVertexAttribute<int>(m, "scan_direction");
+        for (int line = 0; line < 60; ++line)
+            for (int k = 0; k < 100; ++k) {
+                const float degrees = (line % 2 ? 30.f - 0.6f * k : -30.f + 0.6f * k);
+                const float x = 100 * std::tan(degrees * float(M_PI) / 180);
+                const float z = std::abs(x) < 10 ? 10.f : 0.f;
+                auto v = Alloc::AddVertex(m, vcg::Point3f(x + 0.1f * normal(random), float(line) * 1.5f, z));
+                v->N() = vcg::Point3f(0, 0, (random() % 2) ? 1.f : -1.f);
+                angle[v] = degrees;
+                direction[v] = line % 2;
+            }
+        const int i = add(doc, m);
+        const MeshFilterRunResult r = run(doc, key("orient_point_cloud_normals_by_scanlines_cgal"));
+        QVERIFY(r.success);
+        int up = 0;
+        for (const VCGVertex &v : doc.mesh(i).mesh.vert)
+            up += v.cN()[2] > 0;
+        qDebug("scanlines: %d of %d normals face the scanner", up, doc.mesh(i).mesh.VN());
+        QCOMPARE(up, doc.mesh(i).mesh.VN());
     }
 }
 

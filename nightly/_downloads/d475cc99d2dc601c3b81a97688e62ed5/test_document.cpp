@@ -5685,6 +5685,7 @@ bool writeLasGrid(const QString &path, bool las14)
         point->intensity = laszip_U16(k);
         point->rgb[0] = laszip_U16((k % 256) * 257);
         point->gps_time = 3e8 + k * 0.01;
+        point->scan_direction_flag = (k / 100) % 2; // each row a scanline, the mirror turning between them
         if (las14) {
             point->extended_point_type = 1;
             point->extended_classification = laszip_U8(k % 3 + 41);
@@ -5737,6 +5738,8 @@ void DocumentTests::lasFarFromZeroKeepsItsPrecision()
         QCOMPARE(mesh.VN(), 100 * 100 - 100);   // the withheld ones are not read
         const auto classification = Alloc::FindPerVertexAttribute<int>(mesh, "classification");
         QVERIFY(Alloc::IsValidHandle(mesh, classification));
+        const auto scanDirection = Alloc::FindPerVertexAttribute<int>(mesh, "scan_direction");
+        QVERIFY(Alloc::IsValidHandle(mesh, scanDirection));
         // Fields that are zero on every point make no attribute; GPS time is not kept by default.
         QVERIFY(!Alloc::IsValidHandle(mesh, Alloc::FindPerVertexAttribute<int>(mesh, "user_data")));
         QVERIFY(!Alloc::IsValidHandle(mesh, Alloc::FindPerVertexAttribute<float>(mesh, "scan_angle")));
@@ -5752,6 +5755,7 @@ void DocumentTests::lasFarFromZeroKeepsItsPrecision()
             worst = std::max(worst, error);
             seen.insert(k);
             QCOMPARE(classification[v], k % 3 + (las14 ? 41 : 1));
+            QCOMPARE(scanDirection[v], (k / 100) % 2);
             QCOMPARE(v.cQ(), float(k));
             QCOMPARE(int(v.cC()[0]), k % 256);
         }
@@ -5789,6 +5793,7 @@ void DocumentTests::lasFarFromZeroKeepsItsPrecision()
                     index % 3 + (las14 ? 41 : 1));
                 QCOMPARE(int(point->intensity), index);
                 QCOMPARE(int(point->rgb[0]), (index % 256) * 257);
+                QCOMPARE(int(point->scan_direction_flag), (index / 100) % 2);
             }
             laszip_close_reader(reader);
             laszip_destroy(reader);
@@ -5817,8 +5822,8 @@ void DocumentTests::lasLoadOptions()
     QVERIFY(writeLasGrid(path, false));
 
     Document doc;
-    // The budget, nine fields and GPS time.
-    QCOMPARE(doc.loadParameters(path).size(), size_t(11));
+    // The budget, ten fields and GPS time.
+    QCOMPARE(doc.loadParameters(path).size(), size_t(12));
     const MeshFilterParameterValues options { { QStringLiteral("maxPoints"), 1000 },
         { QStringLiteral("keepGpsTime"), true } };
     QCOMPARE(doc.loadMesh(path, nullptr, QString(), nullptr, options), 0);

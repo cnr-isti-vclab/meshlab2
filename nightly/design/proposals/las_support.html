@@ -492,13 +492,16 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 <tr class="row-even"><td><p>extra bytes</p></td>
 <td><p>named attributes; three named as normals become vertex normals</p></td>
 </tr>
-<tr class="row-odd"><td><p>synthetic, key-point, withheld and overlap flags</p></td>
+<tr class="row-odd"><td><p>scan direction flag</p></td>
+<td><p>named <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute <code class="docutils literal notranslate"><span class="pre">scan_direction</span></code>, 0 or 1: it flips at the end of every scanline, so with the points in file order it marks the scanlines, which <em>Orient Point Cloud Normals by Scanlines (CGAL)</em> reads</p></td>
+</tr>
+<tr class="row-even"><td><p>synthetic, key-point, withheld and overlap flags</p></td>
 <td><p>withheld points dropped (the standard says to ignore them), with a log line; the others as the named <code class="docutils literal notranslate"><span class="pre">int</span></code> attribute <code class="docutils literal notranslate"><span class="pre">flags</span></code>, laid out as LAS 1.4 does (1 synthetic, 2 key-point, 8 overlap)</p></td>
 </tr>
-<tr class="row-even"><td><p>waveform packets</p></td>
+<tr class="row-odd"><td><p>waveform packets</p></td>
 <td><p>dropped, with a log line</p></td>
 </tr>
-<tr class="row-odd"><td><p>coordinate system VLR</p></td>
+<tr class="row-even"><td><p>coordinate system VLR</p></td>
 <td><p>the length unit through <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext::unit</span></code>: GeoTIFF’s <code class="docutils literal notranslate"><span class="pre">ProjLinearUnitsGeoKey</span></code>, or the last <code class="docutils literal notranslate"><span class="pre">UNIT</span></code> of the WKT (meter, foot, US survey foot as foot, with a log line); unknown otherwise. The WKT is not kept yet (§10)</p></td>
 </tr>
 </tbody>
@@ -507,8 +510,8 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 <p>A field that is zero on every point read makes no attribute. <strong>Each field has a load option</strong>
 that reads it or leaves it out: <em>Keep intensity</em> (<code class="docutils literal notranslate"><span class="pre">keepIntensity</span></code>), <em>Keep color</em>, <em>Keep
 classification</em>, <em>Keep returns</em> (both return attributes), <em>Keep scan angle</em>, <em>Keep user data</em>,
-<em>Keep point source ID</em>, <em>Keep near-infrared</em> and <em>Keep flags</em>, all on by default, and <em>Keep GPS
-time</em>, off. A named attribute costs 4 bytes a point, 400 MB on 100 million points, so leaving
+<em>Keep point source ID</em>, <em>Keep near-infrared</em>, <em>Keep flags</em> and <em>Keep scan direction</em> (2026-12-04),
+all on by default, and <em>Keep GPS time</em>, off. A named attribute costs 4 bytes a point, 400 MB on 100 million points, so leaving
 out what a task does not need is worth a reload; the scalar and the color are in every vertex
 anyway, and their options only leave them unset. Every option is declared for every file, whether or not its
 point format has the field: a script passing one set of options to a batch of tiles in
