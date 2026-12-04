@@ -254,7 +254,7 @@ public:
         VCGMesh plate;
         vcg::tri::HeightFieldPlate<VCGMesh>::Build(plate, grid.width, grid.height, sizeX, sizeY,
                                                    heights, size * number("backingThickness") / 100);
-        if (doc.isOperationCancelRequested())
+        if ((cb && !cb(99, "Adding the bas-relief layer")) || doc.isOperationCancelRequested())
             return {false, false, QObject::tr("Bas-relief creation canceled.")};
         const int idx = doc.addMesh(plate, {}, vcg::tri::io::Mask::IOM_VERTNORMAL);
         MeshFilterRunResult result;

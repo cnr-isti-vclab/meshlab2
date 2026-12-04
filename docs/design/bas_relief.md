@@ -22,7 +22,9 @@ to the current layer's triangle surface. It keeps the eye fixed and adjusts
 the camera aim, field of view, and image aspect to enclose the surface. The
 live view stays as it was. Fit requires a perspective camera from which the
 whole surface can be framed. The resolution sets the number of samples along
-the longer side in both modes. Integer rounding retains the whole fit and the
+the longer side in both modes, up to 4096. A square grid at that limit has
+16.8 million samples and produces about 33.6 million triangles. Integer
+rounding retains the whole fit and the
 samples stay square. The plate lies in the XY plane with the bottom-left
 sample at the origin and positive Z facing the viewer. Its scale comes from the
 camera's framing plane through its orbit center. Relief height and backing
@@ -64,7 +66,11 @@ excludes silhouettes. It integrates at the requested sample resolution.
 Kerber Gradient detects outliers separately on both axes, then excludes their
 union from the filters. It integrates on the rectangle and uses the foreground
 mask in its final height normalization. The CPU implementation uses sparse
-conjugate gradients with incomplete Cholesky preconditioning.
+conjugate gradients with incomplete Cholesky preconditioning. Progress and
+cancellation checkpoints run during bilateral filtering, diffusion, Poisson
+assembly, and conjugate-gradient iterations. The factorization and plate
+construction report their stage before starting and check for cancellation
+before proceeding to the next stage.
 
 References
 

@@ -119,7 +119,8 @@ bool Document::handleLogCallback(int pos, const char *message)
         textDecoded = true;
     };
 
-    if (progressChanged && (forceUiUpdate || uiThrottleElapsed)) {
+    const bool updateProgress = progressChanged && (forceUiUpdate || uiThrottleElapsed);
+    if (updateProgress) {
         m_lastProgressPos = clampedPos;
         m_lastProgressEmitMs = nowMs;
         decodeText();
@@ -137,20 +138,23 @@ bool Document::handleLogCallback(int pos, const char *message)
             else
                 writeProgressLog(tr("%1% - %2").arg(clampedPos, 3).arg(text));
         }
+    }
 
-        const bool processEventsThrottleElapsed =
-            (m_lastProcessEventsMs < 0) || (nowMs - m_lastProcessEventsMs >= pumpThrottleMs);
-        if ((isLoadCallback || isFilterCallback) && (forceUiUpdate || processEventsThrottleElapsed)) {
-            QElapsedTimer processTimer;
-            processTimer.start();
-            const QEventLoop::ProcessEventsFlags flags = isFilterCallback
-                ? QEventLoop::AllEvents
-                : QEventLoop::ExcludeUserInputEvents;
-            QCoreApplication::processEvents(flags);
-            m_loadProcessEventsNs += processTimer.nsecsElapsed();
-            m_lastProcessEventsMs = nowMs;
-            ++m_loadProcessEventsCount;
-        }
+    // A long filter stage can call back many times at the same percentage.
+    // Deliver Cancel on the event-pump throttle even when there is no repaint.
+    const bool processEventsThrottleElapsed =
+        (m_lastProcessEventsMs < 0) || (nowMs - m_lastProcessEventsMs >= pumpThrottleMs);
+    if ((isFilterCallback || (isLoadCallback && updateProgress))
+        && ((forceUiUpdate && updateProgress) || processEventsThrottleElapsed)) {
+        QElapsedTimer processTimer;
+        processTimer.start();
+        const QEventLoop::ProcessEventsFlags flags = isFilterCallback
+            ? QEventLoop::AllEvents
+            : QEventLoop::ExcludeUserInputEvents;
+        QCoreApplication::processEvents(flags);
+        m_loadProcessEventsNs += processTimer.nsecsElapsed();
+        m_lastProcessEventsMs = nowMs;
+        ++m_loadProcessEventsCount;
     }
 
     return !m_cancelRequested.load(std::memory_order_relaxed);
