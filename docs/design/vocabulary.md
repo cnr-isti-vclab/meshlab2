@@ -275,7 +275,7 @@ Canonical verbs for the leading word of a name. One meaning each.
 | `Mirror` | Negate one or more axes | **`Flip`** — reserved above for edge flipping, which is its opposite: connectivity changes and vertices do not |
 | `Project` | Move vertices onto existing geometry, or onto a line | Admitted **narrowly**, for geometric projection. Still a rejected synonym for `Transfer` wherever attributes move between domains |
 | `Define` | Declare a new named custom attribute | Admitted **narrowly**, for that alone; otherwise still a rejected synonym for `Set` |
-| `Refine` | Subdivide adaptively, where which elements split depends on the data | Admitted **narrowly**; plain uniform splitting is `Subdivide` |
+| `Refine` | Subdivide adaptively, where which elements split depends on the data; for a point cloud, add points where the data decides (*Refine Point Cloud near Edges (CGAL)*, 2026-12-04) | Admitted **narrowly**; plain uniform splitting is `Subdivide`. `Upsample`, `Densify` lead here |
 | `Add` | Add a quantity to an existing attribute (*Add Noise to Vertex Color*) | Admitted **narrowly**; still rejected for producing a layer, where `Create` wins |
 | `Dilate`, `Erode` | Grow or shrink the selection by one ring of adjacent elements; for `Dilate`, also grow the filled region of an image outwards (2026-11-12, for *Dilate Texture across Seams*) | The standard morphological pair, which means the same on an image; `Select` names the act of selecting, not these two operations on an existing selection |
 | `Inpaint` | Fill a region of an image from its surroundings (2026-11-12, for *Inpaint Texture on Selected Faces*) | Admitted **narrowly**, as the image-processing term of art. `Repair` would fit, but would not tell it from *Repair Texture Seams*; `Fill` stays rejected under `Close`; also `Retouch`, `Heal` |
@@ -510,6 +510,7 @@ positions. A match through an alias ranks below a direct one.
 | isoline, contour | isocontour |
 | hole, holes | boundary |
 | stats | measure |
+| upsample, upsampling, densify | refine |
 
 The table itself is `FilterPresentation::searchAliases()` (`src/ui/filterpresentation.cpp`);
 how the search uses it is in [User Interface](user_interface.md#filter-search).

@@ -55,10 +55,13 @@ constexpr auto kGpsTime = "gps_time";           // float, seconds after the file
 // The flag bits, as LAS 1.4 lays them out: 1 synthetic, 2 key-point, 8 overlap. Withheld
 // points (4) are not read.
 constexpr auto kFlags = "flags";
+// The scanner's mirror direction, 0 or 1, which flips at the end of every scanline: with the
+// points in file order it marks the scanlines (CGAL's scanline_orient_normals reads it so).
+constexpr auto kScanDirection = "scan_direction";
 
-constexpr int kIntFieldCount = 7;
+constexpr int kIntFieldCount = 8;
 constexpr const char *kIntFields[kIntFieldCount] = { kClassification, kReturnNumber, kNumberOfReturns,
-    kUserData, kPointSourceId, kNearInfrared, kFlags };
+    kUserData, kPointSourceId, kNearInfrared, kFlags, kScanDirection };
 
 // One load option per field, which reads it or leaves it out: on by default, but for GPS time
 // (kKeepGpsTime, declared on its own). Every option is declared for every file, whether or not
@@ -79,6 +82,7 @@ constexpr auto kKeepUserData = "keepUserData";
 constexpr auto kKeepPointSourceId = "keepPointSourceId";
 constexpr auto kKeepNearInfrared = "keepNearInfrared";
 constexpr auto kKeepFlags = "keepFlags";
+constexpr auto kKeepScanDirection = "keepScanDirection";
 constexpr FieldOption kFieldOptions[] = {
     { kKeepIntensity, QT_TR_NOOP("Keep intensity"), QT_TR_NOOP("Each point's intensity, as the vertex scalar.") },
     { kKeepColor, QT_TR_NOOP("Keep color"), QT_TR_NOOP("Each point's RGB, as the vertex color.") },
@@ -95,10 +99,13 @@ constexpr FieldOption kFieldOptions[] = {
         QT_TR_NOOP("The near-infrared channel (point formats 8 and 10), as the attribute `near_infrared`.") },
     { kKeepFlags, QT_TR_NOOP("Keep flags"),
         QT_TR_NOOP("The synthetic, key-point and overlap bits, as the attribute `flags` (1, 2 and 8).") },
+    { kKeepScanDirection, QT_TR_NOOP("Keep scan direction"),
+        QT_TR_NOOP("The scan direction flag, 0 or 1, as the attribute `scan_direction`: it flips at the end of every "
+                   "scanline, which Orient Point Cloud Normals by Scanlines reads.") },
 };
 // The option each integer field is read under.
 constexpr const char *kIntFieldOption[kIntFieldCount] = { kKeepClassification, kKeepReturns, kKeepReturns,
-    kKeepUserData, kKeepPointSourceId, kKeepNearInfrared, kKeepFlags };
+    kKeepUserData, kKeepPointSourceId, kKeepNearInfrared, kKeepFlags, kKeepScanDirection };
 
 // LAS 1.4's scan angle counts 0.006 degrees.
 constexpr double kExtendedScanAngleStep = 0.006;
@@ -356,6 +363,7 @@ public:
                 hasNearInfrared(format) ? int(point->rgb[3]) : 0,
                 extended ? int(point->extended_classification_flags & 0xb)
                          : int(point->synthetic_flag) | int(point->keypoint_flag) << 1,
+                int(point->scan_direction_flag),
             };
             for (int f = 0; f < kIntFieldCount; ++f) {
                 if (!intKept[f])
@@ -536,6 +544,7 @@ public:
             point->number_of_returns = laszip_U8(std::clamp(returns, 0, 7));
             point->synthetic_flag = flags & 1;
             point->keypoint_flag = (flags >> 1) & 1;
+            point->scan_direction_flag = intValue(7, v) != 0;
             point->scan_angle_rank = laszip_I8(std::clamp(std::lround(angle), -90L, 90L));
             point->user_data = laszip_U8(std::clamp(intValue(3, v), 0, 255));
             point->point_source_ID = laszip_U16(std::clamp(intValue(4, v), 0, 65535));

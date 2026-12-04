@@ -148,6 +148,7 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 | GPS time | dropped unless the load option *Keep GPS time* asks for it; then the `float` attribute `gps_time`, in seconds after the earliest point read, whose time goes to the log (a float holds an absolute GPS time only to about a minute) |
 | near-infrared | named `int` attribute `near_infrared` |
 | extra bytes | named attributes; three named as normals become vertex normals |
+| scan direction flag | named `int` attribute `scan_direction`, 0 or 1: it flips at the end of every scanline, so with the points in file order it marks the scanlines, which *Orient Point Cloud Normals by Scanlines (CGAL)* reads |
 | synthetic, key-point, withheld and overlap flags | withheld points dropped (the standard says to ignore them), with a log line; the others as the named `int` attribute `flags`, laid out as LAS 1.4 does (1 synthetic, 2 key-point, 8 overlap) |
 | waveform packets | dropped, with a log line |
 | coordinate system VLR | the length unit through `MeshIOLoadContext::unit`: GeoTIFF's `ProjLinearUnitsGeoKey`, or the last `UNIT` of the WKT (meter, foot, US survey foot as foot, with a log line); unknown otherwise. The WKT is not kept yet (§10) |
@@ -155,8 +156,8 @@ kept as text (WKT) for the round trip, so no PROJ is needed: MeshLab does not re
 A field that is zero on every point read makes no attribute. **Each field has a load option**
 that reads it or leaves it out: *Keep intensity* (`keepIntensity`), *Keep color*, *Keep
 classification*, *Keep returns* (both return attributes), *Keep scan angle*, *Keep user data*,
-*Keep point source ID*, *Keep near-infrared* and *Keep flags*, all on by default, and *Keep GPS
-time*, off. A named attribute costs 4 bytes a point, 400 MB on 100 million points, so leaving
+*Keep point source ID*, *Keep near-infrared*, *Keep flags* and *Keep scan direction* (2026-12-04),
+all on by default, and *Keep GPS time*, off. A named attribute costs 4 bytes a point, 400 MB on 100 million points, so leaving
 out what a task does not need is worth a reload; the scalar and the color are in every vertex
 anyway, and their options only leave them unset. Every option is declared for every file, whether or not its
 point format has the field: a script passing one set of options to a batch of tiles in

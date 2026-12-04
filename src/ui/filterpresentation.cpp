@@ -181,6 +181,7 @@ const QHash<QString, QStringList> &searchAliases()
             { "relabel", "rename" },
             { "draw snapshot screenshot", "render" },
             { "insert imprint conform", "embed" },
+            { "upsample upsampling densify", "refine" },
             // Nouns and spellings: vocabulary.md, "Search aliases".
             { "position positions", "coordinates" },
             { "quality", "scalar" },
