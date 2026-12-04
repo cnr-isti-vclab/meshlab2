@@ -366,6 +366,7 @@ display name leads with a word that is not here.
 | Connected piece of a UV layout (2026-10-01) | `UV island` — the faces reachable from one another across edges whose UVs agree on both sides, so the mesh borders and the UV seams bound it | `UV shell` |
 | Texture image | `texture` | `image`, `map` (except `normal map`) |
 | Registered photo layer | `raster` | `image`, `photo`, `camera image` |
+| [Shallow relief made from a 3D view](bas_relief.md) | `bas-relief` in prose, `Bas-Relief` in filter names | `basrelief`, `low relief` in filter names |
 | Geometric object | `mesh` | `model`, `object`, `shape` |
 | Document slot | `layer` | `entry`, `item`, `slot` |
 | Colour | `color` (American) | `colour`, `Colourisation` |

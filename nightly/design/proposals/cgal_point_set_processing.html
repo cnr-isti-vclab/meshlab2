@@ -248,7 +248,8 @@
 <h1>CGAL Point Set Processing<a class="headerlink" href="#cgal-point-set-processing" title="Link to this heading">¶</a></h1>
 <p>Which algorithms of CGAL’s <a class="reference external" href="https://doc.cgal.org/latest/Point_set_processing_3/index.html">Point Set Processing</a>
 package become MeshLab filters, in what order, under which names, and the framework support
-they share. <strong>Proposed 2026-12-03; plan and order approved the same day; nothing implemented.</strong></p>
+they share. <strong>Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>
+token implemented 2026-12-03 (below); stages 2 and 3 not.</strong></p>
 <p>See also: <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a>, <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>,
 <a class="reference internal" href="las_support.html"><span class="std std-doc">LAS/LAZ Support</span></a>, <a class="reference internal" href="scalar_fields.html"><span class="std std-doc">Named Scalars</span></a>.</p>
 <section id="why-this-package">
@@ -260,9 +261,8 @@ two functions of this package: <code class="docutils literal notranslate"><span 
 <code class="docutils literal notranslate"><span class="pre">edge_aware_upsample_point_set.h</span></code>, <code class="docutils literal notranslate"><span class="pre">vcm_estimate_normals.h</span></code>, <code class="docutils literal notranslate"><span class="pre">vcm_estimate_edges.h</span></code>,
 <code class="docutils literal notranslate"><span class="pre">poisson_eliminate.h</span></code>, <code class="docutils literal notranslate"><span class="pre">cluster_point_set.h</span></code>, <code class="docutils literal notranslate"><span class="pre">structure_point_set.h</span></code>,
 <code class="docutils literal notranslate"><span class="pre">scanline_orient_normals.h</span></code>), and so is TBB (<code class="docutils literal notranslate"><span class="pre">vcpkg.json</span></code>), which the parallel WLOP and
-bilateral smoothing need. Stages 1 and 2 add no dependency. Every function takes CGAL’s
-<code class="docutils literal notranslate"><span class="pre">callback</span></code> named parameter (progress 0 to 1, <code class="docutils literal notranslate"><span class="pre">false</span></code> interrupts), so every filter reports
-progress and can be canceled.</p>
+bilateral smoothing need. Stages 1 and 2 add no dependency. CGAL’s <code class="docutils literal notranslate"><span class="pre">callback</span></code> named parameter
+(progress 0 to 1, <code class="docutils literal notranslate"><span class="pre">false</span></code> interrupts) is <strong>not</strong> used: see stage 1.</p>
 </section>
 <section id="inventory">
 <h2>Inventory<a class="headerlink" href="#inventory" title="Link to this heading">¶</a></h2>
@@ -427,6 +427,77 @@ behavioural test on a noisy sampled shape of known geometry (a sphere and a cube
 Gaussian noise at a known fraction of the spacing): smoothing lowers the distance to the true
 surface, normals agree with the true ones within a measured angle, the feature edges of the
 cube are found and its faces are not, WLOP’s output spacing is more uniform than its input’s.</p>
+<section id="stage-1-as-implemented-2026-12-03">
+<h3>Stage 1 as implemented (2026-12-03)<a class="headerlink" href="#stage-1-as-implemented-2026-12-03" title="Link to this heading">¶</a></h3>
+<p>The six filters are in <code class="docutils literal notranslate"><span class="pre">filter_cgal</span></code>, sharing one body (<code class="docutils literal notranslate"><span class="pre">runPointSet</span></code>: live vertices as tagged
+points, the CGAL call, the result written back by index). Measured by
+<code class="docutils literal notranslate"><span class="pre">FilterTests::cgalPointSetProcessingStage1</span></code> on a unit sphere of 5000 points with radial noise of
+0.01 (a fifth of the spacing) and a cube of 6000 points on its faces:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Filter</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Jet smoothing (k 24)</p></td>
+<td><p>mean distance from the sphere 0.0079 → 0.0032</p></td>
+</tr>
+<tr class="row-odd"><td><p>Jet normals (k 12)</p></td>
+<td><p>7.3° from the radial direction on average</p></td>
+</tr>
+<tr class="row-even"><td><p>Voronoi covariance normals</p></td>
+<td><p>1.6°</p></td>
+</tr>
+<tr class="row-odd"><td><p>Feature edges (26.5°)</p></td>
+<td><p>all 713 points within a spacing of an edge selected, none of 3411 farther than 4 spacings</p></td>
+</tr>
+<tr class="row-even"><td><p>WLOP (5%)</p></td>
+<td><p>250 points; nearest-neighbor spacing varies by 0.07 (std/mean) against 0.48 for a random 5%; closer to the sphere (0.0066 against 0.0079)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bilateral smoothing (k 120, 30°, 3 iterations), noisy cube</p></td>
+<td><p>mean distance from the faces 0.0156 → 0.0014; the corners kept (0.981)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Times on a million points (Release, this Mac): jet smoothing 1.4 s, jet normals 1.0 s, WLOP
+4.1 s, bilateral smoothing 37 s, Voronoi covariance normals and edges 42 s each (one thread: a
+3D Delaunay triangulation of the cloud). They are in the filters’ help.</p>
+<p>What changed from the plan:</p>
+<ul class="simple">
+<li><p><strong>No CGAL callback.</strong> In CGAL 6.2 the functions keep the callback as a reference to the
+temporary <code class="docutils literal notranslate"><span class="pre">get_parameter</span></code> returns by value (<code class="docutils literal notranslate"><span class="pre">jet_estimate_normals.h:209</span></code>); under
+<code class="docutils literal notranslate"><span class="pre">Parallel_tag</span></code> a polling thread of CGAL’s reads it after it is gone, and the first test run
+crashed there. The parallel path also calls it only from that thread, where the document’s
+progress cannot be called. Progress is reported between stages on the filter’s thread, and
+bilateral smoothing can be canceled between iterations; the others cannot be interrupted.
+Worth reporting to CGAL (<code class="docutils literal notranslate"><span class="pre">std::cref</span></code> around the callback avoids the dangling reference).</p></li>
+<li><p><strong>TBB clashes with Qt’s <code class="docutils literal notranslate"><span class="pre">emit</span></code></strong> (<code class="docutils literal notranslate"><span class="pre">oneapi/tbb/profiling.h</span></code> names a member <code class="docutils literal notranslate"><span class="pre">emit</span></code>): the plugin
+is compiled with <code class="docutils literal notranslate"><span class="pre">QT_NO_KEYWORDS</span></code>, as <code class="docutils literal notranslate"><span class="pre">io_usd</span></code> is for LightUSD’s <code class="docutils literal notranslate"><span class="pre">slots</span></code>.</p></li>
+<li><p><strong>The feature-edge threshold is an angle.</strong> <code class="docutils literal notranslate"><span class="pre">vcm_is_on_feature_edge</span></code> selects when the edge’s
+external angle α satisfies α ≥ (2/√3)√t (<code class="docutils literal notranslate"><span class="pre">vcm_estimate_edges.h</span></code>), so the filter takes
+<em>Minimum Edge Angle</em> in degrees and passes t = ¾α²; CGAL’s example threshold 0.16 is 26.5°.</p></li>
+<li><p><strong>Defaults.</strong> WLOP’s radius is CGAL’s own default, 8 times the spacing, made visible
+(<code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing8x</span></code>); the Voronoi covariance radii are 5 and 3 times the spacing (offset and
+convolution), which gave the results above; bilateral smoothing takes the library’s 30°.</p></li>
+<li><p><strong>Normals’ sign.</strong> CGAL’s normals are unoriented: each new normal is turned to agree with the
+point’s previous one where there was one, and the log counts the others and points to <em>Orient
+Point Cloud Normals</em>.</p></li>
+</ul>
+</section>
+<section id="pointspacing-as-implemented">
+<h3><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> as implemented<a class="headerlink" href="#pointspacing-as-implemented" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> and its whole multiples (<code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing2x</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing5x</span></code>, …) resolve in
+<code class="docutils literal notranslate"><span class="pre">FilterDescriptorLoader</span></code>, only when a descriptor uses them. The value is cached on the layer
+(<code class="docutils literal notranslate"><span class="pre">MeshEntry::pointSpacing</span></code>, with the <code class="docutils literal notranslate"><span class="pre">geometryRevision</span></code> it was computed at), because
+<code class="docutils literal notranslate"><span class="pre">Document::filterInfos()</span></code> resolves every descriptor of every plugin whenever a menu or the
+search is rebuilt: uncached, every refresh would build a kd-tree. On the 5000-point sphere it
+resolves to 0.0486 (a square grid of that density spaces points 0.050 apart); the first
+resolution on a million points takes 0.15 s, later ones nothing. The background worker (2) is
+not built.</p>
+</section>
 </section>
 <section id="stage-2-second-implementations-and-lidar">
 <h2>Stage 2: second implementations and LIDAR<a class="headerlink" href="#stage-2-second-implementations-and-lidar" title="Link to this heading">¶</a></h2>
@@ -605,7 +676,11 @@ proposal of its own (it also detects spheres, cylinders, cones and tori).</p></l
 <li><a class="reference internal" href="#">CGAL Point Set Processing</a><ul>
 <li><a class="reference internal" href="#why-this-package">Why this package</a></li>
 <li><a class="reference internal" href="#inventory">Inventory</a></li>
-<li><a class="reference internal" href="#stage-1-new-capabilities">Stage 1: new capabilities</a></li>
+<li><a class="reference internal" href="#stage-1-new-capabilities">Stage 1: new capabilities</a><ul>
+<li><a class="reference internal" href="#stage-1-as-implemented-2026-12-03">Stage 1 as implemented (2026-12-03)</a></li>
+<li><a class="reference internal" href="#pointspacing-as-implemented"><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> as implemented</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#stage-2-second-implementations-and-lidar">Stage 2: second implementations and LIDAR</a></li>
 <li><a class="reference internal" href="#stage-3">Stage 3</a></li>
 <li><a class="reference internal" href="#the-pointspacing-token">The <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> token</a></li>

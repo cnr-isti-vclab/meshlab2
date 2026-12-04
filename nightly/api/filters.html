@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 432 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 442 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -1154,6 +1154,55 @@ See <a href='https://math.stackexchange.com/questions/305642/'>How to find surfa
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>target</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">vertex</span></code>) — Whether to write per-vertex or per-face normals.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-compute-point-cloud-normals-by-jet-fitting-cgal">
+<span id="compute-point-cloud-normals-by-jet-fitting-cgal"></span><h2>Compute Point Cloud Normals by Jet Fitting (CGAL)<a class="headerlink" href="#filter-compute-point-cloud-normals-by-jet-fitting-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Normal</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Estimate each point’s normal from a polynomial surface fitted to its nearest neighbors.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.compute_point_cloud_normals_by_jet_fitting_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_point_cloud_normals_by_jet_fitting_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_point_cloud_normals_by_jet_fitting_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Estimates every point’s normal from a <em>jet</em>, a polynomial surface fitted to its nearest neighbors, rather than a plane, as <em>Compute Point Cloud Normals (vcglib)</em> and <em>(Open3D)</em> do: on curved surfaces the normal follows the curvature better.</p>
+<p>The normals CGAL computes have no consistent sign. Where the point already had a normal, the new one is turned to agree with it; otherwise it points either way, and the log says how many: run <em>Orient Point Cloud Normals</em> then.</p>
+<p>The method of Cazals and Pouget, through CGAL’s <code class="docutils literal notranslate"><span class="pre">jet_estimate_normals</span></code>, in parallel. About 1 s for a million points.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Frédéric Cazals, Marc Pouget. <strong>Estimating differential quantities using polynomial fitting of osculating jets</strong>. <em>Computer Aided Geometric Design</em> (2005). <a class="reference external" href="https://doi.org/10.1016/j.cagd.2004.09.004">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>neighbors</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">12</span></code>) — How many nearest neighbors each jet is fitted to: more are steadier on noisy data and blur sharp edges.</p></li>
+<li><p><strong>degree</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — The degree of the fitted polynomial: 1 fits planes, 2 quadrics.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-compute-point-cloud-normals-by-voronoi-covariance-cgal">
+<span id="compute-point-cloud-normals-by-voronoi-covariance-cgal"></span><h2>Compute Point Cloud Normals by Voronoi Covariance (CGAL)<a class="headerlink" href="#filter-compute-point-cloud-normals-by-voronoi-covariance-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Normal</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Estimate each point’s normal from the covariance of the Voronoi cells around it, robustly to noise.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.compute_point_cloud_normals_by_voronoi_covariance_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_point_cloud_normals_by_voronoi_covariance_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_point_cloud_normals_by_voronoi_covariance_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Estimates every point’s normal from the <em>Voronoi Covariance Measure</em>: the covariance of the points’ Voronoi cells, cut to an offset of the cloud and averaged over a neighborhood. It is slower than the plane and jet fits, and more robust to noise.</p>
+<p><em>Offset Radius</em> should exceed the noise; <em>Convolution Radius</em> is the neighborhood averaged over. Both default to multiples of the point spacing.</p>
+<p>The normals have no consistent sign: where the point had a normal, the new one is turned to agree with it; otherwise run <em>Orient Point Cloud Normals</em>.</p>
+<p>The method of Mérigot, Ovsjanikov and Guibas, through CGAL’s <code class="docutils literal notranslate"><span class="pre">vcm_estimate_normals</span></code>. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Quentin Mérigot, Maks Ovsjanikov, Leonidas J. Guibas. <strong>Voronoi-based curvature and feature estimation from point clouds</strong>. <em>IEEE Transactions on Visualization and Computer Graphics</em> (2011). <a class="reference external" href="https://doi.org/10.1109/TVCG.2010.261">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>offsetRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing5x</span></code>) — The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.</p></li>
+<li><p><strong>convolutionRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing3x</span></code>) — The radius over which the cells’ covariances are summed. Default: 3 times the point spacing.</p></li>
 </ul>
 </dd></dl>
 
@@ -2188,6 +2237,121 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>smoothing_weight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.01</span></code>) — Tradeoff alpha between Hessian smoothness and fidelity to the input scalar values.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-create-bas-relief-cignoni">
+<span id="create-bas-relief-cignoni"></span><h2>Create Bas-Relief (Cignoni)<a class="headerlink" href="#filter-create-bas-relief-cignoni" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.bas_relief</p>
+<p>Embosses the depth of the visible surface onto a plate.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.create_bas_relief_cignoni">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">create_bas_relief_cignoni</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.create_bas_relief_cignoni" title="Link to this definition">¶</a></dt>
+<dd><p>Uses the camera projection to preserve the planarity of visible surfaces. With a perspective camera, nearer shapes project larger and have more relief. The background starts at the deepest surface point of the layer, so empty space behind it does not consume any relief height. Simple depth scaling keeps scene depth order and may leave little room for small details when the scene has large depth gaps. The current layer is sampled from the chosen camera to create a closed rectangular plate.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Paolo Cignoni, Claudio Montani, Roberto Scopigno. <strong>Computer-Assisted Generation of Bas- and High-Reliefs</strong>. <em>Journal of Graphics Tools</em> (1997). <a class="reference external" href="https://doi.org/10.1080/10867651.1997.10487476">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>camera</strong> (<em>camerastate</em>) — Capture the current view or load a saved camera to choose what goes on the plate.</p></li>
+<li><p><strong>fitToMesh</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera’s viewport framing.</p></li>
+<li><p><strong>resolution</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">256</span></code>) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.</p></li>
+<li><p><strong>reliefHeight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.5</span></code>) — Height range of the front surface as a percentage of the longer side of the plate.</p></li>
+<li><p><strong>backingThickness</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Thickness below the lowest point on the front surface, as a percentage of the longer side.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-create-bas-relief-kerber-gradient">
+<span id="create-bas-relief-kerber-gradient"></span><h2>Create Bas-Relief (Kerber Gradient)<a class="headerlink" href="#filter-create-bas-relief-kerber-gradient" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.bas_relief</p>
+<p>Rejects depth jumps and enhances fine slopes with bilateral filtering.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.create_bas_relief_kerber_gradient">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">create_bas_relief_kerber_gradient</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.create_bas_relief_kerber_gradient" title="Link to this definition">¶</a></dt>
+<dd><p>Separates coarse and fine gradients after rejecting outliers and integrates the recombined field. It emphasizes small features under strong height compression. The current layer is sampled from the chosen camera to create a closed rectangular plate.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Jens Kerber, Art Tevs, Alexander Belyaev, Rhaleb Zayer, Hans-Peter Seidel. <strong>Real-time Generation of Digital Bas-Reliefs</strong>. <em>Computer-Aided Design and Applications</em> (2010). <a class="reference external" href="https://doi.org/10.3722/cadaps.2010.465-478">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>camera</strong> (<em>camerastate</em>) — Capture the current view or load a saved camera to choose what goes on the plate.</p></li>
+<li><p><strong>fitToMesh</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera’s viewport framing.</p></li>
+<li><p><strong>resolution</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">256</span></code>) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.</p></li>
+<li><p><strong>reliefHeight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.5</span></code>) — Height range of the front surface as a percentage of the longer side of the plate.</p></li>
+<li><p><strong>backingThickness</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Thickness below the lowest point on the front surface, as a percentage of the longer side.</p></li>
+<li><p><strong>baseCompression</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">4</span></code>) — Factor by which the low-frequency component is reduced before recombination.</p></li>
+<li><p><strong>spatialSigma</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.</p></li>
+<li><p><strong>rangeSigma</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.015</span></code>) — Bilateral tolerance in normalized input height difference per sample. Increase it to smooth across larger changes in slope.</p></li>
+<li><p><strong>outlierTolerance</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">3</span></code>) — Threshold in standard deviations for foreground gradients. Smaller values suppress more internal depth jumps.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-create-bas-relief-kerber-range">
+<span id="create-bas-relief-kerber-range"></span><h2>Create Bas-Relief (Kerber Range)<a class="headerlink" href="#filter-create-bas-relief-kerber-range" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.bas_relief</p>
+<p>Compresses the base height field and enhances fine detail.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.create_bas_relief_kerber_range">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">create_bas_relief_kerber_range</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.create_bas_relief_kerber_range" title="Link to this definition">¶</a></dt>
+<dd><p>Decomposes the masked depth field with bilateral filtering and diffusion, then recombines the base, coarse and fine bands. It retains coarse structure and depth ordering. The current layer is sampled from the chosen camera to create a closed rectangular plate.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Jens Kerber, Art Tevs, Alexander Belyaev, Rhaleb Zayer, Hans-Peter Seidel. <strong>Real-time Generation of Digital Bas-Reliefs</strong>. <em>Computer-Aided Design and Applications</em> (2010). <a class="reference external" href="https://doi.org/10.3722/cadaps.2010.465-478">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>camera</strong> (<em>camerastate</em>) — Capture the current view or load a saved camera to choose what goes on the plate.</p></li>
+<li><p><strong>fitToMesh</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera’s viewport framing.</p></li>
+<li><p><strong>resolution</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">256</span></code>) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.</p></li>
+<li><p><strong>reliefHeight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.5</span></code>) — Height range of the front surface as a percentage of the longer side of the plate.</p></li>
+<li><p><strong>backingThickness</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Thickness below the lowest point on the front surface, as a percentage of the longer side.</p></li>
+<li><p><strong>baseCompression</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">4</span></code>) — Factor by which the low-frequency component is reduced before recombination.</p></li>
+<li><p><strong>fineDetailGain</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — How strongly to raise the finest spatial detail. One keeps its original strength.</p></li>
+<li><p><strong>spatialSigma</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.</p></li>
+<li><p><strong>rangeSigma</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.08</span></code>) — Bilateral tolerance in normalized input height. Increase it to smooth across larger height differences.</p></li>
+<li><p><strong>diffusionIterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">20</span></code>) — Number of diffusion steps that split the residual into coarse and fine bands.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-create-bas-relief-weyrich">
+<span id="create-bas-relief-weyrich"></span><h2>Create Bas-Relief (Weyrich)<a class="headerlink" href="#filter-create-bas-relief-weyrich" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.bas_relief</p>
+<p>Compresses large depth gradients while preserving small slopes.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.create_bas_relief_weyrich">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">create_bas_relief_weyrich</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.create_bas_relief_weyrich" title="Link to this definition">¶</a></dt>
+<dd><p>Changes slope magnitudes with a logarithmic curve and integrates the resulting gradient field. Silhouette handling controls steps at occlusions, and optional diffusion lets you raise fine details. The current layer is sampled from the chosen camera to create a closed rectangular plate.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Tim Weyrich, Jia Deng, Connelly Barnes, Szymon Rusinkiewicz, Adam Finkelstein. <strong>Digital Bas-Relief from 3D Scenes</strong>. <em>ACM Transactions on Graphics</em> (2007). <a class="reference external" href="https://doi.org/10.1145/1276377.1276417">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>camera</strong> (<em>camerastate</em>) — Capture the current view or load a saved camera to choose what goes on the plate.</p></li>
+<li><p><strong>fitToMesh</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera’s viewport framing.</p></li>
+<li><p><strong>resolution</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">256</span></code>) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.</p></li>
+<li><p><strong>reliefHeight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.5</span></code>) — Height range of the front surface as a percentage of the longer side of the plate.</p></li>
+<li><p><strong>backingThickness</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Thickness below the lowest point on the front surface, as a percentage of the longer side.</p></li>
+<li><p><strong>compression</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Strength of the logarithmic compression. Larger values reduce steep slopes more strongly.</p></li>
+<li><p><strong>silhouetteThreshold</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">8</span></code>) — Slope at which an interior jump is treated as an occlusion, in normalized height per long side of the plate.</p></li>
+<li><p><strong>silhouetteStep</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Replacement slope at a silhouette, in normalized height per long side of the plate. Zero removes the original depth jump.</p></li>
+<li><p><strong>flatBackground</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Fix uncovered samples to one height. Turn off to allow the background to recede along silhouettes.</p></li>
+<li><p><strong>fineDetailGain</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Gain of one detail band in the compressed gradient field. One leaves the field unchanged.</p></li>
+<li><p><strong>diffusionIterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">12</span></code>) — Number of silhouette-aware steps used to separate fine from coarse gradients.</p></li>
 </ul>
 </dd></dl>
 
@@ -3579,6 +3743,32 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>voxelSize</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag0005</span></code>) — Edge length of the cubic grid cells, in the layer’s units, and also as a percentage of the current layer’s bounding-box diagonal. The layer is divided into cells of this size and each occupied cell becomes one point, at the average of the points inside it; their normals and colors are averaged too, and the normals renormalized. Larger cells keep fewer points.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-sample-point-cloud-by-wlop-cgal">
+<span id="sample-point-cloud-by-wlop-cgal"></span><h2>Sample Point Cloud by WLOP (CGAL)<a class="headerlink" href="#filter-sample-point-cloud-by-wlop-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation/Sampling</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Create a smaller, evenly spaced and denoised point cloud from the current one.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.sample_point_cloud_by_wlop_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">sample_point_cloud_by_wlop_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.sample_point_cloud_by_wlop_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Creates a new point cloud with a <em>Percentage</em> of the points of the current one, placed by <em>Weighted Locally Optimal Projection</em>: the new points are attracted to the input and repel each other, so they come out denoised and evenly spaced, unlike a thinning, which keeps input points as they are. Outliers and noise are reduced along the way.</p>
+<p><em>Neighbor Radius</em> is the area each point is attracted from and repelled within: it should take in at least two rings of the output’s points. Too small and the points are not regularized; too large and they shrink inward. CGAL’s own default, 8 times the input’s point spacing, is the default here.</p>
+<p>The method of Huang et al., through CGAL’s <code class="docutils literal notranslate"><span class="pre">wlop_simplify_and_regularize_point_set</span></code>, in parallel. About 4 s for a million points at 5%.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Hui Huang, Dan Li, Hao Zhang, Uri Ascher, Daniel Cohen-Or. <strong>Consolidation of unorganized point clouds for surface reconstruction</strong>. <em>ACM Transactions on Graphics</em> (2009). <a class="reference external" href="https://doi.org/10.1145/1618452.1618522">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>percentage</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">5.0</span></code>) — The share of the input’s points the new cloud has, in percent.</p></li>
+<li><p><strong>neighborRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing8x</span></code>) — The radius each point is attracted from and repelled within; it should take in two rings of output points. Default: 8 times the point spacing, CGAL’s own default.</p></li>
+<li><p><strong>uniformSampling</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Make the output evenly spaced whatever the input’s density, at extra cost; off, denser parts of the input stay denser.</p></li>
+<li><p><strong>iterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">35</span></code>) — How many projection steps are made. CGAL’s default is 35.</p></li>
 </ul>
 </dd></dl>
 
@@ -5165,6 +5355,55 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <li><p><strong>weight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.3</span></code>) — Unsharp weight applied to the high-frequency geometric component.</p></li>
 <li><p><strong>weightOrig</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Weight of the original geometry signal.</p></li>
 <li><p><strong>iterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">5</span></code>) — Number of Laplacian smoothing iterations used to build the low-pass geometry.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-smooth-point-cloud-by-bilateral-projection-cgal">
+<span id="smooth-point-cloud-by-bilateral-projection-cgal"></span><h2>Smooth Point Cloud by Bilateral Projection (CGAL)<a class="headerlink" href="#filter-smooth-point-cloud-by-bilateral-projection-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Geometry/Smoothing</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Smooth a point cloud while keeping its sharp edges, projecting each point along its normal.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.smooth_point_cloud_by_bilateral_projection_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">smooth_point_cloud_by_bilateral_projection_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.smooth_point_cloud_by_bilateral_projection_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Smooths a point cloud while keeping its sharp edges and corners: each point is projected onto a local surface whose neighbors are weighted by distance and by how much their normals differ, so points across an edge barely pull on each other. Positions and normals both change. It needs normals, oriented or not.</p>
+<p><em>Neighbors</em> sets the area each projection looks at, <em>Sharpness Angle</em> how different two normals must be for the neighbor to be ignored (smaller keeps more edges), and <em>Iterations</em> how many projections are made.</p>
+<p>The bilateral projection of Huang et al.’s edge-aware resampling, through CGAL’s <code class="docutils literal notranslate"><span class="pre">bilateral_smooth_point_set</span></code>, in parallel. About 37 s for a million points with the defaults, growing with <em>Neighbors</em>; it can be canceled between iterations.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Hui Huang, Shihao Wu, Minglun Gong, Daniel Cohen-Or, Uri Ascher, Hao (Richard) Zhang. <strong>Edge-aware point set resampling</strong>. <em>ACM Transactions on Graphics</em> (2013). <a class="reference external" href="https://doi.org/10.1145/2421636.2421645">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>neighbors</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">120</span></code>) — How many nearest neighbors each projection looks at: more smooth more. CGAL’s example uses 120.</p></li>
+<li><p><strong>sharpnessAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">30.0</span></code>) — In degrees: neighbors whose normals differ by more than about this hardly count, so edges sharper than it are kept. Larger smooths more.</p></li>
+<li><p><strong>iterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">3</span></code>) — How many times the projection is applied.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-smooth-point-cloud-by-jet-fitting-cgal">
+<span id="smooth-point-cloud-by-jet-fitting-cgal"></span><h2>Smooth Point Cloud by Jet Fitting (CGAL)<a class="headerlink" href="#filter-smooth-point-cloud-by-jet-fitting-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Geometry/Smoothing</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Move each point onto a smooth polynomial surface fitted to its nearest neighbors, reducing noise.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.smooth_point_cloud_by_jet_fitting_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">smooth_point_cloud_by_jet_fitting_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.smooth_point_cloud_by_jet_fitting_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Moves every point onto a <em>jet</em>, a polynomial height surface fitted to its nearest neighbors by least squares, which removes noise while following the shape’s curvature. It needs no normals, and works on the vertices of a mesh too.</p>
+<p>More <em>Neighbors</em> smooth over a larger area and remove more noise, and round off small features with it; the polynomial <em>Degree</em> sets how much curvature a jet can follow (2, a quadric, by default).</p>
+<p>The method of Cazals and Pouget, through CGAL’s <code class="docutils literal notranslate"><span class="pre">jet_smooth_point_set</span></code>, in parallel. The points keep their normals, which no longer match the moved positions: compute them again after. About 1.4 s for a million points.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Frédéric Cazals, Marc Pouget. <strong>Estimating differential quantities using polynomial fitting of osculating jets</strong>. <em>Computer Aided Geometric Design</em> (2005). <a class="reference external" href="https://doi.org/10.1016/j.cagd.2004.09.004">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>neighbors</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">24</span></code>) — How many nearest neighbors each jet is fitted to: more smooth over a larger area. CGAL’s suggestion for real scans is 24.</p></li>
+<li><p><strong>degree</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — The degree of the fitted polynomial: 1 fits planes, 2 quadrics, which follow the surface’s curvature.</p></li>
 </ul>
 </dd></dl>
 
@@ -8843,6 +9082,31 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 
 <hr class="docutils" />
 </section>
+<section id="filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal">
+<span id="select-point-cloud-feature-edges-by-voronoi-covariance-cgal"></span><h2>Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)<a class="headerlink" href="#filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Attribute</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Select the points lying on sharp edges, from the shape of their Voronoi covariance.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_point_cloud_feature_edges_by_voronoi_covariance_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Selects the points that lie on sharp edges, from the <em>Voronoi Covariance Measure</em> around them: on a smooth part its second eigenvalue is small, and across an edge it grows with the edge’s external angle. The vertex selection is replaced.</p>
+<p><em>Minimum Edge Angle</em> is the external angle, the turn of the surface across the edge, from which a point is selected: CGAL selects when <span class="math notranslate nohighlight">\(\alpha \ge \tfrac{2}{\sqrt{3}}\sqrt{t}\)</span>, so the threshold used is <span class="math notranslate nohighlight">\(t = \tfrac{3}{4}\alpha^2\)</span>. The radii are those of <em>Compute Point Cloud Normals by Voronoi Covariance</em>.</p>
+<p>The method of Mérigot, Ovsjanikov and Guibas, through CGAL’s <code class="docutils literal notranslate"><span class="pre">compute_vcm</span></code> and <code class="docutils literal notranslate"><span class="pre">vcm_is_on_feature_edge</span></code>. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Quentin Mérigot, Maks Ovsjanikov, Leonidas J. Guibas. <strong>Voronoi-based curvature and feature estimation from point clouds</strong>. <em>IEEE Transactions on Visualization and Computer Graphics</em> (2011). <a class="reference external" href="https://doi.org/10.1109/TVCG.2010.261">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>minimumAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">26.5</span></code>) — In degrees: the external angle across an edge from which its points are selected. CGAL’s example threshold, 0.16, is 26.5 degrees.</p></li>
+<li><p><strong>offsetRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing5x</span></code>) — The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.</p></li>
+<li><p><strong>convolutionRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing3x</span></code>) — The radius over which the cells’ covariances are summed. Default: 3 times the point spacing.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-select-point-cloud-outliers-by-radius-open3d">
 <span id="select-point-cloud-outliers-by-radius-open3d"></span><h2>Select Point Cloud Outliers by Radius (Open3D)<a class="headerlink" href="#filter-select-point-cloud-outliers-by-radius-open3d" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Attribute</span></code></p>
@@ -10358,6 +10622,14 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.compute_normals_trueform"><code class="docutils literal notranslate"><span class="pre">ms.compute_normals_trueform()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-compute-point-cloud-normals-by-jet-fitting-cgal">Compute Point Cloud Normals by Jet Fitting (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.compute_point_cloud_normals_by_jet_fitting_cgal"><code class="docutils literal notranslate"><span class="pre">ms.compute_point_cloud_normals_by_jet_fitting_cgal()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-compute-point-cloud-normals-by-voronoi-covariance-cgal">Compute Point Cloud Normals by Voronoi Covariance (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.compute_point_cloud_normals_by_voronoi_covariance_cgal"><code class="docutils literal notranslate"><span class="pre">ms.compute_point_cloud_normals_by_voronoi_covariance_cgal()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-compute-point-cloud-normals-open3d">Compute Point Cloud Normals (Open3D)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.compute_point_cloud_normals_open3d"><code class="docutils literal notranslate"><span class="pre">ms.compute_point_cloud_normals_open3d()</span></code></a></li>
 </ul>
@@ -10540,6 +10812,22 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-smooth-vertex-scalar-by-hessian-energy-libigl">Smooth Vertex Scalar by Hessian Energy (libigl)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.smooth_vertex_scalar_by_hessian_energy_libigl"><code class="docutils literal notranslate"><span class="pre">ms.smooth_vertex_scalar_by_hessian_energy_libigl()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-create-bas-relief-cignoni">Create Bas-Relief (Cignoni)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.create_bas_relief_cignoni"><code class="docutils literal notranslate"><span class="pre">ms.create_bas_relief_cignoni()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-create-bas-relief-kerber-gradient">Create Bas-Relief (Kerber Gradient)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.create_bas_relief_kerber_gradient"><code class="docutils literal notranslate"><span class="pre">ms.create_bas_relief_kerber_gradient()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-create-bas-relief-kerber-range">Create Bas-Relief (Kerber Range)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.create_bas_relief_kerber_range"><code class="docutils literal notranslate"><span class="pre">ms.create_bas_relief_kerber_range()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-create-bas-relief-weyrich">Create Bas-Relief (Weyrich)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.create_bas_relief_weyrich"><code class="docutils literal notranslate"><span class="pre">ms.create_bas_relief_weyrich()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-create-annulus">Create Annulus</a><ul>
@@ -10776,6 +11064,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-sample-point-cloud-by-voxel-grid-open3d">Sample Point Cloud by Voxel Grid (Open3D)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.sample_point_cloud_by_voxel_grid_open3d"><code class="docutils literal notranslate"><span class="pre">ms.sample_point_cloud_by_voxel_grid_open3d()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-sample-point-cloud-by-wlop-cgal">Sample Point Cloud by WLOP (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.sample_point_cloud_by_wlop_cgal"><code class="docutils literal notranslate"><span class="pre">ms.sample_point_cloud_by_wlop_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-sample-surface-by-monte-carlo">Sample Surface by Monte Carlo</a><ul>
@@ -11028,6 +11320,14 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-sharpen-vertices-by-unsharp-mask">Sharpen Vertices by Unsharp Mask</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.sharpen_vertices_by_unsharp_mask"><code class="docutils literal notranslate"><span class="pre">ms.sharpen_vertices_by_unsharp_mask()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-smooth-point-cloud-by-bilateral-projection-cgal">Smooth Point Cloud by Bilateral Projection (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.smooth_point_cloud_by_bilateral_projection_cgal"><code class="docutils literal notranslate"><span class="pre">ms.smooth_point_cloud_by_bilateral_projection_cgal()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-smooth-point-cloud-by-jet-fitting-cgal">Smooth Point Cloud by Jet Fitting (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.smooth_point_cloud_by_jet_fitting_cgal"><code class="docutils literal notranslate"><span class="pre">ms.smooth_point_cloud_by_jet_fitting_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-smooth-polyline-on-surface">Smooth Polyline on Surface</a><ul>
@@ -11676,6 +11976,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-select-outliers">Select Outliers</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.select_outliers"><code class="docutils literal notranslate"><span class="pre">ms.select_outliers()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal">Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal"><code class="docutils literal notranslate"><span class="pre">ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-select-point-cloud-outliers-by-radius-open3d">Select Point Cloud Outliers by Radius (Open3D)</a><ul>

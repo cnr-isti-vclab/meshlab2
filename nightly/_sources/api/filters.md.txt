@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 432 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 442 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -1148,6 +1148,70 @@ Competing implementation: *Compute Vertex Normals* and *Compute Face Normals* do
 **Parameters:**
 
 - **target** (*enum*, default: `vertex`) — Whether to write per-vertex or per-face normals.
+```
+
+---
+
+(filter-compute-point-cloud-normals-by-jet-fitting-cgal)=
+
+## Compute Point Cloud Normals by Jet Fitting (CGAL)
+
+**Categories:** `Attribute/Normal`
+
+**Plugin:** meshlab2.filter.cgal
+
+Estimate each point's normal from a polynomial surface fitted to its nearest neighbors.
+
+```{py:function} ms.compute_point_cloud_normals_by_jet_fitting_cgal(**params)
+:module: _meshlab
+
+Estimates every point's normal from a *jet*, a polynomial surface fitted to its nearest neighbors, rather than a plane, as *Compute Point Cloud Normals (vcglib)* and *(Open3D)* do: on curved surfaces the normal follows the curvature better.
+
+The normals CGAL computes have no consistent sign. Where the point already had a normal, the new one is turned to agree with it; otherwise it points either way, and the log says how many: run *Orient Point Cloud Normals* then.
+
+The method of Cazals and Pouget, through CGAL's `jet_estimate_normals`, in parallel. About 1 s for a million points.
+
+**References:**
+
+- Frédéric Cazals, Marc Pouget. **Estimating differential quantities using polynomial fitting of osculating jets**. *Computer Aided Geometric Design* (2005). [DOI](https://doi.org/10.1016/j.cagd.2004.09.004)
+
+**Parameters:**
+
+- **neighbors** (*int*, default: `12`) — How many nearest neighbors each jet is fitted to: more are steadier on noisy data and blur sharp edges.
+- **degree** (*int*, default: `2`) — The degree of the fitted polynomial: 1 fits planes, 2 quadrics.
+```
+
+---
+
+(filter-compute-point-cloud-normals-by-voronoi-covariance-cgal)=
+
+## Compute Point Cloud Normals by Voronoi Covariance (CGAL)
+
+**Categories:** `Attribute/Normal`
+
+**Plugin:** meshlab2.filter.cgal
+
+Estimate each point's normal from the covariance of the Voronoi cells around it, robustly to noise.
+
+```{py:function} ms.compute_point_cloud_normals_by_voronoi_covariance_cgal(**params)
+:module: _meshlab
+
+Estimates every point's normal from the *Voronoi Covariance Measure*: the covariance of the points' Voronoi cells, cut to an offset of the cloud and averaged over a neighborhood. It is slower than the plane and jet fits, and more robust to noise.
+
+*Offset Radius* should exceed the noise; *Convolution Radius* is the neighborhood averaged over. Both default to multiples of the point spacing.
+
+The normals have no consistent sign: where the point had a normal, the new one is turned to agree with it; otherwise run *Orient Point Cloud Normals*.
+
+The method of Mérigot, Ovsjanikov and Guibas, through CGAL's `vcm_estimate_normals`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.
+
+**References:**
+
+- Quentin Mérigot, Maks Ovsjanikov, Leonidas J. Guibas. **Voronoi-based curvature and feature estimation from point clouds**. *IEEE Transactions on Visualization and Computer Graphics* (2011). [DOI](https://doi.org/10.1109/TVCG.2010.261)
+
+**Parameters:**
+
+- **offsetRadius** (*absperc*, default: `@pointSpacing5x`) — The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.
+- **convolutionRadius** (*absperc*, default: `@pointSpacing3x`) — The radius over which the cells' covariances are summed. Default: 3 times the point spacing.
 ```
 
 ---
@@ -2437,6 +2501,141 @@ where $f$ is the input scalar field, $H$ is libigl's mixed finite-element Hessia
 **Parameters:**
 
 - **smoothing_weight** (*double*, default: `0.01`) — Tradeoff alpha between Hessian smoothness and fidelity to the input scalar values.
+```
+
+---
+
+(filter-create-bas-relief-cignoni)=
+
+## Create Bas-Relief (Cignoni)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Embosses the depth of the visible surface onto a plate.
+
+```{py:function} ms.create_bas_relief_cignoni(**params)
+:module: _meshlab
+
+Uses the camera projection to preserve the planarity of visible surfaces. With a perspective camera, nearer shapes project larger and have more relief. The background starts at the deepest surface point of the layer, so empty space behind it does not consume any relief height. Simple depth scaling keeps scene depth order and may leave little room for small details when the scene has large depth gaps. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Paolo Cignoni, Claudio Montani, Roberto Scopigno. **Computer-Assisted Generation of Bas- and High-Reliefs**. *Journal of Graphics Tools* (1997). [DOI](https://doi.org/10.1080/10867651.1997.10487476)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+```
+
+---
+
+(filter-create-bas-relief-kerber-gradient)=
+
+## Create Bas-Relief (Kerber Gradient)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Rejects depth jumps and enhances fine slopes with bilateral filtering.
+
+```{py:function} ms.create_bas_relief_kerber_gradient(**params)
+:module: _meshlab
+
+Separates coarse and fine gradients after rejecting outliers and integrates the recombined field. It emphasizes small features under strong height compression. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Jens Kerber, Art Tevs, Alexander Belyaev, Rhaleb Zayer, Hans-Peter Seidel. **Real-time Generation of Digital Bas-Reliefs**. *Computer-Aided Design and Applications* (2010). [DOI](https://doi.org/10.3722/cadaps.2010.465-478)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+- **baseCompression** (*double*, default: `4`) — Factor by which the low-frequency component is reduced before recombination.
+- **spatialSigma** (*double*, default: `2`) — Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.
+- **rangeSigma** (*double*, default: `0.015`) — Bilateral tolerance in normalized input height difference per sample. Increase it to smooth across larger changes in slope.
+- **outlierTolerance** (*double*, default: `3`) — Threshold in standard deviations for foreground gradients. Smaller values suppress more internal depth jumps.
+```
+
+---
+
+(filter-create-bas-relief-kerber-range)=
+
+## Create Bas-Relief (Kerber Range)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Compresses the base height field and enhances fine detail.
+
+```{py:function} ms.create_bas_relief_kerber_range(**params)
+:module: _meshlab
+
+Decomposes the masked depth field with bilateral filtering and diffusion, then recombines the base, coarse and fine bands. It retains coarse structure and depth ordering. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Jens Kerber, Art Tevs, Alexander Belyaev, Rhaleb Zayer, Hans-Peter Seidel. **Real-time Generation of Digital Bas-Reliefs**. *Computer-Aided Design and Applications* (2010). [DOI](https://doi.org/10.3722/cadaps.2010.465-478)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+- **baseCompression** (*double*, default: `4`) — Factor by which the low-frequency component is reduced before recombination.
+- **fineDetailGain** (*double*, default: `2`) — How strongly to raise the finest spatial detail. One keeps its original strength.
+- **spatialSigma** (*double*, default: `2`) — Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.
+- **rangeSigma** (*double*, default: `0.08`) — Bilateral tolerance in normalized input height. Increase it to smooth across larger height differences.
+- **diffusionIterations** (*int*, default: `20`) — Number of diffusion steps that split the residual into coarse and fine bands.
+```
+
+---
+
+(filter-create-bas-relief-weyrich)=
+
+## Create Bas-Relief (Weyrich)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Compresses large depth gradients while preserving small slopes.
+
+```{py:function} ms.create_bas_relief_weyrich(**params)
+:module: _meshlab
+
+Changes slope magnitudes with a logarithmic curve and integrates the resulting gradient field. Silhouette handling controls steps at occlusions, and optional diffusion lets you raise fine details. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Tim Weyrich, Jia Deng, Connelly Barnes, Szymon Rusinkiewicz, Adam Finkelstein. **Digital Bas-Relief from 3D Scenes**. *ACM Transactions on Graphics* (2007). [DOI](https://doi.org/10.1145/1276377.1276417)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+- **compression** (*double*, default: `1`) — Strength of the logarithmic compression. Larger values reduce steep slopes more strongly.
+- **silhouetteThreshold** (*double*, default: `8`) — Slope at which an interior jump is treated as an occlusion, in normalized height per long side of the plate.
+- **silhouetteStep** (*double*, default: `0`) — Replacement slope at a silhouette, in normalized height per long side of the plate. Zero removes the original depth jump.
+- **flatBackground** (*bool*, default: `True`) — Fix uncovered samples to one height. Turn off to allow the background to recede along silhouettes.
+- **fineDetailGain** (*double*, default: `1`) — Gain of one detail band in the compressed gradient field. One leaves the field unchanged.
+- **diffusionIterations** (*int*, default: `12`) — Number of silhouette-aware steps used to separate fine from coarse gradients.
 ```
 
 ---
@@ -4207,6 +4406,39 @@ Normals and colors are averaged along with the positions when the input carries 
 **Parameters:**
 
 - **voxelSize** (*absperc*, default: `@bboxDiag0005`) — Edge length of the cubic grid cells, in the layer's units, and also as a percentage of the current layer's bounding-box diagonal. The layer is divided into cells of this size and each occupied cell becomes one point, at the average of the points inside it; their normals and colors are averaged too, and the normals renormalized. Larger cells keep fewer points.
+```
+
+---
+
+(filter-sample-point-cloud-by-wlop-cgal)=
+
+## Sample Point Cloud by WLOP (CGAL)
+
+**Categories:** `Creation/Sampling`
+
+**Plugin:** meshlab2.filter.cgal
+
+Create a smaller, evenly spaced and denoised point cloud from the current one.
+
+```{py:function} ms.sample_point_cloud_by_wlop_cgal(**params)
+:module: _meshlab
+
+Creates a new point cloud with a *Percentage* of the points of the current one, placed by *Weighted Locally Optimal Projection*: the new points are attracted to the input and repel each other, so they come out denoised and evenly spaced, unlike a thinning, which keeps input points as they are. Outliers and noise are reduced along the way.
+
+*Neighbor Radius* is the area each point is attracted from and repelled within: it should take in at least two rings of the output's points. Too small and the points are not regularized; too large and they shrink inward. CGAL's own default, 8 times the input's point spacing, is the default here.
+
+The method of Huang et al., through CGAL's `wlop_simplify_and_regularize_point_set`, in parallel. About 4 s for a million points at 5%.
+
+**References:**
+
+- Hui Huang, Dan Li, Hao Zhang, Uri Ascher, Daniel Cohen-Or. **Consolidation of unorganized point clouds for surface reconstruction**. *ACM Transactions on Graphics* (2009). [DOI](https://doi.org/10.1145/1618452.1618522)
+
+**Parameters:**
+
+- **percentage** (*double*, default: `5.0`) — The share of the input's points the new cloud has, in percent.
+- **neighborRadius** (*absperc*, default: `@pointSpacing8x`) — The radius each point is attracted from and repelled within; it should take in two rings of output points. Default: 8 times the point spacing, CGAL's own default.
+- **uniformSampling** (*bool*, default: `False`) — Make the output evenly spaced whatever the input's density, at extra cost; off, denser parts of the input stay denser.
+- **iterations** (*int*, default: `35`) — How many projection steps are made. CGAL's default is 35.
 ```
 
 ---
@@ -6205,6 +6437,69 @@ Unsharp masking exaggerates local variation by adding back the difference betwee
 - **weight** (*double*, default: `0.3`) — Unsharp weight applied to the high-frequency geometric component.
 - **weightOrig** (*double*, default: `1.0`) — Weight of the original geometry signal.
 - **iterations** (*int*, default: `5`) — Number of Laplacian smoothing iterations used to build the low-pass geometry.
+```
+
+---
+
+(filter-smooth-point-cloud-by-bilateral-projection-cgal)=
+
+## Smooth Point Cloud by Bilateral Projection (CGAL)
+
+**Categories:** `Geometry/Smoothing`
+
+**Plugin:** meshlab2.filter.cgal
+
+Smooth a point cloud while keeping its sharp edges, projecting each point along its normal.
+
+```{py:function} ms.smooth_point_cloud_by_bilateral_projection_cgal(**params)
+:module: _meshlab
+
+Smooths a point cloud while keeping its sharp edges and corners: each point is projected onto a local surface whose neighbors are weighted by distance and by how much their normals differ, so points across an edge barely pull on each other. Positions and normals both change. It needs normals, oriented or not.
+
+*Neighbors* sets the area each projection looks at, *Sharpness Angle* how different two normals must be for the neighbor to be ignored (smaller keeps more edges), and *Iterations* how many projections are made.
+
+The bilateral projection of Huang et al.'s edge-aware resampling, through CGAL's `bilateral_smooth_point_set`, in parallel. About 37 s for a million points with the defaults, growing with *Neighbors*; it can be canceled between iterations.
+
+**References:**
+
+- Hui Huang, Shihao Wu, Minglun Gong, Daniel Cohen-Or, Uri Ascher, Hao (Richard) Zhang. **Edge-aware point set resampling**. *ACM Transactions on Graphics* (2013). [DOI](https://doi.org/10.1145/2421636.2421645)
+
+**Parameters:**
+
+- **neighbors** (*int*, default: `120`) — How many nearest neighbors each projection looks at: more smooth more. CGAL's example uses 120.
+- **sharpnessAngle** (*double*, default: `30.0`) — In degrees: neighbors whose normals differ by more than about this hardly count, so edges sharper than it are kept. Larger smooths more.
+- **iterations** (*int*, default: `3`) — How many times the projection is applied.
+```
+
+---
+
+(filter-smooth-point-cloud-by-jet-fitting-cgal)=
+
+## Smooth Point Cloud by Jet Fitting (CGAL)
+
+**Categories:** `Geometry/Smoothing`
+
+**Plugin:** meshlab2.filter.cgal
+
+Move each point onto a smooth polynomial surface fitted to its nearest neighbors, reducing noise.
+
+```{py:function} ms.smooth_point_cloud_by_jet_fitting_cgal(**params)
+:module: _meshlab
+
+Moves every point onto a *jet*, a polynomial height surface fitted to its nearest neighbors by least squares, which removes noise while following the shape's curvature. It needs no normals, and works on the vertices of a mesh too.
+
+More *Neighbors* smooth over a larger area and remove more noise, and round off small features with it; the polynomial *Degree* sets how much curvature a jet can follow (2, a quadric, by default).
+
+The method of Cazals and Pouget, through CGAL's `jet_smooth_point_set`, in parallel. The points keep their normals, which no longer match the moved positions: compute them again after. About 1.4 s for a million points.
+
+**References:**
+
+- Frédéric Cazals, Marc Pouget. **Estimating differential quantities using polynomial fitting of osculating jets**. *Computer Aided Geometric Design* (2005). [DOI](https://doi.org/10.1016/j.cagd.2004.09.004)
+
+**Parameters:**
+
+- **neighbors** (*int*, default: `24`) — How many nearest neighbors each jet is fitted to: more smooth over a larger area. CGAL's suggestion for real scans is 24.
+- **degree** (*int*, default: `2`) — The degree of the fitted polynomial: 1 fits planes, 2 quadrics, which follow the surface's curvature.
 ```
 
 ---
@@ -10866,6 +11161,38 @@ Select the vertex classified as outlier using the Local Outlier Probability (LoO
 
 - **PropThreshold** (*double*, default: `0.8`) — Threshold to select a vertex. Vertex is selected if LoOP value is above threshold.
 - **KNearest** (*int*, default: `32`) — Number of neighbors used to compute LoOP.
+```
+
+---
+
+(filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal)=
+
+## Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)
+
+**Categories:** `Selection/by Attribute`
+
+**Plugin:** meshlab2.filter.cgal
+
+Select the points lying on sharp edges, from the shape of their Voronoi covariance.
+
+```{py:function} ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal(**params)
+:module: _meshlab
+
+Selects the points that lie on sharp edges, from the *Voronoi Covariance Measure* around them: on a smooth part its second eigenvalue is small, and across an edge it grows with the edge's external angle. The vertex selection is replaced.
+
+*Minimum Edge Angle* is the external angle, the turn of the surface across the edge, from which a point is selected: CGAL selects when $\alpha \ge \tfrac{2}{\sqrt{3}}\sqrt{t}$, so the threshold used is $t = \tfrac{3}{4}\alpha^2$. The radii are those of *Compute Point Cloud Normals by Voronoi Covariance*.
+
+The method of Mérigot, Ovsjanikov and Guibas, through CGAL's `compute_vcm` and `vcm_is_on_feature_edge`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.
+
+**References:**
+
+- Quentin Mérigot, Maks Ovsjanikov, Leonidas J. Guibas. **Voronoi-based curvature and feature estimation from point clouds**. *IEEE Transactions on Visualization and Computer Graphics* (2011). [DOI](https://doi.org/10.1109/TVCG.2010.261)
+
+**Parameters:**
+
+- **minimumAngle** (*double*, default: `26.5`) — In degrees: the external angle across an edge from which its points are selected. CGAL's example threshold, 0.16, is 26.5 degrees.
+- **offsetRadius** (*absperc*, default: `@pointSpacing5x`) — The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.
+- **convolutionRadius** (*absperc*, default: `@pointSpacing3x`) — The radius over which the cells' covariances are summed. Default: 3 times the point spacing.
 ```
 
 ---

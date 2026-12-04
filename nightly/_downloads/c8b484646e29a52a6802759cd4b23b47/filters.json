@@ -2,6 +2,72 @@
   "pluginId": "meshlab2.filter.cgal",
   "references": [
     {
+      "id": "cazals2005jets",
+      "type": "article-journal",
+      "title": "Estimating differential quantities using polynomial fitting of osculating jets",
+      "author": [
+        { "family": "Cazals", "given": "Frédéric" },
+        { "family": "Pouget", "given": "Marc" }
+      ],
+      "container-title": "Computer Aided Geometric Design",
+      "volume": "22",
+      "issue": "2",
+      "page": "121-146",
+      "issued": { "date-parts": [[2005]] },
+      "DOI": "10.1016/j.cagd.2004.09.004"
+    },
+    {
+      "id": "merigot2011voronoi",
+      "type": "article-journal",
+      "title": "Voronoi-based curvature and feature estimation from point clouds",
+      "author": [
+        { "family": "Mérigot", "given": "Quentin" },
+        { "family": "Ovsjanikov", "given": "Maks" },
+        { "family": "Guibas", "given": "Leonidas J." }
+      ],
+      "container-title": "IEEE Transactions on Visualization and Computer Graphics",
+      "volume": "17",
+      "issue": "6",
+      "page": "743-756",
+      "issued": { "date-parts": [[2011]] },
+      "DOI": "10.1109/TVCG.2010.261"
+    },
+    {
+      "id": "huang2009consolidation",
+      "type": "article-journal",
+      "title": "Consolidation of unorganized point clouds for surface reconstruction",
+      "author": [
+        { "family": "Huang", "given": "Hui" },
+        { "family": "Li", "given": "Dan" },
+        { "family": "Zhang", "given": "Hao" },
+        { "family": "Ascher", "given": "Uri" },
+        { "family": "Cohen-Or", "given": "Daniel" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "28",
+      "issue": "5",
+      "issued": { "date-parts": [[2009]] },
+      "DOI": "10.1145/1618452.1618522"
+    },
+    {
+      "id": "huang2013edge",
+      "type": "article-journal",
+      "title": "Edge-aware point set resampling",
+      "author": [
+        { "family": "Huang", "given": "Hui" },
+        { "family": "Wu", "given": "Shihao" },
+        { "family": "Gong", "given": "Minglun" },
+        { "family": "Cohen-Or", "given": "Daniel" },
+        { "family": "Ascher", "given": "Uri" },
+        { "family": "Zhang", "given": "Hao (Richard)" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "32",
+      "issue": "1",
+      "issued": { "date-parts": [[2013]] },
+      "DOI": "10.1145/2421636.2421645"
+    },
+    {
       "id": "portaneri2022alpha",
       "type": "article-journal",
       "title": "Alpha wrapping with an offset",
@@ -775,6 +841,365 @@
           ]
         }
       ]
+    },
+    {
+      "id": "smooth_point_cloud_by_jet_fitting_cgal",
+      "categories": [
+        "Geometry/Smoothing"
+      ],
+      "referenceIds": [
+        "cazals2005jets"
+      ],
+      "name": "Smooth Point Cloud by Jet Fitting (CGAL)",
+      "pythonName": "smooth_point_cloud_by_jet_fitting_cgal",
+      "shortDescription": "Move each point onto a smooth polynomial surface fitted to its nearest neighbors, reducing noise.",
+      "longDescriptionMarkdown": "Moves every point onto a *jet*, a polynomial height surface fitted to its nearest neighbors by least squares, which removes noise while following the shape's curvature. It needs no normals, and works on the vertices of a mesh too.\n\nMore *Neighbors* smooth over a larger area and remove more noise, and round off small features with it; the polynomial *Degree* sets how much curvature a jet can follow (2, a quadric, by default).\n\nThe method of Cazals and Pouget, through CGAL's `jet_smooth_point_set`, in parallel. The points keep their normals, which no longer match the moved positions: compute them again after. About 1.4 s for a million points.",
+      "tags": [
+        "point cloud",
+        "smoothing",
+        "denoise",
+        "jet",
+        "polynomial fitting",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "How many nearest neighbors each jet is fitted to: more smooth over a larger area. CGAL's suggestion for real scans is 24.",
+          "group": "main",
+          "type": "int",
+          "default": 24,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "degree",
+          "label": "Degree",
+          "help": "The degree of the fitted polynomial: 1 fits planes, 2 quadrics, which follow the surface's curvature.",
+          "group": "advanced",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 4
+        }
+      ],
+      "outputModifies": [
+        "VG"
+      ]
+    },
+    {
+      "id": "smooth_point_cloud_by_bilateral_projection_cgal",
+      "categories": [
+        "Geometry/Smoothing"
+      ],
+      "referenceIds": [
+        "huang2013edge"
+      ],
+      "name": "Smooth Point Cloud by Bilateral Projection (CGAL)",
+      "pythonName": "smooth_point_cloud_by_bilateral_projection_cgal",
+      "shortDescription": "Smooth a point cloud while keeping its sharp edges, projecting each point along its normal.",
+      "longDescriptionMarkdown": "Smooths a point cloud while keeping its sharp edges and corners: each point is projected onto a local surface whose neighbors are weighted by distance and by how much their normals differ, so points across an edge barely pull on each other. Positions and normals both change. It needs normals, oriented or not.\n\n*Neighbors* sets the area each projection looks at, *Sharpness Angle* how different two normals must be for the neighbor to be ignored (smaller keeps more edges), and *Iterations* how many projections are made.\n\nThe bilateral projection of Huang et al.'s edge-aware resampling, through CGAL's `bilateral_smooth_point_set`, in parallel. About 37 s for a million points with the defaults, growing with *Neighbors*; it can be canceled between iterations.",
+      "tags": [
+        "point cloud",
+        "smoothing",
+        "denoise",
+        "bilateral",
+        "feature preserving",
+        "sharp edges",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "How many nearest neighbors each projection looks at: more smooth more. CGAL's example uses 120.",
+          "group": "main",
+          "type": "int",
+          "default": 120,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "sharpnessAngle",
+          "label": "Sharpness Angle",
+          "help": "In degrees: neighbors whose normals differ by more than about this hardly count, so edges sharper than it are kept. Larger smooths more.",
+          "group": "main",
+          "type": "double",
+          "default": 30.0,
+          "min": 1.0,
+          "max": 90.0,
+          "decimals": 1
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many times the projection is applied.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_point_cloud_normals_by_jet_fitting_cgal",
+      "categories": [
+        "Attribute/Normal"
+      ],
+      "referenceIds": [
+        "cazals2005jets"
+      ],
+      "name": "Compute Point Cloud Normals by Jet Fitting (CGAL)",
+      "pythonName": "compute_point_cloud_normals_by_jet_fitting_cgal",
+      "shortDescription": "Estimate each point's normal from a polynomial surface fitted to its nearest neighbors.",
+      "longDescriptionMarkdown": "Estimates every point's normal from a *jet*, a polynomial surface fitted to its nearest neighbors, rather than a plane, as *Compute Point Cloud Normals (vcglib)* and *(Open3D)* do: on curved surfaces the normal follows the curvature better.\n\nThe normals CGAL computes have no consistent sign. Where the point already had a normal, the new one is turned to agree with it; otherwise it points either way, and the log says how many: run *Orient Point Cloud Normals* then.\n\nThe method of Cazals and Pouget, through CGAL's `jet_estimate_normals`, in parallel. About 1 s for a million points.",
+      "tags": [
+        "point cloud",
+        "normals",
+        "estimation",
+        "jet",
+        "polynomial fitting",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "How many nearest neighbors each jet is fitted to: more are steadier on noisy data and blur sharp edges.",
+          "group": "main",
+          "type": "int",
+          "default": 12,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "degree",
+          "label": "Degree",
+          "help": "The degree of the fitted polynomial: 1 fits planes, 2 quadrics.",
+          "group": "advanced",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 4
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_point_cloud_normals_by_voronoi_covariance_cgal",
+      "categories": [
+        "Attribute/Normal"
+      ],
+      "referenceIds": [
+        "merigot2011voronoi"
+      ],
+      "name": "Compute Point Cloud Normals by Voronoi Covariance (CGAL)",
+      "pythonName": "compute_point_cloud_normals_by_voronoi_covariance_cgal",
+      "shortDescription": "Estimate each point's normal from the covariance of the Voronoi cells around it, robustly to noise.",
+      "longDescriptionMarkdown": "Estimates every point's normal from the *Voronoi Covariance Measure*: the covariance of the points' Voronoi cells, cut to an offset of the cloud and averaged over a neighborhood. It is slower than the plane and jet fits, and more robust to noise.\n\n*Offset Radius* should exceed the noise; *Convolution Radius* is the neighborhood averaged over. Both default to multiples of the point spacing.\n\nThe normals have no consistent sign: where the point had a normal, the new one is turned to agree with it; otherwise run *Orient Point Cloud Normals*.\n\nThe method of Mérigot, Ovsjanikov and Guibas, through CGAL's `vcm_estimate_normals`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.",
+      "tags": [
+        "point cloud",
+        "normals",
+        "estimation",
+        "Voronoi",
+        "covariance",
+        "VCM",
+        "robust",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "offsetRadius",
+          "label": "Offset Radius",
+          "help": "The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing5x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "convolutionRadius",
+          "label": "Convolution Radius",
+          "help": "The radius over which the cells' covariances are summed. Default: 3 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "select_point_cloud_feature_edges_by_voronoi_covariance_cgal",
+      "categories": [
+        "Selection/by Attribute"
+      ],
+      "referenceIds": [
+        "merigot2011voronoi"
+      ],
+      "name": "Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)",
+      "pythonName": "select_point_cloud_feature_edges_by_voronoi_covariance_cgal",
+      "shortDescription": "Select the points lying on sharp edges, from the shape of their Voronoi covariance.",
+      "longDescriptionMarkdown": "Selects the points that lie on sharp edges, from the *Voronoi Covariance Measure* around them: on a smooth part its second eigenvalue is small, and across an edge it grows with the edge's external angle. The vertex selection is replaced.\n\n*Minimum Edge Angle* is the external angle, the turn of the surface across the edge, from which a point is selected: CGAL selects when $\\alpha \\ge \\tfrac{2}{\\sqrt{3}}\\sqrt{t}$, so the threshold used is $t = \\tfrac{3}{4}\\alpha^2$. The radii are those of *Compute Point Cloud Normals by Voronoi Covariance*.\n\nThe method of Mérigot, Ovsjanikov and Guibas, through CGAL's `compute_vcm` and `vcm_is_on_feature_edge`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.",
+      "tags": [
+        "point cloud",
+        "feature edges",
+        "sharp edges",
+        "creases",
+        "selection",
+        "Voronoi",
+        "VCM",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "minimumAngle",
+          "label": "Minimum Edge Angle",
+          "help": "In degrees: the external angle across an edge from which its points are selected. CGAL's example threshold, 0.16, is 26.5 degrees.",
+          "group": "main",
+          "type": "double",
+          "default": 26.5,
+          "min": 1.0,
+          "max": 120.0,
+          "decimals": 1
+        },
+        {
+          "id": "offsetRadius",
+          "label": "Offset Radius",
+          "help": "The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing5x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "convolutionRadius",
+          "label": "Convolution Radius",
+          "help": "The radius over which the cells' covariances are summed. Default: 3 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VS"
+      ]
+    },
+    {
+      "id": "sample_point_cloud_by_wlop_cgal",
+      "categories": [
+        "Creation/Sampling"
+      ],
+      "referenceIds": [
+        "huang2009consolidation"
+      ],
+      "name": "Sample Point Cloud by WLOP (CGAL)",
+      "pythonName": "sample_point_cloud_by_wlop_cgal",
+      "shortDescription": "Create a smaller, evenly spaced and denoised point cloud from the current one.",
+      "longDescriptionMarkdown": "Creates a new point cloud with a *Percentage* of the points of the current one, placed by *Weighted Locally Optimal Projection*: the new points are attracted to the input and repel each other, so they come out denoised and evenly spaced, unlike a thinning, which keeps input points as they are. Outliers and noise are reduced along the way.\n\n*Neighbor Radius* is the area each point is attracted from and repelled within: it should take in at least two rings of the output's points. Too small and the points are not regularized; too large and they shrink inward. CGAL's own default, 8 times the input's point spacing, is the default here.\n\nThe method of Huang et al., through CGAL's `wlop_simplify_and_regularize_point_set`, in parallel. About 4 s for a million points at 5%.",
+      "tags": [
+        "point cloud",
+        "simplification",
+        "resampling",
+        "denoise",
+        "regularize",
+        "WLOP",
+        "consolidation",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "wlop",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "percentage",
+          "label": "Percentage",
+          "help": "The share of the input's points the new cloud has, in percent.",
+          "group": "main",
+          "type": "double",
+          "default": 5.0,
+          "min": 0.1,
+          "max": 100.0,
+          "decimals": 2
+        },
+        {
+          "id": "neighborRadius",
+          "label": "Neighbor Radius",
+          "help": "The radius each point is attracted from and repelled within; it should take in two rings of output points. Default: 8 times the point spacing, CGAL's own default.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing8x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "uniformSampling",
+          "label": "Uniform Sampling",
+          "help": "Make the output evenly spaced whatever the input's density, at extra cost; off, denser parts of the input stay denser.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many projection steps are made. CGAL's default is 35.",
+          "group": "advanced",
+          "type": "int",
+          "default": 35,
+          "min": 1,
+          "max": 1000
+        }
+      ],
+      "outputModifies": []
     }
   ]
 }

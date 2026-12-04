@@ -98,8 +98,10 @@ int Document::loadMeshLabProject(const QString &filename)
             continue;
         }
         ++loadedMeshes;
-        if (meshCount() > meshesBefore)
-            idOfOrdinal[ordinal] = mesh(meshCount() - 1).meshId;
+        if (meshCount() > meshesBefore) {
+            idOfOrdinal[ordinal] = mesh(meshesBefore).meshId;
+            setMeshVisible(meshesBefore, projectMesh.visible);
+        }
     }
 
     if (!colmapModel.points.empty()) {
@@ -434,6 +436,8 @@ bool Document::saveMeshLabProject(
         xml.writeStartElement(QStringLiteral("MLMesh"));
         xml.writeAttribute(QStringLiteral("label"), entry.name);
         xml.writeAttribute(QStringLiteral("filename"), relPath);
+        if (!entry.visible)
+            xml.writeAttribute(QStringLiteral("visible"), QStringLiteral("0"));
 
         // Matrix
         xml.writeStartElement(QStringLiteral("MLMatrix44"));
