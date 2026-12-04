@@ -65,12 +65,20 @@ Its feature scale is an optional single band based on diffusion that
 excludes silhouettes. It integrates at the requested sample resolution.
 Kerber Gradient detects outliers separately on both axes, then excludes their
 union from the filters. It integrates on the rectangle and uses the foreground
-mask in its final height normalization. The CPU implementation uses sparse
-conjugate gradients with incomplete Cholesky preconditioning. Progress and
-cancellation checkpoints run during bilateral filtering, diffusion, Poisson
-assembly, and conjugate-gradient iterations. The factorization and plate
-construction report their stage before starting and check for cancellation
-before proceeding to the next stage.
+mask in its final height normalization. Both gradient methods minimize the
+discrete gradient error with sparse conjugate gradients.
+Weyrich uses incomplete Cholesky preconditioning. Kerber Gradient integrates
+over the whole rectangle with one fixed height and uses a geometric
+multigrid V-cycle. The cycle coarsens the regular grid, uses bilinear
+prolongation and transpose restriction, and reverses the order of its
+red-black Gauss-Seidel sweeps on the way back to the fine grid. Each coarse
+operator uses the free-boundary grid stencil. The coarsest system is solved
+directly. Replacing the preconditioner preserves Kerber Gradient's fine-grid
+equations and relative residual tolerance of \(10^{-7}\).
+Progress and cancellation checkpoints run during bilateral filtering,
+diffusion, Poisson assembly, and conjugate-gradient iterations. Preconditioner
+setup and plate construction report their stage before starting and check
+for cancellation before proceeding to the next stage.
 
 References
 
