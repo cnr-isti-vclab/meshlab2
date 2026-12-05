@@ -1,5 +1,7 @@
 # Bas-relief from a 3D view
 
+Completed 2026-12-04.
+
 The four filters create a new closed rectangular plate from the visible surface
 of the current triangle mesh. They share camera sampling and plate construction.
 The depth transformations are independent implementations of the papers.
@@ -67,14 +69,20 @@ Kerber Gradient detects outliers separately on both axes, then excludes their
 union from the filters. It integrates on the rectangle and uses the foreground
 mask in its final height normalization. Both gradient methods minimize the
 discrete gradient error with sparse conjugate gradients.
-Weyrich uses incomplete Cholesky preconditioning. Kerber Gradient integrates
-over the whole rectangle with one fixed height and uses a geometric
-multigrid V-cycle. The cycle coarsens the regular grid, uses bilinear
-prolongation and transpose restriction, and reverses the order of its
-red-black Gauss-Seidel sweeps on the way back to the fine grid. Each coarse
-operator uses the free-boundary grid stencil. The coarsest system is solved
-directly. Replacing the preconditioner preserves Kerber Gradient's fine-grid
-equations and relative residual tolerance of \(10^{-7}\).
+Both use a geometric multigrid V-cycle with bilinear prolongation,
+transpose restriction, and reversed red-black Gauss-Seidel sweeps on the way
+back to the fine grid. The outer boundary stays free and the relative
+residual tolerance stays at \(10^{-7}\). Kerber Gradient, Weyrich with a
+receding background, and a fully covered grid use one fixed reference height.
+When Weyrich fixes a background, its samples stay fixed on the fine grid and
+a coarse cell is free only if all samples in its fine block are free.
+This keeps holes and gaps constrained during coarse correction. Thin
+foreground features are still represented and smoothed on the finer grids.
+The coarsest system is solved directly.
+On the larger grids, MeshLab runs independent rows of each color through
+its shared worker pool. A color completes before the next begins.
+Restriction also groups rows by the coarse rows they write, and prolongation
+writes independent fine rows. Small levels run inline.
 Progress and cancellation checkpoints run during bilateral filtering,
 diffusion, Poisson assembly, and conjugate-gradient iterations. Preconditioner
 setup and plate construction report their stage before starting and check
@@ -85,3 +93,10 @@ References
 - [Cignoni et al., Computer-Assisted Generation of Bas- and High-Reliefs](https://doi.org/10.1080/10867651.1997.10487476)
 - [Weyrich et al., Digital Bas-Relief from 3D Scenes](https://doi.org/10.1145/1276377.1276417)
 - [Kerber et al., Real-time Generation of Digital Bas-Reliefs](https://doi.org/10.3722/cadaps.2010.465-478)
+
+
+## Archive move
+
+| Current | Target | Evidence | Verdict |
+|---|---|---|---|
+| `docs/design/bas_relief.md` | `docs/design/history/bas_relief.md` | One 93-line document, an unused destination, and one incoming vocabulary link | Archive one document, update the vocabulary link, and add one History index entry |

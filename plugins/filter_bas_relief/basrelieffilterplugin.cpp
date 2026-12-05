@@ -3,6 +3,7 @@
 #include "document.h"
 #include "filterparam.h"
 #include "meshfilterpluginmanager.h"
+#include "parallelfor.h"
 #include "softdepthbuffer.h"
 #include "viewtrackball.h"
 
@@ -66,6 +67,14 @@ float farthestSurfaceDepth(const VCGMesh &mesh, const QMatrix4x4 &viewFromLocal)
         }
     }
     return far;
+}
+
+// Run independent multigrid row ranges on the shared worker pool.
+void runReliefRows(int count, int grain, const vcg::RegularGridMultigrid::RowTask &task)
+{
+    parallelFor(size_t(count), [&](size_t first, size_t last) {
+        task(int(first), int(last));
+    }, size_t(grain));
 }
 
 // Projective depth z/w is already affine in screen coordinates. Clip before
@@ -236,14 +245,15 @@ public:
             heights = Relief::Weyrich(grid, heights, foreground, number("compression"),
                                       number("silhouetteThreshold"), number("silhouetteStep"),
                                       params.getBool(QStringLiteral("flatBackground")),
-                                      number("fineDetailGain"), params.getInt(QStringLiteral("diffusionIterations")), cb);
+                                      number("fineDetailGain"), params.getInt(QStringLiteral("diffusionIterations")),
+                                      cb, runReliefRows);
         } else if (filterId == kKerberRange) {
             heights = Relief::KerberRange(grid, heights, foreground, number("spatialSigma"), number("rangeSigma"),
                                           params.getInt(QStringLiteral("diffusionIterations")),
                                           number("baseCompression"), number("fineDetailGain"), cb);
         } else if (filterId == kKerberGradient) {
             heights = Relief::KerberGradient(grid, heights, foreground, number("spatialSigma"), number("rangeSigma"),
-                                             number("outlierTolerance"), number("baseCompression"), cb);
+                                             number("outlierTolerance"), number("baseCompression"), cb, runReliefRows);
         }
 
         const bool kerber = filterId == kKerberRange || filterId == kKerberGradient;
