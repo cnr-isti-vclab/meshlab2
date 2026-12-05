@@ -199,6 +199,13 @@ stored state, rather than provenance: a generated layer becomes Saved when writt
 glTF and GLB geometry readers validate each accessor against its declared buffer view and
 the backing buffer before reading. The last element must fit in the view, with no trailing
 stride padding required. A primitive with an invalid explicit index accessor is skipped.
+The scene walk rejects cycles on its active path and hierarchies deeper than 128 nodes.
+
+The E57 importer checks spherical image metadata before generating pinhole rasters.
+It limits the output side to 16,384 pixels and the total output per panorama to
+128 Mi pixels or eight times the decoded source pixel count, whichever is smaller.
+A panorama that exceeds the limits or cannot be allocated is skipped with a warning.
+Its point cloud and other images can still be imported.
 
 `Document::loadRasterImage()`: loads a `QImage`, creates a `RasterEntry` with an RGBA `RasterPlane`, appends the raster layer, makes it current, and emits raster/current-layer signals. Ordinary image loads do not synthesize a calibrated camera; callers such as snapshot capture can pass a `CameraShot` through `addRasterImage(...)`, and raster-mode mesh projection is enabled only when that shot is valid.
 
