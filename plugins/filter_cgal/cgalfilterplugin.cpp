@@ -26,6 +26,9 @@
 #include <CGAL/poisson_eliminate.h>
 #include <CGAL/remove_outliers.h>
 #include <CGAL/scanline_orient_normals.h>
+#include <CGAL/Shape_detection/Efficient_RANSAC.h>
+#include <CGAL/linear_least_squares_fitting_3.h>
+#include <CGAL/structure_point_set.h>
 #include <CGAL/compute_average_spacing.h>
 #include <CGAL/jet_estimate_normals.h>
 #include <CGAL/jet_smooth_point_set.h>
@@ -85,6 +88,8 @@ constexpr QLatin1StringView kFilterOutliers("select_point_cloud_outliers_by_neig
 constexpr QLatin1StringView kFilterClusters("compute_point_cloud_clusters_cgal");
 constexpr QLatin1StringView kFilterRefine("refine_point_cloud_near_edges_cgal");
 constexpr QLatin1StringView kFilterScanlines("orient_point_cloud_normals_by_scanlines_cgal");
+constexpr QLatin1StringView kFilterPlanes("compute_point_cloud_planes_by_efficient_ransac_cgal");
+constexpr QLatin1StringView kFilterStructure("sample_point_cloud_by_plane_structuring_cgal");
 using Mask = vcg::tri::io::Mask;
 using Kernel = CGAL::Exact_predicates_inexact_constructions_kernel;
 using CgalPoint = Kernel::Point_3;
@@ -1939,6 +1944,143 @@ MeshFilterRunResult runScanlines(const FilterParams &, Document &doc)
     return success(info, -1);
 }
 
+// Efficient RANSAC (Schnabel, Wahl and Klein) for planes: each point's plane, numbered from 0, or -1
+// for none, as the scalar `plane`. RANSAC draws from CGAL's default generator, which is seeded from
+// the filter's randomSeed so that a run can be repeated.
+MeshFilterRunResult runPlanes(const FilterParams &params, Document &doc)
+{
+    const int meshIndex = doc.currentMeshIndex();
+    if (meshIndex >= 0 && meshIndex < doc.meshCount() && !(doc.mesh(meshIndex).ioMask & Mask::IOM_VERTNORMAL))
+        return fail(QObject::tr("'%1' has no normals: plane detection needs them, oriented or not. Compute them first.")
+                        .arg(doc.mesh(meshIndex).name));
+    const double distance = params.getDouble(QStringLiteral("distance"));
+    const double connection = params.getDouble(QStringLiteral("connectionDistance"));
+    const double minimumShare = params.getDouble(QStringLiteral("minimumPercentage"));
+    const double angle = params.getDouble(QStringLiteral("maximumAngle"));
+    const unsigned int seed = params.getRandomSeed().value;
+    if (!(distance > 0) || !(connection > 0))
+        return fail(QObject::tr("The distances must be positive."));
+    std::vector<int> plane;
+    std::size_t planes = 0;
+    return runPointSet(doc, QObject::tr("Compute Point Cloud Planes by Efficient RANSAC"), "Detecting planes", 3,
+        [&](std::vector<OrientedPoint> &points, const Progress &) {
+            using Traits = CGAL::Shape_detection::Efficient_RANSAC_traits<Kernel, std::vector<OrientedPoint>,
+                                                                          OrientedPointMap, OrientedNormalMap>;
+            using Ransac = CGAL::Shape_detection::Efficient_RANSAC<Traits>;
+            CGAL::get_default_random() = CGAL::Random(seed);
+            Ransac ransac;
+            ransac.set_input(points);
+            ransac.template add_shape_factory<CGAL::Shape_detection::Plane<Traits>>();
+            typename Ransac::Parameters p;
+            p.epsilon = distance;
+            p.cluster_epsilon = connection;
+            p.min_points = std::max<std::size_t>(3, std::size_t(points.size() * minimumShare / 100));
+            p.normal_threshold = std::cos(angle * M_PI / 180);
+            ransac.detect(p);
+            // The input range is not reordered: a shape's indices are positions in `points`.
+            plane.assign(points.size(), -1);
+            for (const auto &shape : ransac.shapes()) {
+                for (std::size_t i : shape->indices_of_assigned_points())
+                    plane[i] = int(planes);
+                ++planes;
+            }
+            return QString();
+        },
+        [&](Document::MeshEntry &entry, int meshIndex, std::vector<OrientedPoint> &points) {
+            std::size_t assigned = 0;
+            for (std::size_t i = 0; i < points.size(); ++i) {
+                entry.mesh.vert[std::get<2>(points[i])].Q() = float(plane[i]);
+                assigned += plane[i] >= 0;
+            }
+            entry.ioMask |= Mask::IOM_VERTQUALITY;
+            doc.markMeshGeometryChanged(meshIndex, QObject::tr("Detected the planes of '%1'").arg(entry.name));
+            MeshFilterRunResult result = success({ QObject::tr("Found %1 plane(s), holding %2 of %3 points; each point's plane, "
+                                                               "numbered from 0, or -1 for none, is the scalar `plane`.")
+                                                       .arg(planes).arg(assigned).arg(points.size()) }, -1);
+            result.visualizationHints.push_back({ meshIndex, MeshFilterVisualizationAttribute::VertexQuality });
+            result.outputValues["planes"] = qlonglong(planes);
+            result.outputValues["assigned"] = qlonglong(assigned);
+            return result;
+        });
+}
+
+// Point set structuring (Lafarge and Alliez) from the scalar `plane` the detection wrote: each
+// plane refitted by least squares to its points, then CGAL resamples the planar parts on a grid, the
+// creases between two planes along their intersection and the corners at three, into a new layer.
+MeshFilterRunResult runStructure(const FilterParams &params, Document &doc)
+{
+    const int meshIndex = doc.currentMeshIndex();
+    if (meshIndex < 0 || meshIndex >= doc.meshCount())
+        return fail(QObject::tr("No current mesh selected."));
+    Document::MeshEntry &entry = doc.mesh(meshIndex);
+    if (!(entry.ioMask & Mask::IOM_VERTNORMAL))
+        return fail(QObject::tr("'%1' has no normals: compute them first.").arg(entry.name));
+    MeshScalars::VertexField label = MeshScalars::vertexField(entry.mesh, MeshScalars::currentName(entry, MeshScalars::Element::Vertex),
+                                                              QStringLiteral("plane"));
+    if (!label.present)
+        return fail(QObject::tr("'%1' has no scalar `plane`: run Compute Point Cloud Planes by Efficient RANSAC first.").arg(entry.name));
+    const double epsilon = params.getDouble(QStringLiteral("spacing"));
+    if (!(epsilon > 0))
+        return fail(QObject::tr("The spacing must be positive."));
+    std::vector<OrientedPoint> points = collectOrientedPoints(entry.mesh);
+    std::vector<int> index(points.size());
+    int planeCount = 0;
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        index[i] = int(std::lround(label(entry.mesh.vert[std::get<2>(points[i])])));
+        planeCount = std::max(planeCount, index[i] + 1);
+    }
+    if (planeCount == 0)
+        return fail(QObject::tr("No point of '%1' is on a plane.").arg(entry.name));
+    std::vector<std::vector<CgalPoint>> members(static_cast<std::size_t>(planeCount));
+    for (std::size_t i = 0; i < points.size(); ++i)
+        if (index[i] >= 0)
+            members[std::size_t(index[i])].push_back(std::get<0>(points[i]));
+    std::vector<Kernel::Plane_3> planes(static_cast<std::size_t>(planeCount));
+    for (std::size_t k = 0; k < planes.size(); ++k)
+        if (members[k].size() >= 3)
+            CGAL::linear_least_squares_fitting_3(members[k].begin(), members[k].end(), planes[k], CGAL::Dimension_tag<0>());
+        else
+            for (int &j : index)
+                if (j == int(k))
+                    j = -1; // too few to fit: left out of the structure
+    doc.beginFilterProgress(QObject::tr("Sample Point Cloud by Plane Structuring"));
+    std::vector<std::pair<CgalPoint, CgalVector>> structured;
+    try {
+        CGAL::structure_point_set(points, planes, std::back_inserter(structured), epsilon,
+            CGAL::parameters::point_map(OrientedPointMap()).normal_map(OrientedNormalMap())
+                .plane_index_map(CGAL::make_property_map(index)));
+    } catch (const std::exception &e) {
+        const QString message = QObject::tr("CGAL failed: %1").arg(QString::fromLocal8Bit(e.what()));
+        doc.finishFilterProgress(false, message);
+        return fail(message);
+    }
+    if (structured.empty()) {
+        doc.finishFilterProgress(false, QString());
+        return fail(QObject::tr("Structuring produced no points."));
+    }
+    VCGMesh out;
+    vcg::tri::Allocator<VCGMesh>::AddVertices(out, structured.size());
+    for (std::size_t i = 0; i < structured.size(); ++i) {
+        const CgalPoint &q = structured[i].first;
+        const CgalVector &n = structured[i].second;
+        out.vert[i].P() = vcg::Point3f(float(q.x()), float(q.y()), float(q.z()));
+        out.vert[i].N() = vcg::Point3f(float(n.x()), float(n.y()), float(n.z()));
+    }
+    vcg::tri::UpdateBounding<VCGMesh>::Box(out);
+    const QString source = entry.name;
+    const int index2 = doc.addMesh(out, QString(), Mask::IOM_VERTCOORD | Mask::IOM_VERTNORMAL);
+    if (index2 < 0) {
+        doc.finishFilterProgress(false, QString());
+        return fail(QObject::tr("Failed to add the structured points to the document."));
+    }
+    doc.setMeshTransform(index2, doc.meshTransform(meshIndex), QString());
+    doc.finishFilterProgress(true, QObject::tr("Structured the points."));
+    MeshFilterRunResult result = success({ QObject::tr("Structured %1 points of '%2' on %3 plane(s) into %4 points.")
+                                               .arg(points.size()).arg(source).arg(planeCount).arg(structured.size()) }, index2);
+    result.sourceMeshIndices.push_back(meshIndex);
+    return result;
+}
+
 } // namespace
 
 QString CgalFilterPlugin::pluginId() const
@@ -2000,6 +2142,10 @@ MeshFilterRunResult CgalFilterPlugin::runFilter(
         return runRefine(params, doc);
     if (filterId == QString::fromLatin1(kFilterScanlines))
         return runScanlines(params, doc);
+    if (filterId == QString::fromLatin1(kFilterPlanes))
+        return runPlanes(params, doc);
+    if (filterId == QString::fromLatin1(kFilterStructure))
+        return runStructure(params, doc);
     if (filterId != QString::fromLatin1(kFilterAlphaWrap))
         return fail(QObject::tr("Unknown filter id: %1").arg(filterId));
 

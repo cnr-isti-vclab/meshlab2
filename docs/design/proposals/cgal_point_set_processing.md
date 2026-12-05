@@ -3,7 +3,8 @@
 Which algorithms of CGAL's [Point Set Processing](https://doc.cgal.org/latest/Point_set_processing_3/index.html)
 package become MeshLab filters, in what order, under which names, and the framework support
 they share. **Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the `@pointSpacing`
-token implemented 2026-12-03, stage 2 on 2026-12-04 (below); stage 3 not.**
+token implemented 2026-12-03, stage 2 on 2026-12-04, stage 3's planes and structuring on 2026-12-05
+(below); OpenGR approved and waiting on its submodule.**
 
 See also: [Vocabulary](../vocabulary.md), [Adding a Filter](../adding_a_filter.md),
 [LAS/LAZ Support](las_support.md), [Named Scalars](scalar_fields.md).
@@ -186,10 +187,62 @@ What changed from the plan:
 
 ## Stage 3
 
-*Detect Planes in Point Cloud (CGAL)* (`Efficient_RANSAC` from Shape Detection, planes as a
-per-point index), then *Structure Point Cloud by Planes (CGAL)* on its output. OpenGR's
-Super4PCS as *Align Layer to Reference by Super4PCS (OpenGR)*, after a dependency evaluation
-(licence, vcpkg port, build friction).
+### Planes and structuring (implemented 2026-12-05)
+
+- ***Compute Point Cloud Planes by Efficient RANSAC (CGAL)*** (Schnabel, Wahl and Klein, through
+  `Shape_detection::Efficient_RANSAC` with the plane factory) writes each point's plane, numbered
+  from 0, or -1 for none, as the scalar `plane`. Its lengths default to the point spacing (distance)
+  and three times it (connection); the minimum plane is a percentage of the cloud; RANSAC draws from
+  CGAL's default generator, which the filter seeds from `randomSeed`. The plane index is an integer
+  label carried in a float scalar, as `cluster` is (stage 2); how MeshLab represents such labels is
+  being decided separately, and both move with it.
+- ***Sample Point Cloud by Plane Structuring (CGAL)*** (Lafarge and Alliez, `structure_point_set`)
+  reads that scalar, refits each plane to its points by least squares (a plane of fewer than three
+  points is left out) and writes the structured points to a new layer. The two filters are
+  independent: structuring takes any `plane` scalar, not CGAL's shape objects. The vocabulary has no
+  `Structure` verb, and the result is a new sampling, so the name is *Sample … by Plane Structuring*;
+  the plan's *Detect Planes* became *Compute … Planes* for the same reason (no `Detect`).
+
+Measured by `FilterTests::cgalPointSetProcessingStage3` on a box [-1, 1]³ of 12,000 points with
+noise of 0.005 along the normals, beside a sphere of 2000 points: six planes, 11,946 of the box's
+points under their face's label, none of the sphere's on a plane, and the same labels from the same
+seed. Structuring puts the box's points within 0.0006 of its faces, 372 points exactly on its edges
+and points exactly on 7 of its 8 corners: CGAL builds corners from triples of adjacent planes and
+missed one, whose nearest point is 0.038 away, under the spacing (0.044). The sphere's 2000 points,
+on no plane, are kept as they were. Structuring is in the smoke sweep's `expectedRefusals()`: no rung
+carries a `plane` scalar.
+
+### OpenGR (Super4PCS): approved 2026-12-05, waiting on the submodule
+
+OpenGR ([STORM-IRIT/OpenGR](https://github.com/STORM-IRIT/OpenGR), Apache-2.0) is the library of
+4PCS and Super4PCS (Mellado, Aiger and Mitra), global registration with no initial guess.
+Evaluated from its documentation, 2026-12-05:
+
+| | |
+|---|---|
+| Licence | Apache-2.0 |
+| Form | header-only since v1.2 (`gr::algo`); Eigen required, which vcpkg already gives; Boost.Filesystem optional, for its own I/O, not needed |
+| Packaging | no vcpkg port in our checkout; a CMake package after installation; as a header-only tree, a submodule under `external/` and an include path are enough |
+| Maintenance | the documentation stops at v1.2 (2020); 561 commits on `master`, 25 open issues |
+| CGAL wrapper | `CGAL/OpenGR/compute_registration_transformation.h`, already installed: samples, accuracy, maximum normal deviation, overlap, time limit |
+
+Using it **directly** rather than through CGAL's wrapper gives what the wrapper leaves out: the
+choice of 4PCS or Super4PCS, the maximum color difference, and the score (LCP) of the result, which
+MeshLab can report and an alignment test can check. Proposed first filters, beside the Open3D ones:
+
+- *Align Layer to Reference by Super4PCS (OpenGR)*, one layer onto another, with *4PCS* as an
+  option; parameters as OpenGR names them: overlap (0 to 1, default 0.2), accuracy (a length,
+  `@pointSpacing`-relative), samples (200), maximum normal angle (90°), maximum color difference,
+  time limit. The matrix goes to the layer as the other alignment filters' does.
+- *Align Sets by Super4PCS (OpenGR)*, the visibility-set form, as *Align Sets by RANSAC Feature
+  Matching (Open3D)* has.
+
+Tested on the range maps of `.reference/meshlab/sample/rangemaps` (the alignment tests' data):
+one scan moved far off, Super4PCS should bring it back within the accuracy of the ICP filters.
+
+**Needed first: the submodule**, which is the maintainer's to add (for example
+`git submodule add https://github.com/STORM-IRIT/OpenGR external/opengr`), pinned to a commit
+of `master`. Its Eigen expectations against vcpkg's Eigen are checked when it builds.
 
 ## The `@pointSpacing` token
 

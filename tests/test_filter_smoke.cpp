@@ -367,6 +367,7 @@ const QHash<QString, QString> &expectedRefusals()
         // Needs principal curvature directions, which no rung stores: another filter computes them.
         {QStringLiteral("transfer_curvature_directions_from_vertex_to_face"), QStringLiteral("needs vertex curvature directions (FilterTests::principalCurvatureDirectionsPerFaceAndTransfers drives it)")},
         {QStringLiteral("transfer_curvature_directions_from_face_to_vertex"), QStringLiteral("needs face curvature directions (FilterTests::principalCurvatureDirectionsPerFaceAndTransfers drives it)")},
+        {QStringLiteral("sample_point_cloud_by_plane_structuring_cgal"), QStringLiteral("needs the vertex scalar `plane`, which Compute Point Cloud Planes by Efficient RANSAC writes and no rung carries (FilterTests::cgalPointSetProcessingStage3 drives it)")},
         {QStringLiteral("colorize_texture_by_principal_directions_line_integral_convolution"), QStringLiteral("needs curvature directions and texture coordinates together (FilterTests::textureSignalProcessingColorizesByPrincipalDirections drives it)")},
 
         // Needs a parameter no default can give.
