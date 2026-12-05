@@ -31,6 +31,10 @@ constexpr int kErrSaveUnsupportedFormat = -1000;
 constexpr int kErrSaveNoPoints = -1001;
 constexpr int kErrSaveWriteFailed = -1002;
 constexpr int kErrLoadLibrary = -5;
+constexpr int kMaxPanoramaViewSide = 16384;
+constexpr double kMaxPanoramaOutputPixels = 128.0 * 1024 * 1024; // 512 MiB of ARGB32 per panorama
+// Perspective resampling of the tilted band in the importer test needs 4.7x.
+constexpr double kMaxPanoramaPixelExpansion = 8.0;
 // What the scalar read from a point's intensity is called, and the one written back to it.
 constexpr auto kIntensity = "intensity";
 
@@ -107,13 +111,23 @@ vcg::Shot<float> pinholeShot(const vcg::Matrix33d &worldToCamera, const vcg::Poi
 std::vector<MeshIORaster> panoramaViews(const QImage &panorama, const QString &name, const vcg::Matrix33d &imageRotation,
     const vcg::Point3d &centre, const vcg::Point3d &up, double pixelWidth, double pixelHeight)
 {
+    if (!std::isfinite(pixelWidth) || !std::isfinite(pixelHeight)
+        || pixelWidth <= 0.0 || pixelHeight <= 0.0
+        || pixelWidth > 2 * M_PI || pixelHeight > M_PI)
+        return {};
     const QImage source = panorama.convertToFormat(QImage::Format_ARGB32);
+    if (source.isNull())
+        return {};
     const int W = source.width(), H = source.height();
+    const double turn = W * pixelWidth, band = H * pixelHeight;
+    // Allow one pixel of rounding in the reported coverage. This also caps
+    // the number of views before the angular span is converted to a count.
+    if (turn - pixelWidth > 2 * M_PI || band - pixelHeight > M_PI)
+        return {};
     const vcg::Point3d forward0 = imageRotation.GetColumn(1);
     const double bandPitch = std::asin(std::clamp(forward0 * up, -1.0, 1.0));
     const vcg::Point3d heading = (forward0 - up * (forward0 * up)).Normalize();
     const vcg::Point3d side = heading ^ up;   // azimuth 0, with heading at 90 degrees
-    const double turn = W * pixelWidth, band = H * pixelHeight;
     const bool fullTurn = turn > 2 * M_PI - 2 * pixelWidth;
     // The views' axes (forward, right). A sphere, or nearly, is the six faces of a cube, which
     // tile it exactly; a band is one row of views as wide as 90 degrees at most, each tall enough
@@ -138,12 +152,21 @@ std::vector<MeshIORaster> panoramaViews(const QImage &panorama, const QString &n
             level(M_PI / 2 + turn / 2 - (c + 0.5) * hfov, bandPitch);
     }
     const double focalPx = 1.0 / std::min(pixelWidth, pixelHeight);
-    const int w = int(std::lround(2 * focalPx * std::tan(hfov / 2)));
-    const int h = int(std::lround(2 * focalPx * std::tan(vfov / 2)));
+    const double width = std::round(2 * focalPx * std::tan(hfov / 2));
+    const double height = std::round(2 * focalPx * std::tan(vfov / 2));
+    // Check dimensions in floating point before narrowing or allocating. The
+    // source-relative limit avoids amplifying a small panorama into huge rasters.
+    const double pixelBudget = std::min(kMaxPanoramaOutputPixels, kMaxPanoramaPixelExpansion * W * H);
+    if (!(width >= 1.0 && width <= kMaxPanoramaViewSide
+          && height >= 1.0 && height <= kMaxPanoramaViewSide)
+        || width * height * double(axes.size()) > pixelBudget)
+        return {};
+    const int w = int(width), h = int(height);
 
     // Bilinear sample at a continuous panorama coordinate (pixel k spans [k, k + 1)).
     auto sample = [&](double col, double row) -> QRgb {
-        if (row < 0 || row >= H || (!fullTurn && (col < 0 || col >= W)))
+        if (!std::isfinite(col) || !std::isfinite(row)
+            || row < 0 || row >= H || (!fullTurn && (col < 0 || col >= W)))
             return qRgba(0, 0, 0, 0);
         const double x = col - 0.5, y = std::clamp(row - 0.5, 0.0, H - 1.0);
         const int x0 = int(std::floor(x)), y0 = int(y), y1 = std::min(y0 + 1, H - 1);
@@ -164,6 +187,8 @@ std::vector<MeshIORaster> panoramaViews(const QImage &panorama, const QString &n
     for (const auto &[forward, right] : axes) {
         const vcg::Point3d down = forward ^ right;
         QImage image(w, h, QImage::Format_ARGB32);
+        if (image.isNull())
+            return {};
         for (int j = 0; j < h; ++j) {
             QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(j));
             for (int i = 0; i < w; ++i) {
@@ -467,6 +492,11 @@ public:
                     std::vector<MeshIORaster> views = panoramaViews(image, name, rotation(header.pose.rotation),
                         translation(header.pose.translation) - origin, scanRotation.GetColumn(2),
                         sphere.pixelWidth, sphere.pixelHeight);
+                    if (views.empty()) {
+                        warnings << QObject::tr("E57 panorama '%1' was skipped: could not create pinhole views within the image limits.")
+                                        .arg(name);
+                        continue;
+                    }
                     std::move(views.begin(), views.end(), std::back_inserter(rasters));
                     continue;
                 }

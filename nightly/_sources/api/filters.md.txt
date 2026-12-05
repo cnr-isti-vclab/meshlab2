@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 449 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 451 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -2093,6 +2093,40 @@ Through CGAL's `cluster_point_set`.
 **Parameters:**
 
 - **neighborRadius** (*absperc*, default: `@pointSpacing3x`) — Points closer than this are in the same cluster. Default: 3 times the point spacing.
+```
+
+---
+
+(filter-compute-point-cloud-planes-by-efficient-ransac-cgal)=
+
+## Compute Point Cloud Planes by Efficient RANSAC (CGAL)
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.cgal
+
+Find the planar parts of a point cloud, numbering each point's plane in a vertex scalar.
+
+```{py:function} ms.compute_point_cloud_planes_by_efficient_ransac_cgal(**params)
+:module: _meshlab
+
+Finds the planes a point cloud is made of, such as the walls, floors and roofs of a building or the faces of a machined part, and writes each point's plane, numbered from 0, as the vertex scalar `plane`; a point on no plane gets -1. *Sample Point Cloud by Plane Structuring (CGAL)* builds on it.
+
+A plane is kept when at least *Minimum Percentage* of the points lie within *Distance* of it, with normals within *Maximum Angle* of its own, and connected to each other within *Connection Distance*. Planes are found from random samples (RANSAC), so *Random seed* decides the result; it needs normals, oriented or not.
+
+The method of Schnabel, Wahl and Klein, through CGAL's `Shape_detection::Efficient_RANSAC`.
+
+**References:**
+
+- Ruwen Schnabel, Roland Wahl, Reinhard Klein. **Efficient RANSAC for Point-Cloud Shape Detection**. *Computer Graphics Forum* (2007). [DOI](https://doi.org/10.1111/j.1467-8659.2007.01016.x)
+
+**Parameters:**
+
+- **distance** (*absperc*, default: `@pointSpacing`) — How far a point may be from a plane and still belong to it: about the noise. Default: the point spacing.
+- **connectionDistance** (*absperc*, default: `@pointSpacing3x`) — A plane's points must be connected within this distance, so that two coplanar walls apart are two planes. Default: 3 times the point spacing.
+- **maximumAngle** (*double*, default: `25.8`) — In degrees: how far a point's normal may turn from the plane's. 25.8 is CGAL's default threshold, a cosine of 0.9.
+- **minimumPercentage** (*double*, default: `1.0`) — The smallest plane kept, as a share of the cloud's points, in percent. CGAL's default is 1.
+- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value makes the planes exactly reproducible.
 ```
 
 ---
@@ -4422,6 +4456,36 @@ The bounding box is recursively partitioned in a octree style, center of bbox ar
 
 - **CellSize** (*absperc*, default: `@bboxDiag01`) — Subdivision threshold. Smaller values generate denser samples.
 - **Offset** (*absperc*, default: `0.0`) — Offset distance applied to the projected samples.
+```
+
+---
+
+(filter-sample-point-cloud-by-plane-structuring-cgal)=
+
+## Sample Point Cloud by Plane Structuring (CGAL)
+
+**Categories:** `Creation/Sampling`
+
+**Plugin:** meshlab2.filter.cgal
+
+Resample the planar parts of a point cloud noise-free, with exact creases and corners where planes meet.
+
+```{py:function} ms.sample_point_cloud_by_plane_structuring_cgal(**params)
+:module: _meshlab
+
+Rebuilds the planar parts of a point cloud as a new, clean one: the points of each plane are replaced by points on a regular grid, the creases where two planes meet are resampled along their exact intersection line, and the corners where three meet are put at their exact intersection. Buildings, rooms and machined parts come out with sharp, straight edges, which a surface reconstruction then keeps.
+
+It reads the scalar `plane` that *Compute Point Cloud Planes by Efficient RANSAC (CGAL)* writes, refits each plane to its points by least squares, and needs normals. Points on no plane are kept as they are where they are not near one. *Spacing* is the grid's: the planes are sampled at about this distance, the creases at twice it.
+
+The point set structuring of Lafarge and Alliez, through CGAL's `structure_point_set`. A new layer holds the result, positions and normals only.
+
+**References:**
+
+- Florent Lafarge, Pierre Alliez. **Surface Reconstruction through Point Set Structuring**. *Computer Graphics Forum* (2013). [DOI](https://doi.org/10.1111/cgf.12042)
+
+**Parameters:**
+
+- **spacing** (*absperc*, default: `@pointSpacing`) — The grid the planes are resampled on; the creases are sampled at twice it. Default: the point spacing.
 ```
 
 ---

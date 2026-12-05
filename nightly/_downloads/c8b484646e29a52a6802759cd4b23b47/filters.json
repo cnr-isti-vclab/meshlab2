@@ -2,6 +2,37 @@
   "pluginId": "meshlab2.filter.cgal",
   "references": [
     {
+      "id": "schnabel2007efficient",
+      "type": "article-journal",
+      "title": "Efficient RANSAC for Point-Cloud Shape Detection",
+      "author": [
+        { "family": "Schnabel", "given": "Ruwen" },
+        { "family": "Wahl", "given": "Roland" },
+        { "family": "Klein", "given": "Reinhard" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "26",
+      "issue": "2",
+      "page": "214-226",
+      "issued": { "date-parts": [[2007]] },
+      "DOI": "10.1111/j.1467-8659.2007.01016.x"
+    },
+    {
+      "id": "lafarge2013surface",
+      "type": "article-journal",
+      "title": "Surface Reconstruction through Point Set Structuring",
+      "author": [
+        { "family": "Lafarge", "given": "Florent" },
+        { "family": "Alliez", "given": "Pierre" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "32",
+      "issue": "2",
+      "page": "225-234",
+      "issued": { "date-parts": [[2013]] },
+      "DOI": "10.1111/cgf.12042"
+    },
+    {
       "id": "pauly2002efficient",
       "type": "paper-conference",
       "title": "Efficient simplification of point-sampled surfaces",
@@ -1582,6 +1613,138 @@
       "outputModifies": [
         "VN"
       ]
+    },
+    {
+      "id": "compute_point_cloud_planes_by_efficient_ransac_cgal",
+      "categories": [
+        "Attribute/Scalar"
+      ],
+      "referenceIds": [
+        "schnabel2007efficient"
+      ],
+      "name": "Compute Point Cloud Planes by Efficient RANSAC (CGAL)",
+      "pythonName": "compute_point_cloud_planes_by_efficient_ransac_cgal",
+      "shortDescription": "Find the planar parts of a point cloud, numbering each point's plane in a vertex scalar.",
+      "longDescriptionMarkdown": "Finds the planes a point cloud is made of, such as the walls, floors and roofs of a building or the faces of a machined part, and writes each point's plane, numbered from 0, as the vertex scalar `plane`; a point on no plane gets -1. *Sample Point Cloud by Plane Structuring (CGAL)* builds on it.\n\nA plane is kept when at least *Minimum Percentage* of the points lie within *Distance* of it, with normals within *Maximum Angle* of its own, and connected to each other within *Connection Distance*. Planes are found from random samples (RANSAC), so *Random seed* decides the result; it needs normals, oriented or not.\n\nThe method of Schnabel, Wahl and Klein, through CGAL's `Shape_detection::Efficient_RANSAC`.",
+      "tags": [
+        "point cloud",
+        "plane detection",
+        "RANSAC",
+        "segmentation",
+        "primitives",
+        "shape detection",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "distance",
+          "label": "Distance",
+          "help": "How far a point may be from a plane and still belong to it: about the noise. Default: the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "connectionDistance",
+          "label": "Connection Distance",
+          "help": "A plane's points must be connected within this distance, so that two coplanar walls apart are two planes. Default: 3 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "maximumAngle",
+          "label": "Maximum Angle",
+          "help": "In degrees: how far a point's normal may turn from the plane's. 25.8 is CGAL's default threshold, a cosine of 0.9.",
+          "group": "main",
+          "type": "double",
+          "default": 25.8,
+          "min": 1.0,
+          "max": 90.0,
+          "decimals": 1
+        },
+        {
+          "id": "minimumPercentage",
+          "label": "Minimum Percentage",
+          "help": "The smallest plane kept, as a share of the cloud's points, in percent. CGAL's default is 1.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.001,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run; any other value makes the planes exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": [
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "plane"
+      }
+    },
+    {
+      "id": "sample_point_cloud_by_plane_structuring_cgal",
+      "categories": [
+        "Creation/Sampling"
+      ],
+      "referenceIds": [
+        "lafarge2013surface"
+      ],
+      "name": "Sample Point Cloud by Plane Structuring (CGAL)",
+      "pythonName": "sample_point_cloud_by_plane_structuring_cgal",
+      "shortDescription": "Resample the planar parts of a point cloud noise-free, with exact creases and corners where planes meet.",
+      "longDescriptionMarkdown": "Rebuilds the planar parts of a point cloud as a new, clean one: the points of each plane are replaced by points on a regular grid, the creases where two planes meet are resampled along their exact intersection line, and the corners where three meet are put at their exact intersection. Buildings, rooms and machined parts come out with sharp, straight edges, which a surface reconstruction then keeps.\n\nIt reads the scalar `plane` that *Compute Point Cloud Planes by Efficient RANSAC (CGAL)* writes, refits each plane to its points by least squares, and needs normals. Points on no plane are kept as they are where they are not near one. *Spacing* is the grid's: the planes are sampled at about this distance, the creases at twice it.\n\nThe point set structuring of Lafarge and Alliez, through CGAL's `structure_point_set`. A new layer holds the result, positions and normals only.",
+      "tags": [
+        "point cloud",
+        "structuring",
+        "planes",
+        "resampling",
+        "sharp edges",
+        "creases",
+        "buildings",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "structured",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "spacing",
+          "label": "Spacing",
+          "help": "The grid the planes are resampled on; the creases are sampled at twice it. Default: the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": []
     }
   ]
 }

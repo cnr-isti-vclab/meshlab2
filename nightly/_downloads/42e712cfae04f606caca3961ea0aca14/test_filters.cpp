@@ -538,6 +538,7 @@ private slots:
     void adaptiveUnsharpMaskAmplifiesItsBand();
     void cgalPointSetProcessingStage1();
     void cgalPointSetProcessingStage2();
+    void cgalPointSetProcessingStage3();
     void filtersMakingTexturesAddOneOnEachRun();
     void open3dFeatureMatchingCanUseAllVisibleLayersAsReference();
     void open3dFeatureMatchingCanEstimateItsQualityWithIcp();
@@ -8470,6 +8471,132 @@ void FilterTests::cgalPointSetProcessingStage2()
             up += v.cN()[2] > 0;
         qDebug("scanlines: %d of %d normals face the scanner", up, doc.mesh(i).mesh.VN());
         QCOMPARE(up, doc.mesh(i).mesh.VN());
+    }
+}
+
+// CGAL Point Set Processing, stage 3: a box [-1, 1]³ of 12,000 points with noise of 0.005 along
+// the normals, beside a sphere of radius 0.5 at (3, 0, 0), 2000 points.
+// - Plane detection finds the box's six faces, each face's points under one label, and none on the
+//   sphere; the same seed repeats the labels exactly.
+// - Structuring puts the planar points on the faces, the crease points exactly on the box's edges and
+//   corner points exactly on its corners (7 of the 8: CGAL builds corners from triples of adjacent
+//   planes and missed one; its nearest point is under a spacing away), and keeps the sphere's points.
+void FilterTests::cgalPointSetProcessingStage3()
+{
+    Document probe;
+    const QString planesKey = filterKeyForId(probe, QStringLiteral("compute_point_cloud_planes_by_efficient_ransac_cgal"));
+    const QString structureKey = filterKeyForId(probe, QStringLiteral("sample_point_cloud_by_plane_structuring_cgal"));
+    if (planesKey.isEmpty())
+        QSKIP("CGAL plugin is not available in this build.");
+    using Alloc = vcg::tri::Allocator<VCGMesh>;
+    std::mt19937 random(11);
+    std::uniform_real_distribution<float> u(-1.f, 1.f);
+    std::normal_distribution<float> normal(0.f, 1.f);
+    VCGMesh m;
+    Alloc::AddVertices(m, 14000);
+    for (size_t i = 0; i < 12000; ++i) {
+        const int axis = int(i % 3), side = (i / 3) % 2 ? 1 : -1;
+        vcg::Point3f p(u(random), u(random), u(random)), n(0, 0, 0);
+        p[axis] = float(side) + 0.005f * normal(random);
+        n[axis] = float(side);
+        m.vert[i].P() = p;
+        m.vert[i].N() = n;
+    }
+    for (size_t i = 12000; i < m.vert.size(); ++i) {
+        vcg::Point3f d(normal(random), normal(random), normal(random));
+        d.Normalize();
+        m.vert[i].P() = vcg::Point3f(3, 0, 0) + d * 0.5f;
+        m.vert[i].N() = d;
+    }
+    vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+    auto faceOf = [](const vcg::Point3f &p) { // 0..5, the face a box point was drawn on
+        int axis = 0;
+        for (int a = 1; a < 3; ++a)
+            if (std::abs(p[a]) > std::abs(p[axis])) axis = a;
+        return axis * 2 + (p[axis] > 0);
+    };
+
+    std::vector<float> first;
+    for (int run = 0; run < 2; ++run) {
+        Document doc;
+        const int i = doc.addMesh(m, QStringLiteral("box"), vcg::tri::io::Mask::IOM_VERTNORMAL);
+        doc.setCurrentMeshIndex(i);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("randomSeed"), 3);
+        const MeshFilterRunResult r = doc.runFilter(planesKey, params);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        const VCGMesh &out = doc.mesh(i).mesh;
+        std::vector<float> labels;
+        for (const VCGVertex &v : out.vert)
+            labels.push_back(v.cQ());
+        if (run == 1) {
+            QVERIFY2(labels == first, "The same seed gave different planes.");
+            break;
+        }
+        first = labels;
+        // Each face's majority label, and how many of its points carry it.
+        std::map<std::pair<int, int>, int> votes;
+        int onSphere = 0;
+        for (size_t k = 0; k < out.vert.size(); ++k) {
+            if (k < 12000)
+                votes[{ faceOf(out.vert[k].cP()), int(labels[k]) }]++;
+            else
+                onSphere += labels[k] >= 0;
+        }
+        std::set<int> majority;
+        int agreeing = 0;
+        for (int f = 0; f < 6; ++f) {
+            int best = -2, count = 0;
+            for (const auto &[key, n] : votes)
+                if (key.first == f && n > count && key.second >= 0)
+                    best = key.second, count = n;
+            majority.insert(best);
+            agreeing += count;
+        }
+        qDebug("planes: %lld found; the faces' points under their face's label: %d of 12000; sphere points on a plane: %d of 2000 | %s",
+               r.outputValues.value(QStringLiteral("planes")).toLongLong(), agreeing, onSphere,
+               qPrintable(r.infoMessages.join(QStringLiteral(" | "))));
+        QCOMPARE(r.outputValues.value(QStringLiteral("planes")).toLongLong(), 6);
+        QCOMPARE(int(majority.size()), 6);
+        QVERIFY(agreeing > 11400);
+        QVERIFY(onSphere < 100);
+
+        const MeshFilterRunResult s2 = doc.runFilter(structureKey, {});
+        QVERIFY2(s2.success, qPrintable(s2.errorMessage));
+        const VCGMesh &st = doc.mesh(s2.newMeshIndices.front()).mesh;
+        double off = 0;
+        int boxPoints = 0, spherePoints = 0;
+        std::array<double, 8> corner;
+        corner.fill(1e9);
+        for (const VCGVertex &v : st.vert) {
+            const vcg::Point3f &p = v.cP();
+            if (p[0] > 2) {
+                ++spherePoints;
+                continue;
+            }
+            ++boxPoints;
+            off = std::max(off, double(1 - std::max({ std::abs(p[0]), std::abs(p[1]), std::abs(p[2]) })));
+            for (int c = 0; c < 8; ++c)
+                corner[size_t(c)] = std::min(corner[size_t(c)], double(vcg::Distance(p, vcg::Point3f(c & 1 ? 1 : -1, c & 2 ? 1 : -1, c & 4 ? 1 : -1))));
+        }
+        const double farthestCorner = *std::max_element(corner.begin(), corner.end());
+        int onCrease = 0, onCorner = 0;
+        for (const VCGVertex &v : st.vert) {
+            int at = 0;
+            for (int c = 0; c < 3; ++c)
+                at += std::abs(std::abs(v.cP()[c]) - 1) < 1e-3;
+            onCrease += at == 2, onCorner += at == 3;
+        }
+
+        qDebug("structuring: %d points on the box, %d on the sphere; the box's at most %.4f inside its faces; %d exactly on its "
+               "edges, %d exactly on its corners, every corner within %.4f (spacing %.4f) | %s",
+               boxPoints, spherePoints, off, onCrease, onCorner, farthestCorner, doc.mesh(i).pointSpacing,
+               qPrintable(s2.infoMessages.join(QStringLiteral(" | "))));
+        QVERIFY(off < 0.002);
+        QCOMPARE(spherePoints, 2000);                                 // the points on no plane are kept
+        QVERIFY(onCrease > 300);                                      // 12 edges of length 2, sampled at twice the spacing
+        QVERIFY(onCorner >= 7);                                       // measured 7: CGAL missed one corner of eight
+        QVERIFY(farthestCorner < doc.mesh(i).pointSpacing);
     }
 }
 

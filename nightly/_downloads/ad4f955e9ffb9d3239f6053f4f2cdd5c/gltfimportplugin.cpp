@@ -55,6 +55,7 @@ constexpr int kErrInvalidData = -4;
 constexpr int kErrSaveUnsupported = -100;
 constexpr int kErrSaveEmpty = -101;
 constexpr int kErrSaveWrite = -102;
+constexpr int kMaxSceneDepth = 128; // bound the importer stack on every platform
 
 QString primitiveModeName(int mode)
 {
@@ -1496,10 +1497,23 @@ private:
             return vcg::Color4b(r, g, b, a);
         };
 
-        std::function<void(int, const QMatrix4x4 &)> processNode;
-        processNode = [&](int nodeIndex, const QMatrix4x4 &parentWorld) {
-            if (nodeIndex < 0 || nodeIndex >= int(model.nodes.size()))
-                return;
+        // A node may be used in several scenes. Check only the current path
+        // so each scene can still place its own instance.
+        std::vector<bool> activeNodes(model.nodes.size(), false);
+        std::function<bool(int, const QMatrix4x4 &, int)> processNode;
+        processNode = [&](int nodeIndex, const QMatrix4x4 &parentWorld, int depth) {
+            if (nodeIndex < 0 || size_t(nodeIndex) >= model.nodes.size())
+                return true;
+            if (activeNodes[size_t(nodeIndex)]) {
+                reportProgress(cb, 0, QObject::tr("glTF error: the scene graph contains a cycle."));
+                return false;
+            }
+            if (depth >= kMaxSceneDepth) {
+                reportProgress(cb, 0, QObject::tr("glTF error: the scene graph exceeds %1 levels.")
+                    .arg(kMaxSceneDepth));
+                return false;
+            }
+            activeNodes[size_t(nodeIndex)] = true;
             const tinygltf::Node &node = model.nodes[size_t(nodeIndex)];
             const QMatrix4x4 world = parentWorld * nodeLocalMatrix(node);
 
@@ -1687,8 +1701,12 @@ private:
                 }
             }
 
-            for (const int child : node.children)
-                processNode(child, world);
+            for (const int child : node.children) {
+                if (!processNode(child, world, depth + 1))
+                    return false;
+            }
+            activeNodes[size_t(nodeIndex)] = false;
+            return true;
         };
 
         bool processedAnyRoot = false;
@@ -1699,20 +1717,24 @@ private:
             const auto &scene = model.scenes[size_t(model.defaultScene)];
             for (const int nodeIndex : scene.nodes) {
                 processedAnyRoot = true;
-                processNode(nodeIndex, identity);
+                if (!processNode(nodeIndex, identity, 0))
+                    return kErrInvalidData;
             }
         } else if (!model.scenes.empty()) {
             for (const auto &scene : model.scenes) {
                 for (const int nodeIndex : scene.nodes) {
                     processedAnyRoot = true;
-                    processNode(nodeIndex, identity);
+                    if (!processNode(nodeIndex, identity, 0))
+                        return kErrInvalidData;
                 }
             }
         }
 
         if (!processedAnyRoot) {
-            for (size_t ni = 0; ni < model.nodes.size(); ++ni)
-                processNode(int(ni), identity);
+            for (size_t ni = 0; ni < model.nodes.size(); ++ni) {
+                if (!processNode(int(ni), identity, 0))
+                    return kErrInvalidData;
+            }
         }
 
         if (skippedInvalidIndexAccessorCount > 0) {

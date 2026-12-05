@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 449 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 451 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -1895,6 +1895,33 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>neighborRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing3x</span></code>) — Points closer than this are in the same cluster. Default: 3 times the point spacing.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-compute-point-cloud-planes-by-efficient-ransac-cgal">
+<span id="compute-point-cloud-planes-by-efficient-ransac-cgal"></span><h2>Compute Point Cloud Planes by Efficient RANSAC (CGAL)<a class="headerlink" href="#filter-compute-point-cloud-planes-by-efficient-ransac-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Find the planar parts of a point cloud, numbering each point’s plane in a vertex scalar.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.compute_point_cloud_planes_by_efficient_ransac_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_point_cloud_planes_by_efficient_ransac_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_point_cloud_planes_by_efficient_ransac_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Finds the planes a point cloud is made of, such as the walls, floors and roofs of a building or the faces of a machined part, and writes each point’s plane, numbered from 0, as the vertex scalar <code class="docutils literal notranslate"><span class="pre">plane</span></code>; a point on no plane gets -1. <em>Sample Point Cloud by Plane Structuring (CGAL)</em> builds on it.</p>
+<p>A plane is kept when at least <em>Minimum Percentage</em> of the points lie within <em>Distance</em> of it, with normals within <em>Maximum Angle</em> of its own, and connected to each other within <em>Connection Distance</em>. Planes are found from random samples (RANSAC), so <em>Random seed</em> decides the result; it needs normals, oriented or not.</p>
+<p>The method of Schnabel, Wahl and Klein, through CGAL’s <code class="docutils literal notranslate"><span class="pre">Shape_detection::Efficient_RANSAC</span></code>.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Ruwen Schnabel, Roland Wahl, Reinhard Klein. <strong>Efficient RANSAC for Point-Cloud Shape Detection</strong>. <em>Computer Graphics Forum</em> (2007). <a class="reference external" href="https://doi.org/10.1111/j.1467-8659.2007.01016.x">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>distance</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>) — How far a point may be from a plane and still belong to it: about the noise. Default: the point spacing.</p></li>
+<li><p><strong>connectionDistance</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing3x</span></code>) — A plane’s points must be connected within this distance, so that two coplanar walls apart are two planes. Default: 3 times the point spacing.</p></li>
+<li><p><strong>maximumAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">25.8</span></code>) — In degrees: how far a point’s normal may turn from the plane’s. 25.8 is CGAL’s default threshold, a cosine of 0.9.</p></li>
+<li><p><strong>minimumPercentage</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — The smallest plane kept, as a share of the cloud’s points, in percent. CGAL’s default is 1.</p></li>
+<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Zero draws a fresh seed on every run; any other value makes the planes exactly reproducible.</p></li>
 </ul>
 </dd></dl>
 
@@ -3753,6 +3780,29 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 <ul class="simple">
 <li><p><strong>CellSize</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag01</span></code>) — Subdivision threshold. Smaller values generate denser samples.</p></li>
 <li><p><strong>Offset</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Offset distance applied to the projected samples.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-sample-point-cloud-by-plane-structuring-cgal">
+<span id="sample-point-cloud-by-plane-structuring-cgal"></span><h2>Sample Point Cloud by Plane Structuring (CGAL)<a class="headerlink" href="#filter-sample-point-cloud-by-plane-structuring-cgal" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation/Sampling</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.cgal</p>
+<p>Resample the planar parts of a point cloud noise-free, with exact creases and corners where planes meet.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.sample_point_cloud_by_plane_structuring_cgal">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">sample_point_cloud_by_plane_structuring_cgal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.sample_point_cloud_by_plane_structuring_cgal" title="Link to this definition">¶</a></dt>
+<dd><p>Rebuilds the planar parts of a point cloud as a new, clean one: the points of each plane are replaced by points on a regular grid, the creases where two planes meet are resampled along their exact intersection line, and the corners where three meet are put at their exact intersection. Buildings, rooms and machined parts come out with sharp, straight edges, which a surface reconstruction then keeps.</p>
+<p>It reads the scalar <code class="docutils literal notranslate"><span class="pre">plane</span></code> that <em>Compute Point Cloud Planes by Efficient RANSAC (CGAL)</em> writes, refits each plane to its points by least squares, and needs normals. Points on no plane are kept as they are where they are not near one. <em>Spacing</em> is the grid’s: the planes are sampled at about this distance, the creases at twice it.</p>
+<p>The point set structuring of Lafarge and Alliez, through CGAL’s <code class="docutils literal notranslate"><span class="pre">structure_point_set</span></code>. A new layer holds the result, positions and normals only.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Florent Lafarge, Pierre Alliez. <strong>Surface Reconstruction through Point Set Structuring</strong>. <em>Computer Graphics Forum</em> (2013). <a class="reference external" href="https://doi.org/10.1111/cgf.12042">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>spacing</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>) — The grid the planes are resampled on; the creases are sampled at twice it. Default: the point spacing.</p></li>
 </ul>
 </dd></dl>
 
@@ -10905,6 +10955,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.compute_point_cloud_clusters_cgal"><code class="docutils literal notranslate"><span class="pre">ms.compute_point_cloud_clusters_cgal()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-compute-point-cloud-planes-by-efficient-ransac-cgal">Compute Point Cloud Planes by Efficient RANSAC (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.compute_point_cloud_planes_by_efficient_ransac_cgal"><code class="docutils literal notranslate"><span class="pre">ms.compute_point_cloud_planes_by_efficient_ransac_cgal()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-compute-shape-diameter-function">Compute Shape Diameter Function</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.compute_shape_diameter_function"><code class="docutils literal notranslate"><span class="pre">ms.compute_shape_diameter_function()</span></code></a></li>
 </ul>
@@ -11215,6 +11269,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-sample-offset-surface-recursively">Sample Offset Surface Recursively</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.sample_offset_surface_recursively"><code class="docutils literal notranslate"><span class="pre">ms.sample_offset_surface_recursively()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-sample-point-cloud-by-plane-structuring-cgal">Sample Point Cloud by Plane Structuring (CGAL)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.sample_point_cloud_by_plane_structuring_cgal"><code class="docutils literal notranslate"><span class="pre">ms.sample_point_cloud_by_plane_structuring_cgal()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-sample-point-cloud-by-poisson-elimination-cgal">Sample Point Cloud by Poisson Elimination (CGAL)</a><ul>

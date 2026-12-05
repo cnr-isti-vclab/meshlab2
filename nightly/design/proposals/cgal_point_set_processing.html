@@ -249,7 +249,8 @@
 <p>Which algorithms of CGAL’s <a class="reference external" href="https://doc.cgal.org/latest/Point_set_processing_3/index.html">Point Set Processing</a>
 package become MeshLab filters, in what order, under which names, and the framework support
 they share. <strong>Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>
-token implemented 2026-12-03, stage 2 on 2026-12-04 (below); stage 3 not.</strong></p>
+token implemented 2026-12-03, stage 2 on 2026-12-04, stage 3’s planes and structuring on 2026-12-05
+(below); OpenGR approved and waiting on its submodule.</strong></p>
 <p>See also: <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a>, <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>,
 <a class="reference internal" href="las_support.html"><span class="std std-doc">LAS/LAZ Support</span></a>, <a class="reference internal" href="scalar_fields.html"><span class="std std-doc">Named Scalars</span></a>.</p>
 <section id="why-this-package">
@@ -615,10 +616,80 @@ search aliases (<code class="docutils literal notranslate"><span class="pre">Fil
 </section>
 <section id="stage-3">
 <h2>Stage 3<a class="headerlink" href="#stage-3" title="Link to this heading">¶</a></h2>
-<p><em>Detect Planes in Point Cloud (CGAL)</em> (<code class="docutils literal notranslate"><span class="pre">Efficient_RANSAC</span></code> from Shape Detection, planes as a
-per-point index), then <em>Structure Point Cloud by Planes (CGAL)</em> on its output. OpenGR’s
-Super4PCS as <em>Align Layer to Reference by Super4PCS (OpenGR)</em>, after a dependency evaluation
-(licence, vcpkg port, build friction).</p>
+<section id="planes-and-structuring-implemented-2026-12-05">
+<h3>Planes and structuring (implemented 2026-12-05)<a class="headerlink" href="#planes-and-structuring-implemented-2026-12-05" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><em><strong>Compute Point Cloud Planes by Efficient RANSAC (CGAL)</strong></em> (Schnabel, Wahl and Klein, through
+<code class="docutils literal notranslate"><span class="pre">Shape_detection::Efficient_RANSAC</span></code> with the plane factory) writes each point’s plane, numbered
+from 0, or -1 for none, as the scalar <code class="docutils literal notranslate"><span class="pre">plane</span></code>. Its lengths default to the point spacing (distance)
+and three times it (connection); the minimum plane is a percentage of the cloud; RANSAC draws from
+CGAL’s default generator, which the filter seeds from <code class="docutils literal notranslate"><span class="pre">randomSeed</span></code>. The plane index is an integer
+label carried in a float scalar, as <code class="docutils literal notranslate"><span class="pre">cluster</span></code> is (stage 2); how MeshLab represents such labels is
+being decided separately, and both move with it.</p></li>
+<li><p><em><strong>Sample Point Cloud by Plane Structuring (CGAL)</strong></em> (Lafarge and Alliez, <code class="docutils literal notranslate"><span class="pre">structure_point_set</span></code>)
+reads that scalar, refits each plane to its points by least squares (a plane of fewer than three
+points is left out) and writes the structured points to a new layer. The two filters are
+independent: structuring takes any <code class="docutils literal notranslate"><span class="pre">plane</span></code> scalar, not CGAL’s shape objects. The vocabulary has no
+<code class="docutils literal notranslate"><span class="pre">Structure</span></code> verb, and the result is a new sampling, so the name is <em>Sample … by Plane Structuring</em>;
+the plan’s <em>Detect Planes</em> became <em>Compute … Planes</em> for the same reason (no <code class="docutils literal notranslate"><span class="pre">Detect</span></code>).</p></li>
+</ul>
+<p>Measured by <code class="docutils literal notranslate"><span class="pre">FilterTests::cgalPointSetProcessingStage3</span></code> on a box [-1, 1]³ of 12,000 points with
+noise of 0.005 along the normals, beside a sphere of 2000 points: six planes, 11,946 of the box’s
+points under their face’s label, none of the sphere’s on a plane, and the same labels from the same
+seed. Structuring puts the box’s points within 0.0006 of its faces, 372 points exactly on its edges
+and points exactly on 7 of its 8 corners: CGAL builds corners from triples of adjacent planes and
+missed one, whose nearest point is 0.038 away, under the spacing (0.044). The sphere’s 2000 points,
+on no plane, are kept as they were. Structuring is in the smoke sweep’s <code class="docutils literal notranslate"><span class="pre">expectedRefusals()</span></code>: no rung
+carries a <code class="docutils literal notranslate"><span class="pre">plane</span></code> scalar.</p>
+</section>
+<section id="opengr-super4pcs-approved-2026-12-05-waiting-on-the-submodule">
+<h3>OpenGR (Super4PCS): approved 2026-12-05, waiting on the submodule<a class="headerlink" href="#opengr-super4pcs-approved-2026-12-05-waiting-on-the-submodule" title="Link to this heading">¶</a></h3>
+<p>OpenGR (<a class="reference external" href="https://github.com/STORM-IRIT/OpenGR">STORM-IRIT/OpenGR</a>, Apache-2.0) is the library of
+4PCS and Super4PCS (Mellado, Aiger and Mitra), global registration with no initial guess.
+Evaluated from its documentation, 2026-12-05:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Licence</p></td>
+<td><p>Apache-2.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>Form</p></td>
+<td><p>header-only since v1.2 (<code class="docutils literal notranslate"><span class="pre">gr::algo</span></code>); Eigen required, which vcpkg already gives; Boost.Filesystem optional, for its own I/O, not needed</p></td>
+</tr>
+<tr class="row-even"><td><p>Packaging</p></td>
+<td><p>no vcpkg port in our checkout; a CMake package after installation; as a header-only tree, a submodule under <code class="docutils literal notranslate"><span class="pre">external/</span></code> and an include path are enough</p></td>
+</tr>
+<tr class="row-odd"><td><p>Maintenance</p></td>
+<td><p>the documentation stops at v1.2 (2020); 561 commits on <code class="docutils literal notranslate"><span class="pre">master</span></code>, 25 open issues</p></td>
+</tr>
+<tr class="row-even"><td><p>CGAL wrapper</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CGAL/OpenGR/compute_registration_transformation.h</span></code>, already installed: samples, accuracy, maximum normal deviation, overlap, time limit</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Using it <strong>directly</strong> rather than through CGAL’s wrapper gives what the wrapper leaves out: the
+choice of 4PCS or Super4PCS, the maximum color difference, and the score (LCP) of the result, which
+MeshLab can report and an alignment test can check. Proposed first filters, beside the Open3D ones:</p>
+<ul class="simple">
+<li><p><em>Align Layer to Reference by Super4PCS (OpenGR)</em>, one layer onto another, with <em>4PCS</em> as an
+option; parameters as OpenGR names them: overlap (0 to 1, default 0.2), accuracy (a length,
+<code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>-relative), samples (200), maximum normal angle (90°), maximum color difference,
+time limit. The matrix goes to the layer as the other alignment filters’ does.</p></li>
+<li><p><em>Align Sets by Super4PCS (OpenGR)</em>, the visibility-set form, as <em>Align Sets by RANSAC Feature
+Matching (Open3D)</em> has.</p></li>
+</ul>
+<p>Tested on the range maps of <code class="docutils literal notranslate"><span class="pre">.reference/meshlab/sample/rangemaps</span></code> (the alignment tests’ data):
+one scan moved far off, Super4PCS should bring it back within the accuracy of the ICP filters.</p>
+<p><strong>Needed first: the submodule</strong>, which is the maintainer’s to add (for example
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">submodule</span> <span class="pre">add</span> <span class="pre">https://github.com/STORM-IRIT/OpenGR</span> <span class="pre">external/opengr</span></code>), pinned to a commit
+of <code class="docutils literal notranslate"><span class="pre">master</span></code>. Its Eigen expectations against vcpkg’s Eigen are checked when it builds.</p>
+</section>
 </section>
 <section id="the-pointspacing-token">
 <h2>The <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> token<a class="headerlink" href="#the-pointspacing-token" title="Link to this heading">¶</a></h2>
@@ -743,7 +814,11 @@ proposal of its own (it also detects spheres, cylinders, cones and tori).</p></l
 <li><a class="reference internal" href="#stage-2-as-implemented-2026-12-04">Stage 2 as implemented (2026-12-04)</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#stage-3">Stage 3</a></li>
+<li><a class="reference internal" href="#stage-3">Stage 3</a><ul>
+<li><a class="reference internal" href="#planes-and-structuring-implemented-2026-12-05">Planes and structuring (implemented 2026-12-05)</a></li>
+<li><a class="reference internal" href="#opengr-super4pcs-approved-2026-12-05-waiting-on-the-submodule">OpenGR (Super4PCS): approved 2026-12-05, waiting on the submodule</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#the-pointspacing-token">The <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> token</a></li>
 <li><a class="reference internal" href="#conventions-every-filter-follows">Conventions every filter follows</a></li>
 <li><a class="reference internal" href="#open-questions">Open questions</a></li>

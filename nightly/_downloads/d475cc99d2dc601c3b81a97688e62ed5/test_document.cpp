@@ -6,6 +6,9 @@
 #include <QTextStream>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -5366,13 +5369,21 @@ void DocumentTests::e57PanoramasBecomePinholeViews()
     const QString path = dir.filePath(QStringLiteral("panoramas.e57"));
     const int block = 8, blocksX = 16;
     auto blockColor = [](int bx, int by) { return qRgb(15 * bx, 60 + 40 * by, 255 - 15 * bx); };
-    struct Panorama { const char *guid; int blocksY; double bandDegrees; e57::Quaternion rotation; };
+    struct Panorama {
+        const char *guid;
+        int blocksY;
+        double bandDegrees;
+        e57::Quaternion rotation;
+        bool expectViews = true;
+    };
     const double pitch = -10 * M_PI / 180;
     const Panorama panoramas[] = {
         { "sphere", 8, 180, { std::cos(M_PI / 12), 0, 0, std::sin(M_PI / 12) } },
         // Turned 30 degrees about z, then pitched about the turned x: q = q_z * q_x
         { "band", 4, 45, { std::cos(M_PI / 12) * std::cos(pitch / 2), std::cos(M_PI / 12) * std::sin(pitch / 2),
                             std::sin(M_PI / 12) * std::sin(pitch / 2), std::sin(M_PI / 12) * std::cos(pitch / 2) } },
+        // A small band with uneven angular sampling exceeds the output budget.
+        { "over-budget band", 4, 4, { 1, 0, 0, 0 }, false },
     };
     const vcg::Point3d centre(2, 3, 1);
     {
@@ -5418,8 +5429,11 @@ void DocumentTests::e57PanoramasBecomePinholeViews()
 
     Document document;
     QCOMPARE(document.loadMesh(path), 0);
-    QVERIFY(document.rasterCount() > 2);
+    QCOMPARE(document.mesh(0).mesh.VN(), 1);
+    QCOMPARE(document.rasterCount(), 10); // six cube faces and four band views
     for (const Panorama &p : panoramas) {
+        if (!p.expectViews)
+            continue;
         const QString name = QString::fromLatin1(p.guid);
         // The level frame: the scanner's up is z, the image's +y gives the heading and the pitch.
         const vcg::Quaterniond q(p.rotation.w, p.rotation.x, p.rotation.y, p.rotation.z);
@@ -6246,6 +6260,24 @@ void DocumentTests::gltfNodeMatricesAndMirroring()
         const VCGFace &f = local.face[0];
         QVERIFY(((f.cV(1)->cP() - f.cV(0)->cP()) ^ (f.cV(2)->cP() - f.cV(0)->cP())) * f.cV(0)->cN() > 0);
     }
+
+    // An acyclic hierarchy just past the importer limit must fail without
+    // publishing the first root's geometry. This fixture has only 130 nodes.
+    QJsonObject deepScene = QJsonDocument::fromJson(json.toUtf8()).object();
+    QJsonArray nodes = deepScene.value(QStringLiteral("nodes")).toArray();
+    for (int child = 1; child <= 128; ++child)
+        nodes.append(QJsonObject{{QStringLiteral("children"), QJsonArray{child}}});
+    deepScene.insert(QStringLiteral("nodes"), nodes);
+    deepScene.insert(QStringLiteral("scenes"), QJsonArray{
+        QJsonObject{{QStringLiteral("nodes"), QJsonArray{0, 129}}}});
+    QFile deepFile(dir.filePath(QStringLiteral("deep.gltf")));
+    QVERIFY(deepFile.open(QIODevice::WriteOnly));
+    const QByteArray deepJson = QJsonDocument(deepScene).toJson();
+    QCOMPARE(deepFile.write(deepJson), deepJson.size());
+    deepFile.close();
+    Document refused;
+    QVERIFY(refused.loadMesh(deepFile.fileName()) != 0);
+    QCOMPARE(refused.meshCount(), 0);
 }
 
 void DocumentTests::gltfAccessorsRespectBufferViews()
