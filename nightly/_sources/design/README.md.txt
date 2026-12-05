@@ -69,6 +69,7 @@ Three kinds of document live here, and the distinction is worth keeping:
 
 | Document | Records |
 | --- | --- |
+| [Bas-Relief from a 3D View](history/bas_relief.md) | The four implemented filters, fitted camera and depth sampling, shared clipping, and multigrid integration. Completed 2026-12-04. |
 | [Filter Classification](history/filter_classification.md) | The 2026-07-29 pass-1 migration of 272 filters. |
 | [Filter Names](history/filter_names.md) | The pass-1 renaming rounds, verb by verb, with the rulings made along the way. |
 | [Category Migration](history/category_migration.md) | The 32 old `menuPath` values mapped onto the category ontology, and the search change that made dropping category prefixes safe. |
