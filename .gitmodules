@@ -28,3 +28,6 @@
 [submodule "external/lightusd"]
 	path = external/lightusd
 	url = https://github.com/lighttransport/LightUSD.git
+[submodule "external/opengr"]
+	path = external/opengr
+	url = https://github.com/STORM-IRIT/OpenGR
