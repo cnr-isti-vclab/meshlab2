@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 451 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 453 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -4916,6 +4916,40 @@ Transformations are preserved. Existing layers can be optionally deleted.</p>
 
 <hr class="docutils" />
 </section>
+<section id="filter-align-layer-to-reference-by-super4pcs-opengr">
+<span id="align-layer-to-reference-by-super4pcs-opengr"></span><h2>Align Layer to Reference by Super4PCS (OpenGR)<a class="headerlink" href="#filter-align-layer-to-reference-by-super4pcs-opengr" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Geometry/Alignment</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.opengr</p>
+<p>Align the current layer to a reference with no initial guess, by matching congruent sets of four points.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.align_layer_to_reference_by_super4pcs_opengr">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">align_layer_to_reference_by_super4pcs_opengr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.align_layer_to_reference_by_super4pcs_opengr" title="Link to this definition">¶</a></dt>
+<dd><p>Aligns the current layer to <em>Reference</em>, or to every other visible layer together. Finds the rigid motion that aligns the moving layers to the reference with <strong>no initial guess</strong>: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within <em>Accuracy</em> of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference’s samples matched.</p>
+<p>All layers are taken in the document’s space, and the correction is composed onto the moving layers’ matrices: coordinates are not touched. The search is random and ends at <em>Time Limit</em> at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. When the current layer covers only part of a large reference, the small one is the better reference: its bases are more likely to be found in the other.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Nicolas Mellado, Dror Aiger, Niloy J. Mitra. <strong>Super 4PCS Fast Global Pointcloud Registration via Smart Indexing</strong>. <em>Computer Graphics Forum</em> (2014). <a class="reference external" href="https://doi.org/10.1111/cgf.12446">DOI</a></p></li>
+<li><p>Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. <strong>4-points congruent sets for robust pairwise surface registration</strong>. <em>ACM Transactions on Graphics</em> (2008). <a class="reference external" href="https://doi.org/10.1145/1360612.1360684">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>referenceMesh</strong> (<em>mesh</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;otherMeshIndex</span></code>) — The layer the current layer is moved onto. It stays put.</p></li>
+<li><p><strong>useAllVisibleAsReference</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Take every other visible layer together as the reference instead of the one named above, which is then ignored. Their points are combined and downsampled internally. Use it when the current layer overlaps the scans already placed but not the one before it in the sequence.</p></li>
+<li><p><strong>accuracy</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing2x</span></code>) — How close a moved point must come to the reference to count as matched: about the noise and the sampling’s spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR’s delta.</p></li>
+<li><p><strong>overlap</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.</p></li>
+<li><p><strong>samples</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1000</span></code>) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR’s default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.</p></li>
+<li><p><strong>maximumNormalAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">90.0</span></code>) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR’s default is 90.</p></li>
+<li><p><strong>timeLimit</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">10</span></code>) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine’s speed, and the log says when that happened.</p></li>
+<li><p><strong>original4pcs</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.</p></li>
+<li><p><strong>maximumColorDifference</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.</p></li>
+<li><p><strong>maximumRotation</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.</p></li>
+<li><p><strong>maximumTranslation</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Solutions moving the layers farther are rejected; 0 allows any.</p></li>
+<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-align-meshes-globally-open3d">
 <span id="align-meshes-globally-open3d"></span><h2>Align Meshes Globally (Open3D)<a class="headerlink" href="#filter-align-meshes-globally-open3d" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Geometry/Alignment</span></code></p>
@@ -5112,6 +5146,40 @@ Transformations are preserved. Existing layers can be optionally deleted.</p>
 <li><p><strong>ransacIterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">100000</span></code>) — Upper bound on RANSAC samples; it stops earlier once the confidence is reached.</p></li>
 <li><p><strong>ransacConfidence</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.999</span></code>) — Probability of having found the best model, at which sampling stops.</p></li>
 <li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the random sampling this method does. Zero draws a fresh seed each run and reports it, so a result can be reproduced afterwards by pinning that value. Two runs with the same seed give the same pose; two runs with different seeds may not.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-align-sets-by-super4pcs-opengr">
+<span id="align-sets-by-super4pcs-opengr"></span><h2>Align Sets by Super4PCS (OpenGR)<a class="headerlink" href="#filter-align-sets-by-super4pcs-opengr" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Geometry/Alignment</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.opengr</p>
+<p>Align one visibility set to another with no initial guess, each set moved as one rigid group.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.align_sets_by_super4pcs_opengr">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">align_sets_by_super4pcs_opengr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.align_sets_by_super4pcs_opengr" title="Link to this definition">¶</a></dt>
+<dd><p>Aligns the layers of <em>Moving Set</em> to those of <em>Reference Set</em>, each set taken as one rigid group, for two groups of scans each aligned within itself. Finds the rigid motion that aligns the moving layers to the reference with <strong>no initial guess</strong>: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within <em>Accuracy</em> of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference’s samples matched.</p>
+<p>All layers are taken in the document’s space, and the correction is composed onto the moving layers’ matrices: coordinates are not touched. The search is random and ends at <em>Time Limit</em> at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. A new visibility set, <code class="docutils literal notranslate"><span class="pre">aligned</span></code>, holds both.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Nicolas Mellado, Dror Aiger, Niloy J. Mitra. <strong>Super 4PCS Fast Global Pointcloud Registration via Smart Indexing</strong>. <em>Computer Graphics Forum</em> (2014). <a class="reference external" href="https://doi.org/10.1111/cgf.12446">DOI</a></p></li>
+<li><p>Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. <strong>4-points congruent sets for robust pairwise surface registration</strong>. <em>ACM Transactions on Graphics</em> (2008). <a class="reference external" href="https://doi.org/10.1145/1360612.1360684">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>movingSet</strong> (<em>visibilityset</em>) — The visibility set that is moved. Its layers move together, all by the same correction, so they stay as they are relative to each other. Make the set with the + under the layer list, or let a filter leave one (Align Meshes Sequentially leaves <em>aligned</em>).</p></li>
+<li><p><strong>referenceSet</strong> (<em>visibilityset</em>) — The visibility set the moving set is placed against. It stays put. A layer cannot be in both sets.</p></li>
+<li><p><strong>accuracy</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing2x</span></code>) — How close a moved point must come to the reference to count as matched: about the noise and the sampling’s spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR’s delta.</p></li>
+<li><p><strong>overlap</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.</p></li>
+<li><p><strong>samples</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1000</span></code>) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR’s default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.</p></li>
+<li><p><strong>maximumNormalAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">90.0</span></code>) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR’s default is 90.</p></li>
+<li><p><strong>timeLimit</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">10</span></code>) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine’s speed, and the log says when that happened.</p></li>
+<li><p><strong>original4pcs</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.</p></li>
+<li><p><strong>maximumColorDifference</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.</p></li>
+<li><p><strong>maximumRotation</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.</p></li>
+<li><p><strong>maximumTranslation</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Solutions moving the layers farther are rejected; 0 allows any.</p></li>
+<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.</p></li>
 </ul>
 </dd></dl>
 
@@ -11467,6 +11535,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.align_layer_to_reference_by_ransac_feature_matching_open3d"><code class="docutils literal notranslate"><span class="pre">ms.align_layer_to_reference_by_ransac_feature_matching_open3d()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-align-layer-to-reference-by-super4pcs-opengr">Align Layer to Reference by Super4PCS (OpenGR)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.align_layer_to_reference_by_super4pcs_opengr"><code class="docutils literal notranslate"><span class="pre">ms.align_layer_to_reference_by_super4pcs_opengr()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-align-meshes-globally-open3d">Align Meshes Globally (Open3D)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.align_meshes_globally_open3d"><code class="docutils literal notranslate"><span class="pre">ms.align_meshes_globally_open3d()</span></code></a></li>
 </ul>
@@ -11485,6 +11557,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-align-sets-by-ransac-feature-matching-open3d">Align Sets by RANSAC Feature Matching (Open3D)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.align_sets_by_ransac_feature_matching_open3d"><code class="docutils literal notranslate"><span class="pre">ms.align_sets_by_ransac_feature_matching_open3d()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-align-sets-by-super4pcs-opengr">Align Sets by Super4PCS (OpenGR)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.align_sets_by_super4pcs_opengr"><code class="docutils literal notranslate"><span class="pre">ms.align_sets_by_super4pcs_opengr()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-compute-vertex-coordinates-by-expression">Compute Vertex Coordinates by Expression</a><ul>

@@ -100,6 +100,8 @@ const ThirdPartyEntry kGeometryLibraries[] = {
 const ThirdPartyEntry kFocusedPackages[] = {
     { "PoissonRecon", "https://github.com/mkazhdan/PoissonRecon",
       QT_TR_NOOP("Screened Poisson and SSD surface reconstruction.") },
+    { "OpenGR", "https://github.com/STORM-IRIT/OpenGR",
+      QT_TR_NOOP("Super4PCS and 4PCS: aligning scans with no initial guess.") },
     { "MeshFix", "https://github.com/MarcoAttene/MeshFix-V2.1",
       QT_TR_NOOP("Turning a defective mesh into a single watertight manifold.") },
     { "QSlim", "https://github.com/alecjacobson/qslim",

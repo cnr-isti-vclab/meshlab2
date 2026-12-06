@@ -4,7 +4,7 @@ Which algorithms of CGAL's [Point Set Processing](https://doc.cgal.org/latest/Po
 package become MeshLab filters, in what order, under which names, and the framework support
 they share. **Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the `@pointSpacing`
 token implemented 2026-12-03, stage 2 on 2026-12-04, stage 3's planes and structuring on 2026-12-05
-(below); OpenGR approved and waiting on its submodule.**
+(below); the OpenGR aligners on 2026-12-06.**
 
 See also: [Vocabulary](../vocabulary.md), [Adding a Filter](../adding_a_filter.md),
 [LAS/LAZ Support](las_support.md), [Named Scalars](scalar_fields.md).
@@ -212,37 +212,32 @@ missed one, whose nearest point is 0.038 away, under the spacing (0.044). The sp
 on no plane, are kept as they were. Structuring is in the smoke sweep's `expectedRefusals()`: no rung
 carries a `plane` scalar.
 
-### OpenGR (Super4PCS): approved 2026-12-05, waiting on the submodule
+### OpenGR (Super4PCS): implemented 2026-12-06
 
 OpenGR ([STORM-IRIT/OpenGR](https://github.com/STORM-IRIT/OpenGR), Apache-2.0) is the library of
-4PCS and Super4PCS (Mellado, Aiger and Mitra), global registration with no initial guess.
-Evaluated from its documentation, 2026-12-05:
+4PCS (Aiger, Mitra and Cohen-Or) and Super4PCS (Mellado, Aiger and Mitra), global registration with
+no initial guess. It is the submodule `external/opengr` (pinned at `abfe0f4`, 2023-11-28), and its
+own plugin, `filter_opengr`: only the header-only matching is built, with vcpkg's Eigen and without
+OpenMP. It is called directly, not through CGAL's wrapper, which leaves out the choice of 4PCS, the
+color check and the score.
 
-| | |
-|---|---|
-| Licence | Apache-2.0 |
-| Form | header-only since v1.2 (`gr::algo`); Eigen required, which vcpkg already gives; Boost.Filesystem optional, for its own I/O, not needed |
-| Packaging | no vcpkg port in our checkout; a CMake package after installation; as a header-only tree, a submodule under `external/` and an include path are enough |
-| Maintenance | the documentation stops at v1.2 (2020); 561 commits on `master`, 25 open issues |
-| CGAL wrapper | `CGAL/OpenGR/compute_registration_transformation.h`, already installed: samples, accuracy, maximum normal deviation, overlap, time limit |
+- *Align Layer to Reference by Super4PCS (OpenGR)* (*Original 4PCS* as an option) and *Align Sets
+  by Super4PCS (OpenGR)*. Which layers move and which are the reference is the policy the Open3D
+  aligners already had, moved into a shared helper, `AlignmentLayers` (`src/plugins/alignmentlayers.h`),
+  which `filter_open3d` now calls too; its 15 alignment tests pass unchanged.
+- **Defaults measured** on two partly overlapping range maps (faccia000 thrown off its known fine
+  pose by 60° and half its diagonal): at OpenGR's default 200 samples every run failed (5% to 87% of
+  the diagonal off); at 1000 samples, overlap 0.5 and an accuracy of twice the point spacing (0.43% of
+  the diagonal), five seeds out of five landed within 2 to 4%, in about 2 s, a coarse pose that ICP
+  finishes. The filter defaults to these. `FilterTests::openGRAlignsRangeMaps`: Super4PCS 2.2% in
+  2.9 s, 4PCS 4.1% in 5.2 s, the set form as the layer form.
+- **The time limit is soft**: OpenGR checks it only between candidate bases, and one sweep run took
+  130 s against 10. The help says so.
+- **The score** is the share of the *reference's* samples matched, so partial overlap caps it: a
+  correct pose scored 0.275. No threshold is put on it.
 
-Using it **directly** rather than through CGAL's wrapper gives what the wrapper leaves out: the
-choice of 4PCS or Super4PCS, the maximum color difference, and the score (LCP) of the result, which
-MeshLab can report and an alignment test can check. Proposed first filters, beside the Open3D ones:
-
-- *Align Layer to Reference by Super4PCS (OpenGR)*, one layer onto another, with *4PCS* as an
-  option; parameters as OpenGR names them: overlap (0 to 1, default 0.2), accuracy (a length,
-  `@pointSpacing`-relative), samples (200), maximum normal angle (90°), maximum color difference,
-  time limit. The matrix goes to the layer as the other alignment filters' does.
-- *Align Sets by Super4PCS (OpenGR)*, the visibility-set form, as *Align Sets by RANSAC Feature
-  Matching (Open3D)* has.
-
-Tested on the range maps of `.reference/meshlab/sample/rangemaps` (the alignment tests' data):
-one scan moved far off, Super4PCS should bring it back within the accuracy of the ICP filters.
-
-**Needed first: the submodule**, which is the maintainer's to add (for example
-`git submodule add https://github.com/STORM-IRIT/OpenGR external/opengr`), pinned to a commit
-of `master`. Its Eigen expectations against vcpkg's Eigen are checked when it builds.
+Further direct OpenGR filters remain possible: its tree also has 3PCS (`match3pcs`) and a
+brute-force 4PCS functor, which the documentation does not describe.
 
 ## The `@pointSpacing` token
 
