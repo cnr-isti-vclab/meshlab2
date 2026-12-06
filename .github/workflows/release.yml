@@ -83,7 +83,7 @@ jobs:
           path: release
 
       # What a running MeshLab reads to learn that this release exists, when it cannot
-      # reach update.meshlab.net. Deliberately a release asset and not the API: the API
+      # reach www.meshlab.net/update. Deliberately a release asset and not the API: the API
       # is capped at 60 requests an hour per IP, shared with everything else behind that
       # address. The fields are the two GitHub's own release object carries, so the
       # client parses either with one parser. See src/ui/updatecheck.h.

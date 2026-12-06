@@ -16,10 +16,11 @@
 
 namespace {
 
-// Ours, and the only one that can count. A hostname we own rather than a vendor's,
-// because the hostname is the one part of this a shipped binary cannot be talked out of:
-// whatever serves it can be swapped with a DNS change, for as long as MeshLab runs.
-const char kPrimaryUrl[] = "https://update.meshlab.net/v1/latest.json";
+// Ours, and the only one that can count. On the project's own website rather than a
+// vendor's, because the address is the one part of this a shipped binary cannot be talked
+// out of: whatever serves www.meshlab.net can be swapped with a DNS change, for as long as
+// MeshLab runs.
+const char kPrimaryUrl[] = "https://www.meshlab.net/update/v1/latest.json";
 
 // GitHub's own copy, published as a release asset by release.yml. Deliberately not the
 // API: that is capped at 60 requests an hour per IP, shared with every other

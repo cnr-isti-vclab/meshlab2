@@ -2,12 +2,13 @@
 declare(strict_types=1);
 
 // MeshLab's update endpoint: the one request a running MeshLab makes of us, and the
-// install census that rides on it. Deployed at https://update.meshlab.net/v1/latest.json
-// on the Topweb+ space; .htaccess does the routing.
+// install census that rides on it. Deployed at https://www.meshlab.net/update/v1/latest.json,
+// in the update/ folder of the Topweb+ space that also serves the website; .htaccess does
+// the routing.
 //
 // The client is src/ui/updatecheck.{h,cpp}; the design, and what this must never grow
 // into, is docs/design/release_process.md and docs/design/proposals/usage_statistics.md.
-// The hostname is ours rather than a provider's, so whatever serves it can be replaced
+// The address is ours rather than a provider's, so whatever serves it can be replaced
 // without touching a shipped binary -- keep the path and the two response fields and
 // nothing in the field has to know.
 //

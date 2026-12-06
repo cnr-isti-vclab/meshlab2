@@ -1,8 +1,9 @@
 # Routes the client's path to the endpoint. src/ui/updatecheck.cpp asks for
-# /v1/latest.json, and keeping that shape is what lets the backend be replaced one day
+# /update/v1/latest.json, and keeping that shape is what lets the backend be replaced one day
 # without a shipped binary ever noticing.
 RewriteEngine On
 RewriteRule ^v1/latest\.json$ latest.php [QSA,L]
 
-# Nothing here is browsable; the only thing this space serves is the endpoint.
+# Nothing in update/ is browsable: it serves the endpoint and nothing else. The website
+# around it is deployed from the mlweb repository, which leaves this folder alone.
 Options -Indexes

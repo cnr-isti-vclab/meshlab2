@@ -113,13 +113,14 @@ a release is meaningless — and nobody building from source wants the notice.
 
 | | Address | Counts | Falls over when |
 | --- | --- | --- | --- |
-| Primary | `https://update.meshlab.net/v1/latest.json?v=&os=&arch=` | yes | we are down |
+| Primary | `https://www.meshlab.net/update/v1/latest.json?v=&os=&arch=` | yes | we are down |
 | Fallback | `.../releases/latest/download/update.json` | no | GitHub is down |
 
 The primary is a small handler on a host we own, and its counters are MeshLab's install
-census — see [usage_statistics.md](proposals/usage_statistics.md), tier 0. The hostname is
-the only part a shipped binary cannot be talked out of, so it is ours rather than a
-vendor's: whatever serves it can be replaced with a DNS change.
+census — see [usage_statistics.md](proposals/usage_statistics.md), tier 0. The address is
+the only part a shipped binary cannot be talked out of, so it is on the project's own
+website rather than a vendor's: whatever serves `www.meshlab.net` can be replaced with a
+DNS change.
 
 The fallback is written by `release.yml` and attached to the release, so there is no
 manifest to keep in step with anything — `latest` resolves itself. It is deliberately
@@ -159,8 +160,9 @@ return before the main window exists, so neither ever checks.
 
 ### Serving the primary
 
-`server/update/` — `latest.php` and `census.php` plus two `.htaccess` files, on the
-Tophost **Topweb+** space that already answers for `update.meshlab.net`. `latest.php`
+`server/update/` — `latest.php` and `census.php` plus two `.htaccess` files, in the
+`update/` folder of the Tophost **Topweb+** space that also serves the website,
+`www.meshlab.net`. `latest.php`
 counts the request and replies with the newest release, taken from GitHub's own
 `releases/latest` and cached for five minutes, so publishing a draft by hand still
 propagates on its own and GitHub stays the single source of truth.
@@ -183,9 +185,35 @@ Three properties the code is built around, each worth keeping through any edit:
   served for up to a day — the alternative costs the client a second request to GitHub
   itself. Past that, 503, and the client falls back on its own.
 
-Deploying is an upload: `latest.php`, `census.php` and `.htaccess` into the space's
-document root, `data/.htaccess` into a writable `data/` beside it. No DNS change —
-`update` is already a `CNAME` to `w-04.th.seeweb.it`.
+Deploying is an upload: `latest.php`, `census.php` and `.htaccess` into `update/` under
+the space's document root, `data/.htaccess` into a writable `update/data/` beside them.
+
+The website is the rest of that document root, deployed from the
+[`mlweb`](https://github.com/cnr-isti-vclab/mlweb) repository by its own workflow, which
+uploads and never deletes, and excludes `update/` — so the census inside it is out of
+its reach twice over. The two share a host because Tophost issues certificates only for a
+space that both `meshlab.net` and `www.meshlab.net` point at, and never for a third-level
+name: an endpoint on `update.meshlab.net` could not have HTTPS there, and a path under the
+website can.
+
+Three things about that space that cost an evening to find out:
+
+- **Both redirects are Tophost's, not ours.** `meshlab.net` → `www` happens at their front
+  server, and HTTP → HTTPS is the panel's *Redirect automatico*. That switch stops working
+  as soon as the document root has its own `.htaccess`, and a hand-written replacement
+  must test `%{HTTP:X-Forwarded-Proto}`: TLS ends before Apache, so `%{HTTPS}` is never
+  `on` and a rule on it loops. The website therefore carries no root `.htaccess`;
+  `update/.htaccess` is below the root and does not count.
+- **Nothing else may be called `update/`, and the website's `data/` is not the census's.**
+  The site has its own `data/` (sample meshes, and the mirror of third-party sources the
+  legacy build downloads from); the census lives in `update/data/`, whose deny-all
+  `.htaccess` would hide anything else put beside it.
+- **The FTP server sends its certificate without the intermediate** (RapidSSL TLS RSA CA
+  G1), so a verifying client fails with "unable to get local issuer certificate". Add the
+  intermediate, fetched from the address in the certificate's AIA field, to the trusted
+  set (`ssl:ca-file` in lftp) rather than turning verification off — the mlweb workflow
+  does exactly that. Use the host name `w-04.th.seeweb.it`, which the certificate covers;
+  `ftp.meshlab.net` does not match it.
 
 #### Reading the census
 
@@ -246,19 +274,18 @@ server. Worth asking Tophost what that retention actually is, so the notice can 
 
 #### If this hosting ever has to be left
 
-A CDN edge worker was the other candidate and was written before the hosting was
-probed — better free tier, country for nothing, no machine to patch. It was dropped
-because `update.meshlab.net` already pointed at space we own, and because binding a
-worker to the name needs `meshlab.net`'s nameservers moved: that zone carries live mail
-(MX and SPF at Seeweb) and the website's GitHub Pages records, so the move puts the site
-and the mail on the line to gain a counter. Staying put also keeps every processor inside
-the EU, which is a materially shorter privacy notice for a public authority than one
-naming a US processor.
+A CDN edge worker was the other candidate, written and deployed nowhere — better free
+tier, country for nothing, no machine to patch. Binding it to a name of ours needs that
+name's zone on the CDN, and Tophost, which registered `meshlab.net`, cannot delegate its
+nameservers; the remaining routes were a second domain to carry the zone or transferring
+`meshlab.net` to another registrar. Moving the website here instead cost nothing, reused
+the PHP already written and tested, and keeps every processor inside the EU, which is a
+materially shorter privacy notice for a public authority than one naming a US processor.
 
-Nothing about that is permanent. **The hostname is ours, so moving is one DNS record and
-no shipped binary notices** — which is the whole reason the client asks a name of ours
+Nothing about that is permanent. **The address is ours, so moving is a DNS change and no
+shipped binary notices** — which is the whole reason the client asks a name of ours
 rather than a provider's. Whatever replaces this has two obligations and no others: serve
-`/v1/latest.json` with `tag_name` and `html_url`, and count without keeping anything
+`/update/v1/latest.json` with `tag_name` and `html_url`, and count without keeping anything
 per-person. The code is not kept around for that day: a copy nobody runs and nobody tests
 is wrong the moment `latest.php` is fixed, and 90 lines rewritten against the then-current
 file will match, where a stale copy would not.

@@ -11,7 +11,7 @@
 # so the header is handed over on stdin instead.
 set -eu
 
-URL=${MESHLAB2_CENSUS_URL:-https://update.meshlab.net/census.php}
+URL=${MESHLAB2_CENSUS_URL:-https://www.meshlab.net/update/census.php}
 KEYFILE=${MESHLAB2_CENSUS_KEYFILE:-$HOME/.meshlab2-census-key}
 
 if [ -n "${MESHLAB2_CENSUS_KEY:-}" ]; then

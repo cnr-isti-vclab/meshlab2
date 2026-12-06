@@ -6,8 +6,8 @@ identify anyone. **Phase 1's client half has landed; everything from phase 2 on 
 a proposal.** The update check that carries tier 0 is implemented and documented in
 [release_process.md](../release_process.md#how-installs-learn-about-a-release), and the
 counting endpoint behind it is deployed. No install is counted yet all the same: the
-endpoint has no certificate for its hostname, and every release so far is marked
-pre-release, so there is nothing for it to answer. There is still no crash handling.
+website it lives under is still moving to the host that can give it a certificate, and
+every release so far is marked pre-release, so there is nothing for it to answer. There is still no crash handling.
 
 The richer, local-only half of the same idea — the per-user action journal this
 aggregates from, and the predictions built on it — is
@@ -582,7 +582,7 @@ exactly what everyone's payloads became.
 | Phase | Content | Why in this order |
 |---|---|---|
 | 0 | The local journal and the aggregate projected from it, payload viewer. **No network code at all.** Shared with [Local Usage Model](local_usage_model.md) phase 0 | Schema mistakes are cheap now and expensive after collection starts. Dogfood a full release cycle, then delete the fields nobody looked at |
-| 1 | Tier 0: update checking, census counters, the manifest endpoint. **Client and endpoint written** (`src/ui/updatecheck.*`, `server/update/`) and deployed; no install is counted until the hostname has a certificate and a release ships unmarked as pre-release | Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against |
+| 1 | Tier 0: update checking, census counters, the manifest endpoint. **Client and endpoint written** (`src/ui/updatecheck.*`, `server/update/`) and deployed; no install is counted until `www.meshlab.net` is served over HTTPS from the same space and a release ships unmarked as pre-release | Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against |
 | 2 | Tier 1: consent flow, `Qt6::Network` submitter, ingest service, raw storage | Smallest thing that produces behavioural data |
 | 3 | Nightly rollup, post-stratification against the census, public dashboard, published CSVs | Closes the loop; §8 is what earns the opt-ins |
 | 4 | Error codes, unclean-exit signal, runtime/size histograms | Needs the `MeshFilterRunResult` change and is worth its own review |
@@ -604,15 +604,17 @@ exactly what everyone's payloads became.
 3. **Identity model** — session-only (maximum privacy, cannot separate heavy users
    from many users) vs. monthly rotating install id (recommended) vs. a stable
    install id (rejected here).
-4. ~~**Hosting**~~ — **settled: the project's own Tophost/Seeweb space**, which already
-   answered for `update.meshlab.net`. An ISTI VM was ruled out as impractical to obtain
-   and to keep patched; a CDN edge worker was written and then dropped, because binding
-   it to the name needs `meshlab.net`'s nameservers moved, and that zone carries live
-   mail and the website's GitHub Pages records — too much on the line for a counter. The
+4. ~~**Hosting**~~ — **settled: the project's own Tophost/Seeweb space**, at
+   `www.meshlab.net/update/`, with the website moved there from GitHub Pages so that the
+   space can carry a certificate (Tophost issues none for third-level names such as
+   `update.meshlab.net`). An ISTI VM was ruled out as impractical to obtain and to keep
+   patched; a CDN edge worker was written and then dropped, because binding it to a name
+   of ours needs that zone on the CDN, and Tophost cannot delegate `meshlab.net`'s
+   nameservers. The
    consequence for §3.7 and §3.8 is the good one: every processor is in the EU, there is
    no international transfer to explain, and the privacy notice need only say that the
-   hosting provider keeps transient access logs as any web server does. The hostname is
-   ours, so this is reversible with one DNS record.
+   hosting provider keeps transient access logs as any web server does. The address is
+   ours, so this is reversible with a DNS change.
 
 5. **Country is deferred.** §3.6 assumed a CDN edge deriving it from the transient IP
    for nothing. Shared PHP has no geolocation, so it needs a MaxMind GeoLite2 database
