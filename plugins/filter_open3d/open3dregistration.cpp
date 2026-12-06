@@ -1,3 +1,4 @@
+#include "alignmentlayers.h"
 #include "open3dregistration.h"
 
 #include "document.h"
@@ -540,8 +541,6 @@ MeshFilterRunResult runPairwise(
     // member does not overlap it. The ICP objectives refine from a pose already
     // near, where a single named reference is the meaningful thing, so they do
     // not offer it.
-    const bool useAllVisible =
-        isCoarse && params.getBool(QStringLiteral("useAllVisibleAsReference"), false);
     std::vector<int> referenceLayers;
     if (referenceOverride) {
         referenceLayers = *referenceOverride;
@@ -554,24 +553,10 @@ MeshFilterRunResult runPairwise(
         }
         if (referenceLayers.empty())
             return fail(QObject::tr("The reference set has no layer with vertices."));
-    } else if (useAllVisible) {
-        for (int i = 0; i < doc.meshCount(); ++i) {
-            if (!isSource(i) && doc.mesh(i).visible && doc.mesh(i).mesh.VN() > 0)
-                referenceLayers.push_back(i);
-        }
-        if (referenceLayers.empty()) {
-            return fail(QObject::tr(
-                "Use All Visible Layers as Reference is on, but no layer other than the current "
-                "one is visible."));
-        }
     } else {
-        const int referenceIndex =
-            params.getMesh(QStringLiteral("referenceMesh"), doc.currentMeshIndex());
-        if (referenceIndex < 0 || referenceIndex >= doc.meshCount())
-            return fail(QObject::tr("Registration requires two valid layers."));
-        if (isSource(referenceIndex))
-            return fail(QObject::tr("Registration requires two different layers."));
-        referenceLayers.push_back(referenceIndex);
+        QString referenceError;
+        if (!AlignmentLayers::reference(params, doc, sourceLayers, isCoarse, referenceLayers, referenceError))
+            return fail(referenceError);
     }
 
     // Every cloud is taken in world space, through its layer matrix, so the
@@ -980,30 +965,10 @@ MeshFilterRunResult runPairwise(
 // layers cannot do when no one scan of one set overlaps enough of the other.
 MeshFilterRunResult runAlignSets(const QString &filterId, const FilterParams &params, Document &doc)
 {
-    const int movingSet = doc.indexOfVisibilitySet(params.getString(QStringLiteral("movingSet")));
-    const int referenceSet =
-        doc.indexOfVisibilitySet(params.getString(QStringLiteral("referenceSet")));
-    if (movingSet < 0 || referenceSet < 0)
-        return fail(QObject::tr("Align Sets needs two existing visibility sets."));
-    if (movingSet == referenceSet)
-        return fail(QObject::tr("Align Sets needs two different sets: '%1' was given twice.")
-                        .arg(doc.visibilitySets()[size_t(movingSet)].name));
-
-    // A layer with no vertices has nothing to register and is left out of the group.
-    const auto layersWithPoints = [&doc](int set) {
-        std::vector<int> layers;
-        for (const int layer : doc.visibilitySetMeshIndices(set)) {
-            if (doc.mesh(layer).mesh.VN() > 0)
-                layers.push_back(layer);
-        }
-        return layers;
-    };
-    const std::vector<int> moving = layersWithPoints(movingSet);
-    const std::vector<int> reference = layersWithPoints(referenceSet);
-    if (moving.empty() || reference.empty()) {
-        return fail(QObject::tr("The set '%1' has no layer with vertices.")
-                        .arg(doc.visibilitySets()[size_t(moving.empty() ? movingSet : referenceSet)].name));
-    }
+    std::vector<int> moving, reference;
+    QString error;
+    if (!AlignmentLayers::sets(params, doc, moving, reference, error))
+        return fail(error);
     MeshFilterRunResult out = runPairwise(filterId, params, doc, moving, true, nullptr, &reference);
     if (!out.success)
         return out;

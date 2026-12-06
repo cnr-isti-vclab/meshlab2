@@ -45,6 +45,19 @@ Initialize it after cloning with:
 git submodule update --init external/meshfix
 ```
 
+## OpenGR
+
+MeshLab builds the header-only matching of OpenGR (Super4PCS and 4PCS, Apache-2.0) from the
+pinned `external/opengr` submodule, with Eigen from vcpkg; OpenGR has no vcpkg port, and its
+own I/O, applications and CMake package are not built. Integration and update details are in
+[`plugins/filter_opengr/UPSTREAM.md`](../plugins/filter_opengr/UPSTREAM.md).
+
+Initialize it after cloning with:
+
+```sh
+git submodule update --init external/opengr
+```
+
 ## QSlim
 
 MeshLab preserves Garland's original QSlim edge-collapse implementation in the

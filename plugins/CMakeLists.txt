@@ -142,6 +142,12 @@ if (TARGET MeshLab2PluginFilterCGAL)
     target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_FILTER_CGAL_ENABLED=1)
 endif()
 
+add_subdirectory(filter_opengr)
+if (TARGET MeshLab2PluginFilterOpenGR)
+    target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginFilterOpenGR)
+    target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_FILTER_OPENGR_ENABLED=1)
+endif()
+
 add_subdirectory(filter_texture_consolidation)
 if (TARGET MeshLab2PluginFilterTextureConsolidation)
     target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginFilterTextureConsolidation)

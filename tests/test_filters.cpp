@@ -539,6 +539,7 @@ private slots:
     void cgalPointSetProcessingStage1();
     void cgalPointSetProcessingStage2();
     void cgalPointSetProcessingStage3();
+    void openGRAlignsRangeMaps();
     void filtersMakingTexturesAddOneOnEachRun();
     void open3dFeatureMatchingCanUseAllVisibleLayersAsReference();
     void open3dFeatureMatchingCanEstimateItsQualityWithIcp();
@@ -8597,6 +8598,66 @@ void FilterTests::cgalPointSetProcessingStage3()
         QVERIFY(onCrease > 300);                                      // 12 edges of length 2, sampled at twice the spacing
         QVERIFY(onCorner >= 7);                                       // measured 7: CGAL missed one corner of eight
         QVERIFY(farthestCorner < doc.mesh(i).pointSpacing);
+    }
+}
+
+// OpenGR's Super4PCS (and 4PCS) on real scans, with no initial guess: faccia000, at its known fine
+// pose from two_finely_aligned.mlp, is thrown off by 60 degrees about a tilted axis and half its
+// diagonal, then aligned to faccia045. The pose found is compared with the fine one by the RMS
+// distance of where each puts the scan's bounding-box corners (posePointError): a coarse alignment
+// for ICP to refine, which from 12% of the diagonal converges (open3dIcpReachesTheKnownFineAlignment).
+// The set form does the same with one layer in each set. Measured with the defaults (1000 samples,
+// overlap 0.5, accuracy twice the point spacing, 0.43% of the diagonal): Super4PCS 2.2% of the
+// diagonal in 2.9 s, 4PCS 4.1% in 5.2 s; over seeds 1 to 5 Super4PCS landed within 2 to 4%. At 200
+// samples, OpenGR's default, every run failed (5% to 87%).
+void FilterTests::openGRAlignsRangeMaps()
+{
+    Document probe;
+    const QString layerKey = filterKeyForId(probe, QStringLiteral("align_layer_to_reference_by_super4pcs_opengr"));
+    const QString setsKey = filterKeyForId(probe, QStringLiteral("align_sets_by_super4pcs_opengr"));
+    if (layerKey.isEmpty())
+        QSKIP("OpenGR filter plugin is not available in this build.");
+    MESHLAB2_REQUIRE_DATASET(finePath, "rangemaps/two_finely_aligned.mlp");
+
+    for (const char *how : { "super4pcs", "4pcs", "sets" }) {
+        Document doc;
+        QCOMPARE(doc.loadMeshLabProject(finePath), 0);
+        int moving = -1, reference = -1;
+        for (int i = 0; i < doc.meshCount(); ++i)
+            (doc.mesh(i).name == QStringLiteral("faccia000.ply") ? moving : reference) = i;
+        QVERIFY(moving >= 0 && reference >= 0);
+        const QMatrix4x4 fine = doc.mesh(moving).transform;
+        const VCGMesh &scan = doc.mesh(moving).mesh;
+        const float diagonal = scan.bbox.Diag();
+        QMatrix4x4 off;
+        const QVector3D center = fine.map(QVector3D(scan.bbox.Center()[0], scan.bbox.Center()[1], scan.bbox.Center()[2]));
+        off.translate(center + QVector3D(0.5f * diagonal, 0, 0));
+        off.rotate(60.f, QVector3D(1, 1, 0).normalized());
+        off.translate(-center);
+        doc.setMeshTransform(moving, off * fine);
+        const float before = posePointError(scan, doc.mesh(moving).transform, fine);
+
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("randomSeed"), 5);
+        MeshFilterRunResult r;
+        if (QLatin1String(how) == QLatin1String("sets")) {
+            doc.addVisibilitySet(QStringLiteral("moving"), { doc.mesh(moving).meshId });
+            doc.addVisibilitySet(QStringLiteral("reference"), { doc.mesh(reference).meshId });
+            params.insert(QStringLiteral("movingSet"), QStringLiteral("moving"));
+            params.insert(QStringLiteral("referenceSet"), QStringLiteral("reference"));
+            r = doc.runFilter(setsKey, params);
+        } else {
+            doc.setCurrentMeshIndex(moving);
+            params.insert(QStringLiteral("referenceMesh"), reference);
+            params.insert(QStringLiteral("original4pcs"), QLatin1String(how) == QLatin1String("4pcs"));
+            r = doc.runFilter(layerKey, params);
+        }
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        const float after = posePointError(scan, doc.mesh(moving).transform, fine);
+        qDebug("%s: pose error %.1f -> %.1f (%.2f%% of the diagonal %.1f); score %.3f in %.1f s | %s", how, before, after,
+               100 * after / diagonal, diagonal, r.outputValues.value(QStringLiteral("score")).toDouble(),
+               r.outputValues.value(QStringLiteral("seconds")).toDouble(), qPrintable(r.infoMessages.join(QStringLiteral(" | "))));
+        QVERIFY(after < 0.06f * diagonal);
     }
 }
 

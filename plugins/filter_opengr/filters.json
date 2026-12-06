@@ -1,0 +1,373 @@
+{
+  "pluginId": "meshlab2.filter.opengr",
+  "references": [
+    {
+      "id": "mellado2014super",
+      "type": "article-journal",
+      "title": "Super 4PCS Fast Global Pointcloud Registration via Smart Indexing",
+      "author": [
+        {
+          "family": "Mellado",
+          "given": "Nicolas"
+        },
+        {
+          "family": "Aiger",
+          "given": "Dror"
+        },
+        {
+          "family": "Mitra",
+          "given": "Niloy J."
+        }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "33",
+      "issue": "5",
+      "page": "205-215",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "DOI": "10.1111/cgf.12446"
+    },
+    {
+      "id": "aiger20084points",
+      "type": "article-journal",
+      "title": "4-points congruent sets for robust pairwise surface registration",
+      "author": [
+        {
+          "family": "Aiger",
+          "given": "Dror"
+        },
+        {
+          "family": "Mitra",
+          "given": "Niloy J."
+        },
+        {
+          "family": "Cohen-Or",
+          "given": "Daniel"
+        }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "27",
+      "issue": "3",
+      "issued": {
+        "date-parts": [
+          [
+            2008
+          ]
+        ]
+      },
+      "DOI": "10.1145/1360612.1360684"
+    }
+  ],
+  "filters": [
+    {
+      "id": "align_layer_to_reference_by_super4pcs_opengr",
+      "categories": [
+        "Geometry/Alignment"
+      ],
+      "referenceIds": [
+        "mellado2014super",
+        "aiger20084points"
+      ],
+      "name": "Align Layer to Reference by Super4PCS (OpenGR)",
+      "pythonName": "align_layer_to_reference_by_super4pcs_opengr",
+      "shortDescription": "Align the current layer to a reference with no initial guess, by matching congruent sets of four points.",
+      "longDescriptionMarkdown": "Aligns the current layer to *Reference*, or to every other visible layer together. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.\n\nAll layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. When the current layer covers only part of a large reference, the small one is the better reference: its bases are more likely to be found in the other.",
+      "tags": [
+        "alignment",
+        "registration",
+        "global registration",
+        "Super4PCS",
+        "4PCS",
+        "coarse alignment",
+        "OpenGR"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Reference Mesh",
+          "help": "The layer the current layer is moved onto. It stays put.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          },
+          "enabledWhen": "!useAllVisibleAsReference"
+        },
+        {
+          "id": "useAllVisibleAsReference",
+          "label": "Use All Visible Layers as Reference",
+          "help": "Take every other visible layer together as the reference instead of the one named above, which is then ignored. Their points are combined and downsampled internally. Use it when the current layer overlaps the scans already placed but not the one before it in the sequence.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "accuracy",
+          "label": "Accuracy",
+          "help": "How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing2x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "overlap",
+          "label": "Overlap",
+          "help": "The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.01,
+          "max": 1.0,
+          "decimals": 2
+        },
+        {
+          "id": "samples",
+          "label": "Samples",
+          "help": "How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.",
+          "group": "main",
+          "type": "int",
+          "default": 1000,
+          "min": 4,
+          "max": 100000
+        },
+        {
+          "id": "maximumNormalAngle",
+          "label": "Maximum Normal Angle",
+          "help": "In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.",
+          "group": "main",
+          "type": "double",
+          "default": 90.0,
+          "min": 1.0,
+          "max": 180.0,
+          "decimals": 1
+        },
+        {
+          "id": "timeLimit",
+          "label": "Time Limit",
+          "help": "In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 3600
+        },
+        {
+          "id": "original4pcs",
+          "label": "Original 4PCS",
+          "help": "Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "maximumColorDifference",
+          "label": "Maximum Color Difference",
+          "help": "Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 441.7,
+          "decimals": 1
+        },
+        {
+          "id": "maximumRotation",
+          "label": "Maximum Rotation",
+          "help": "In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 1
+        },
+        {
+          "id": "maximumTranslation",
+          "label": "Maximum Translation",
+          "help": "Solutions moving the layers farther are rejected; 0 allows any.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": [
+        "TM"
+      ]
+    },
+    {
+      "id": "align_sets_by_super4pcs_opengr",
+      "categories": [
+        "Geometry/Alignment"
+      ],
+      "referenceIds": [
+        "mellado2014super",
+        "aiger20084points"
+      ],
+      "name": "Align Sets by Super4PCS (OpenGR)",
+      "pythonName": "align_sets_by_super4pcs_opengr",
+      "shortDescription": "Align one visibility set to another with no initial guess, each set moved as one rigid group.",
+      "longDescriptionMarkdown": "Aligns the layers of *Moving Set* to those of *Reference Set*, each set taken as one rigid group, for two groups of scans each aligned within itself. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.\n\nAll layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. A new visibility set, `aligned`, holds both.",
+      "tags": [
+        "alignment",
+        "registration",
+        "global registration",
+        "Super4PCS",
+        "4PCS",
+        "visibility set",
+        "OpenGR"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "movingSet",
+          "label": "Moving Set",
+          "help": "The visibility set that is moved. Its layers move together, all by the same correction, so they stay as they are relative to each other. Make the set with the + under the layer list, or let a filter leave one (Align Meshes Sequentially leaves *aligned*).",
+          "group": "main",
+          "type": "visibilityset"
+        },
+        {
+          "id": "referenceSet",
+          "label": "Reference Set",
+          "help": "The visibility set the moving set is placed against. It stays put. A layer cannot be in both sets.",
+          "group": "main",
+          "type": "visibilityset"
+        },
+        {
+          "id": "accuracy",
+          "label": "Accuracy",
+          "help": "How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing2x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "overlap",
+          "label": "Overlap",
+          "help": "The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.01,
+          "max": 1.0,
+          "decimals": 2
+        },
+        {
+          "id": "samples",
+          "label": "Samples",
+          "help": "How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.",
+          "group": "main",
+          "type": "int",
+          "default": 1000,
+          "min": 4,
+          "max": 100000
+        },
+        {
+          "id": "maximumNormalAngle",
+          "label": "Maximum Normal Angle",
+          "help": "In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.",
+          "group": "main",
+          "type": "double",
+          "default": 90.0,
+          "min": 1.0,
+          "max": 180.0,
+          "decimals": 1
+        },
+        {
+          "id": "timeLimit",
+          "label": "Time Limit",
+          "help": "In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 3600
+        },
+        {
+          "id": "original4pcs",
+          "label": "Original 4PCS",
+          "help": "Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "maximumColorDifference",
+          "label": "Maximum Color Difference",
+          "help": "Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 441.7,
+          "decimals": 1
+        },
+        {
+          "id": "maximumRotation",
+          "label": "Maximum Rotation",
+          "help": "In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 1
+        },
+        {
+          "id": "maximumTranslation",
+          "label": "Maximum Translation",
+          "help": "Solutions moving the layers farther are rejected; 0 allows any.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": [
+        "TM"
+      ]
+    }
+  ]
+}
