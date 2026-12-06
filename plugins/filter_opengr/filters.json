@@ -65,7 +65,7 @@
   ],
   "filters": [
     {
-      "id": "align_layer_to_reference_by_super4pcs_opengr",
+      "id": "align_layer_to_reference_by_congruent_point_sets_opengr",
       "categories": [
         "Geometry/Alignment"
       ],
@@ -73,10 +73,10 @@
         "mellado2014super",
         "aiger20084points"
       ],
-      "name": "Align Layer to Reference by Super4PCS (OpenGR)",
-      "pythonName": "align_layer_to_reference_by_super4pcs_opengr",
-      "shortDescription": "Align the current layer to a reference with no initial guess, by matching congruent sets of four points.",
-      "longDescriptionMarkdown": "Aligns the current layer to *Reference*, or to every other visible layer together. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.\n\nAll layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. When the current layer covers only part of a large reference, the small one is the better reference: its bases are more likely to be found in the other.",
+      "name": "Align Layer to Reference by Congruent Point Sets (OpenGR)",
+      "pythonName": "align_layer_to_reference_by_congruent_point_sets_opengr",
+      "shortDescription": "Align the current layer to a reference with no initial guess, by matching congruent sets of points.",
+      "longDescriptionMarkdown": "Aligns the current layer to *Reference*, or to every other visible layer together. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: small sets of points (bases) are drawn from the reference, the congruent sets are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. The *Method* chooses the bases and the lookup: four nearly coplanar points found by Super4PCS in time linear in the samples, or by the original 4PCS in quadratic time; or three points matched by their side lengths (3PCS), in cubic time and without the normal and color checks. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.\n\nAll layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), and OpenGR's 3PCS, through OpenGR. When the current layer covers only part of a large reference, the small one is the better reference: its bases are more likely to be found in the other.",
       "tags": [
         "alignment",
         "registration",
@@ -84,7 +84,8 @@
         "Super4PCS",
         "4PCS",
         "coarse alignment",
-        "OpenGR"
+        "OpenGR",
+        "3PCS"
       ],
       "inputDomain": "SingleMesh",
       "outputDomain": "ModifyCurrentMesh",
@@ -111,6 +112,31 @@
           "group": "main",
           "type": "bool",
           "default": false
+        },
+        {
+          "id": "method",
+          "label": "Method",
+          "help": "Which congruent-set matcher looks for the alignment.",
+          "group": "main",
+          "type": "enum",
+          "default": "super4pcs",
+          "enumOptions": [
+            {
+              "id": "super4pcs",
+              "label": "Super4PCS",
+              "help": "Four-point bases, the congruent sets found by smart indexing in time linear in the samples (Mellado et al.): the fastest, and the default."
+            },
+            {
+              "id": "4pcs",
+              "label": "4PCS",
+              "help": "Four-point bases, the congruent sets found in time quadratic in the samples (Aiger et al.), for comparison."
+            },
+            {
+              "id": "3pcs",
+              "label": "3PCS",
+              "help": "Three-point bases, matched by their side lengths over every triple of samples: cubic in the samples (at 2000, about a minute), and blind to normals and colors. OpenGR's example of a matcher of its own."
+            }
+          ]
         },
         {
           "id": "accuracy",
@@ -164,14 +190,6 @@
           "default": 10,
           "min": 1,
           "max": 3600
-        },
-        {
-          "id": "original4pcs",
-          "label": "Original 4PCS",
-          "help": "Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.",
-          "group": "advanced",
-          "type": "bool",
-          "default": false
         },
         {
           "id": "maximumColorDifference",
@@ -222,7 +240,7 @@
       ]
     },
     {
-      "id": "align_sets_by_super4pcs_opengr",
+      "id": "align_sets_by_congruent_point_sets_opengr",
       "categories": [
         "Geometry/Alignment"
       ],
@@ -230,10 +248,10 @@
         "mellado2014super",
         "aiger20084points"
       ],
-      "name": "Align Sets by Super4PCS (OpenGR)",
-      "pythonName": "align_sets_by_super4pcs_opengr",
+      "name": "Align Sets by Congruent Point Sets (OpenGR)",
+      "pythonName": "align_sets_by_congruent_point_sets_opengr",
       "shortDescription": "Align one visibility set to another with no initial guess, each set moved as one rigid group.",
-      "longDescriptionMarkdown": "Aligns the layers of *Moving Set* to those of *Reference Set*, each set taken as one rigid group, for two groups of scans each aligned within itself. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.\n\nAll layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. A new visibility set, `aligned`, holds both.",
+      "longDescriptionMarkdown": "Aligns the layers of *Moving Set* to those of *Reference Set*, each set taken as one rigid group, for two groups of scans each aligned within itself. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: small sets of points (bases) are drawn from the reference, the congruent sets are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. The *Method* chooses the bases and the lookup: four nearly coplanar points found by Super4PCS in time linear in the samples, or by the original 4PCS in quadratic time; or three points matched by their side lengths (3PCS), in cubic time and without the normal and color checks. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.\n\nAll layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), and OpenGR's 3PCS, through OpenGR. A new visibility set, `aligned`, holds both.",
       "tags": [
         "alignment",
         "registration",
@@ -241,7 +259,8 @@
         "Super4PCS",
         "4PCS",
         "visibility set",
-        "OpenGR"
+        "OpenGR",
+        "3PCS"
       ],
       "inputDomain": "WholeDocument",
       "outputDomain": "ModifyCurrentMesh",
@@ -259,6 +278,31 @@
           "help": "The visibility set the moving set is placed against. It stays put. A layer cannot be in both sets.",
           "group": "main",
           "type": "visibilityset"
+        },
+        {
+          "id": "method",
+          "label": "Method",
+          "help": "Which congruent-set matcher looks for the alignment.",
+          "group": "main",
+          "type": "enum",
+          "default": "super4pcs",
+          "enumOptions": [
+            {
+              "id": "super4pcs",
+              "label": "Super4PCS",
+              "help": "Four-point bases, the congruent sets found by smart indexing in time linear in the samples (Mellado et al.): the fastest, and the default."
+            },
+            {
+              "id": "4pcs",
+              "label": "4PCS",
+              "help": "Four-point bases, the congruent sets found in time quadratic in the samples (Aiger et al.), for comparison."
+            },
+            {
+              "id": "3pcs",
+              "label": "3PCS",
+              "help": "Three-point bases, matched by their side lengths over every triple of samples: cubic in the samples (at 2000, about a minute), and blind to normals and colors. OpenGR's example of a matcher of its own."
+            }
+          ]
         },
         {
           "id": "accuracy",
@@ -312,14 +356,6 @@
           "default": 10,
           "min": 1,
           "max": 3600
-        },
-        {
-          "id": "original4pcs",
-          "label": "Original 4PCS",
-          "help": "Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.",
-          "group": "advanced",
-          "type": "bool",
-          "default": false
         },
         {
           "id": "maximumColorDifference",

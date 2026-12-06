@@ -12,6 +12,7 @@
 #include <gr/algorithms/Functor4pcs.h>
 #include <gr/algorithms/FunctorSuper4pcs.h>
 #include <gr/algorithms/PointPairFilter.h>
+#include <gr/algorithms/match3pcs.h>
 #include <gr/utils/logger.h>
 #include <gr/utils/sampling.h>
 #include <wrap/io_trimesh/io_mask.h>
@@ -24,8 +25,8 @@
 
 namespace {
 
-constexpr QLatin1StringView kAlignLayer("align_layer_to_reference_by_super4pcs_opengr");
-constexpr QLatin1StringView kAlignSets("align_sets_by_super4pcs_opengr");
+constexpr QLatin1StringView kAlignLayer("align_layer_to_reference_by_congruent_point_sets_opengr");
+constexpr QLatin1StringView kAlignSets("align_sets_by_congruent_point_sets_opengr");
 
 using Mask = vcg::tri::io::Mask;
 using Scalar = double;
@@ -68,12 +69,22 @@ std::vector<GrPoint> documentPoints(const Document &doc, const std::vector<int> 
     return points;
 }
 
-template<template<typename, typename, typename> class Functor, typename Options>
-Scalar match(const std::vector<GrPoint> &reference, const std::vector<GrPoint> &moving, const Options &options,
+// One matcher run: Matcher is a 4PCS matcher with its functor, or 3PCS. The options are copied
+// field by field from `from`, since each matcher type has an options type of its own.
+template<typename Matcher, typename Options>
+Scalar match(const std::vector<GrPoint> &reference, const std::vector<GrPoint> &moving, const Options &from, Scalar overlap,
              Eigen::Matrix<Scalar, 4, 4> &matrix)
 {
-    using Matcher = gr::Match4pcsBase<Functor, GrPoint, gr::DummyTransformVisitor, gr::AdaptivePointFilter,
-                                      gr::AdaptivePointFilter::Options>;
+    typename Matcher::OptionsType options;
+    options.delta = from.delta;
+    options.sample_size = from.sample_size;
+    options.max_time_seconds = from.max_time_seconds;
+    options.randomSeed = from.randomSeed;
+    options.max_angle = from.max_angle;
+    options.max_translation_distance = from.max_translation_distance;
+    options.max_normal_difference = from.max_normal_difference;
+    options.max_color_distance = from.max_color_distance;
+    options.configureOverlap(overlap);
     gr::Utils::Logger logger(gr::Utils::NoLog);
     Matcher matcher(options, logger);
     gr::UniformDistSampler<GrPoint> sampler;
@@ -81,7 +92,7 @@ Scalar match(const std::vector<GrPoint> &reference, const std::vector<GrPoint> &
     return matcher.ComputeTransformation(reference, moving, matrix, sampler, visitor);
 }
 
-// Super4PCS (or the original 4PCS) of the moving layers onto the reference ones, all in the
+// Super4PCS, 4PCS or 3PCS (the `method` parameter) of the moving layers onto the reference ones, all in the
 // document's space; the matrix found is a correction, composed onto the moving layers' own.
 MeshFilterRunResult align(const FilterParams &params, Document &doc, const std::vector<int> &moving,
                           const std::vector<int> &reference)
@@ -113,15 +124,26 @@ MeshFilterRunResult align(const FilterParams &params, Document &doc, const std::
     if (!(options.delta > 0))
         return fail(QObject::tr("The accuracy must be positive."));
 
-    const bool original = params.getBool(QStringLiteral("original4pcs"));
+    const Scalar overlap = Scalar(params.getDouble(QStringLiteral("overlap")));
+    const QString method = params.getEnum(QStringLiteral("method"));
+    const QString methodName = method == QStringLiteral("3pcs") ? QStringLiteral("3PCS")
+                             : method == QStringLiteral("4pcs") ? QStringLiteral("4PCS") : QStringLiteral("Super4PCS");
     Eigen::Matrix<Scalar, 4, 4> matrix = Eigen::Matrix<Scalar, 4, 4>::Identity();
     QElapsedTimer timer;
     timer.start();
     Scalar score = 0;
     try {
         // The reference is OpenGR's P, whose bases are sought in Q: the matrix moves Q onto P.
-        score = original ? match<gr::Functor4PCS>(referencePoints, movingPoints, options, matrix)
-                         : match<gr::FunctorSuper4PCS>(referencePoints, movingPoints, options, matrix);
+        using Filter = gr::AdaptivePointFilter;
+        using Visitor = gr::DummyTransformVisitor;
+        if (method == QStringLiteral("3pcs"))
+            score = match<gr::Match3pcs<GrPoint, Visitor, Filter, Filter::Options>>(referencePoints, movingPoints, options, overlap, matrix);
+        else if (method == QStringLiteral("4pcs"))
+            score = match<gr::Match4pcsBase<gr::Functor4PCS, GrPoint, Visitor, Filter, Filter::Options>>(
+                referencePoints, movingPoints, options, overlap, matrix);
+        else
+            score = match<gr::Match4pcsBase<gr::FunctorSuper4PCS, GrPoint, Visitor, Filter, Filter::Options>>(
+                referencePoints, movingPoints, options, overlap, matrix);
     } catch (const std::exception &e) {
         return fail(QObject::tr("OpenGR failed: %1").arg(QString::fromLocal8Bit(e.what())));
     }
@@ -146,15 +168,16 @@ MeshFilterRunResult align(const FilterParams &params, Document &doc, const std::
     result.success = true;
     result.documentModified = true;
     result.infoMessages
-        << QObject::tr("Moved '%1' onto '%2' by %3.").arg(label(moving), label(reference),
-                                                          original ? QStringLiteral("4PCS") : QStringLiteral("Super4PCS"))
+        << QObject::tr("Moved '%1' onto '%2' by %3.").arg(label(moving), label(reference), methodName)
         << QObject::tr("Score: %1 (the share of the reference's %2 samples that the moved layers come within the "
                        "accuracy of: OpenGR's largest common pointset).").arg(score, 0, 'f', 4).arg(options.sample_size)
         << QObject::tr("Searched for %1 s of the %2 s allowed%3.").arg(seconds, 0, 'f', 1).arg(options.max_time_seconds)
                .arg(seconds >= options.max_time_seconds - 0.5
                         ? QObject::tr(": the time limit ended the search, so the result depends on the machine's speed")
                         : QString());
-    if (!normals)
+    if (method == QStringLiteral("3pcs"))
+        result.infoMessages << QObject::tr("3PCS checks neither normals nor colors.");
+    else if (!normals)
         result.infoMessages << QObject::tr("A layer has no normals: the normal check was not used.");
     result.outputValues["score"] = double(score);
     result.outputValues["seconds"] = seconds;

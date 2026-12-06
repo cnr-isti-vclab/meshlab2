@@ -212,7 +212,7 @@ missed one, whose nearest point is 0.038 away, under the spacing (0.044). The sp
 on no plane, are kept as they were. Structuring is in the smoke sweep's `expectedRefusals()`: no rung
 carries a `plane` scalar.
 
-### OpenGR (Super4PCS): implemented 2026-12-06
+### OpenGR (Super4PCS, 4PCS, 3PCS): implemented 2026-12-06
 
 OpenGR ([STORM-IRIT/OpenGR](https://github.com/STORM-IRIT/OpenGR), Apache-2.0) is the library of
 4PCS (Aiger, Mitra and Cohen-Or) and Super4PCS (Mellado, Aiger and Mitra), global registration with
@@ -221,8 +221,9 @@ own plugin, `filter_opengr`: only the header-only matching is built, with vcpkg'
 OpenMP. It is called directly, not through CGAL's wrapper, which leaves out the choice of 4PCS, the
 color check and the score.
 
-- *Align Layer to Reference by Super4PCS (OpenGR)* (*Original 4PCS* as an option) and *Align Sets
-  by Super4PCS (OpenGR)*. Which layers move and which are the reference is the policy the Open3D
+- *Align Layer to Reference by Congruent Point Sets (OpenGR)* and *Align Sets by Congruent Point
+  Sets (OpenGR)*, with *Method* Super4PCS (default), 4PCS or 3PCS (named *by Super4PCS*, with an
+  *Original 4PCS* bool, until the 3PCS rename below). Which layers move and which are the reference is the policy the Open3D
   aligners already had, moved into a shared helper, `AlignmentLayers` (`src/plugins/alignmentlayers.h`),
   which `filter_open3d` now calls too; its 15 alignment tests pass unchanged.
 - **Defaults measured** on two partly overlapping range maps (faccia000 thrown off its known fine
@@ -236,8 +237,39 @@ color check and the score.
 - **The score** is the share of the *reference's* samples matched, so partial overlap caps it: a
   correct pose scored 0.275. No threshold is put on it.
 
-Further direct OpenGR filters remain possible: its tree also has 3PCS (`match3pcs`) and a
-brute-force 4PCS functor, which the documentation does not describe.
+### 3PCS (table approved and applied 2026-12-06)
+
+OpenGR's `Match3pcs` is its documentation's worked example of extending the library (`doc/extend.md`),
+covered by its own test (`tests/matching3pcs.cc`): a random triangle of the reference, and every
+triple of moving samples whose three side lengths match it within the accuracy, found by brute force
+(cubic in the samples per base), with no normal or color check (a TODO upstream). Measured with a
+temporary hook, on the same range maps and setup as the 4PCS test:
+
+| Samples | 3PCS, five seeds (error, share of the diagonal) | Time |
+|---|---|---|
+| 100 to 200 | 10% to 86% | under 0.1 s |
+| 400 (three seeds) | 2.3% to 7.5% | 0.1 s |
+| 1000 | 1.5% to 4.6% | 3 to 5 s |
+| 2000 | 1.5% to 3.1% | 44 to 68 s |
+
+At 1000 samples it does about as well as Super4PCS (2% to 4%, about 2 s): another implementation
+worth shipping, cubic where Super4PCS is linear, and blind to normals and colors.
+
+A third algorithm does not fit the bool *Original 4PCS*, and running 3PCS under a filter named *by
+Super4PCS* would put the wrong method in the log and the action history. Proposed:
+
+| Current id · name | Target id · name | Evidence | Verdict |
+|---|---|---|---|
+| `align_layer_to_reference_by_super4pcs_opengr` · *Align Layer to Reference by Super4PCS (OpenGR)* | `align_layer_to_reference_by_congruent_point_sets_opengr` · *Align Layer to Reference by Congruent Point Sets (OpenGR)* | `plugins/filter_opengr/filters.json`: the method becomes a parameter, and the name the family (4PCS is *4-Points Congruent Sets*) | id, name, pythonName |
+| `align_sets_by_super4pcs_opengr` · *Align Sets by Super4PCS (OpenGR)* | `align_sets_by_congruent_point_sets_opengr` · *Align Sets by Congruent Point Sets (OpenGR)* | same file | id, name, pythonName |
+| `original4pcs` · *Original 4PCS*, bool, false | `method` · *Method*, enum `super4pcs` (default), `4pcs`, `3pcs` | `openGRfilterplugin.cpp`: one matcher per value | id, type |
+| `FilterTests::openGRAlignsRangeMaps`, `UPSTREAM.md`, this section, the README index | follow the ids, and the test runs all three methods | `tests/test_filters.cpp` | text |
+
+Totals: 2 filters renamed, 1 parameter replaced by another; nothing removed. The pymeshlab2 names
+change with no alias. The alternative that renames nothing, two more filters *by 3PCS (OpenGR)*,
+leaves the *Original 4PCS* bool as it is and repeats eleven parameters in two more dialogs.
+
+Further direct OpenGR filters remain possible: its tree also has a brute-force 4PCS functor.
 
 ## The `@pointSpacing` token
 
