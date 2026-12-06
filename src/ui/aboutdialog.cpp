@@ -204,7 +204,8 @@ AboutDialog::AboutDialog(const QString &systemReport, const QStringList &warning
         "<p><a href='https://github.com/cnr-isti-vclab/meshlab2'>Source code</a> &nbsp;·&nbsp; "
         "<a href='https://github.com/cnr-isti-vclab/meshlab2/issues'>Report an issue</a> &nbsp;·&nbsp; "
         "<a href='https://github.com/cnr-isti-vclab/meshlab2/tree/main/docs'>Documentation</a> &nbsp;·&nbsp; "
-        "<a href='https://www.meshlab.net'>Original MeshLab</a></p>"), tabs),
+        "<a href='https://www.meshlab.net'>Original MeshLab</a> &nbsp;·&nbsp; "
+        "<a href='https://www.visualcomputingfoundation.org'>Support MeshLab</a></p>"), tabs),
         tr("Overview"));
 
     tabs->addTab(htmlPage(tr(
@@ -214,6 +215,11 @@ AboutDialog::AboutDialog(const QString &systemReport, const QStringList &warning
         "Lab</a>, ISTI-CNR. Its architecture and interface are new, while its "
         "purpose, data model traditions and VCGLib foundation come from the "
         "original project.</p>"
+        "<p>MeshLab and VCGLib are supported by the "
+        "<a href='https://www.visualcomputingfoundation.org'>Visual Computing Open "
+        "Source Foundation</a>, a non-profit that funds the maintenance and development "
+        "of open-source visual computing software. Donations to it keep MeshLab "
+        "going.</p>"
         "<p>See the <a href='https://github.com/cnr-isti-vclab/meshlab2/graphs/contributors'>"
         "contributors to this rewrite</a> and the "
         "<a href='https://github.com/cnr-isti-vclab/meshlab/graphs/contributors'>"
