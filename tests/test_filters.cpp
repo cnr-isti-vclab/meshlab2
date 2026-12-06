@@ -8606,7 +8606,7 @@ void FilterTests::cgalPointSetProcessingStage3()
 // diagonal, then aligned to faccia045. The pose found is compared with the fine one by the RMS
 // distance of where each puts the scan's bounding-box corners (posePointError): a coarse alignment
 // for ICP to refine, which from 12% of the diagonal converges (open3dIcpReachesTheKnownFineAlignment).
-// The set form does the same with one layer in each set. Measured with the defaults (1000 samples,
+// The set form does the same with one layer in each set, and a canceled run moves nothing. Measured with the defaults (1000 samples,
 // overlap 0.5, accuracy twice the point spacing, 0.43% of the diagonal): Super4PCS 2.2% of the
 // diagonal in 2.9 s, 4PCS 4.1% in 5.2 s; over seeds 1 to 5 Super4PCS landed within 2 to 4% and 3PCS
 // within 1.5 to 4.6% in 3 to 5 s. At 200 samples, OpenGR's default, every run failed (5% to 87%).
@@ -8659,6 +8659,26 @@ void FilterTests::openGRAlignsRangeMaps()
                r.outputValues.value(QStringLiteral("seconds")).toDouble(), qPrintable(r.infoMessages.join(QStringLiteral(" | "))));
         QVERIFY(after < 0.06f * diagonal);
     }
+
+    // The search reports its progress after every base, and a cancel there stops it with the
+    // layers where they were.
+    Document doc;
+    QCOMPARE(doc.loadMeshLabProject(finePath), 0);
+    doc.setCurrentMeshIndex(doc.mesh(0).name == QStringLiteral("faccia000.ply") ? 0 : 1);
+    const QMatrix4x4 pose = doc.mesh(doc.currentMeshIndex()).transform;
+    int updates = 0;
+    QObject::connect(&doc, &Document::filterProgressUpdated, &doc, [&](int percent, const QString &) {
+        if (percent > 0 && ++updates == 1)
+            doc.requestOperationCancel();
+    });
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("referenceMesh"), 1 - doc.currentMeshIndex());
+    params.insert(QStringLiteral("randomSeed"), 5);
+    const MeshFilterRunResult r = doc.runFilter(layerKey, params);
+    QVERIFY(updates > 0);
+    QVERIFY(!r.success);
+    QVERIFY2(r.errorMessage.contains(QStringLiteral("canceled")), qPrintable(r.errorMessage));
+    QCOMPARE(doc.mesh(doc.currentMeshIndex()).transform, pose);
 }
 
 // A layout whose vertices sit on the texel grid puts edges exactly through texel centers and along the

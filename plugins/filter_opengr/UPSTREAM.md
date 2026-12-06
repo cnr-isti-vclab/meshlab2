@@ -22,6 +22,9 @@ What the plugin adds around the library:
   when every layer has normals, or colors; otherwise they would compare against zero vectors.
 - **The reference is OpenGR's P.** The bases are drawn from P and sought in Q, and the matrix moves
   Q onto P: the moving layers are Q. OpenGR (and CGAL's wrapper) advise the smaller set as P.
+- **Progress and cancel.** OpenGR's transform visitor, called after every candidate base, reports
+  the share of the search done to the progress bar and throws when the user cancels; OpenGR has
+  no other way to stop, and unwinds cleanly. Cancel, like the time limit, waits for the base.
 - **Reproducibility.** OpenGR's `randomSeed` comes from the filter's; a run that the time limit
   ends depends on the machine's speed, and the log says when that happened.
 

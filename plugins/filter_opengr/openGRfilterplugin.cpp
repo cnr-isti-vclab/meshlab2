@@ -21,6 +21,7 @@
 #include <QMatrix4x4>
 #include <QObject>
 
+#include <algorithm>
 #include <vector>
 
 namespace {
@@ -69,11 +70,32 @@ std::vector<GrPoint> documentPoints(const Document &doc, const std::vector<int> 
     return points;
 }
 
+// Thrown from Progress when the user cancels: OpenGR has no way to stop a search, but it calls
+// its visitor after every base, and unwinds cleanly (it holds only standard containers).
+struct Canceled {};
+
+// OpenGR's transform visitor, put to use as a progress report: after every base it gets the
+// share of the search done (the larger of the trials' and the time limit's, so it moves in
+// whole seconds on a long search), or -1 when a base improved on the best score, and that score.
+// A cancel takes effect there, between bases, as the time limit does.
+struct Progress {
+    vcg::CallBackPos *cb = nullptr;
+    template<typename Derived>
+    void operator()(typename Derived::Scalar fraction, typename Derived::Scalar score, const Eigen::MatrixBase<Derived> &) const
+    {
+        if (cb && fraction >= 0
+            && !(*cb)(int(100 * std::min<double>(fraction, 1)),
+                      qPrintable(QObject::tr("Searching, best score %1").arg(double(score), 0, 'f', 3))))
+            throw Canceled{};
+    }
+    constexpr bool needsGlobalTransformation() const { return false; }
+};
+
 // One matcher run: Matcher is a 4PCS matcher with its functor, or 3PCS. The options are copied
 // field by field from `from`, since each matcher type has an options type of its own.
 template<typename Matcher, typename Options>
 Scalar match(const std::vector<GrPoint> &reference, const std::vector<GrPoint> &moving, const Options &from, Scalar overlap,
-             Eigen::Matrix<Scalar, 4, 4> &matrix)
+             Progress &progress, Eigen::Matrix<Scalar, 4, 4> &matrix)
 {
     typename Matcher::OptionsType options;
     options.delta = from.delta;
@@ -88,8 +110,7 @@ Scalar match(const std::vector<GrPoint> &reference, const std::vector<GrPoint> &
     gr::Utils::Logger logger(gr::Utils::NoLog);
     Matcher matcher(options, logger);
     gr::UniformDistSampler<GrPoint> sampler;
-    gr::DummyTransformVisitor visitor;
-    return matcher.ComputeTransformation(reference, moving, matrix, sampler, visitor);
+    return matcher.ComputeTransformation(reference, moving, matrix, sampler, progress);
 }
 
 // Super4PCS, 4PCS or 3PCS (the `method` parameter) of the moving layers onto the reference ones, all in the
@@ -135,15 +156,18 @@ MeshFilterRunResult align(const FilterParams &params, Document &doc, const std::
     try {
         // The reference is OpenGR's P, whose bases are sought in Q: the matrix moves Q onto P.
         using Filter = gr::AdaptivePointFilter;
-        using Visitor = gr::DummyTransformVisitor;
+        using Visitor = Progress;
+        Progress progress{ doc.progressCallback() };
         if (method == QStringLiteral("3pcs"))
-            score = match<gr::Match3pcs<GrPoint, Visitor, Filter, Filter::Options>>(referencePoints, movingPoints, options, overlap, matrix);
+            score = match<gr::Match3pcs<GrPoint, Visitor, Filter, Filter::Options>>(referencePoints, movingPoints, options, overlap, progress, matrix);
         else if (method == QStringLiteral("4pcs"))
             score = match<gr::Match4pcsBase<gr::Functor4PCS, GrPoint, Visitor, Filter, Filter::Options>>(
-                referencePoints, movingPoints, options, overlap, matrix);
+                referencePoints, movingPoints, options, overlap, progress, matrix);
         else
             score = match<gr::Match4pcsBase<gr::FunctorSuper4PCS, GrPoint, Visitor, Filter, Filter::Options>>(
-                referencePoints, movingPoints, options, overlap, matrix);
+                referencePoints, movingPoints, options, overlap, progress, matrix);
+    } catch (const Canceled &) {
+        return fail(QObject::tr("Operation canceled."));
     } catch (const std::exception &e) {
         return fail(QObject::tr("OpenGR failed: %1").arg(QString::fromLocal8Bit(e.what())));
     }

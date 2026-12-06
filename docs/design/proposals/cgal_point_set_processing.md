@@ -233,7 +233,9 @@ color check and the score.
   finishes. The filter defaults to these. `FilterTests::openGRAlignsRangeMaps`: Super4PCS 2.2% in
   2.9 s, 4PCS 4.1% in 5.2 s, the set form as the layer form.
 - **The time limit is soft**: OpenGR checks it only between candidate bases, and one sweep run took
-  130 s against 10. The help says so.
+  130 s against 10. The help says so. Cancel takes effect at the same points: the plugin passes
+  OpenGR a transform visitor, called after every base with the share of the search done, which
+  drives the progress bar and throws when the user cancels (added 2026-12-06, after 3PCS).
 - **The score** is the share of the *reference's* samples matched, so partial overlap caps it: a
   correct pose scored 0.275. No threshold is put on it.
 
