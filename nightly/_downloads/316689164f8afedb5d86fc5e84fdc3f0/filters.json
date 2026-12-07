@@ -126,7 +126,7 @@
           "type": "int",
           "default": 1024,
           "min": 64,
-          "max": 8192
+          "max": 32768
         },
         {
           "id": "depthRadius",

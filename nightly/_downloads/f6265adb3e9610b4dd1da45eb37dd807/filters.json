@@ -355,7 +355,7 @@
           "group": "main",
           "default": 1024,
           "min": 16,
-          "max": 16384,
+          "max": 32768,
           "help": "Side, in texels, of the square atlas the charts are packed into."
         },
         {

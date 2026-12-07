@@ -2645,7 +2645,7 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <dd><p>Generates a scalar field over a cubic grid and extracts an isosurface using marching cubes.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
-<li><p><strong>resolution</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">64</span></code>) — Resolution of the side of the cubic grid used for volume creation.</p></li>
+<li><p><strong>resolution</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">64</span></code>) — Resolution of the side of the cubic grid used for volume creation. The grid takes 4 bytes a voxel: 0.5 GB at 512, 4 GB at 1024.</p></li>
 <li><p><strong>closeBoundary</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — If enabled, where the surface runs into the boundary of the grid it is closed there with flat caps, so the result is a closed solid instead of a tube left open at its ends and wherever the noise pushes it out of the grid. The caps follow the grid, one or two triangles per boundary cell.</p></li>
 </ul>
 </dd></dl>

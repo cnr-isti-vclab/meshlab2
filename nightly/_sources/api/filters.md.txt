@@ -3021,7 +3021,7 @@ Generates a scalar field over a cubic grid and extracts an isosurface using marc
 
 **Parameters:**
 
-- **resolution** (*int*, default: `64`) — Resolution of the side of the cubic grid used for volume creation.
+- **resolution** (*int*, default: `64`) — Resolution of the side of the cubic grid used for volume creation. The grid takes 4 bytes a voxel: 0.5 GB at 512, 4 GB at 1024.
 - **closeBoundary** (*bool*, default: `False`) — If enabled, where the surface runs into the boundary of the grid it is closed there with flat caps, so the result is a closed solid instead of a tube left open at its ends and wherever the noise pushes it out of the grid. The caps follow the grid, one or two triangles per boundary cell.
 ```
 
