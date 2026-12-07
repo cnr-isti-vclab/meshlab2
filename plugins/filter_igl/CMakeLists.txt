@@ -39,6 +39,7 @@ add_library(MeshLab2PluginFilterIgl STATIC
     iglquantities.h iglquantities.cpp
     libiglmeshadapter.h libiglmeshadapter.cpp
 )
+meshlab2_heavy_target(MeshLab2PluginFilterIgl)
 
 target_include_directories(MeshLab2PluginFilterIgl
     PUBLIC

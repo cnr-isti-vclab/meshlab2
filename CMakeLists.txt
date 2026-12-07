@@ -79,6 +79,29 @@ if (MSVC)
     add_compile_options(/bigobj)
 endif()
 
+# GCC needs about twice the memory clang does for the same template-heavy file. Four filter
+# plugins stand out (peak memory of one compile, GCC 16, measured 2026-12-07): trueform 11.4 GB,
+# cgal 7.4, meshing 3.0, igl 2.8 for its largest file; everything else is under 2 GB. The Linux
+# CI runner has 16 GB for four parallel jobs, and trueform alone compiles for seven minutes, so
+# three more files starting beside it -- igl's, once the build reached them -- ran it out of
+# memory, which the runner reports only as exit 137 and a lost log. Call this on such a target:
+# the heavy ones share a pool of one compile (Ninja), so they never run together, and GCC
+# collects its garbage sooner, which cuts the peak by about a third (trueform 7.8 GB, cgal 6.2)
+# for a few percent of compile time and changes nothing in the code it generates. Other
+# compilers and generators are left as they were.
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set_property(GLOBAL APPEND PROPERTY JOB_POOLS meshlab2_heavy=1)
+endif()
+function(meshlab2_heavy_target target)
+    if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        set_property(TARGET ${target} PROPERTY JOB_POOL_COMPILE meshlab2_heavy)
+        # SHELL: keeps each --param with its value; CMake would drop the second --param
+        # as a repeat of the first.
+        target_compile_options(${target} PRIVATE
+            "SHELL:--param ggc-min-expand=20" "SHELL:--param ggc-min-heapsize=32768")
+    endif()
+endfunction()
+
 option(MESHLAB2_REQUIRE_VCPKG_DEPS "Require vcpkg toolchain for non-Qt external dependencies" ON)
 option(MESHLAB2_MATH_HELP "Render LaTeX formulas in filter help" ON)
 if (MESHLAB2_REQUIRE_VCPKG_DEPS)

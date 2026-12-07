@@ -16,6 +16,7 @@ add_library(MeshLab2PluginFilterCGAL STATIC
     cgalfilterplugin.h
     cgalfilterplugin.cpp
 )
+meshlab2_heavy_target(MeshLab2PluginFilterCGAL)
 
 target_include_directories(MeshLab2PluginFilterCGAL
     PUBLIC

@@ -9,6 +9,7 @@ add_library(MeshLab2PluginFilterMeshing STATIC
     meshingfilterplugin.h
     meshingfilterplugin.cpp
 )
+meshlab2_heavy_target(MeshLab2PluginFilterMeshing)
 
 target_include_directories(MeshLab2PluginFilterMeshing
     PUBLIC

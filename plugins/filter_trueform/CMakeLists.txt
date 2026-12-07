@@ -27,6 +27,7 @@ add_library(MeshLab2PluginFilterTrueForm STATIC
     trueformfilterplugin.h
     trueformfilterplugin.cpp
 )
+meshlab2_heavy_target(MeshLab2PluginFilterTrueForm)
 
 target_include_directories(MeshLab2PluginFilterTrueForm
     PUBLIC
