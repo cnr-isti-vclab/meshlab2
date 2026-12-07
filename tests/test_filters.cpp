@@ -52,6 +52,7 @@
 #include <array>
 #include <memory>
 #include <cmath>
+#include <tuple>
 
 #include "plugins/filter_texture_consolidation/pinholecamera.h"
 
@@ -578,6 +579,7 @@ private slots:
     void smoothFaceScalarAveragesAcrossEdges();
     void normalizeVertexScalarMapsTheRangeOntoZeroToOne();
     void normalizeFaceScalarMapsTheRangeOntoZeroToOne();
+    void selectFacesByScalarAcceptsThresholdsPastTheMeshRange();
     void smoothEdgeScalarAveragesAcrossVertices();
     void voronoiSurfaceSamplingRunsOnCube();
     void voronoiSurfaceSamplingCellsCloseAndFaceOutOnSharpCorners();
@@ -10994,6 +10996,36 @@ void FilterTests::normalizeFaceScalarMapsTheRangeOntoZeroToOne()
                  qPrintable(QStringLiteral("face %1: %2").arg(i).arg(m.face[i].cQ())));
     doc.undo();
     QCOMPARE(doc.mesh(0).mesh.face[0].cQ(), -5.0f);
+}
+
+// The scalar range read off the mesh only sizes the editor: a threshold past it is the common
+// "select every bad face below t" request, and a script must run on meshes whose ranges
+// differ. Faces hold 0.69..0.85; [0, 0.75] selects those below 0.75, [-1, 10] all of them.
+void FilterTests::selectFacesByScalarAcceptsThresholdsPastTheMeshRange()
+{
+    Document doc;
+    VCGMesh cube;
+    makeCubeMesh(cube, 0.0f, 0.0f, 0.0f);
+    for (size_t i = 0; i < cube.face.size(); ++i)
+        cube.face[i].Q() = 0.6907114f + 0.0312347f * float(i);
+    QCOMPARE(doc.addMesh(cube, QStringLiteral("Cube"),
+                         vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEQUALITY),
+             0);
+    const QString key = filterKeyForId(doc, QStringLiteral("select_faces_by_scalar"));
+    int below = 0;
+    for (const auto &f : cube.face)
+        below += f.cQ() <= 0.75f ? 1 : 0;
+    QVERIFY(below > 0 && below < int(cube.face.size()));
+
+    for (const auto &[lo, hi, expected] : { std::tuple { 0.0, 0.75, below },
+                                            std::tuple { -1.0, 10.0, int(cube.face.size()) } }) {
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("minQ"), lo);
+        params.insert(QStringLiteral("maxQ"), hi);
+        const MeshFilterRunResult result = doc.runFilter(key, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(doc.mesh(0).mesh)), expected);
+    }
 }
 
 void FilterTests::smoothFaceScalarAveragesAcrossEdges()

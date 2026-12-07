@@ -781,6 +781,11 @@ void FilterDescriptorLoader::resolveSymbolicBounds(
                 qualityVMin, qualityVMax, qualityFMin, qualityFMax,
                 hasSelectedFaces, hasSelectedVerts, hasSelectedEdges, faceCount, selFaces, hardwareThreads,
                 currentMeshIndex, otherMeshIndex);
+            const auto isToken = [](const QVariant &v) {
+                return v.userType() == QMetaType::QString && v.toString().startsWith(QLatin1Char('@'));
+            };
+            p.minFromMesh = p.minFromMesh || isToken(p.minValue);
+            p.maxFromMesh = p.maxFromMesh || isToken(p.maxValue);
             p.minValue = resolveToken(p.minValue, bboxDiag, pointSpacing,
                 qualityVMin, qualityVMax, qualityFMin, qualityFMax,
                 hasSelectedFaces, hasSelectedVerts, hasSelectedEdges, faceCount, selFaces, hardwareThreads,

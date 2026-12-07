@@ -312,7 +312,7 @@
           "help": "Number of silhouette-aware steps used to separate fine from coarse gradients.",
           "default": 12,
           "min": 0,
-          "max": 100
+          "max": 10000
         }
       ]
     },
@@ -435,7 +435,7 @@
           "help": "Number of diffusion steps that split the residual into coarse and fine bands.",
           "default": 20,
           "min": 0,
-          "max": 100
+          "max": 10000
         }
       ]
     },

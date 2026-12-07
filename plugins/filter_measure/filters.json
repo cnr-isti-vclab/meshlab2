@@ -74,7 +74,7 @@
           "type": "int",
           "default": 0,
           "min": 0,
-          "max": 65536
+          "max": 32768
         },
         {
           "id": "textureHeight",
@@ -84,7 +84,7 @@
           "type": "int",
           "default": 0,
           "min": 0,
-          "max": 65536
+          "max": 32768
         },
         {
           "id": "scalingThreshold",
@@ -140,7 +140,7 @@
           "type": "int",
           "default": 0,
           "min": 0,
-          "max": 65536
+          "max": 32768
         },
         {
           "id": "textureHeight",
@@ -150,7 +150,7 @@
           "type": "int",
           "default": 0,
           "min": 0,
-          "max": 65536
+          "max": 32768
         },
         {
           "id": "mipLevels",

@@ -69,7 +69,7 @@ MeshFilterRunResult BasicFilterPlugin::runFilter(
     }
 
     if (filterId == QString::fromLatin1(kFilterCreateNoisyIso)) {
-        const int gridSize = std::clamp(params.getInt(QStringLiteral("resolution")), 8, 256);
+        const int gridSize = params.getInt(QStringLiteral("resolution"));
 
         using Scalar = float;
         using VolumeType = vcg::SimpleVolume<vcg::SimpleVoxel<Scalar>>;

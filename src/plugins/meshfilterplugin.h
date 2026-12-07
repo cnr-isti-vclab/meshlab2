@@ -102,6 +102,15 @@ struct MeshFilterParameterDescriptor
     QVariant defaultValue;
     QVariant minValue;
     QVariant maxValue;
+    // A bound written as an @token (@qualityFMin, @bboxDiag, @faceCount...) is read off the
+    // current mesh: it sizes the editor and the percentage scale, but describes the data, not
+    // what the parameter accepts. A threshold past the data's range is a legitimate request
+    // (select everything below 0.3), and a script must run on meshes whose ranges differ.
+    // Only a literal bound is enforced: read it through hardMin()/hardMax().
+    bool minFromMesh = false;
+    bool maxFromMesh = false;
+    QVariant hardMin() const { return minFromMesh ? QVariant() : minValue; }
+    QVariant hardMax() const { return maxFromMesh ? QVariant() : maxValue; }
     int decimals = 3;
     // An enum's options: listed in the descriptor, or, when `enumOptionsSource` names one
     // (`"enumOptions": "@environmentMaps"`), read at the time they are needed, since what is

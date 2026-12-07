@@ -59,9 +59,13 @@ void updateColorButtonStyle(QWidget *button, const QColor &color)
 class AbsPercEditor : public QWidget
 {
 public:
+    // minValue..maxValue is the span the percentage maps over; absMin..absMax what the
+    // absolute value may take, wider when a bound only describes the mesh.
     explicit AbsPercEditor(
         double minValue,
         double maxValue,
+        double absMin,
+        double absMax,
         int decimals,
         QWidget *parent = nullptr)
         : QWidget(parent)
@@ -73,7 +77,7 @@ public:
         layout->setSpacing(4);
 
         m_absSpin = new QDoubleSpinBox(this);
-        m_absSpin->setRange(minValue, maxValue);
+        m_absSpin->setRange(absMin, absMax);
         m_absSpin->setDecimals(std::clamp(decimals, 0, 10));
         m_absSpin->setAlignment(Qt::AlignRight);
         m_absSpin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -86,7 +90,8 @@ public:
         setUnit(LengthUnit::Unknown);
 
         m_percentSpin = new QDoubleSpinBox(this);
-        m_percentSpin->setRange(-200.0, 200.0);
+        const bool open = absMin < minValue || absMax > maxValue;
+        m_percentSpin->setRange(open ? -1e6 : -200.0, open ? 1e6 : 200.0);
         m_percentSpin->setDecimals(3);
         m_percentSpin->setSingleStep(0.5);
         m_percentSpin->setAlignment(Qt::AlignRight);
@@ -1148,8 +1153,8 @@ QWidget *ParameterFormBuilder::createEditor(const MeshFilterParameterDescriptor 
     }
     case MeshFilterParameterType::Int: {
         auto *w = new QSpinBox(m_parentWidget);
-        const int minV = param.minValue.isValid() ? param.minValue.toInt() : std::numeric_limits<int>::lowest();
-        const int maxV = param.maxValue.isValid() ? param.maxValue.toInt() : std::numeric_limits<int>::max();
+        const int minV = param.hardMin().isValid() ? param.hardMin().toInt() : std::numeric_limits<int>::lowest();
+        const int maxV = param.hardMax().isValid() ? param.hardMax().toInt() : std::numeric_limits<int>::max();
         w->setRange(minV, maxV);
         w->setValue(param.defaultValue.isValid() ? param.defaultValue.toInt() : 0);
         return w;
@@ -1194,8 +1199,8 @@ QWidget *ParameterFormBuilder::createEditor(const MeshFilterParameterDescriptor 
     }
     case MeshFilterParameterType::Double: {
         auto *w = new QDoubleSpinBox(m_parentWidget);
-        const double minV = param.minValue.isValid() ? param.minValue.toDouble() : -1e12;
-        const double maxV = param.maxValue.isValid() ? param.maxValue.toDouble() : 1e12;
+        const double minV = param.hardMin().isValid() ? param.hardMin().toDouble() : -1e12;
+        const double maxV = param.hardMax().isValid() ? param.hardMax().toDouble() : 1e12;
         w->setRange(minV, maxV);
         w->setDecimals(std::clamp(param.decimals, 0, 10));
         w->setValue(param.defaultValue.isValid() ? param.defaultValue.toDouble() : 0.0);
@@ -1204,7 +1209,10 @@ QWidget *ParameterFormBuilder::createEditor(const MeshFilterParameterDescriptor 
     case MeshFilterParameterType::AbsPerc: {
         const double minV = param.minValue.isValid() ? param.minValue.toDouble() : 0.0;
         const double maxV = param.maxValue.isValid() ? param.maxValue.toDouble() : 1.0;
-        auto *w = new AbsPercEditor(minV, maxV, param.decimals, m_parentWidget);
+        auto *w = new AbsPercEditor(minV, maxV,
+                                    param.minFromMesh ? -1e12 : minV,
+                                    param.maxFromMesh ? 1e12 : maxV,
+                                    param.decimals, m_parentWidget);
         w->setAbsoluteValue(param.defaultValue.isValid() ? param.defaultValue.toDouble() : minV);
         if (doc) {
             w->setUnit(doc->unit());

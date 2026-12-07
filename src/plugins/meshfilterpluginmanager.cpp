@@ -1737,16 +1737,18 @@ bool MeshFilterPluginManager::convertParameterValue(
             errorMessage = QObject::tr("%1 must be an integer value.").arg(prefix);
             return false;
         }
-        if (parameter.minValue.isValid() && value < parameter.minValue.toLongLong()) {
+        const QVariant minValue = parameter.hardMin();
+        const QVariant maxValue = parameter.hardMax();
+        if (minValue.isValid() && value < minValue.toLongLong()) {
             errorMessage = QObject::tr("%1 is below minimum (%2).")
                                .arg(prefix)
-                               .arg(parameter.minValue.toLongLong());
+                               .arg(minValue.toLongLong());
             return false;
         }
-        if (parameter.maxValue.isValid() && value > parameter.maxValue.toLongLong()) {
+        if (maxValue.isValid() && value > maxValue.toLongLong()) {
             errorMessage = QObject::tr("%1 is above maximum (%2).")
                                .arg(prefix)
-                               .arg(parameter.maxValue.toLongLong());
+                               .arg(maxValue.toLongLong());
             return false;
         }
         outputValue = static_cast<int>(value);
@@ -1789,16 +1791,18 @@ bool MeshFilterPluginManager::convertParameterValue(
             errorMessage = QObject::tr("%1 must be a finite numeric value.").arg(prefix);
             return false;
         }
-        if (parameter.minValue.isValid() && value < parameter.minValue.toDouble()) {
+        const QVariant minValue = parameter.hardMin();
+        const QVariant maxValue = parameter.hardMax();
+        if (minValue.isValid() && value < minValue.toDouble()) {
             errorMessage = QObject::tr("%1 is below minimum (%2).")
                                .arg(prefix)
-                               .arg(parameter.minValue.toDouble());
+                               .arg(minValue.toDouble());
             return false;
         }
-        if (parameter.maxValue.isValid() && value > parameter.maxValue.toDouble()) {
+        if (maxValue.isValid() && value > maxValue.toDouble()) {
             errorMessage = QObject::tr("%1 is above maximum (%2).")
                                .arg(prefix)
-                               .arg(parameter.maxValue.toDouble());
+                               .arg(maxValue.toDouble());
             return false;
         }
         outputValue = value;

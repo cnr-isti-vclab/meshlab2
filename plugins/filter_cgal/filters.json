@@ -509,7 +509,7 @@
           "type": "int",
           "default": 300,
           "min": 3,
-          "max": 100000
+          "max": 10000000
         },
         {
           "id": "forceManifold",

@@ -296,7 +296,7 @@
           "group": "main",
           "default": 2048,
           "min": 16,
-          "max": 16384,
+          "max": 32768,
           "help": "Side, in texels, of the square atlas the charts are packed into. The UVs come back normalized either way; this sets the resolution the packer works at, and so what the gutter is worth. A domain has many small charts, and the gutter is what costs atlas area: on a 1.2k sphere, 291 charts at 1024 with a 4-pixel gutter cover 56% of the atlas, and the same run at 2048 covers 67%."
         },
         {

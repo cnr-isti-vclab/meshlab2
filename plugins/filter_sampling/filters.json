@@ -672,7 +672,7 @@
           "type": "int",
           "default": 512,
           "min": 0,
-          "max": 16384
+          "max": 32768
         },
         {
           "id": "TextureH",
@@ -682,7 +682,7 @@
           "type": "int",
           "default": 512,
           "min": 0,
-          "max": 16384
+          "max": 32768
         },
         {
           "id": "TextureSpace",

@@ -55,7 +55,7 @@
           "type": "int",
           "default": 0,
           "min": 0,
-          "max": 65536
+          "max": 32768
         },
         {
           "id": "bruteForce",
@@ -99,7 +99,7 @@
           "type": "int",
           "default": 32,
           "min": 1,
-          "max": 4096
+          "max": 32768
         },
         {
           "id": "dummy_type",
@@ -148,7 +148,7 @@
           "type": "int",
           "default": 0,
           "min": 0,
-          "max": 65536
+          "max": 32768
         },
         {
           "id": "rotateChartsToAxis",

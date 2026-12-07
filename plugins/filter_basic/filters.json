@@ -50,12 +50,12 @@
         {
           "id": "resolution",
           "label": "Resolution",
-          "help": "Resolution of the side of the cubic grid used for volume creation.",
+          "help": "Resolution of the side of the cubic grid used for volume creation. The grid takes 4 bytes a voxel: 0.5 GB at 512, 4 GB at 1024.",
           "group": "main",
           "type": "int",
           "default": 64,
           "min": 8,
-          "max": 256
+          "max": 1024
         },
         {
           "id": "closeBoundary",
