@@ -381,12 +381,15 @@ editor’s preset combo offers beside the three spin boxes:</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">axis</span></code></p></td>
 <td><p>X, Y, Z, View Direction — for an axis, where the sign means nothing</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rotation</span></code></p></td>
+<td><p>None, View’s Environment — a rotation vector: the axis, its length the angle in degrees</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">point3fDefaultPreset</span></code> opens the combo already on a context-derived preset. It
 takes one of the tokens <code class="docutils literal notranslate"><span class="pre">cameraEye</span></code>, <code class="docutils literal notranslate"><span class="pre">trackballCenter</span></code>, <code class="docutils literal notranslate"><span class="pre">bboxCenter</span></code>,
-<code class="docutils literal notranslate"><span class="pre">viewDirection</span></code> or <code class="docutils literal notranslate"><span class="pre">origin</span></code>, and only those — the fixed-axis entries have none.
+<code class="docutils literal notranslate"><span class="pre">viewDirection</span></code>, <code class="docutils literal notranslate"><span class="pre">viewEnvironment</span></code> or <code class="docutils literal notranslate"><span class="pre">origin</span></code>, and only those — the fixed-axis entries have none.
 A token the role does not offer, or one whose context is unavailable, silently
 leaves the descriptor’s literal <code class="docutils literal notranslate"><span class="pre">default</span></code> in place. An unknown role falls back
 to <code class="docutils literal notranslate"><span class="pre">point</span></code>.</p>
@@ -455,9 +458,15 @@ than only in its help text:</p>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">enabledWhen</span></code> names a <strong>bool</strong> parameter in the same filter; the editor greys out while
-that bool is false, and a leading <code class="docutils literal notranslate"><span class="pre">!</span></code> inverts it. An unknown or non-bool id leaves the
-row enabled, so a typo cannot strand a control. Conditions on enum choices or numeric
-values are not expressible — keep describing those in <code class="docutils literal notranslate"><span class="pre">help</span></code>.</p>
+that bool is false, and a leading <code class="docutils literal notranslate"><span class="pre">!</span></code> inverts it. It can also name an <strong>enum</strong> and the
+options it is enabled for, separated by <code class="docutils literal notranslate"><span class="pre">|</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;enabledWhen&quot;:</span> <span class="pre">&quot;lighting=cone&quot;</span></code>. An unknown
+id, or one of the wrong type, leaves the row enabled, so a typo cannot strand a control;
+<code class="docutils literal notranslate"><span class="pre">test_filter_descriptors.cpp</span></code> catches both. Conditions on numeric values are not
+expressible — keep describing those in <code class="docutils literal notranslate"><span class="pre">help</span></code>.</p>
+<p>An enum whose options are not known when the descriptor is written lists them at run time:
+<code class="docutils literal notranslate"><span class="pre">&quot;enumOptions&quot;:</span> <span class="pre">&quot;&#64;environmentMaps&quot;</span></code> offers the installed environment maps, the default first
+(<code class="docutils literal notranslate"><span class="pre">resolvedEnumOptions</span></code>, <code class="docutils literal notranslate"><span class="pre">meshfilterplugin.h</span></code>). When the source has nothing to list, the
+parameter takes the empty value, and the filter refuses only if it needs it.</p>
 <p><code class="docutils literal notranslate"><span class="pre">provenance</span></code> is optional and declared once for every filter supplied by a
 third-party project. It is shown in the in-app help and generated documentation.
 When <code class="docutils literal notranslate"><span class="pre">integration</span></code> names a Git submodule, its gitlink is the authoritative exact
@@ -630,6 +639,12 @@ Call the narrowest marker that covers everything you changed; when in doubt, geo
 <section id="best-practices-what-s-expected">
 <h2>Best practices / what’s expected<a class="headerlink" href="#best-practices-what-s-expected" title="Link to this heading">¶</a></h2>
 <ul>
+<li><p><strong>Keep source indices with elements that a library can reorder.</strong> Geogram’s atlas
+maker can run the same parallel segmentation as <em>Compute Chart Segmentation (geogram)</em>,
+which permutes the temporary mesh’s facets and vertices. Both writebacks use a Geogram
+facet attribute holding the original MeshLab face index. Geogram preserves each facet’s
+corner order, so per-wedge UVs go back to the original corners and the source mesh
+keeps its connectivity.</p></li>
 <li><p><strong>Declare <code class="docutils literal notranslate"><span class="pre">outputModifies</span></code> accurately</strong> — the framework keys compaction, the selection
 report and the polygon count off it, and the UI shows it. The codes, as the UI spells them
 out (<code class="docutils literal notranslate"><span class="pre">FilterPresentation::modifiedDataLabels</span></code>):</p>
@@ -682,7 +697,7 @@ out (<code class="docutils literal notranslate"><span class="pre">FilterPresenta
 </table>
 </div>
 <p>The edge codes refer to the real <code class="docutils literal notranslate"><span class="pre">VCGEdge</span></code> elements of a polyline layer, not to
-the sides of triangles — see <a class="reference internal" href="proposals/edge_support.html"><span class="std std-doc">Edge Support</span></a>. For the
+the sides of triangles — see <a class="reference internal" href="history/edge_support_completion.html"><span class="std std-doc">Edge Support</span></a>. For the
 sides of triangles, which are a fourth element class rather than a column of this
 grid, selection is <code class="docutils literal notranslate"><span class="pre">FES</span></code>: the three face-edge bits each face carries, which is what
 the crease and non-manifold-edge filters mark.</p>
@@ -691,6 +706,44 @@ transform).</p>
 <p>Declaring a selection code is what makes the framework append the
 <code class="docutils literal notranslate"><span class="pre">Selection</span> <span class="pre">now</span> <span class="pre">contains</span> <span class="pre">…</span></code> line to a filter’s log output, so a filter that marks
 face edges and declares only <code class="docutils literal notranslate"><span class="pre">FS</span></code> will report the wrong counts.</p>
+</li>
+<li><p><strong>Name the scalars you write</strong> in <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code>, one entry per <code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code> or <code class="docutils literal notranslate"><span class="pre">EQ</span></code>, keyed
+<code class="docutils literal notranslate"><span class="pre">vertex</span></code>, <code class="docutils literal notranslate"><span class="pre">face</span></code>, <code class="docutils literal notranslate"><span class="pre">edge</span></code> (<a class="reference internal" href="data_model.html#named-scalars"><span class="std std-ref">Named Scalars</span></a>):</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="nt">"outputModifies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"VQ"</span><span class="p">],</span>
+<span class="nt">"scalarOutputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"vertex"</span><span class="p">:</span><span class="w"> </span><span class="s2">"geodesic_distance"</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+</div>
+<p>A value is a lowercase snake_case name, and not an expression variable (<code class="docutils literal notranslate"><span class="pre">q</span></code>, <code class="docutils literal notranslate"><span class="pre">fi</span></code>, <code class="docutils literal notranslate"><span class="pre">elen</span></code>,
+…: <code class="docutils literal notranslate"><span class="pre">MeshScalars::isValidName</span></code>, which tier 1 checks); or <code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">&quot;parameter&quot;:</span> <span class="pre">&quot;CurvatureType&quot;,</span> <span class="pre">&quot;names&quot;:</span> <span class="pre">{</span> <span class="pre">&quot;mean&quot;:</span> <span class="pre">&quot;mean_curvature&quot;,</span> <span class="pre">...</span> <span class="pre">}</span> <span class="pre">}</span></code>, a name for every option of an enum parameter, or for
+<code class="docutils literal notranslate"><span class="pre">&quot;true&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;false&quot;</span></code> of a bool one (<code class="docutils literal notranslate"><span class="pre">SignedDist</span></code>: <code class="docutils literal notranslate"><span class="pre">signed_distance_to_reference</span></code>,
+<code class="docutils literal notranslate"><span class="pre">distance_to_reference</span></code>) – an option that writes nothing to that element is <code class="docutils literal notranslate"><span class="pre">&#64;current</span></code>
+there; or a rule: <code class="docutils literal notranslate"><span class="pre">&#64;current</span></code> for an edit in place, which keeps the scalar’s name;
+<code class="docutils literal notranslate"><span class="pre">&#64;vertex</span></code> or <code class="docutils literal notranslate"><span class="pre">&#64;face</span></code> for a transfer, which takes the name of that element’s scalar;
+<code class="docutils literal notranslate"><span class="pre">&#64;scratch</span></code> for a filter that only borrows <code class="docutils literal notranslate"><span class="pre">Q()</span></code> as working storage – it then does <strong>not</strong>
+declare the code, and the framework puts the user’s scalar back after the run;
+<code class="docutils literal notranslate"><span class="pre">&#64;parameter:&lt;id&gt;</span></code> for a name the user types in a string parameter (an empty one is
+<code class="docutils literal notranslate"><span class="pre">&#64;current</span></code>), checked by the same rule before the run; <code class="docutils literal notranslate"><span class="pre">&#64;result</span></code> when the name depends on
+more than one parameter or on another layer – the filter returns it in
+<code class="docutils literal notranslate"><span class="pre">MeshFilterRunResult::scalarNames</span></code>, keyed by element, a name or <code class="docutils literal notranslate"><span class="pre">&#64;current</span></code> (the two
+attribute transfers take the source layer’s name, <code class="docutils literal notranslate"><span class="pre">MeshScalars::currentName</span></code>). Do not
+name anything yourself: write <code class="docutils literal notranslate"><span class="pre">Q()</span></code> as before, and the framework keeps the scalar you
+replaced under its own name and gives yours the declared one. A filter that computes a
+second quantity alongside may store it with <code class="docutils literal notranslate"><span class="pre">MeshScalars::store</span></code> under the name other
+filters give it (<em>Compute Curvature (Discrete)</em> keeps the curvature not chosen); it wins
+over the copy the framework set aside under that name. One quantity has one name whichever
+backend computes it, so <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code> from vcglib replaces <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code> from
+libigl. Tier 1 fails a filter that declares <code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code> or <code class="docutils literal notranslate"><span class="pre">EQ</span></code> without naming it.
+<code class="docutils literal notranslate"><span class="pre">tests/test_filter_descriptors.cpp</span></code> checks the keys, the rules, the names and the option
+tables. A <code class="docutils literal notranslate"><span class="pre">NewMeshes</span></code> filter declares no output code but one: a scalar code it names, when
+it also writes the scalar of the layer it reads (<em>Sample Surface by Voronoi Relaxation</em>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code> is about the current layer. <strong>A layer you create names its scalars
+itself</strong>, right after <code class="docutils literal notranslate"><span class="pre">addMesh</span></code>: <code class="docutils literal notranslate"><span class="pre">MeshScalars::nameCurrent(entry,</span> <span class="pre">element,</span> <span class="pre">name)</span></code> for a
+quantity of its own (<code class="docutils literal notranslate"><span class="pre">hausdorff_distance</span></code>, a <code class="docutils literal notranslate"><span class="pre">circumradius</span></code> per face), or
+<code class="docutils literal notranslate"><span class="pre">MeshScalars::carryNames(entry,</span> <span class="pre">{</span> <span class="pre">&amp;source</span> <span class="pre">})</span></code> when its values are the source’s, copied or
+interpolated – samples, a copy, a piece – which keeps the source’s names, and leaves one
+unnamed where several sources disagree. Both do nothing on an element the layer has no
+scalar for; a scalar left unnamed reads as <code class="docutils literal notranslate"><span class="pre">quality</span></code>. Do not set <code class="docutils literal notranslate"><span class="pre">IOM_*QUALITY</span></code> on a layer
+whose <code class="docutils literal notranslate"><span class="pre">Q()</span></code> you did not fill: the scalar would be zeros under a name.</p>
 </li>
 <li><p><strong>Reuse vcglib</strong> — the <code class="docutils literal notranslate"><span class="pre">vcglib/</span></code> submodule at the repo root — for all 3D
 computation.</p></li>

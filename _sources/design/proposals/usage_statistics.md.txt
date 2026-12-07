@@ -2,9 +2,12 @@
 
 A plan for collecting aggregate usage data from MeshLab installs, designed so that
 the data is useful enough to change decisions and narrow enough that it cannot
-identify anyone. **Not implemented.** The codebase today has no network code at all
-(`find_package(Qt6 ...)` at `CMakeLists.txt:155` does not include `Network`) and no
-crash handling.
+identify anyone. **Phase 1's client half has landed; everything from phase 2 on is still
+a proposal.** The update check that carries tier 0 is implemented and documented in
+[release_process.md](../release_process.md#how-installs-learn-about-a-release), and the
+counting endpoint behind it is deployed. No install is counted yet all the same: the
+website it lives under is still moving to the host that can give it a certificate, and
+every release so far is marked pre-release, so there is nothing for it to answer. There is still no crash handling.
 
 The richer, local-only half of the same idea — the per-user action journal this
 aggregates from, and the predictions built on it — is
@@ -579,7 +582,7 @@ exactly what everyone's payloads became.
 | Phase | Content | Why in this order |
 |---|---|---|
 | 0 | The local journal and the aggregate projected from it, payload viewer. **No network code at all.** Shared with [Local Usage Model](local_usage_model.md) phase 0 | Schema mistakes are cheap now and expensive after collection starts. Dogfood a full release cycle, then delete the fields nobody looked at |
-| 1 | Tier 0: update checking, census counters, the manifest endpoint | Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against |
+| 1 | Tier 0: update checking, census counters, the manifest endpoint. **Client and endpoint written** (`src/ui/updatecheck.*`, `server/update/`) and deployed; no install is counted until `www.meshlab.net` is served over HTTPS from the same space and a release ships unmarked as pre-release | Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against |
 | 2 | Tier 1: consent flow, `Qt6::Network` submitter, ingest service, raw storage | Smallest thing that produces behavioural data |
 | 3 | Nightly rollup, post-stratification against the census, public dashboard, published CSVs | Closes the loop; §8 is what earns the opt-ins |
 | 4 | Error codes, unclean-exit signal, runtime/size histograms | Needs the `MeshFilterRunResult` change and is worth its own review |
@@ -592,18 +595,37 @@ exactly what everyone's payloads became.
    the census already carries the install and version numbers, so what opt-out would
    buy is behavioural coverage, against an open-source backlash risk that has little
    to do with the actual privacy properties.
-2. **Whether tier 0 ships at all**, which is really the question of whether MeshLab
-   ships update checking. If it does not, the automatic channel should be dropped
-   rather than justified some other way.
+2. ~~**Whether tier 0 ships at all**~~ — **settled: it ships.** The update check is
+   implemented, so the question is now only whether the counting endpoint behind it gets
+   built. The client falls back to a release asset on GitHub when it does not, which
+   means tier 0 can be abandoned later at no cost to the user-facing feature — but it
+   also means that until the endpoint exists there is no census, and no denominator for
+   the post-stratification §3.9 depends on.
 3. **Identity model** — session-only (maximum privacy, cannot separate heavy users
    from many users) vs. monthly rotating install id (recommended) vs. a stable
    install id (rejected here).
-4. **Hosting** — institutional VM vs. commercial VPS. Both are adequate; the
-   institutional route affects who the data controller is.
-5. **Whether country may ever be crossed with behaviour.** Assumed no: the marginal
+4. ~~**Hosting**~~ — **settled: the project's own Tophost/Seeweb space**, at
+   `www.meshlab.net/update/`, with the website moved there from GitHub Pages so that the
+   space can carry a certificate (Tophost issues none for third-level names such as
+   `update.meshlab.net`). An ISTI VM was ruled out as impractical to obtain and to keep
+   patched; a CDN edge worker was written and then dropped, because binding it to a name
+   of ours needs that zone on the CDN, and Tophost cannot delegate `meshlab.net`'s
+   nameservers. The
+   consequence for §3.7 and §3.8 is the good one: every processor is in the EU, there is
+   no international transfer to explain, and the privacy notice need only say that the
+   hosting provider keeps transient access logs as any web server does. The address is
+   ours, so this is reversible with a DNS change.
+
+5. **Country is deferred.** §3.6 assumed a CDN edge deriving it from the transient IP
+   for nothing. Shared PHP has no geolocation, so it needs a MaxMind GeoLite2 database
+   and a monthly refresh. Nothing already written changes when it arrives: the census
+   table has no country column, and §3.6's rule — its own table, no join key — is what
+   that column must never be.
+
+6. **Whether country may ever be crossed with behaviour.** Assumed no: the marginal
    distribution in §3.6 is free, but a join needs country inside the envelope, which
    costs ~3 bits even with an 8-region bucket and re-opens the k-anonymity question.
-6. **GPU driver version.** Currently excluded as 4–6 bits. It is also the difference
+7. **GPU driver version.** Currently excluded as 4–6 bits. It is also the difference
    between "Radeon users have problems" and "this driver branch has problems", which
    for a renderer-heavy application may be worth buying.
 

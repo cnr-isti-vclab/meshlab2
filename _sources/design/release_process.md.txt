@@ -99,6 +99,207 @@ Publishing is a separate, deliberate step, not yet automated — see Open items.
 Branch from the release tag, fix, merge into `main` and into `devel`, bump to
 `YYYY.MM.N`, tag. The release workflow is the same.
 
+## How installs learn about a release
+
+A running MeshLab asks once a day whether a newer version has been published, and says so
+in the status bar. It never downloads and never installs: the release page opens in the
+browser and the user decides. `Help > Check for Updates` asks on demand, in every build.
+
+The automatic check runs only in a release build (`MESHLAB2_RELEASE_BUILD`). Every other
+build is named by the day it was configured, which is not a version, so comparing it with
+a release is meaningless — and nobody building from source wants the notice.
+
+### Two endpoints
+
+| | Address | Counts | Falls over when |
+| --- | --- | --- | --- |
+| Primary | `https://www.meshlab.net/update/v1/latest.json?v=&os=&arch=` | yes | we are down |
+| Fallback | `.../releases/latest/download/update.json` | no | GitHub is down |
+
+The primary is a small handler on a host we own, and its counters are MeshLab's install
+census — see [usage_statistics.md](proposals/usage_statistics.md), tier 0. The address is
+the only part a shipped binary cannot be talked out of, so it is on the project's own
+website rather than a vendor's: whatever serves `www.meshlab.net` can be replaced with a
+DNS change.
+
+The fallback is written by `release.yml` and attached to the release, so there is no
+manifest to keep in step with anything — `latest` resolves itself. It is deliberately
+**not** `api.github.com`, which is capped at 60 requests an hour per IP shared with every
+other unauthenticated caller behind that address; a university NAT can exhaust that. A
+release asset carries no such cap. It only becomes reachable once the draft release is
+published by hand, which is the behaviour we want.
+
+Both answer with the same two fields — the fallback *is* a GitHub release object — so one
+parser serves both.
+
+**Both resolve "latest" as GitHub does: the newest release that is neither a draft nor a
+prerelease.** That is the behaviour we want from drafts, and a trap with prereleases: as
+long as every release is ticked *pre-release*, `releases/latest` is a 404, the endpoint
+answers 503 and the fallback asset does not resolve, so no install is ever told anything.
+Both 2026.11 and 2026.11.1 are ticked that way today, which is why nothing is announced
+yet. **A release meant for everyone must not be marked pre-release.** Changing that
+definition is not an option: `releases/latest/download/` is GitHub's own behaviour, so the
+fallback could not follow the endpoint anywhere else.
+
+### What the request carries, and what it must never carry
+
+`v`, `os` and `arch`: the running version, one of three operating-system families, and
+one of three architectures. No identifier, no cookie, no document, nothing about what the
+user does in MeshLab, and a constant `User-Agent`. The platform is decided at compile
+time rather than read from `QSysInfo::productType()`, which on Linux names the
+distribution and would be a fingerprinting bit nobody asked a question about.
+
+**This payload is frozen at what the check functionally needs.** Anything else belongs in
+the opt-in channel, because a field added here is not a schema change, it is a change of
+legal basis. The daily cap is what makes the counts mean *installs in use* rather than
+*launches*, so it is load-bearing, not politeness.
+
+`update.checkAutomatically` (Preferences > Update) turns the automatic check off, as does
+the `MESHLAB2_NO_UPDATE_CHECK` environment variable. `--script` and `--generate-docs`
+return before the main window exists, so neither ever checks.
+
+### Serving the primary
+
+`server/update/` — `latest.php` and `census.php` plus two `.htaccess` files, in the
+`update/` folder of the Tophost **Topweb+** space that also serves the website,
+`www.meshlab.net`. `latest.php`
+counts the request and replies with the newest release, taken from GitHub's own
+`releases/latest` and cached for five minutes, so publishing a draft by hand still
+propagates on its own and GitHub stays the single source of truth.
+
+Counters are SQLite, keyed by `(day, version, os, arch)` — roughly 25 000 rows a year at
+any scale, because that is versions x platforms x days and not users. No identifier, no
+address, no time finer than the day, so a full dump of the file would say nothing about
+anybody. The database itself is denied over HTTP; `census.php` is the one way in, and it
+is what the secret guards.
+
+Three properties the code is built around, each worth keeping through any edit:
+
+- **Counting must never cost the user their answer.** Every database failure is
+  swallowed. Verified: with GitHub returning 404, the request still answered 503 *and*
+  recorded its row.
+- **Query parameters are allowlisted before they become rows**, so nobody can fill the
+  table with invented versions. A path-traversal string and a 500-digit version both land
+  as `other`.
+- **A stale answer beats none.** If GitHub cannot be reached, the last cached release is
+  served for up to a day — the alternative costs the client a second request to GitHub
+  itself. Past that, 503, and the client falls back on its own.
+
+Deploying is an upload: `latest.php`, `census.php` and `.htaccess` into `update/` under
+the space's document root, `data/.htaccess` into a writable `update/data/` beside them.
+
+The website is the rest of that document root, deployed from the
+[`mlweb`](https://github.com/cnr-isti-vclab/mlweb) repository by its own workflow, which
+uploads and never deletes, and excludes `update/` — so the census inside it is out of
+its reach twice over. The two share a host because Tophost issues certificates only for a
+space that both `meshlab.net` and `www.meshlab.net` point at, and never for a third-level
+name: an endpoint on `update.meshlab.net` could not have HTTPS there, and a path under the
+website can.
+
+Three things about that space that cost an evening to find out:
+
+- **Both redirects are Tophost's, not ours.** `meshlab.net` → `www` happens at their front
+  server, and HTTP → HTTPS is the panel's *Redirect automatico*. That switch stops working
+  as soon as the document root has its own `.htaccess`, and a hand-written replacement
+  must test `%{HTTP:X-Forwarded-Proto}`: TLS ends before Apache, so `%{HTTPS}` is never
+  `on` and a rule on it loops. The website therefore carries no root `.htaccess`;
+  `update/.htaccess` is below the root and does not count.
+- **Nothing else may be called `update/`, and the website's `data/` is not the census's.**
+  The site has its own `data/` (sample meshes, and the mirror of third-party sources the
+  legacy build downloads from); the census lives in `update/data/`, whose deny-all
+  `.htaccess` would hide anything else put beside it.
+- **The FTP server sends its certificate without the intermediate** (RapidSSL TLS RSA CA
+  G1), so a verifying client fails with "unable to get local issuer certificate". Add the
+  intermediate, fetched from the address in the certificate's AIA field, to the trusted
+  set (`ssl:ca-file` in lftp) rather than turning verification off — the mlweb workflow
+  does exactly that. Use the host name `w-04.th.seeweb.it`, which the certificate covers;
+  `ftp.meshlab.net` does not match it.
+
+#### Reading the census
+
+Once, to create the secret — on the server, into the directory HTTP cannot reach, and
+never into the repository:
+
+```sh
+openssl rand -hex 32 > data/census.key
+```
+
+Keep a copy in `~/.meshlab2-census-key` (`chmod 600`) on the machine that reads. Then:
+
+```sh
+server/update/census.sh                          # three standing reports
+server/update/census.sh "SELECT ... FROM census" # anything else
+```
+
+`census.php` authenticates, checkpoints, and streams the whole database; `census.sh`
+pulls it to a temporary file and runs `sqlite3` locally. It hands over the database
+rather than computed summaries on purpose — the questions worth asking change, and SQL
+against a 100 kB file answers them without the endpoint growing a field each time.
+
+Three things that are deliberate, and cheap to undo by accident:
+
+- **The key travels in `X-Census-Key`, never a query parameter.** Apache logs the request
+  line verbatim, so a key in the URL lands in the host's access log, the shell history
+  and any `Referer`. `census.sh` passes it to curl on stdin for the same reason: `argv`
+  is world-readable.
+- **Every refusal is an identical 404** — no key, wrong key, unreadable key file, wrong
+  method. An unauthenticated caller cannot even confirm the path exists. A `503` means
+  the key was right and there is no database yet, which is a permissions problem on
+  `data/`.
+- **A key under 32 characters is refused rather than used**, so a truncated or empty
+  `census.key` fails closed instead of opening the endpoint to everyone.
+
+`census.sqlite` is also readable over FTP, which is the fallback if PHP ever stops
+serving. Take `census.sqlite*`, not just the one file: `latest.php` is in WAL mode and
+closes cleanly on every request, so the main file is normally complete, but a copy taken
+mid-request or after an unclean exit can miss the tail. `census.php` checkpoints first
+and has no such edge.
+
+Two things the endpoint must never do. It must not sit behind a cache, which would absorb
+the requests the count depends on; it sends `Cache-Control: no-store`. And it must not
+hand out a per-client `ETag`, which would be a supercookie — any `ETag` must be
+content-derived and identical for every caller.
+
+#### What this hosting does not give us
+
+**Country.** `usage_statistics.md` 3.6 gets it free from a CDN edge; shared PHP has no
+geolocation, so it would need a MaxMind GeoLite2 database and a monthly refresh. Deferred
+rather than designed out — the schema has no country column, and adding one later changes
+nothing already written.
+
+**Access logs are the host's.** Apache records the client address for every request, on
+Seeweb's retention, not ours. 3.7's promise is about what *we* store, and remains true;
+the privacy notice has to say the hosting provider keeps transient logs like any web
+server. Worth asking Tophost what that retention actually is, so the notice can state it.
+
+#### If this hosting ever has to be left
+
+A CDN edge worker was the other candidate, written and deployed nowhere — better free
+tier, country for nothing, no machine to patch. Binding it to a name of ours needs that
+name's zone on the CDN, and Tophost, which registered `meshlab.net`, cannot delegate its
+nameservers; the remaining routes were a second domain to carry the zone or transferring
+`meshlab.net` to another registrar. Moving the website here instead cost nothing, reused
+the PHP already written and tested, and keeps every processor inside the EU, which is a
+materially shorter privacy notice for a public authority than one naming a US processor.
+
+Nothing about that is permanent. **The address is ours, so moving is a DNS change and no
+shipped binary notices** — which is the whole reason the client asks a name of ours
+rather than a provider's. Whatever replaces this has two obligations and no others: serve
+`/update/v1/latest.json` with `tag_name` and `html_url`, and count without keeping anything
+per-person. The code is not kept around for that day: a copy nobody runs and nobody tests
+is wrong the moment `latest.php` is fixed, and 90 lines rewritten against the then-current
+file will match, where a stale copy would not.
+
+### What is not covered by the tests
+
+`tests/test_updatecheck.cpp` pins the version comparison and the manifest parsing,
+including that an answer naming a page outside this repository is refused before it can
+reach the user's browser. The request itself is not reachable from ctest — it needs the
+network, an endpoint and a working TLS backend. Qt's TLS backend is a **plugin**: if
+`libqopensslbackend` and OpenSSL are missing from the Linux AppImage, every HTTPS request
+fails with "TLS initialization failed" and the feature is silently dead on that platform
+alone. Check it on all three packages before trusting a release.
+
 ## Signing
 
 | Platform | Where it happens | Credentials |

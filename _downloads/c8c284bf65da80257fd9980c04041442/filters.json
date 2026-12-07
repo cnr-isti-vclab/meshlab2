@@ -1,0 +1,1030 @@
+{
+  "pluginId": "meshlab2.filter.colorproc",
+  "references": [
+    {
+      "id": "meyer2003discrete",
+      "type": "chapter",
+      "title": "Discrete Differential-Geometry Operators for Triangulated 2-Manifolds",
+      "author": [
+        { "family": "Meyer", "given": "Mark" },
+        { "family": "Desbrun", "given": "Mathieu" },
+        { "family": "Schröder", "given": "Peter" },
+        { "family": "Barr", "given": "Alan H." }
+      ],
+      "container-title": "Visualization and Mathematics III",
+      "publisher": "Springer Berlin Heidelberg",
+      "page": "35-57",
+      "issued": { "date-parts": [[2003]] },
+      "DOI": "10.1007/978-3-662-05105-4_2"
+    }
+  ],
+  "filters": [
+    {
+      "id": "set_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Set Vertex Color",
+      "pythonName": "set_vertex_color",
+      "shortDescription": "Fill vertex colors with a chosen color.",
+      "longDescriptionMarkdown": "Fills the color of the vertices of the mesh with a color chosen by the user.",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        { "id": "color1", "label": "Color", "help": "Sets the color to apply to vertices.", "group": "main", "type": "color", "default": "#000000" }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "threshold_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Threshold Vertex Color",
+      "pythonName": "threshold_vertex_color",
+      "shortDescription": "Apply two colors according to a lightness threshold.",
+      "longDescriptionMarkdown": "Colors the vertices of the mesh using two colors according to a lightness threshold (on the original color).",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        { "id": "color1", "label": "Color 1", "help": "Sets the color to apply below the threshold.", "group": "main", "type": "color", "default": "#000000" },
+        { "id": "color2", "label": "Color 2", "help": "Sets the color to apply above the threshold.", "group": "main", "type": "color", "default": "#ffffff" },
+        { "id": "threshold", "label": "Threshold", "help": "Vertices with color above the lightness threshold become Color 2, the others Color 1.", "group": "main", "type": "double", "default": 128.0, "min": 0.0, "max": 255.0, "decimals": 3 }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "adjust_vertex_color_brightness_contrast_gamma",
+      "categories": ["Attribute/Color"],
+      "name": "Adjust Vertex Color Brightness/Contrast/Gamma",
+      "pythonName": "adjust_vertex_color_brightness_contrast_gamma",
+      "shortDescription": "Adjust vertex-color brightness, contrast, and gamma.",
+      "longDescriptionMarkdown": "Change the color the vertices of the mesh adjusting brightness, contrast and gamma.",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        { "id": "brightness", "label": "Brightness", "help": "Sets the amount of brightness that will be added/subtracted to the colors.", "group": "main", "type": "double", "default": 0.0, "min": -255.0, "max": 255.0, "decimals": 3 },
+        { "id": "contrast", "label": "Contrast factor", "help": "Sets the amount of contrast of the mesh.", "group": "main", "type": "double", "default": 0.0, "min": -255.0, "max": 255.0, "decimals": 3 },
+        { "id": "gamma", "label": "Gamma", "help": "Sets the values of the exponent gamma.", "group": "main", "type": "double", "default": 1.0, "min": 0.1, "max": 5.0, "decimals": 3 }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "invert_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Invert Vertex Color",
+      "pythonName": "invert_vertex_color",
+      "shortDescription": "Invert vertex colors.",
+      "longDescriptionMarkdown": "Inverts the colors of the vertices of the mesh.",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "adjust_vertex_color_levels",
+      "categories": ["Attribute/Color"],
+      "name": "Adjust Vertex Color Levels",
+      "pythonName": "adjust_vertex_color_levels",
+      "shortDescription": "Remap an input color interval into an output interval.",
+      "longDescriptionMarkdown": "The filter allows adjustment of color levels. It is a custom way to map an interval of color into another one. The user can set the input minimum and maximum levels, gamma and the output minimum and maximum levels (many tools call them respectively input black point, white point, gray point, output black point and white point).",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        { "id": "gamma", "label": "Gamma", "help": "Gamma correction factor.", "group": "main", "type": "double", "default": 1.0, "min": 0.1, "max": 5.0, "decimals": 3 },
+        { "id": "in_min", "label": "Min input level", "help": "Minimum input level.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 255.0, "decimals": 3 },
+        { "id": "in_max", "label": "Max input level", "help": "Maximum input level.", "group": "main", "type": "double", "default": 255.0, "min": 0.0, "max": 255.0, "decimals": 3 },
+        { "id": "out_min", "label": "Min output level", "help": "Minimum output level.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 255.0, "decimals": 3 },
+        { "id": "out_max", "label": "Max output level", "help": "Maximum output level.", "group": "main", "type": "double", "default": 255.0, "min": 0.0, "max": 255.0, "decimals": 3 },
+        { "id": "rCh", "label": "Red Channel", "help": "Apply to red channel.", "group": "advanced", "type": "bool", "default": true },
+        { "id": "gCh", "label": "Green Channel", "help": "Apply to green channel.", "group": "advanced", "type": "bool", "default": true },
+        { "id": "bCh", "label": "Blue Channel", "help": "Apply to blue channel.", "group": "advanced", "type": "bool", "default": true }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "tint_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Tint Vertex Color",
+      "pythonName": "tint_vertex_color",
+      "shortDescription": "Blend a chosen color into the existing vertex colors.",
+      "longDescriptionMarkdown": "Allows the application of a color to the mesh. In spite of the Fill operation, the color is blended with the mesh according to a given intensity.",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        { "id": "hue", "label": "Hue", "help": "Changes the hue of the mesh.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 360.0, "decimals": 3 },
+        { "id": "saturation", "label": "Saturation", "help": "Changes the saturation of the mesh.", "group": "main", "type": "double", "default": 100.0, "min": 0.0, "max": 100.0, "decimals": 3 },
+        { "id": "luminance", "label": "Luminance", "help": "Changes the luminance of the mesh.", "group": "main", "type": "double", "default": 50.0, "min": 0.0, "max": 100.0, "decimals": 3 },
+        { "id": "intensity", "label": "Blending", "help": "Sets the blending factor used in adding the new color to the existing one.", "group": "main", "type": "double", "default": 50.0, "min": 0.0, "max": 100.0, "decimals": 3 }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "desaturate_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Desaturate Vertex Color",
+      "pythonName": "desaturate_vertex_color",
+      "shortDescription": "Convert vertex colors to grayscale using a chosen method.",
+      "longDescriptionMarkdown": "The filter desaturates the colors of the mesh. This provides a simple way to convert a mesh in gray tones. The user can choose the desaturation method to apply; they are based on Lightness, Luminosity and Average.",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        {
+          "id": "method",
+          "label": "Desaturation method",
+          "help": "Lightness is computed as (Max(r,g,b)+Min(r,g,b))/2; Luminosity as 0.212*r + 0.715*g + 0.072*b; Average as (r+g+b)/3.",
+          "group": "main",
+          "type": "enum",
+          "default": "lightness",
+          "enumOptions": [
+            { "id": "lightness", "label": "Lightness" },
+            { "id": "luminosity", "label": "Luminosity" },
+            { "id": "average", "label": "Average" }
+          ]
+        }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "equalize_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Equalize Vertex Color",
+      "pythonName": "equalize_vertex_color",
+      "shortDescription": "Equalize the vertex-color histogram.",
+      "longDescriptionMarkdown": "The filter equalizes the colors histogram. It is a kind of automatic regulation of contrast; the colors histogram is expanded to fit all the range of colors.",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        { "id": "rCh", "label": "Red Channel", "help": "Select the red channel.", "group": "main", "type": "bool", "default": true },
+        { "id": "gCh", "label": "Green Channel", "help": "Select the green channel.", "group": "main", "type": "bool", "default": true },
+        { "id": "bCh", "label": "Blue Channel", "help": "Select the blue channel. If no channel is selected the filter works on Lightness.", "group": "main", "type": "bool", "default": true }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "adjust_vertex_color_white_balance",
+      "categories": ["Attribute/Color"],
+      "name": "Adjust Vertex Color White Balance",
+      "pythonName": "adjust_vertex_color_white_balance",
+      "shortDescription": "Apply white balance so a chosen color becomes white.",
+      "longDescriptionMarkdown": "The filter provides a standard white balance transformation. It is done correcting the RGB channels with a factor such that, the brighter color in the mesh, that is supposed to be white, becomes really white.",
+      "tags": ["color", "vertex"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        { "id": "color", "label": "Unbalanced white", "help": "The color that is supposed to be white.", "group": "main", "type": "color", "default": "#ffffff" }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "colorize_vertices_by_perlin_noise",
+      "categories": ["Attribute/Color"],
+      "name": "Colorize Vertices by Perlin Noise",
+      "pythonName": "colorize_vertices_by_perlin_noise",
+      "shortDescription": "Color the mesh with a Perlin-based color field.",
+      "longDescriptionMarkdown": "Paints the mesh using PerlinColor function. The color assigned to vertices depends on their position in the space; it means that near vertices will be painted with similar colors.",
+      "tags": ["color", "vertex", "noise"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        { "id": "color1", "label": "Color 1", "help": "Sets the first color to mix with Perlin Noise function.", "group": "main", "type": "color", "default": "#000000" },
+        { "id": "color2", "label": "Color 2", "help": "Sets the second color to mix with Perlin Noise function.", "group": "main", "type": "color", "default": "#ffffff" },
+        { "id": "freq", "label": "Frequency", "help": "Frequency of the Perlin Noise function, expressed as multiples of mesh bbox.", "group": "main", "type": "double", "default": 10.0, "min": 0.1, "max": 100.0, "decimals": 3 },
+        { "id": "offset", "label": "Offset", "help": "XYZ frequency offset of the noise function.", "group": "main", "type": "point3f", "default": [0.0, 0.0, 0.0] }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "add_noise_to_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Add Noise to Vertex Color",
+      "pythonName": "add_noise_to_vertex_color",
+      "shortDescription": "Add random noise bits independently to RGB channels.",
+      "longDescriptionMarkdown": "Adds to the color the requested amount of bits of noise. Bits of noise are added independently for each RGB channel.",
+      "tags": ["color", "vertex", "noise"],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        { "id": "noiseBits", "label": "Noise bits", "help": "Bits of noise added to each RGB channel.", "group": "main", "type": "int", "default": 1, "min": 1, "max": 8 },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the added noise exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "set_random_layer_color",
+      "categories": ["Attribute/Color", "Document/Layer"],
+      "name": "Set Random Layer Color",
+      "pythonName": "set_random_layer_color",
+      "shortDescription": "Scatter a distinct color across the visible layers, one each.",
+      "longDescriptionMarkdown": "Gives every visible layer its own **mesh color**, picked by *scattering* over the available hues so that layers close together in the list are as far apart in color as their number allows \u2014 the same scatter used to tell connected components apart.\n\nThe layers are also switched to draw in that per-mesh color, so the result is visible without changing the color source by hand.\n\nColors differ on every run unless a **Random seed** is given. The usual reason to want this is to tell layers apart at a glance after a split, an import of many files, or an alignment.",
+      "tags": ["color", "layer", "scatter", "random", "per-mesh"],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        { "id": "randomSeed", "label": "Random seed", "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the color assignment exactly reproducible.", "group": "main", "type": "int", "default": 0, "min": 0, "max": 2147483647 }
+      ],
+      "outputModifies": []
+    },
+    {
+      "id": "set_mesh_color",
+      "categories": ["Attribute/Color"],
+      "name": "Set Mesh Color",
+      "pythonName": "set_mesh_color",
+      "shortDescription": "Set a solid per-mesh color used by the plain rendering material.",
+      "longDescriptionMarkdown": "Set a solid per-mesh color that overrides the plain fill material's color for this mesh. The color is stored in the mesh data and survives undo/redo.",
+      "tags": ["color", "mesh"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        { "id": "color", "label": "Mesh color", "help": "The solid color to assign to this mesh.", "group": "main", "type": "color", "default": "#808080ff" }
+      ],
+      "outputModifies": []
+    },
+    {
+      "id": "clamp_vertex_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Clamp Vertex Scalar",
+      "pythonName": "clamp_vertex_scalar",
+      "shortDescription": "Clamp vertex quality to a chosen range or percentile crop.",
+      "longDescriptionMarkdown": "Clamp vertex quality values to a given range according to specific values or to percentiles",
+      "tags": ["quality", "vertex"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexQuality": true },
+      "parameters": [
+        { "id": "minVal", "label": "Min", "help": "Lower clamp bound.", "group": "main", "type": "double", "default": "@qualityVMin", "decimals": 6 },
+        { "id": "maxVal", "label": "Max", "help": "Upper clamp bound.", "group": "main", "type": "double", "default": "@qualityVMax", "decimals": 6 },
+        { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero this value is used for percentile cropping of the quality values.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 100.0, "decimals": 3 },
+        { "id": "zeroSym", "label": "Zero Symmetric", "help": "If true the min/max range is enlarged to be symmetric around zero.", "group": "advanced", "type": "bool", "default": false }
+      ],
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
+    },
+    {
+      "id": "normalize_vertex_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Normalize Vertex Scalar",
+      "pythonName": "normalize_vertex_scalar",
+      "shortDescription": "Rescale the vertex scalar linearly to the range 0 to 1.",
+      "longDescriptionMarkdown": "Rescale the per-vertex scalar linearly so that its lowest value becomes 0 and its highest 1, keeping the order of the values. With a percentile crop, the values below the given percentile and above the opposite one are first clamped to them, so that a few outliers do not squeeze every other value into a narrow band. Useful before feeding a scalar to a material input that reads it as 0 to 1, such as the PBR material's occlusion, roughness or metallic. Refuses a scalar that is the same everywhere.",
+      "tags": ["quality", "vertex", "scalar", "range"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexQuality": true },
+      "parameters": [
+        { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 49.0, "decimals": 3 }
+      ],
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
+    },
+    {
+      "id": "normalize_face_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Normalize Face Scalar",
+      "pythonName": "normalize_face_scalar",
+      "shortDescription": "Rescale the face scalar linearly to the range 0 to 1.",
+      "longDescriptionMarkdown": "Rescale the per-face scalar linearly so that its lowest value becomes 0 and its highest 1, keeping the order of the values. With a percentile crop, the values below the given percentile and above the opposite one are first clamped to them, so that a few outliers do not squeeze every other value into a narrow band. Useful before feeding a scalar to a material input that reads it as 0 to 1, such as the PBR material's occlusion, roughness or metallic. Refuses a scalar that is the same everywhere.",
+      "tags": ["quality", "face", "scalar", "range"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireFaceQuality": true },
+      "parameters": [
+        { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 49.0, "decimals": 3 }
+      ],
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": "@current"
+      }
+    },
+    {
+      "id": "clamp_vertex_scalar_gradient",
+      "categories": ["Attribute/Scalar"],
+      "name": "Clamp Vertex Scalar Gradient",
+      "pythonName": "clamp_vertex_scalar_gradient",
+      "shortDescription": "Limit the spatial gradient of vertex quality.",
+      "longDescriptionMarkdown": "Saturate vertex quality, so that for each vertex the gradient of the quality is lower than the given threshold value (in absolute value)\nThe saturation is done in a conservative way (quality is always decreased and never increased)",
+      "tags": ["quality", "vertex"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexQuality": true },
+      "inputPrepare": ["VF"],
+      "parameters": [
+        { "id": "gradientThr", "label": "Gradient Threshold", "help": "The maximum value admitted for the quality gradient (in absolute value).", "group": "main", "type": "double", "default": 1.0, "min": 0.0, "max": 1000000.0, "decimals": 6 },
+        { "id": "updateColor", "label": "Also Bake To Color", "help": "Also write a per-vertex color ramp after saturating quality. Disabled by default because MeshLab automatically switches to vertex-quality visualization.", "group": "advanced", "type": "bool", "default": false }
+      ],
+      "outputModifies": ["VQ", "VC"],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
+    },
+    {
+      "id": "colorize_vertices_by_scalar",
+      "categories": ["Attribute/Color", "Attribute/Scalar"],
+      "name": "Colorize Vertices by Scalar",
+      "pythonName": "colorize_vertices_by_scalar",
+      "shortDescription": "Map vertex quality into vertex colors.",
+      "longDescriptionMarkdown": "Color vertices depending on their quality field. The filter uses the same colormap sampling and range normalization used by MeshLab quality visualization, so it can bake the current quality display into vertex colors.",
+      "tags": ["quality", "vertex", "color"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexQuality": true },
+      "parameters": [
+        { "id": "minVal", "label": "Min", "help": "The value mapped to the lower end of the scale.", "group": "main", "type": "double", "default": "@qualityVMin", "decimals": 6 },
+        { "id": "maxVal", "label": "Max", "help": "The value mapped to the upper end of the scale.", "group": "main", "type": "double", "default": "@qualityVMax", "decimals": 6 },
+        { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero this value is used for percentile cropping of the quality values.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 100.0, "decimals": 3 },
+        { "id": "zeroSym", "label": "Zero Symmetric", "help": "If true the min/max range is enlarged to be symmetric around zero.", "group": "advanced", "type": "bool", "default": false },
+        {
+          "id": "colorMap",
+          "label": "Color Map",
+          "help": "The color map to use. Built-in MeshLab maps match the quality visualization panel; RGB and RdPu preserve legacy VCGLib behavior.",
+          "group": "advanced",
+          "type": "enum",
+          "default": "rainbow",
+          "enumOptions": [
+            { "id": "rgb", "label": "RGB" },
+            { "id": "rainbow", "label": "Rainbow" },
+            { "id": "gray", "label": "Gray" },
+            { "id": "viridis", "label": "Viridis" },
+            { "id": "plasma", "label": "Plasma" },
+            { "id": "cividis", "label": "Cividis" },
+            { "id": "turbo", "label": "Turbo" },
+            { "id": "rdpu", "label": "RdPu" },
+            { "id": "constant", "label": "Constant White" }
+          ]
+        },
+        { "id": "invert", "label": "Invert Color Map", "help": "Invert the selected MeshLab colormap before sampling, matching the quality visualization panel. Legacy RGB/RdPu maps ignore this option.", "group": "advanced", "type": "bool", "default": false },
+        { "id": "colorMapId", "label": "Color Map Id Override", "help": "Optional exact MeshLab colormap id. Leave empty for the selected Color Map enum. This is mainly used internally when baking the current view and also supports external colormaps loaded by MeshLab.", "group": "advanced", "type": "string", "default": "" }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "colorize_edges_by_scalar",
+      "categories": ["Attribute/Color", "Attribute/Scalar"],
+      "name": "Colorize Edges by Scalar",
+      "pythonName": "colorize_edges_by_scalar",
+      "shortDescription": "Map the per-edge scalar of a polyline into per-edge colors.",
+      "longDescriptionMarkdown": "Color the **real edges of a polyline layer** according to their scalar, the way *Colorize Vertices by Scalar* does for vertices. Write the scalar first with *Compute Edge Scalar by Expression*.\n\nBy default the full range of values present is mapped onto the color map; tick *Use Custom Range* to pin the ends instead, which is what makes two polylines directly comparable. Unlike the vertex and face versions there is no percentile crop, because VCGLib provides no per-edge quality histogram.\n\nSet the edge color source to *Per-Edge* in the render panel to see the result.",
+      "tags": ["quality", "scalar", "edge", "polyline", "color"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireEdges": true,
+        "requireEdgeQuality": true
+      },
+      "parameters": [
+        {
+          "id": "useCustomRange",
+          "label": "Use Custom Range",
+          "help": "Map the range below instead of the smallest and largest values actually present.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "minVal",
+          "label": "Min",
+          "help": "The value mapped to the lower end of the scale.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "decimals": 6,
+          "enabledWhen": "useCustomRange"
+        },
+        {
+          "id": "maxVal",
+          "label": "Max",
+          "help": "The value mapped to the upper end of the scale.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "decimals": 6,
+          "enabledWhen": "useCustomRange"
+        },
+        {
+          "id": "zeroSym",
+          "label": "Zero Symmetric",
+          "help": "If true the min/max range is enlarged to be symmetric around zero.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "colorMap",
+          "label": "Color Map",
+          "help": "The color map to use. RGB is the VCGLib default, other colormaps are sampled from Matplotlib.",
+          "group": "advanced",
+          "type": "enum",
+          "default": "rgb",
+          "enumOptions": [
+            { "id": "rgb", "label": "RGB" },
+            { "id": "viridis", "label": "Viridis" },
+            { "id": "plasma", "label": "Plasma" },
+            { "id": "cividis", "label": "Cividis" },
+            { "id": "turbo", "label": "Turbo" },
+            { "id": "rdpu", "label": "RdPu" }
+          ]
+        }
+      ],
+      "outputModifies": ["EC"]
+    },
+    {
+      "id": "colorize_faces_by_scalar",
+      "categories": ["Attribute/Color", "Attribute/Scalar"],
+      "name": "Colorize Faces by Scalar",
+      "pythonName": "colorize_faces_by_scalar",
+      "shortDescription": "Map face quality into face colors.",
+      "longDescriptionMarkdown": "Color faces depending on their quality field (manually equalized).",
+      "tags": ["quality", "face", "color"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireFaceQuality": true },
+      "parameters": [
+        { "id": "minVal", "label": "Min", "help": "The value mapped to the lower end of the scale.", "group": "main", "type": "double", "default": "@qualityFMin", "decimals": 6 },
+        { "id": "maxVal", "label": "Max", "help": "The value mapped to the upper end of the scale.", "group": "main", "type": "double", "default": "@qualityFMax", "decimals": 6 },
+        { "id": "perc", "label": "Percentile Crop [0..100]", "help": "If not zero this value is used for percentile cropping of the quality values.", "group": "main", "type": "double", "default": 0.0, "min": 0.0, "max": 100.0, "decimals": 3 },
+        { "id": "zeroSym", "label": "Zero Symmetric", "help": "If true the min/max range is enlarged to be symmetric around zero.", "group": "advanced", "type": "bool", "default": false },
+        {
+          "id": "colorMap",
+          "label": "Color Map",
+          "help": "The color map to use. RGB is the VCGLib default, other colormaps are sampled from Matplotlib.",
+          "group": "advanced",
+          "type": "enum",
+          "default": "rgb",
+          "enumOptions": [
+            { "id": "rgb", "label": "RGB" },
+            { "id": "viridis", "label": "Viridis" },
+            { "id": "plasma", "label": "Plasma" },
+            { "id": "cividis", "label": "Cividis" },
+            { "id": "turbo", "label": "Turbo" },
+            { "id": "rdpu", "label": "RdPu" }
+          ]
+        }
+      ],
+      "outputModifies": ["FC"]
+    },
+    {
+      "id": "compute_curvature_discrete",
+      "categories": ["Attribute/Curvature"],
+      "referenceIds": ["meyer2003discrete"],
+      "name": "Compute Curvature (Discrete)",
+      "pythonName": "compute_curvature_discrete",
+      "shortDescription": "Compute discrete curvature and store it in vertex quality.",
+      "longDescriptionMarkdown": "Compute discrete curvature and store it in vertex quality. Whatever the chosen type, the mean and the Gaussian curvature are also kept in the per-vertex custom attributes `KH` and `KG` (float), for expressions and scripts. Vertex normals are recomputed from the faces. The filter does not bake colors; after it runs MeshLab switches the view to vertex-quality color visualization. It is computed with the discrete operators of Meyer et al.",
+      "tags": ["curvature", "quality", "vertex", "bibliography"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireFaces": true },
+      "inputPrepare": ["FF"],
+      "preRunCleanup": [
+        { "kind": "removeUnreferencedVertices" }
+      ],
+      "parameters": [
+        {
+          "id": "CurvatureType",
+          "label": "Type",
+          "help": "Choose the curvature value that you want transferred onto the scalar Quality.",
+          "group": "main",
+          "type": "enum",
+          "default": "mean",
+          "enumOptions": [
+            { "id": "mean", "label": "Mean Curvature" },
+            { "id": "gaussian", "label": "Gaussian Curvature" },
+            { "id": "rms", "label": "RMS Curvature" },
+            { "id": "abs", "label": "ABS Curvature" }
+          ]
+        }
+      ],
+      "outputModifies": ["VQ", "VN", "VA"],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "CurvatureType",
+          "names": {
+            "mean": "mean_curvature",
+            "gaussian": "gaussian_curvature",
+            "rms": "rms_curvature",
+            "abs": "absolute_curvature"
+          }
+        }
+      }
+    },
+    {
+      "id": "compute_face_scalar_from_geometry",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute Face Scalar from Geometry",
+      "pythonName": "compute_face_scalar_from_geometry",
+      "shortDescription": "Compute face quality from triangle shape, area, or polygonal planarity.",
+      "longDescriptionMarkdown": "Computes a geometric measure for every face and stores the result in **face quality**. No colors are baked into the mesh; after completion MeshLab switches the view to face-quality visualization.\n\nThe triangle-shape measures are scale independent and approach zero for degenerate triangles:\n\n- **Area / squared maximum side**: $2A/L_{\\max}^2$, where $A$ is triangle area and $L_{\\max}$ is its longest side. Its range is $[0,\\sqrt{3}/2]$; an equilateral triangle reaches $\\sqrt{3}/2$.\n- **Normalized radius ratio**: $2r/R$, where $r$ and $R$ are the inradius and circumradius. Its range is $[0,1]$; an equilateral triangle reaches $1$.\n- **Mean ratio**: $4\\sqrt{3}A/(a^2+b^2+c^2)$. Its range is $[0,1]$; an equilateral triangle reaches $1$.\n- **Area**: the triangle area in the mesh's squared coordinate units. This measure is not scale independent.\n\nThe planarity measures apply only to polygonal meshes represented by faux-edge triangle groups. MeshLab fits a support plane to each polygon and assigns the same result to all its component triangles:\n\n- **Polygonal planarity (maximum)**: maximum vertex distance from the fitted plane.\n- **Polygonal planarity (relative)**: mean vertex-to-plane distance divided by the polygon's half-perimeter.",
+      "tags": ["quality", "face", "geometry", "triangle", "planarity"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true },
+      "parameters": [
+        {
+          "id": "metric",
+          "label": "Metric",
+          "help": "Choose the geometric measure stored in face quality.",
+          "group": "main",
+          "type": "enum",
+          "default": "area_max_side",
+          "enumOptions": [
+            { "id": "area_max_side", "label": "Area / squared maximum side" },
+            { "id": "normalized_radius_ratio", "label": "Normalized radius ratio" },
+            { "id": "mean_ratio", "label": "Mean ratio" },
+            { "id": "area", "label": "Area" },
+            { "id": "polygonal_planarity_max", "label": "Polygonal planarity (maximum)" },
+            { "id": "polygonal_planarity_relative", "label": "Polygonal planarity (relative)" }
+          ]
+        }
+      ],
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "metric",
+          "names": {
+            "area_max_side": "area_max_side",
+            "normalized_radius_ratio": "normalized_radius_ratio",
+            "mean_ratio": "mean_ratio",
+            "area": "area",
+            "polygonal_planarity_max": "polygonal_planarity_max",
+            "polygonal_planarity_relative": "polygonal_planarity_relative"
+          }
+        }
+      }
+    },
+    {
+      "id": "compute_uv_distortion",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute UV Distortion",
+      "pythonName": "compute_uv_distortion",
+      "shortDescription": "Measure angular, area, edge-length, stretch or quasi-conformal distortion in a UV mapping, its relative scaling, or its texel density.",
+      "longDescriptionMarkdown": "Compares every triangle in 3D with its mapping in UV space and stores the result in **face quality**: a dimensionless distortion for every metric but *Texel density*. No colors are baked into the mesh; after completion MeshLab switches the view to face-quality visualization. Both per-wedge and per-vertex texture coordinates are supported, and texture image files are needed only for *Texel density*.\n\n- **Angle distortion**: the mean relative angular error over the three corners,\n\n$$D_{\\mathrm{angle}}=\\frac{1}{3}\\sum_{i=1}^{3}\\frac{|\\theta_i^{UV}-\\theta_i^{3D}|}{\\theta_i^{3D}}.$$\n\nA value of $0$ means that the mapping preserves all triangle angles; larger values indicate increasing conformal distortion. Uniform scaling and rigid transformations of the UV triangle do not affect this measure.\n\n- **Area distortion**: first computes one global area scale $s_A=\\sum A_{3D}/\\sum A_{UV}$, then evaluates each face as\n\n$$D_{\\mathrm{area}}=\\frac{|s_A A_{UV}-A_{3D}|}{A_{3D}}.$$\n\nA value of $0$ means that the face has the globally expected texel density; larger values identify local expansion or compression relative to the mesh-wide average.\n\n- **Edge-length distortion**: uses the global length scale $s_L=\\sum l_{3D}/\\sum l_{UV}$ and averages the relative error of the three edges,\n\n$$D_{\\mathrm{edge}}=\\frac{1}{3}\\sum_{i=1}^{3}\\frac{|s_L l_i^{UV}-l_i^{3D}|}{l_i^{3D}}.$$\n\nThe ideal value is $0$. Unlike angle distortion, this measure responds to local changes in scale as well as triangle shape.\n\n- **L2 stretch**: measures the root-mean-square directional stretch of the locally linear map from texture space to the surface,\n\n$$L_2=\\sqrt{\\frac{a+c}{2}},\\qquad a=\\frac{\\|S_s\\|^2}{s_A},\\quad c=\\frac{\\|S_t\\|^2}{s_A}.$$\n\nThe ideal value is $1$. It summarizes average sampling distortion within the triangle.\n\n- **L-infinity stretch**: measures the largest directional stretch,\n\n$$L_\\infty=\\sqrt{\\frac{a+c+\\sqrt{(a-c)^2+4b^2}}{2}},\\qquad b=\\frac{S_s\\cdot S_t}{s_A}.$$\n\nThe ideal value is $1$. It highlights the worst local undersampling direction and is therefore more conservative than L2 stretch.\n\n- **Quasi-conformal distortion**: the ratio between the largest and the smallest stretch of the locally linear map, that is of the two singular values of its Jacobian,\n\n$$Q=\\frac{\\sigma_{\\max}}{\\sigma_{\\min}}.$$\n\nThe ideal value is $1$, reached by every angle-preserving (conformal) map whatever its scale, so it needs no global normalization. It does not see orientation: a folded triangle counts as its mirror image (UV scaling is negative there, which is how to find those), and a UV triangle of zero area gives an infinite value. Studies of texture quality commonly discard values above 100.\n\n- **UV scaling**: the area of each face in UV space over its area in 3D, after the global area scale $s_A$,\n\n$$S=\\frac{s_A A_{UV}}{A_{3D}}.$$\n\nThe ideal value is $1$, the texel density of the mesh as a whole. Above $1$ the face is magnified in texture space, below $1$ it is compressed, and it is negative for a folded face. *Area distortion* is $|S-1|$, so it cannot tell the two directions apart.\n\n- **Texel density**: how many texels of its own texture a face gets per unit of length, with $W \\times H$ the size of that texture in texels and $A_{3D}$ the face's area in document units (after the layer's transformation),\n\n$$T=\\sqrt{\\frac{|A_{UV}|\\,W H}{A_{3D}}}.$$\n\nUnlike every other metric it is absolute, not normalized: texels per centimeter when the document unit is centimeters. It reads directly against the *Best resolution* of *Compute Face Scalar from Rasters*, the pixels per unit the photos give the same face: where the texture is well below the photos it has lost detail they had, where it is well above, texels are wasted. Only the image sizes are read, not their pixels; a face with no texture or no area gets $0$.\n\nThe global normalization makes every metric invariant to uniform resizing of the complete UV map. UV area is oriented, matching VCGLib's distortion implementation. A zero total oriented UV area makes area normalization undefined, for area distortion and UV scaling; stretch additionally requires that total to be positive. For L2 and L-infinity stretch, folded or degenerate individual UV triangles produce non-finite quality values, which are excluded from the displayed finite quality range.",
+      "tags": ["quality", "face", "texture", "uv", "distortion"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireTextureCoordinates": true },
+      "parameters": [
+        {
+          "id": "metric",
+          "label": "Metric",
+          "help": "Choose the UV distortion measure stored in face quality.",
+          "group": "main",
+          "type": "enum",
+          "default": "angle",
+          "enumOptions": [
+            { "id": "angle", "label": "Angle distortion" },
+            { "id": "area", "label": "Area distortion" },
+            { "id": "edge", "label": "Edge-length distortion" },
+            { "id": "l2_stretch", "label": "L2 stretch" },
+            { "id": "linf_stretch", "label": "L∞ stretch" },
+            { "id": "quasi_conformal", "label": "Quasi-conformal distortion" },
+            { "id": "uv_scaling", "label": "UV scaling" },
+            { "id": "texel_density", "label": "Texel density" }
+          ]
+        }
+      ],
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "metric",
+          "names": {
+            "angle": "uv_angle_distortion",
+            "area": "uv_area_distortion",
+            "edge": "uv_edge_distortion",
+            "l2_stretch": "uv_l2_stretch",
+            "linf_stretch": "uv_linf_stretch",
+            "quasi_conformal": "uv_quasi_conformal_distortion",
+            "uv_scaling": "uv_scaling",
+            "texel_density": "texel_density"
+          }
+        }
+      }
+    },
+    {
+      "id": "smooth_vertex_color",
+      "categories": ["Attribute/Color"],
+      "name": "Smooth Vertex Color",
+      "pythonName": "smooth_vertex_color",
+      "shortDescription": "Laplacian smooth vertex colors.",
+      "longDescriptionMarkdown": "Laplacian Smooth Vertex Color",
+      "tags": ["color", "vertex", "smooth"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireVertexColor": true },
+      "parameters": [
+        { "id": "iteration", "label": "Iteration", "help": "The number of iterations of the smoothing algorithm.", "group": "main", "type": "int", "default": 1, "min": 1, "max": 1000000 }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "smooth_face_color",
+      "categories": ["Attribute/Color"],
+      "name": "Smooth Face Color",
+      "pythonName": "smooth_face_color",
+      "shortDescription": "Laplacian smooth face colors.",
+      "longDescriptionMarkdown": "Laplacian Smooth Face Color",
+      "tags": ["color", "face", "smooth"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireFaceColor": true },
+      "inputPrepare": ["FF"],
+      "parameters": [
+        { "id": "iteration", "label": "Iteration", "help": "The number of iterations of the smoothing algorithm.", "group": "main", "type": "int", "default": 1, "min": 1, "max": 1000000 }
+      ],
+      "outputModifies": ["FC"]
+    },
+    {
+      "id": "transfer_color_from_vertex_to_face",
+      "categories": ["Transfer/Within a Mesh", "Attribute/Color"],
+      "name": "Transfer Color from Vertex to Face",
+      "pythonName": "transfer_color_from_vertex_to_face",
+      "shortDescription": "Transfer vertex colors to face colors.",
+      "longDescriptionMarkdown": "Vertex to Face color transfer",
+      "tags": ["color", "transfer", "face", "vertex"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireVertexColor": true },
+      "parameters": [],
+      "outputModifies": ["FC"]
+    },
+    {
+      "id": "transfer_color_from_mesh_to_face",
+      "categories": ["Transfer/Within a Mesh", "Attribute/Color"],
+      "name": "Transfer Color from Mesh to Face",
+      "pythonName": "transfer_color_from_mesh_to_face",
+      "shortDescription": "Transfer the per-mesh color to face colors.",
+      "longDescriptionMarkdown": "Mesh to Face color transfer",
+      "tags": ["color", "transfer", "face"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true },
+      "parameters": [],
+      "outputModifies": ["FC"]
+    },
+    {
+      "id": "transfer_color_from_face_to_vertex",
+      "categories": ["Transfer/Within a Mesh", "Attribute/Color"],
+      "name": "Transfer Color from Face to Vertex",
+      "pythonName": "transfer_color_from_face_to_vertex",
+      "shortDescription": "Transfer face colors to vertex colors.",
+      "longDescriptionMarkdown": "Face to Vertex color transfer",
+      "tags": ["color", "transfer", "face", "vertex"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireFaceColor": true },
+      "parameters": [],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "transfer_color_from_edge_to_vertex",
+      "categories": ["Transfer/Within a Mesh", "Attribute/Color"],
+      "name": "Transfer Color from Edge to Vertex",
+      "pythonName": "transfer_color_from_edge_to_vertex",
+      "shortDescription": "Average the colors of the edges around each vertex of a polyline into vertex colors.",
+      "longDescriptionMarkdown": "Sets each vertex of a **polyline layer** to the plain average of the colors of its incident edges; vertices with no edge keep their color. Use it to keep a per-edge coloring in a format or a rendering mode that only knows vertex colors.\n\nThe opposite direction needs no filter: *Compute Edge Color by Expression* with `(r0+r1)/2`, `(g0+g1)/2`, `(b0+b1)/2` averages the two endpoints of each edge.",
+      "tags": ["color", "transfer", "edge", "vertex", "polyline"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireEdges": true },
+      "parameters": [],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "transfer_color_from_texture_to_vertex",
+      "categories": ["Transfer/Within a Mesh", "Attribute/Color"],
+      "name": "Transfer Color from Texture to Vertex",
+      "pythonName": "transfer_color_from_texture_to_vertex",
+      "shortDescription": "Sample associated textures into vertex colors.",
+      "longDescriptionMarkdown": "Texture to Vertex color transfer",
+      "tags": ["color", "texture", "vertex"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requirePerWedgeTexCoords": true,
+        "requireTextures": true
+      },
+      "parameters": [
+        {
+          "id": "sourceTexture",
+          "label": "Source Texture",
+          "help": "Choose which associated texture to sample. Automatic uses each face's per-wedge texture slot assignment, matching MeshLab's multi-texture behavior.",
+          "group": "main",
+          "type": "textureref",
+          "default": 0,
+          "allowAutomatic": true
+        }
+      ],
+      "outputModifies": ["VC"]
+    },
+    {
+      "id": "set_random_face_color",
+      "categories": ["Attribute/Color"],
+      "name": "Set Random Face Color",
+      "pythonName": "set_random_face_color",
+      "shortDescription": "Assign random colors to faces or faux-connected polygons.",
+      "longDescriptionMarkdown": "Colorize Faces randomly. If internal edges are present they are used. Useful for quads.",
+      "tags": ["color", "face", "random"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true },
+      "inputPrepare": ["FF"],
+      "parameters": [],
+      "outputModifies": ["FC"]
+    },
+    {
+      "id": "set_random_component_color",
+      "categories": ["Attribute/Color"],
+      "name": "Set Random Component Color",
+      "pythonName": "set_random_component_color",
+      "shortDescription": "Assign a random color to each connected component.",
+      "longDescriptionMarkdown": "Colorize each connected component randomly.",
+      "tags": ["color", "face", "random", "components"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true },
+      "inputPrepare": ["FF", "FMark"],
+      "parameters": [],
+      "outputModifies": ["FC"]
+    },
+    {
+      "id": "set_random_polyline_color",
+      "categories": ["Attribute/Color"],
+      "name": "Set Random Polyline Color",
+      "pythonName": "set_random_polyline_color",
+      "shortDescription": "Assign a random color to each connected polyline of an edge layer.",
+      "longDescriptionMarkdown": "Gives every connected polyline of a **polyline layer** its own edge color, the way *Set Random Component Color* does for the pieces of a surface. Two edges belong to the same polyline when they share a vertex, so a branching tree is one piece and its separate curves are not.\n\nThe view switches to per-edge color. Up to 100 distinct colors are used; with more polylines than that, colors repeat.",
+      "tags": ["color", "edge", "polyline", "random", "components"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireEdges": true },
+      "inputPrepare": ["VE"],
+      "parameters": [],
+      "outputModifies": ["EC"]
+    },
+    {
+      "id": "transfer_scalar_from_vertex_to_face",
+      "categories": ["Transfer/Within a Mesh", "Attribute/Scalar"],
+      "name": "Transfer Scalar from Vertex to Face",
+      "pythonName": "transfer_scalar_from_vertex_to_face",
+      "shortDescription": "Transfer vertex quality to face quality.",
+      "longDescriptionMarkdown": "Vertex to Face quality transfer",
+      "tags": ["quality", "transfer", "vertex", "face"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireVertexQuality": true },
+      "parameters": [],
+      "outputModifies": ["FQ"],
+      "scalarOutputs": {
+        "face": "@vertex"
+      }
+    },
+    {
+      "id": "transfer_scalar_from_face_to_vertex",
+      "categories": ["Transfer/Within a Mesh", "Attribute/Scalar"],
+      "name": "Transfer Scalar from Face to Vertex",
+      "pythonName": "transfer_scalar_from_face_to_vertex",
+      "shortDescription": "Transfer face quality to vertex quality.",
+      "longDescriptionMarkdown": "Face to Vertex quality transfer",
+      "tags": ["quality", "transfer", "face", "vertex"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireFaces": true, "requireFaceQuality": true },
+      "parameters": [
+        { "id": "areaWeight", "label": "Area Weighted", "help": "If true the vertex quality is computed according to the surface of the involved faces.", "group": "main", "type": "bool", "default": true }
+      ],
+      "outputModifies": ["VQ"],
+      "scalarOutputs": {
+        "vertex": "@face"
+      }
+    },
+    {
+      "id": "set_current_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Set Current Scalar",
+      "pythonName": "set_current_scalar",
+      "shortDescription": "Make one of the current mesh's named scalars the one that filters, the color map and the histogram read.",
+      "longDescriptionMarkdown": "A mesh can hold several named scalars per element: each filter that computes one, a geodesic distance or a curvature, stores it under its own name and keeps the one it replaced. One per element is **current**: it is the scalar every filter, the color map, the histogram and the scalar-to-color filters read.\n\nThis makes the scalar named in **Scalar** current. The one that was current is stored under its name, and nothing is computed or lost. The layer panel runs it when a scalar row is double-clicked.",
+      "tags": ["scalar", "quality", "name", "current", "attribute"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "element",
+          "label": "Element",
+          "help": "Which element's scalars to act on.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            { "id": "vertex", "label": "Vertex" },
+            { "id": "face", "label": "Face" },
+            { "id": "edge", "label": "Edge" }
+          ]
+        },
+        {
+          "id": "name",
+          "label": "Scalar",
+          "help": "The name of the scalar to make current.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputModifies": ["VQ", "FQ", "EQ"],
+      "scalarOutputs": { "vertex": "@current", "face": "@current", "edge": "@current" }
+    },
+    {
+      "id": "rename_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Rename Scalar",
+      "pythonName": "rename_scalar",
+      "shortDescription": "Give one of the current mesh's named scalars a new name.",
+      "longDescriptionMarkdown": "Renames the scalar named in **Scalar**, current or not; without a name, the current one. A name is an identifier -- letters, digits and underscores, not starting with a digit -- so that expressions can use it, and no other attribute of the element may have it.\n\nOne quantity has one name whichever filter computes it, so a second run replaces the first: to compare two methods, rename the first result before running the second.",
+      "tags": ["scalar", "quality", "name", "rename", "attribute"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "element",
+          "label": "Element",
+          "help": "Which element's scalars to act on.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            { "id": "vertex", "label": "Vertex" },
+            { "id": "face", "label": "Face" },
+            { "id": "edge", "label": "Edge" }
+          ]
+        },
+        {
+          "id": "name",
+          "label": "Scalar",
+          "help": "The scalar to rename. Empty: the current one.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "newName",
+          "label": "New name",
+          "help": "The scalar's new name: letters, digits and underscores, not starting with a digit.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputModifies": ["VQ", "FQ", "EQ"],
+      "scalarOutputs": { "vertex": "@current", "face": "@current", "edge": "@current" }
+    },
+    {
+      "id": "remove_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Remove Scalar",
+      "pythonName": "remove_scalar",
+      "shortDescription": "Remove one of the current mesh's named scalars.",
+      "longDescriptionMarkdown": "Removes the scalar named in **Scalar**; without a name, the current one. Removing the current scalar leaves the element without one: the others stay, for *Set Current Scalar* to choose from.\n\nEvery scalar costs four bytes per element, so on a large point cloud removing the ones no longer needed is worth it.",
+      "tags": ["scalar", "quality", "name", "remove", "attribute"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "element",
+          "label": "Element",
+          "help": "Which element's scalars to act on.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            { "id": "vertex", "label": "Vertex" },
+            { "id": "face", "label": "Face" },
+            { "id": "edge", "label": "Edge" }
+          ]
+        },
+        {
+          "id": "name",
+          "label": "Scalar",
+          "help": "The scalar to remove. Empty: the current one.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputModifies": ["VQ", "FQ", "EQ"],
+      "scalarOutputs": { "vertex": "@current", "face": "@current", "edge": "@current" }
+    },
+    {
+      "id": "transfer_curvature_directions_from_vertex_to_face",
+      "categories": [
+        "Transfer/Within a Mesh",
+        "Attribute/Curvature"
+      ],
+      "name": "Transfer Curvature Directions from Vertex to Face",
+      "pythonName": "transfer_curvature_directions_from_vertex_to_face",
+      "shortDescription": "Interpolate the vertices' principal curvature directions and curvatures into their faces.",
+      "longDescriptionMarkdown": "Gives each face the principal curvature directions and curvatures of its three vertices, interpolated at its center in the plane of the face, for methods that work per face, such as *Colorize Texture by Principal Directions (Line Integral Convolution)*. The vertices must have directions, from one of the *Compute Principal Curvature Directions* filters.\n\nThe conversion is vcglib's for cross fields (`vcg::tri::CrossField`): the two directions are interpolated together as a cross, rotated between the tangent planes by the normals, and each curvature goes with the direction it belongs to. The pair is then ordered so that the first direction is the maximal curvature's, as MeshLab keeps it and the curvature decorator draws it.",
+      "tags": [
+        "curvature",
+        "principal directions",
+        "cross field",
+        "transfer",
+        "vertex",
+        "face"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": [
+        "FNorm"
+      ],
+      "parameters": [],
+      "outputModifies": [
+        "FA"
+      ]
+    },
+    {
+      "id": "transfer_curvature_directions_from_face_to_vertex",
+      "categories": [
+        "Transfer/Within a Mesh",
+        "Attribute/Curvature"
+      ],
+      "name": "Transfer Curvature Directions from Face to Vertex",
+      "pythonName": "transfer_curvature_directions_from_face_to_vertex",
+      "shortDescription": "Average the faces' principal curvature directions and curvatures into their vertices.",
+      "longDescriptionMarkdown": "Gives each vertex the principal curvature directions and curvatures of the faces around it, averaged in the vertex's tangent plane, so that directions computed per face, as by *Compute Principal Curvature Directions per Face (TextureSignalProcessing)*, can be drawn by the curvature decorator and used by the filters that read vertex directions. A vertex with no face keeps what it had.\n\nThe conversion is vcglib's for cross fields (`vcg::tri::CrossField`): the two directions are interpolated together as a cross, rotated between the tangent planes by the normals, and each curvature goes with the direction it belongs to. The pair is then ordered so that the first direction is the maximal curvature's, as MeshLab keeps it and the curvature decorator draws it.",
+      "tags": [
+        "curvature",
+        "principal directions",
+        "cross field",
+        "transfer",
+        "face",
+        "vertex"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": [
+        "VF",
+        "FNorm"
+      ],
+      "parameters": [],
+      "outputModifies": [
+        "VA"
+      ]
+    }
+  ]
+}

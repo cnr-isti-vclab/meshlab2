@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 430 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 453 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -331,14 +331,17 @@ Computes cosine-weighted ambient visibility of a surface mesh, per face and per 
 ```{py:function} ms.compute_mesh_ambient_occlusion(**params)
 :module: _meshlab
 
-Computes self-occlusion on a surface mesh by tracing rays with Intel Embree. Rays start at each face barycenter and only directions in the outward hemisphere contribute, weighted by the cosine of their angle to the face normal. The resulting ambient-visibility scalar is stored per face, and each vertex then takes the average of the values of the faces around it, so both the per-face and the per-vertex scalar are written (replacing any they held); a larger value means that more ambient light reaches the surface. The average unoccluded direction is also stored in the per-face custom attribute `BentNormal`. By default directions cover the sphere uniformly. **Directional Bias** replaces a fraction of them with directions inside the cone defined by **Lighting Direction** and **Cone Half-Angle**: `0` is fully uniform ambient illumination and `1` uses only the cone. More rays improve angular sampling at greater cost. The per-vertex value is also written as a gray vertex color, replacing any vertex color the mesh had: black is fully occluded and white is the most exposed vertex, so the gray keeps the contrast the values actually have, and the view switches to it. For a layer without faces use *Compute Point Cloud Ambient Occlusion*.
+Computes self-occlusion on a surface mesh by tracing rays with Intel Embree. Rays start at each face barycenter and only directions in the outward hemisphere contribute, weighted by the cosine of their angle to the face normal. The resulting ambient-visibility scalar is stored per face, and each vertex then takes the average of the values of the faces around it, so both the per-face and the per-vertex scalar are written (replacing any they held); a larger value means that more ambient light reaches the surface. The average unoccluded direction is also stored in the per-face custom attribute `BentNormal`. The scalar is the share of the light that reaches the surface, from 0 (fully occluded) to 1 (nothing in the way): the cosine-weighted rays that escape over all of them, each weighed by the **Lighting**. Under **Uniform** every direction counts alike; under **Cone** a share of the rays (**Cone Weight**) also goes within the cone of **Cone Direction** and **Cone Half-Angle**, so that what blocks it counts more; under **Environment** each direction is weighed by the luminance an environment map sends from it, read averaged over the share of the sphere one ray stands for, so a small bright source is not missed. The map is fixed to the scene, as in the view, and turned by **Environment Orientation**. A scalar computed under the environment the view uses is the occlusion the PBR material's *Occlusion = Scalar* expects: it darkens a point by the light it actually loses. More rays improve angular sampling at greater cost. The per-vertex value is also written as a vertex color, replacing any the mesh had: under uniform or cone lighting a gray, black fully occluded and white fully open; under an environment the light that reaches the surface, in color, as a white diffuse surface would show it in the view at exposure 0. The view switches to it. For a layer without faces use *Compute Point Cloud Ambient Occlusion*.
 
 **Parameters:**
 
 - **rays** (*int*, default: `64`) — Number of lighting directions tested at each face barycenter.
-- **directional_bias** (*double*, default: `0.0`) — Fraction of ray directions sampled inside the lighting cone: 0 is uniform ambient light, 1 uses only the cone.
-- **cone_direction** (*point3f*, default: `[0.0, 1.0, 0.0]`) — Axis of the directionally biased lighting cone.
-- **cone_half_angle** (*double*, default: `30.0`) — Half-angle in degrees of the directionally biased lighting cone.
+- **lighting** (*enum*, default: `uniform`) — How the rays are weighed. **Uniform**: every direction alike, the classic ambient occlusion. **Cone**: a share of the rays also within a cone, so that what blocks it counts more (a sky overhead). **Environment**: every direction weighed by the light an environment map sends from it, the same maps the view is lit with.
+- **cone_direction** (*point3f*, default: `[0.0, 1.0, 0.0]`) — Axis of the cone, in the layer's own frame.
+- **cone_half_angle** (*double*, default: `30.0`) — Half-angle of the cone, in degrees.
+- **cone_weight** (*double*, default: `0.5`) — Share of the rays sent within the cone, on top of those covering the sphere: 0 is uniform lighting, 1 the cone alone.
+- **environment** (*enum*) — The environment map whose light weighs the rays: the maps MeshLab ships and those added in the view's settings.
+- **environment_orientation** (*point3f*, default: `[0.0, 0.0, 0.0]`) — How the map is turned in the scene, as a rotation vector: the axis, its length the angle in degrees ([0, 30, 0] turns it 30° about the up axis). It opens on the current view's orientation, which the Ctrl+Shift drag sets, so that the shadows fall where the view's lighting puts them.
 ```
 
 ---
@@ -356,16 +359,19 @@ Computes point-cloud visibility against a surface occluder, and shades it as a g
 ```{py:function} ms.compute_point_cloud_ambient_occlusion(**params)
 :module: _meshlab
 
-Traces rays from every point of the current point-cloud layer against a separate **Occluder Mesh**, using Intel Embree. The result is stored in vertex quality; a larger value means that the point is more exposed. Layer transforms are respected, and the average direction of escaping rays is stored in the per-vertex custom attribute `BentNormal`. **Normal Source** selects the meaning of the measurement:<ul><li><b>Point cloud normals</b> computes classical cosine-weighted hemisphere visibility around each existing point normal. Every point must have a valid normal.</li><li><b>Closest occluder surface</b> uses the geometric normal of the nearest occluder triangle. This is useful when point normals are absent or noisy and the points sample that surface; it assumes that the occluder orientation is meaningful.</li><li><b>No normal (spherical occlusion)</b> tests all sampled directions with equal weight. With <b>Directional Bias</b> set to <code>0</code>, this is orientation-independent full-sphere accessibility: enclosed points have low values and exposed points have high values. It is not classical hemisphere ambient occlusion. A non-zero directional bias instead measures accessibility under the selected directional distribution.</li></ul>By default directions cover the sphere uniformly. **Directional Bias** replaces a fraction of them with directions inside the cone defined by **Lighting Direction** and **Cone Half-Angle**: `0` is fully uniform and `1` uses only the cone. More rays improve angular sampling at greater cost. The value is also written as a gray vertex color, replacing any the points had: black is fully occluded and white is the most exposed point, and the view switches to it.
+Traces rays from every point of the current point-cloud layer against a separate **Occluder Mesh**, using Intel Embree. The result is stored in vertex quality; a larger value means that the point is more exposed. Layer transforms are respected, and the average direction of escaping rays is stored in the per-vertex custom attribute `BentNormal`. **Normal Source** selects the meaning of the measurement:<ul><li><b>Point cloud normals</b> computes classical cosine-weighted hemisphere visibility around each existing point normal. Every point must have a valid normal.</li><li><b>Closest occluder surface</b> uses the geometric normal of the nearest occluder triangle. This is useful when point normals are absent or noisy and the points sample that surface; it assumes that the occluder orientation is meaningful.</li><li><b>No normal (spherical occlusion)</b> tests all sampled directions with equal weight. Under uniform lighting this is orientation-independent full-sphere accessibility: enclosed points have low values and exposed points have high values. It is not classical hemisphere ambient occlusion; under cone or environment lighting it measures accessibility weighed by that light.</li></ul>The value is the share of the light that reaches the point, from 0 to 1, each ray weighed by the **Lighting**: **Uniform**, every direction alike; **Cone**, a share of the rays (**Cone Weight**) also within the cone of **Cone Direction** and **Cone Half-Angle**; **Environment**, each direction weighed by the luminance an environment map sends from it, fixed to the scene as in the view and turned by **Environment Orientation**. More rays improve angular sampling at greater cost. The value is also written as a vertex color, replacing any the points had: under uniform or cone lighting a gray, black fully occluded and white fully open; under an environment the light that reaches the point, in color, as the view would show a white diffuse surface at exposure 0. The view switches to it.
 
 **Parameters:**
 
 - **occluder_mesh** (*mesh*, default: `@otherMeshIndex`) — Surface mesh tested by rays from the current point cloud.
 - **normal_source** (*enum*, default: `closest_occluder_surface`) — Selects an existing point normal, the closest occluder triangle normal, or orientation-independent spherical visibility.
 - **rays** (*int*, default: `64`) — Number of visibility directions tested at each point.
-- **directional_bias** (*double*, default: `0.0`) — Fraction of ray directions sampled inside the lighting cone: 0 is uniform ambient light, 1 uses only the cone.
-- **cone_direction** (*point3f*, default: `[0.0, 1.0, 0.0]`) — Axis of the directionally biased lighting cone.
-- **cone_half_angle** (*double*, default: `30.0`) — Half-angle in degrees of the directionally biased lighting cone.
+- **lighting** (*enum*, default: `uniform`) — How the rays are weighed. **Uniform**: every direction alike, the classic ambient occlusion. **Cone**: a share of the rays also within a cone, so that what blocks it counts more (a sky overhead). **Environment**: every direction weighed by the light an environment map sends from it, the same maps the view is lit with.
+- **cone_direction** (*point3f*, default: `[0.0, 1.0, 0.0]`) — Axis of the cone, in the layer's own frame.
+- **cone_half_angle** (*double*, default: `30.0`) — Half-angle of the cone, in degrees.
+- **cone_weight** (*double*, default: `0.5`) — Share of the rays sent within the cone, on top of those covering the sphere: 0 is uniform lighting, 1 the cone alone.
+- **environment** (*enum*) — The environment map whose light weighs the rays: the maps MeshLab ships and those added in the view's settings.
+- **environment_orientation** (*point3f*, default: `[0.0, 0.0, 0.0]`) — How the map is turned in the scene, as a rotation vector: the axis, its length the angle in degrees ([0, 30, 0] turns it 30° about the up axis). It opens on the current view's orientation, which the Ctrl+Shift drag sets, so that the shadows fall where the view's lighting puts them.
 ```
 
 ---
@@ -1010,34 +1016,6 @@ Attribute names must contain only letters, numbers and underscores. The attribut
 
 ---
 
-(filter-define-custom-edge-scalar-attribute)=
-
-## Define Custom Edge Scalar Attribute
-
-**Categories:** `Attribute/Custom`
-
-**Plugin:** meshlab2.filter.expression
-
-Defines and fills a custom per-edge scalar attribute.
-
-```{py:function} ms.define_custom_edge_scalar_attribute(**params)
-:module: _meshlab
-
-Add a new per-edge custom scalar attribute to the current **polyline layer** and fill it with the defined function.
-
-Attribute names must contain only letters, numbers and underscores. The attribute is read by name in the edge expression filters (*Select Edges by Expression*, *Compute Edge Color by Expression*, *Compute Edge Scalar by Expression*), and survives undo and Duplicate Layer; it is not saved to file.
-
-**Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, the position along the edge's chain `es earc eidx ech`, other custom edge attributes, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
-
-**Parameters:**
-
-- **name** (*string*, default: `CustomAttrName`) — Name of the new custom attribute.
-- **expr** (*string*, default: `elen`) — Expression used to compute the scalar attribute.
-- **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
-```
-
----
-
 (filter-define-custom-face-point-attribute)=
 
 ## Define Custom Face Point Attribute
@@ -1069,34 +1047,6 @@ A point attribute called `dir` is read in later formulas as `dir_x`, `dir_y` and
 
 ---
 
-(filter-define-custom-face-scalar-attribute)=
-
-## Define Custom Face Scalar Attribute
-
-**Categories:** `Attribute/Custom`
-
-**Plugin:** meshlab2.filter.expression
-
-Defines and fills a custom per-face scalar attribute.
-
-```{py:function} ms.define_custom_face_scalar_attribute(**params)
-:module: _meshlab
-
-Add a new Per-Face custom scalar attribute to current mesh and fill it with the defined function.\
-Attribute names must contain only letters, numbers and underscores.\
-The name specified for the attribute can be used in other filter functions.
-
-**Variables.** Evaluated once per face: the corners (`x0 … z2`, `nx0 … nz2`, `r0 … a2`, `q0 q1 q2`), the face's own `fnx fny fnz`, `fr fg fb fa`, `fq`, `fi`, `fsel`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
-
-**Parameters:**
-
-- **name** (*string*, default: `CustomAttrName`) — Name of the new custom attribute.
-- **expr** (*string*, default: `fi`) — Expression used to compute the scalar attribute.
-- **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
-```
-
----
-
 (filter-define-custom-vertex-point-attribute)=
 
 ## Define Custom Vertex Point Attribute
@@ -1123,34 +1073,6 @@ A point attribute called `dir` is read in later formulas as `dir_x`, `dir_y` and
 - **x_expr** (*string*, default: `x`) — Expression for X component.
 - **y_expr** (*string*, default: `y`) — Expression for Y component.
 - **z_expr** (*string*, default: `z`) — Expression for Z component.
-- **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
-```
-
----
-
-(filter-define-custom-vertex-scalar-attribute)=
-
-## Define Custom Vertex Scalar Attribute
-
-**Categories:** `Attribute/Custom`
-
-**Plugin:** meshlab2.filter.expression
-
-Defines and fills a custom per-vertex scalar attribute.
-
-```{py:function} ms.define_custom_vertex_scalar_attribute(**params)
-:module: _meshlab
-
-Add a new Per-Vertex custom scalar attribute to current mesh and fill it with the defined function.\
-Attribute names must contain only letters, numbers and underscores.\
-The name specified for the attribute can be used in other filter functions.
-
-**Variables.** Evaluated once per vertex: `x y z`, `nx ny nz`, `r g b a`, `q`, `vi`, `vsel` and the bounding box (`zmin`, `zdim`, `bbdiag`, …) are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
-
-**Parameters:**
-
-- **name** (*string*, default: `CustomAttrName`) — Name of the new custom attribute.
-- **expr** (*string*, default: `x`) — Expression used to compute the scalar attribute.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
 ```
 
@@ -1226,6 +1148,70 @@ Competing implementation: *Compute Vertex Normals* and *Compute Face Normals* do
 **Parameters:**
 
 - **target** (*enum*, default: `vertex`) — Whether to write per-vertex or per-face normals.
+```
+
+---
+
+(filter-compute-point-cloud-normals-by-jet-fitting-cgal)=
+
+## Compute Point Cloud Normals by Jet Fitting (CGAL)
+
+**Categories:** `Attribute/Normal`
+
+**Plugin:** meshlab2.filter.cgal
+
+Estimate each point's normal from a polynomial surface fitted to its nearest neighbors.
+
+```{py:function} ms.compute_point_cloud_normals_by_jet_fitting_cgal(**params)
+:module: _meshlab
+
+Estimates every point's normal from a *jet*, a polynomial surface fitted to its nearest neighbors, rather than a plane, as *Compute Point Cloud Normals (vcglib)* and *(Open3D)* do: on curved surfaces the normal follows the curvature better.
+
+The normals CGAL computes have no consistent sign. Where the point already had a normal, the new one is turned to agree with it; otherwise it points either way, and the log says how many: run *Orient Point Cloud Normals* then.
+
+The method of Cazals and Pouget, through CGAL's `jet_estimate_normals`, in parallel. About 1 s for a million points.
+
+**References:**
+
+- Frédéric Cazals, Marc Pouget. **Estimating differential quantities using polynomial fitting of osculating jets**. *Computer Aided Geometric Design* (2005). [DOI](https://doi.org/10.1016/j.cagd.2004.09.004)
+
+**Parameters:**
+
+- **neighbors** (*int*, default: `12`) — How many nearest neighbors each jet is fitted to: more are steadier on noisy data and blur sharp edges.
+- **degree** (*int*, default: `2`) — The degree of the fitted polynomial: 1 fits planes, 2 quadrics.
+```
+
+---
+
+(filter-compute-point-cloud-normals-by-voronoi-covariance-cgal)=
+
+## Compute Point Cloud Normals by Voronoi Covariance (CGAL)
+
+**Categories:** `Attribute/Normal`
+
+**Plugin:** meshlab2.filter.cgal
+
+Estimate each point's normal from the covariance of the Voronoi cells around it, robustly to noise.
+
+```{py:function} ms.compute_point_cloud_normals_by_voronoi_covariance_cgal(**params)
+:module: _meshlab
+
+Estimates every point's normal from the *Voronoi Covariance Measure*: the covariance of the points' Voronoi cells, cut to an offset of the cloud and averaged over a neighborhood. It is slower than the plane and jet fits, and more robust to noise.
+
+*Offset Radius* should exceed the noise; *Convolution Radius* is the neighborhood averaged over. Both default to multiples of the point spacing.
+
+The normals have no consistent sign: where the point had a normal, the new one is turned to agree with it; otherwise run *Orient Point Cloud Normals*.
+
+The method of Mérigot, Ovsjanikov and Guibas, through CGAL's `vcm_estimate_normals`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.
+
+**References:**
+
+- Quentin Mérigot, Maks Ovsjanikov, Leonidas J. Guibas. **Voronoi-based curvature and feature estimation from point clouds**. *IEEE Transactions on Visualization and Computer Graphics* (2011). [DOI](https://doi.org/10.1109/TVCG.2010.261)
+
+**Parameters:**
+
+- **offsetRadius** (*absperc*, default: `@pointSpacing5x`) — The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.
+- **convolutionRadius** (*absperc*, default: `@pointSpacing3x`) — The radius over which the cells' covariances are summed. Default: 3 times the point spacing.
 ```
 
 ---
@@ -1474,6 +1460,30 @@ Implemented with CGAL's Point Set Processing.
 
 ---
 
+(filter-orient-point-cloud-normals-by-scanlines-cgal)=
+
+## Orient Point Cloud Normals by Scanlines (CGAL)
+
+**Categories:** `Attribute/Normal`
+
+**Plugin:** meshlab2.filter.cgal
+
+Orient the normals of an airborne LIDAR scan from its scan angle and scanlines.
+
+```{py:function} ms.orient_point_cloud_normals_by_scanlines_cgal(**params)
+:module: _meshlab
+
+Orients the normals of an airborne LIDAR point cloud, in its acquisition order, so that they face the scanner: the points are cut into scanlines, and in each the position of the scanner is estimated, from the scan angle where there is one, then every normal is turned toward it. It is the best choice for 2.5D scans of terrain and cities, where *Orient Point Cloud Normals* (a spanning tree) goes wrong at walls and occlusions.
+
+It reads the scalar `scan_angle` and the attribute `scan_direction`, which a LAS or LAZ file gives with its *Keep scan angle* and *Keep scan direction* load options, and uses whichever the layer has; with neither, the points must still be in scanline order, and the log says so. The points must be in the file's order: a filter that reorders vertices first breaks it. The normals must already be computed (*Compute Point Cloud Normals*); only their sign changes.
+
+Through CGAL's `scanline_orient_normals`.
+
+This filter has no parameters.
+```
+
+---
+
 (filter-orient-vertex-normals-by-cameras)=
 
 ## Orient Vertex Normals by Cameras
@@ -1634,11 +1644,14 @@ Scalar function using muparser lib to write one value per edge of a **polyline l
 
 Edge scalars survive a PLY round trip as a `quality` property on the edge element; tick *Edge Scalar* in the save dialog to keep them.
 
+**Scalars by name.** With *Scalar Name* empty, the result rewrites the current edge scalar. A name makes it a new scalar, made current, and keeps the one it replaces under that one's name: this is how a quantity is carried into a later step. Every edge scalar reads in expressions by its name, the current one also as `eq`, so `height / bbdiag` reads the scalar named `height` whether it is current or not.
+
 **Variables.** Evaluated once per edge of the polyline: the endpoints (`x0 … z1`, `r0 … a1`, `q0 q1`), the edge's own `er eg eb ea`, `eq`, `ei`, `esel`, its length `elen`, midpoint `emx emy emz` and direction `edx edy edz`, the position along the edge's chain `es earc eidx ech`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
 
 **Parameters:**
 
 - **q** (*string*, default: `elen`) — Expression evaluated per edge; its value becomes the edge scalar.
+- **name** (*string*, default: ``) — Empty, the expression rewrites the current edge scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.
 - **normalize** (*bool*, default: `False`) — Rescale the computed values into [0, 1] once every edge has been evaluated.
 - **map** (*bool*, default: `False`) — Also map the resulting scalar into per-edge color, using the full value range.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
@@ -1722,19 +1735,21 @@ This is the measure to drive a remesh from: sliver triangles are what break norm
 
 **Plugin:** meshlab2.filter.expression
 
-Computes per-face scalar quality from an expression.
+Computes a per-face scalar from an expression.
 
 ```{py:function} ms.compute_face_scalar_by_expression(**params)
 :module: _meshlab
 
-Quality function using muparser to generate new Quality for every face\
-Insert three function each one for quality of the three vertex of a face
+Scalar function using muparser to write one value per face. Feed the result to *Colorize Faces by Scalar*, or tick *Also Bake To Color* here to do both in one step.
+
+**Scalars by name.** With *Scalar Name* empty, the result rewrites the current face scalar. A name makes it a new scalar, made current, and keeps the one it replaces under that one's name: this is how a quantity is carried into a later step. Every face scalar reads in expressions by its name, the current one also as `fq`, so `height / bbdiag` reads the scalar named `height` whether it is current or not.
 
 **Variables.** Evaluated once per face: the corners (`x0 … z2`, `nx0 … nz2`, `r0 … a2`, `q0 q1 q2`), the face's own `fnx fny fnz`, `fr fg fb fa`, `fq`, `fi`, `fsel`, and the bounding box are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
 
 **Parameters:**
 
-- **q** (*string*, default: `x0+y0+z0`) — Expression for quality output.
+- **q** (*string*, default: `x0+y0+z0`) — Expression evaluated per face; its value becomes the face scalar.
+- **name** (*string*, default: ``) — Empty, the expression rewrites the current face scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.
 - **normalize** (*bool*, default: `False`) — Normalize computed quality into range [0, 1].
 - **map** (*bool*, default: `False`) — Also write a per-face color ramp. Disabled by default because MeshLab automatically switches to face-quality visualization after the quality is computed.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
@@ -2058,6 +2073,64 @@ Compute ambient Obscurance. <br />Ambient obscurance is a computer graphics tech
 
 ---
 
+(filter-compute-point-cloud-clusters-cgal)=
+
+## Compute Point Cloud Clusters (CGAL)
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.cgal
+
+Number the connected parts of a point cloud: points closer than a radius belong to the same cluster.
+
+```{py:function} ms.compute_point_cloud_clusters_cgal(**params)
+:module: _meshlab
+
+Finds the connected parts of a point cloud, where two points are connected when they are closer than *Neighbor Radius*, and writes each point's part, numbered from 0, as the vertex scalar `cluster`. The log gives the count; *Select Vertices by Scalar* then picks one part.
+
+Through CGAL's `cluster_point_set`.
+
+**Parameters:**
+
+- **neighborRadius** (*absperc*, default: `@pointSpacing3x`) — Points closer than this are in the same cluster. Default: 3 times the point spacing.
+```
+
+---
+
+(filter-compute-point-cloud-planes-by-efficient-ransac-cgal)=
+
+## Compute Point Cloud Planes by Efficient RANSAC (CGAL)
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.cgal
+
+Find the planar parts of a point cloud, numbering each point's plane in a vertex scalar.
+
+```{py:function} ms.compute_point_cloud_planes_by_efficient_ransac_cgal(**params)
+:module: _meshlab
+
+Finds the planes a point cloud is made of, such as the walls, floors and roofs of a building or the faces of a machined part, and writes each point's plane, numbered from 0, as the vertex scalar `plane`; a point on no plane gets -1. *Sample Point Cloud by Plane Structuring (CGAL)* builds on it.
+
+A plane is kept when at least *Minimum Percentage* of the points lie within *Distance* of it, with normals within *Maximum Angle* of its own, and connected to each other within *Connection Distance*. Planes are found from random samples (RANSAC), so *Random seed* decides the result; it needs normals, oriented or not.
+
+The method of Schnabel, Wahl and Klein, through CGAL's `Shape_detection::Efficient_RANSAC`.
+
+**References:**
+
+- Ruwen Schnabel, Roland Wahl, Reinhard Klein. **Efficient RANSAC for Point-Cloud Shape Detection**. *Computer Graphics Forum* (2007). [DOI](https://doi.org/10.1111/j.1467-8659.2007.01016.x)
+
+**Parameters:**
+
+- **distance** (*absperc*, default: `@pointSpacing`) — How far a point may be from a plane and still belong to it: about the noise. Default: the point spacing.
+- **connectionDistance** (*absperc*, default: `@pointSpacing3x`) — A plane's points must be connected within this distance, so that two coplanar walls apart are two planes. Default: 3 times the point spacing.
+- **maximumAngle** (*double*, default: `25.8`) — In degrees: how far a point's normal may turn from the plane's. 25.8 is CGAL's default threshold, a cosine of 0.9.
+- **minimumPercentage** (*double*, default: `1.0`) — The smallest plane kept, as a share of the cloud's points, in percent. CGAL's default is 1.
+- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value makes the planes exactly reproducible.
+```
+
+---
+
 (filter-compute-shape-diameter-function)=
 
 ## Compute Shape Diameter Function
@@ -2196,18 +2269,21 @@ The global normalization makes every metric invariant to uniform resizing of the
 
 **Plugin:** meshlab2.filter.expression
 
-Computes per-vertex scalar quality from an expression.
+Computes a per-vertex scalar from an expression.
 
 ```{py:function} ms.compute_vertex_scalar_by_expression(**params)
 :module: _meshlab
 
-Quality function using muparser to generate new Quality for every vertex
+Scalar function using muparser to write one value per vertex. Feed the result to *Colorize Vertices by Scalar*, or tick *Also Bake To Color* here to do both in one step.
+
+**Scalars by name.** With *Scalar Name* empty, the result rewrites the current vertex scalar. A name makes it a new scalar, made current, and keeps the one it replaces under that one's name: this is how a quantity is carried into a later step. Every vertex scalar reads in expressions by its name, the current one also as `q`, so `height / bbdiag` reads the scalar named `height` whether it is current or not.
 
 **Variables.** Evaluated once per vertex: `x y z`, `nx ny nz`, `r g b a`, `q`, `vi`, `vsel` and the bounding box (`zmin`, `zdim`, `bbdiag`, …) are available. The full list of variables and functions is in the [expression reference](https://cnr-isti-vclab.github.io/meshlab2/expressions.html).
 
 **Parameters:**
 
-- **q** (*string*, default: `vi`) — Expression for quality output.
+- **q** (*string*, default: `vi`) — Expression evaluated per vertex; its value becomes the vertex scalar.
+- **name** (*string*, default: ``) — Empty, the expression rewrites the current vertex scalar, which keeps its name. A name makes the result a new scalar of that name, made current; the one it replaces is kept under its own name.
 - **normalize** (*bool*, default: `False`) — Normalize computed quality into range [0, 1].
 - **map** (*bool*, default: `False`) — Also write a per-vertex color ramp. Disabled by default because MeshLab automatically switches to vertex-quality visualization after the quality is computed.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
@@ -2260,6 +2336,126 @@ Compute a quality value representing the number of images into which each vertex
 
 - **normalizeQuality** (*bool*, default: `False`) — Rescale quality values to the range [0,1].
 - **depthEpsilon** (*double*, default: `0.5`) — Tolerance for depth test when checking vertex visibility. Increase for noisy registrations.
+```
+
+---
+
+(filter-normalize-face-scalar)=
+
+## Normalize Face Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Rescale the face scalar linearly to the range 0 to 1.
+
+```{py:function} ms.normalize_face_scalar(**params)
+:module: _meshlab
+
+Rescale the per-face scalar linearly so that its lowest value becomes 0 and its highest 1, keeping the order of the values. With a percentile crop, the values below the given percentile and above the opposite one are first clamped to them, so that a few outliers do not squeeze every other value into a narrow band. Useful before feeding a scalar to a material input that reads it as 0 to 1, such as the PBR material's occlusion, roughness or metallic. Refuses a scalar that is the same everywhere.
+
+**Parameters:**
+
+- **perc** (*double*, default: `0.0`) — If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.
+```
+
+---
+
+(filter-normalize-vertex-scalar)=
+
+## Normalize Vertex Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Rescale the vertex scalar linearly to the range 0 to 1.
+
+```{py:function} ms.normalize_vertex_scalar(**params)
+:module: _meshlab
+
+Rescale the per-vertex scalar linearly so that its lowest value becomes 0 and its highest 1, keeping the order of the values. With a percentile crop, the values below the given percentile and above the opposite one are first clamped to them, so that a few outliers do not squeeze every other value into a narrow band. Useful before feeding a scalar to a material input that reads it as 0 to 1, such as the PBR material's occlusion, roughness or metallic. Refuses a scalar that is the same everywhere.
+
+**Parameters:**
+
+- **perc** (*double*, default: `0.0`) — If not zero, the values below this percentile and above 100 minus it are clamped to them before rescaling.
+```
+
+---
+
+(filter-remove-scalar)=
+
+## Remove Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Remove one of the current mesh's named scalars.
+
+```{py:function} ms.remove_scalar(**params)
+:module: _meshlab
+
+Removes the scalar named in **Scalar**; without a name, the current one. Removing the current scalar leaves the element without one: the others stay, for *Set Current Scalar* to choose from.
+
+Every scalar costs four bytes per element, so on a large point cloud removing the ones no longer needed is worth it.
+
+**Parameters:**
+
+- **element** (*enum*, default: `vertex`) — Which element's scalars to act on.
+- **name** (*string*, default: ``) — The scalar to remove. Empty: the current one.
+```
+
+---
+
+(filter-rename-scalar)=
+
+## Rename Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Give one of the current mesh's named scalars a new name.
+
+```{py:function} ms.rename_scalar(**params)
+:module: _meshlab
+
+Renames the scalar named in **Scalar**, current or not; without a name, the current one. A name is an identifier -- letters, digits and underscores, not starting with a digit -- so that expressions can use it, and no other attribute of the element may have it.
+
+One quantity has one name whichever filter computes it, so a second run replaces the first: to compare two methods, rename the first result before running the second.
+
+**Parameters:**
+
+- **element** (*enum*, default: `vertex`) — Which element's scalars to act on.
+- **name** (*string*, default: ``) — The scalar to rename. Empty: the current one.
+- **newName** (*string*, default: ``) — The scalar's new name: letters, digits and underscores, not starting with a digit.
+```
+
+---
+
+(filter-set-current-scalar)=
+
+## Set Current Scalar
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Make one of the current mesh's named scalars the one that filters, the color map and the histogram read.
+
+```{py:function} ms.set_current_scalar(**params)
+:module: _meshlab
+
+A mesh can hold several named scalars per element: each filter that computes one, a geodesic distance or a curvature, stores it under its own name and keeps the one it replaced. One per element is **current**: it is the scalar every filter, the color map, the histogram and the scalar-to-color filters read.
+
+This makes the scalar named in **Scalar** current. The one that was current is stored under its name, and nothing is computed or lost. The layer panel runs it when a scalar row is double-clicked.
+
+**Parameters:**
+
+- **element** (*enum*, default: `vertex`) — Which element's scalars to act on.
+- **name** (*string*, default: ``) — The name of the scalar to make current.
 ```
 
 ---
@@ -2387,6 +2583,141 @@ where $f$ is the input scalar field, $H$ is libigl's mixed finite-element Hessia
 **Parameters:**
 
 - **smoothing_weight** (*double*, default: `0.01`) — Tradeoff alpha between Hessian smoothness and fidelity to the input scalar values.
+```
+
+---
+
+(filter-create-bas-relief-cignoni)=
+
+## Create Bas-Relief (Cignoni)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Embosses the depth of the visible surface onto a plate.
+
+```{py:function} ms.create_bas_relief_cignoni(**params)
+:module: _meshlab
+
+Uses the camera projection to preserve the planarity of visible surfaces. With a perspective camera, nearer shapes project larger and have more relief. The background starts at the deepest surface point of the layer, so empty space behind it does not consume any relief height. Simple depth scaling keeps scene depth order and may leave little room for small details when the scene has large depth gaps. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Paolo Cignoni, Claudio Montani, Roberto Scopigno. **Computer-Assisted Generation of Bas- and High-Reliefs**. *Journal of Graphics Tools* (1997). [DOI](https://doi.org/10.1080/10867651.1997.10487476)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+```
+
+---
+
+(filter-create-bas-relief-kerber-gradient)=
+
+## Create Bas-Relief (Kerber Gradient)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Rejects depth jumps and enhances fine slopes with bilateral filtering.
+
+```{py:function} ms.create_bas_relief_kerber_gradient(**params)
+:module: _meshlab
+
+Separates coarse and fine gradients after rejecting outliers and integrates the recombined field. It emphasizes small features under strong height compression. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Jens Kerber, Art Tevs, Alexander Belyaev, Rhaleb Zayer, Hans-Peter Seidel. **Real-time Generation of Digital Bas-Reliefs**. *Computer-Aided Design and Applications* (2010). [DOI](https://doi.org/10.3722/cadaps.2010.465-478)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+- **baseCompression** (*double*, default: `4`) — Factor by which the low-frequency component is reduced before recombination.
+- **spatialSigma** (*double*, default: `2`) — Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.
+- **rangeSigma** (*double*, default: `0.015`) — Bilateral tolerance in normalized input height difference per sample. Increase it to smooth across larger changes in slope.
+- **outlierTolerance** (*double*, default: `3`) — Threshold in standard deviations for foreground gradients. Smaller values suppress more internal depth jumps.
+```
+
+---
+
+(filter-create-bas-relief-kerber-range)=
+
+## Create Bas-Relief (Kerber Range)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Compresses the base height field and enhances fine detail.
+
+```{py:function} ms.create_bas_relief_kerber_range(**params)
+:module: _meshlab
+
+Decomposes the masked depth field with bilateral filtering and diffusion, then recombines the base, coarse and fine bands. It retains coarse structure and depth ordering. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Jens Kerber, Art Tevs, Alexander Belyaev, Rhaleb Zayer, Hans-Peter Seidel. **Real-time Generation of Digital Bas-Reliefs**. *Computer-Aided Design and Applications* (2010). [DOI](https://doi.org/10.3722/cadaps.2010.465-478)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+- **baseCompression** (*double*, default: `4`) — Factor by which the low-frequency component is reduced before recombination.
+- **fineDetailGain** (*double*, default: `2`) — How strongly to raise the finest spatial detail. One keeps its original strength.
+- **spatialSigma** (*double*, default: `2`) — Width of the bilateral neighborhood in pixels. Larger values separate detail at coarser scales.
+- **rangeSigma** (*double*, default: `0.08`) — Bilateral tolerance in normalized input height. Increase it to smooth across larger height differences.
+- **diffusionIterations** (*int*, default: `20`) — Number of diffusion steps that split the residual into coarse and fine bands.
+```
+
+---
+
+(filter-create-bas-relief-weyrich)=
+
+## Create Bas-Relief (Weyrich)
+
+**Categories:** `Creation`
+
+**Plugin:** meshlab2.filter.bas_relief
+
+Compresses large depth gradients while preserving small slopes.
+
+```{py:function} ms.create_bas_relief_weyrich(**params)
+:module: _meshlab
+
+Changes slope magnitudes with a logarithmic curve and integrates the resulting gradient field. Silhouette handling controls steps at occlusions, and optional diffusion lets you raise fine details. The current layer is sampled from the chosen camera to create a closed rectangular plate.
+
+**References:**
+
+- Tim Weyrich, Jia Deng, Connelly Barnes, Szymon Rusinkiewicz, Adam Finkelstein. **Digital Bas-Relief from 3D Scenes**. *ACM Transactions on Graphics* (2007). [DOI](https://doi.org/10.1145/1276377.1276417)
+
+**Parameters:**
+
+- **camera** (*camerastate*) — Capture the current view or load a saved camera to choose what goes on the plate.
+- **fitToMesh** (*bool*, default: `False`) — Reframe the current mesh from the same perspective viewpoint and fit the plate to its projected outline. Turn off to keep the camera's viewport framing.
+- **resolution** (*int*, default: `256`) — Number of samples along the longer side. Increasing it captures finer detail and adds triangles.
+- **reliefHeight** (*double*, default: `1.5`) — Height range of the front surface as a percentage of the longer side of the plate.
+- **backingThickness** (*double*, default: `1`) — Thickness below the lowest point on the front surface, as a percentage of the longer side.
+- **compression** (*double*, default: `1`) — Strength of the logarithmic compression. Larger values reduce steep slopes more strongly.
+- **silhouetteThreshold** (*double*, default: `8`) — Slope at which an interior jump is treated as an occlusion, in normalized height per long side of the plate.
+- **silhouetteStep** (*double*, default: `0`) — Replacement slope at a silhouette, in normalized height per long side of the plate. Zero removes the original depth jump.
+- **flatBackground** (*bool*, default: `True`) — Fix uncovered samples to one height. Turn off to allow the background to recede along silhouettes.
+- **fineDetailGain** (*double*, default: `1`) — Gain of one detail band in the compressed gradient field. One leaves the field unchanged.
+- **diffusionIterations** (*int*, default: `12`) — Number of silhouette-aware steps used to separate fine from coarse gradients.
 ```
 
 ---
@@ -2690,7 +3021,7 @@ Generates a scalar field over a cubic grid and extracts an isosurface using marc
 
 **Parameters:**
 
-- **resolution** (*int*, default: `64`) — Resolution of the side of the cubic grid used for volume creation.
+- **resolution** (*int*, default: `64`) — Resolution of the side of the cubic grid used for volume creation. The grid takes 4 bytes a voxel: 0.5 GB at 512, 4 GB at 1024.
 - **closeBoundary** (*bool*, default: `False`) — If enabled, where the surface runs into the boundary of the grid it is closed there with flat caps, so the result is a closed solid instead of a tube left open at its ends and wherever the noise pushes it out of the grid. The caps follow the grid, one or two triangles per boundary cell.
 ```
 
@@ -4129,6 +4460,66 @@ The bounding box is recursively partitioned in a octree style, center of bbox ar
 
 ---
 
+(filter-sample-point-cloud-by-plane-structuring-cgal)=
+
+## Sample Point Cloud by Plane Structuring (CGAL)
+
+**Categories:** `Creation/Sampling`
+
+**Plugin:** meshlab2.filter.cgal
+
+Resample the planar parts of a point cloud noise-free, with exact creases and corners where planes meet.
+
+```{py:function} ms.sample_point_cloud_by_plane_structuring_cgal(**params)
+:module: _meshlab
+
+Rebuilds the planar parts of a point cloud as a new, clean one: the points of each plane are replaced by points on a regular grid, the creases where two planes meet are resampled along their exact intersection line, and the corners where three meet are put at their exact intersection. Buildings, rooms and machined parts come out with sharp, straight edges, which a surface reconstruction then keeps.
+
+It reads the scalar `plane` that *Compute Point Cloud Planes by Efficient RANSAC (CGAL)* writes, refits each plane to its points by least squares, and needs normals. Points on no plane are kept as they are where they are not near one. *Spacing* is the grid's: the planes are sampled at about this distance, the creases at twice it.
+
+The point set structuring of Lafarge and Alliez, through CGAL's `structure_point_set`. A new layer holds the result, positions and normals only.
+
+**References:**
+
+- Florent Lafarge, Pierre Alliez. **Surface Reconstruction through Point Set Structuring**. *Computer Graphics Forum* (2013). [DOI](https://doi.org/10.1111/cgf.12042)
+
+**Parameters:**
+
+- **spacing** (*absperc*, default: `@pointSpacing`) — The grid the planes are resampled on; the creases are sampled at twice it. Default: the point spacing.
+```
+
+---
+
+(filter-sample-point-cloud-by-poisson-elimination-cgal)=
+
+## Sample Point Cloud by Poisson Elimination (CGAL)
+
+**Categories:** `Creation/Sampling`
+
+**Plugin:** meshlab2.filter.cgal
+
+Keep an exact share of a point cloud's points, evenly spread, by eliminating the most crowded ones.
+
+```{py:function} ms.sample_point_cloud_by_poisson_elimination_cgal(**params)
+:module: _meshlab
+
+Thins a point cloud to an exact *Percentage* of its points with a Poisson-disk spread: every point is weighted by how crowded its neighborhood is, and the most crowded is removed, one at a time, its neighbors' weights updated, until the count is reached. Unlike *Simplify Point Cloud*, which prunes by a radius and so reaches a count only roughly, it keeps the count asked for, and the points kept are the input's own.
+
+A new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.
+
+The sample elimination of Yuksel, through CGAL's `poisson_eliminate`, for points on a surface.
+
+**References:**
+
+- Cem Yuksel. **Sample Elimination for Generating Poisson Disk Sample Sets**. *Computer Graphics Forum* (2015). [DOI](https://doi.org/10.1111/cgf.12538)
+
+**Parameters:**
+
+- **percentage** (*double*, default: `20.0`) — The share of the points kept, in percent.
+```
+
+---
+
 (filter-sample-point-cloud-by-voxel-grid-open3d)=
 
 ## Sample Point Cloud by Voxel Grid (Open3D)
@@ -4157,6 +4548,39 @@ Normals and colors are averaged along with the positions when the input carries 
 **Parameters:**
 
 - **voxelSize** (*absperc*, default: `@bboxDiag0005`) — Edge length of the cubic grid cells, in the layer's units, and also as a percentage of the current layer's bounding-box diagonal. The layer is divided into cells of this size and each occupied cell becomes one point, at the average of the points inside it; their normals and colors are averaged too, and the normals renormalized. Larger cells keep fewer points.
+```
+
+---
+
+(filter-sample-point-cloud-by-wlop-cgal)=
+
+## Sample Point Cloud by WLOP (CGAL)
+
+**Categories:** `Creation/Sampling`
+
+**Plugin:** meshlab2.filter.cgal
+
+Create a smaller, evenly spaced and denoised point cloud from the current one.
+
+```{py:function} ms.sample_point_cloud_by_wlop_cgal(**params)
+:module: _meshlab
+
+Creates a new point cloud with a *Percentage* of the points of the current one, placed by *Weighted Locally Optimal Projection*: the new points are attracted to the input and repel each other, so they come out denoised and evenly spaced, unlike a thinning, which keeps input points as they are. Outliers and noise are reduced along the way.
+
+*Neighbor Radius* is the area each point is attracted from and repelled within: it should take in at least two rings of the output's points. Too small and the points are not regularized; too large and they shrink inward. CGAL's own default, 8 times the input's point spacing, is the default here.
+
+The method of Huang et al., through CGAL's `wlop_simplify_and_regularize_point_set`, in parallel. About 4 s for a million points at 5%.
+
+**References:**
+
+- Hui Huang, Dan Li, Hao Zhang, Uri Ascher, Daniel Cohen-Or. **Consolidation of unorganized point clouds for surface reconstruction**. *ACM Transactions on Graphics* (2009). [DOI](https://doi.org/10.1145/1618452.1618522)
+
+**Parameters:**
+
+- **percentage** (*double*, default: `5.0`) — The share of the input's points the new cloud has, in percent.
+- **neighborRadius** (*absperc*, default: `@pointSpacing8x`) — The radius each point is attracted from and repelled within; it should take in two rings of output points. Default: 8 times the point spacing, CGAL's own default.
+- **uniformSampling** (*bool*, default: `False`) — Make the output evenly spaced whatever the input's density, at extra cost; off, denser parts of the input stay denser.
+- **iterations** (*int*, default: `35`) — How many projection steps are made. CGAL's default is 35.
 ```
 
 ---
@@ -5168,6 +5592,46 @@ The **current layer** is the one that moves, and the reference layer stays put. 
 
 ---
 
+(filter-align-layer-to-reference-by-congruent-point-sets-opengr)=
+
+## Align Layer to Reference by Congruent Point Sets (OpenGR)
+
+**Categories:** `Geometry/Alignment`
+
+**Plugin:** meshlab2.filter.opengr
+
+Align the current layer to a reference with no initial guess, by matching congruent sets of points.
+
+```{py:function} ms.align_layer_to_reference_by_congruent_point_sets_opengr(**params)
+:module: _meshlab
+
+Aligns the current layer to *Reference*, or to every other visible layer together. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: small sets of points (bases) are drawn from the reference, the congruent sets are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. The *Method* chooses the bases and the lookup: four nearly coplanar points found by Super4PCS in time linear in the samples, or by the original 4PCS in quadratic time; or three points matched by their side lengths (3PCS), in cubic time and without the normal and color checks. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.
+
+All layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random, and ends at *Time Limit* at the latest or when canceled: both take effect between candidate bases. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), and OpenGR's 3PCS, through OpenGR. When the current layer covers only part of a large reference, the small one is the better reference: its bases are more likely to be found in the other.
+
+**References:**
+
+- Nicolas Mellado, Dror Aiger, Niloy J. Mitra. **Super 4PCS Fast Global Pointcloud Registration via Smart Indexing**. *Computer Graphics Forum* (2014). [DOI](https://doi.org/10.1111/cgf.12446)
+- Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. **4-points congruent sets for robust pairwise surface registration**. *ACM Transactions on Graphics* (2008). [DOI](https://doi.org/10.1145/1360612.1360684)
+
+**Parameters:**
+
+- **referenceMesh** (*mesh*, default: `@otherMeshIndex`) — The layer the current layer is moved onto. It stays put.
+- **useAllVisibleAsReference** (*bool*, default: `False`) — Take every other visible layer together as the reference instead of the one named above, which is then ignored. Their points are combined and downsampled internally. Use it when the current layer overlaps the scans already placed but not the one before it in the sequence.
+- **method** (*enum*, default: `super4pcs`) — Which congruent-set matcher looks for the alignment.
+- **accuracy** (*absperc*, default: `@pointSpacing2x`) — How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.
+- **overlap** (*double*, default: `0.5`) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.
+- **samples** (*int*, default: `1000`) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.
+- **maximumNormalAngle** (*double*, default: `90.0`) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.
+- **timeLimit** (*int*, default: `10`) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.
+- **maximumColorDifference** (*double*, default: `0.0`) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.
+- **maximumRotation** (*double*, default: `0.0`) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.
+- **maximumTranslation** (*absperc*, default: `0.0`) — Solutions moving the layers farther are rejected; 0 allows any.
+- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.
+```
+
+---
+
 (filter-align-layer-to-reference-by-corresponding-points-trueform)=
 
 ## Align Layer to Reference by Corresponding Points (TrueForm)
@@ -5620,6 +6084,46 @@ Each group is left as a **visibility set** under the layer list, the group's fir
 - **attempts** (*int*, default: `3`) — How many times a pair is tried before the chain gives up on it and restarts from that layer. The coarse methods sample at random, so another seed can succeed where one failed: each attempt uses the seed plus its number, so the run stays reproducible. A pair is accepted at the first attempt that passes both the fitness and the pair-error checks. Each failed attempt costs a full registration. 1 means no retry.
 - **globalRefinement** (*bool*, default: `True`) — After each group of the chain is built, optimize all the layers it placed together. Needs at least three layers in the group to have anything to distribute.
 - **randomSeed** (*int*, default: `0`) — Seed for the feature matching of every pair. Zero draws one fresh seed for the whole run and reports it, so the run can be replayed by pinning that value.
+```
+
+---
+
+(filter-align-sets-by-congruent-point-sets-opengr)=
+
+## Align Sets by Congruent Point Sets (OpenGR)
+
+**Categories:** `Geometry/Alignment`
+
+**Plugin:** meshlab2.filter.opengr
+
+Align one visibility set to another with no initial guess, each set moved as one rigid group.
+
+```{py:function} ms.align_sets_by_congruent_point_sets_opengr(**params)
+:module: _meshlab
+
+Aligns the layers of *Moving Set* to those of *Reference Set*, each set taken as one rigid group, for two groups of scans each aligned within itself. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: small sets of points (bases) are drawn from the reference, the congruent sets are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. The *Method* chooses the bases and the lookup: four nearly coplanar points found by Super4PCS in time linear in the samples, or by the original 4PCS in quadratic time; or three points matched by their side lengths (3PCS), in cubic time and without the normal and color checks. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.
+
+All layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random, and ends at *Time Limit* at the latest or when canceled: both take effect between candidate bases. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), and OpenGR's 3PCS, through OpenGR. A new visibility set, `aligned`, holds both.
+
+**References:**
+
+- Nicolas Mellado, Dror Aiger, Niloy J. Mitra. **Super 4PCS Fast Global Pointcloud Registration via Smart Indexing**. *Computer Graphics Forum* (2014). [DOI](https://doi.org/10.1111/cgf.12446)
+- Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. **4-points congruent sets for robust pairwise surface registration**. *ACM Transactions on Graphics* (2008). [DOI](https://doi.org/10.1145/1360612.1360684)
+
+**Parameters:**
+
+- **movingSet** (*visibilityset*) — The visibility set that is moved. Its layers move together, all by the same correction, so they stay as they are relative to each other. Make the set with the + under the layer list, or let a filter leave one (Align Meshes Sequentially leaves *aligned*).
+- **referenceSet** (*visibilityset*) — The visibility set the moving set is placed against. It stays put. A layer cannot be in both sets.
+- **method** (*enum*, default: `super4pcs`) — Which congruent-set matcher looks for the alignment.
+- **accuracy** (*absperc*, default: `@pointSpacing2x`) — How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.
+- **overlap** (*double*, default: `0.5`) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.
+- **samples** (*int*, default: `1000`) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.
+- **maximumNormalAngle** (*double*, default: `90.0`) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.
+- **timeLimit** (*int*, default: `10`) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.
+- **maximumColorDifference** (*double*, default: `0.0`) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.
+- **maximumRotation** (*double*, default: `0.0`) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.
+- **maximumTranslation** (*absperc*, default: `0.0`) — Solutions moving the layers farther are rejected; 0 allows any.
+- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.
 ```
 
 ---
@@ -6155,6 +6659,69 @@ Unsharp masking exaggerates local variation by adding back the difference betwee
 - **weight** (*double*, default: `0.3`) — Unsharp weight applied to the high-frequency geometric component.
 - **weightOrig** (*double*, default: `1.0`) — Weight of the original geometry signal.
 - **iterations** (*int*, default: `5`) — Number of Laplacian smoothing iterations used to build the low-pass geometry.
+```
+
+---
+
+(filter-smooth-point-cloud-by-bilateral-projection-cgal)=
+
+## Smooth Point Cloud by Bilateral Projection (CGAL)
+
+**Categories:** `Geometry/Smoothing`
+
+**Plugin:** meshlab2.filter.cgal
+
+Smooth a point cloud while keeping its sharp edges, projecting each point along its normal.
+
+```{py:function} ms.smooth_point_cloud_by_bilateral_projection_cgal(**params)
+:module: _meshlab
+
+Smooths a point cloud while keeping its sharp edges and corners: each point is projected onto a local surface whose neighbors are weighted by distance and by how much their normals differ, so points across an edge barely pull on each other. Positions and normals both change. It needs normals, oriented or not.
+
+*Neighbors* sets the area each projection looks at, *Sharpness Angle* how different two normals must be for the neighbor to be ignored (smaller keeps more edges), and *Iterations* how many projections are made.
+
+The bilateral projection of Huang et al.'s edge-aware resampling, through CGAL's `bilateral_smooth_point_set`, in parallel. About 37 s for a million points with the defaults, growing with *Neighbors*; it can be canceled between iterations.
+
+**References:**
+
+- Hui Huang, Shihao Wu, Minglun Gong, Daniel Cohen-Or, Uri Ascher, Hao (Richard) Zhang. **Edge-aware point set resampling**. *ACM Transactions on Graphics* (2013). [DOI](https://doi.org/10.1145/2421636.2421645)
+
+**Parameters:**
+
+- **neighbors** (*int*, default: `120`) — How many nearest neighbors each projection looks at: more smooth more. CGAL's example uses 120.
+- **sharpnessAngle** (*double*, default: `30.0`) — In degrees: neighbors whose normals differ by more than about this hardly count, so edges sharper than it are kept. Larger smooths more.
+- **iterations** (*int*, default: `3`) — How many times the projection is applied.
+```
+
+---
+
+(filter-smooth-point-cloud-by-jet-fitting-cgal)=
+
+## Smooth Point Cloud by Jet Fitting (CGAL)
+
+**Categories:** `Geometry/Smoothing`
+
+**Plugin:** meshlab2.filter.cgal
+
+Move each point onto a smooth polynomial surface fitted to its nearest neighbors, reducing noise.
+
+```{py:function} ms.smooth_point_cloud_by_jet_fitting_cgal(**params)
+:module: _meshlab
+
+Moves every point onto a *jet*, a polynomial height surface fitted to its nearest neighbors by least squares, which removes noise while following the shape's curvature. It needs no normals, and works on the vertices of a mesh too.
+
+More *Neighbors* smooth over a larger area and remove more noise, and round off small features with it; the polynomial *Degree* sets how much curvature a jet can follow (2, a quadric, by default).
+
+The method of Cazals and Pouget, through CGAL's `jet_smooth_point_set`, in parallel. The points keep their normals, which no longer match the moved positions: compute them again after. About 1.4 s for a million points.
+
+**References:**
+
+- Frédéric Cazals, Marc Pouget. **Estimating differential quantities using polynomial fitting of osculating jets**. *Computer Aided Geometric Design* (2005). [DOI](https://doi.org/10.1016/j.cagd.2004.09.004)
+
+**Parameters:**
+
+- **neighbors** (*int*, default: `24`) — How many nearest neighbors each jet is fitted to: more smooth over a larger area. CGAL's suggestion for real scans is 24.
+- **degree** (*int*, default: `2`) — The degree of the fitted polynomial: 1 fits planes, 2 quadrics, which follow the surface's curvature.
 ```
 
 ---
@@ -8737,6 +9304,64 @@ Create a new layer populated with a simplified version of the current point clou
 
 ---
 
+(filter-simplify-point-cloud-by-grid-cgal)=
+
+## Simplify Point Cloud by Grid (CGAL)
+
+**Categories:** `Meshing/Simplification`
+
+**Plugin:** meshlab2.filter.cgal
+
+Keep one point per grid cell, dropping the cells too sparse to be surface.
+
+```{py:function} ms.simplify_point_cloud_by_grid_cgal(**params)
+:module: _meshlab
+
+Thins a point cloud on a regular grid: each cell of side *Cell Size* keeps one of its points, as *Sample Point Cloud by Voxel Grid (Open3D)* does, but a cell holding fewer than *Minimum Points per Cell* keeps none, so isolated points and sparse noise go too, in the same pass. The point kept is one of the input's, not an average.
+
+A new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.
+
+Through CGAL's `grid_simplify_point_set`.
+
+**Parameters:**
+
+- **cellSize** (*absperc*, default: `@pointSpacing2x`) — The side of the grid's cells. Default: twice the point spacing.
+- **minPointsPerCell** (*int*, default: `1`) — A cell with fewer points keeps none: 1 keeps every occupied cell, more drops sparse noise.
+```
+
+---
+
+(filter-simplify-point-cloud-by-hierarchy-clustering-cgal)=
+
+## Simplify Point Cloud by Hierarchy Clustering (CGAL)
+
+**Categories:** `Meshing/Simplification`
+
+**Plugin:** meshlab2.filter.cgal
+
+Keep fewer points where the surface is flat and more where it curves, by recursive clustering.
+
+```{py:function} ms.simplify_point_cloud_by_hierarchy_clustering_cgal(**params)
+:module: _meshlab
+
+Thins a point cloud adaptively: the points are split in two again and again, along their direction of largest spread, until every cluster has at most *Cluster Size* points and is flat enough, its *surface variation* $\lambda_0 / (\lambda_0 + \lambda_1 + \lambda_2)$ below *Maximum Variation*; each cluster then keeps the point nearest its centroid. Flat parts end in large clusters and keep few points, curved and creased parts in small ones and keep many, unlike grid or Poisson-disk thinning, which keep the same density everywhere.
+
+A new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.
+
+The method of Pauly, Gross and Kobbelt, through CGAL's `hierarchy_simplify_point_set`.
+
+**References:**
+
+- Mark Pauly, Markus Gross, Leif P. Kobbelt. **Efficient simplification of point-sampled surfaces**. *IEEE Visualization 2002* (2002). [DOI](https://doi.org/10.1109/VISUAL.2002.1183771)
+
+**Parameters:**
+
+- **clusterSize** (*int*, default: `10`) — The most points a cluster may hold: about how many input points become one, on flat parts. CGAL's default is 10.
+- **maximumVariation** (*double*, default: `0.01`) — How flat a cluster must be to stop splitting, as its surface variation: 0 is a plane, 1/3 points spread alike in every direction, where this has no effect. Lower keeps more points on curved parts. CGAL's example uses 0.01.
+```
+
+---
+
 (filter-refine-by-user-expression)=
 
 ## Refine by User Expression
@@ -8764,6 +9389,39 @@ Arguments accepted are first and second vertex attributes:
 - **y** (*string*, default: `(y0+y1)/2`) — Expression for Y output.
 - **z** (*string*, default: `(z0+z1)/2`) — Expression for Z output.
 - **randomSeed** (*int*, default: `0`) — Seed for the `rnd()` and `randInt()` helpers, which only matter if your expression calls them. Zero draws a fresh seed on every run; any other value makes the expression exactly reproducible.
+```
+
+---
+
+(filter-refine-point-cloud-near-edges-cgal)=
+
+## Refine Point Cloud near Edges (CGAL)
+
+**Categories:** `Meshing/Subdivision`
+
+**Plugin:** meshlab2.filter.cgal
+
+Add points to a point cloud, more of them along its sharp edges, filling small holes.
+
+```{py:function} ms.refine_point_cloud_near_edges_cgal(**params)
+:module: _meshlab
+
+Densifies a point cloud with normals until it is *Size Factor* times larger: new points are inserted where the cloud is sparsest, and, with *Edge Sensitivity* above 0, preferentially along sharp edges, which are kept sharp. Small holes fill along the way. The new points take their normals from the insertion, and every other component (color, scalar) from the nearest input point.
+
+It needs normals, oriented or not. *Sharpness Angle* sets how different two normals must be for the points to be on two sides of an edge.
+
+The edge-aware resampling of Huang et al., through CGAL's `edge_aware_upsample_point_set`. Doubling 200,000 points takes about 6 s, and cannot be canceled.
+
+**References:**
+
+- Hui Huang, Shihao Wu, Minglun Gong, Daniel Cohen-Or, Uri Ascher, Hao (Richard) Zhang. **Edge-aware point set resampling**. *ACM Transactions on Graphics* (2013). [DOI](https://doi.org/10.1145/2421636.2421645)
+
+**Parameters:**
+
+- **sizeFactor** (*double*, default: `2.0`) — How many times larger the cloud becomes: 2 doubles it.
+- **edgeSensitivity** (*double*, default: `1.0`) — From 0 to 1: how much the new points go to sharp edges rather than spreading evenly. CGAL's default is 1.
+- **sharpnessAngle** (*double*, default: `30.0`) — In degrees: how different two normals must be for their points to lie on two sides of an edge. CGAL's default is 30.
+- **neighborRadius** (*absperc*, default: `@pointSpacing3x`) — The neighborhood each insertion looks at: larger fills bigger holes, and makes edge points less regular. Default: 3 times the point spacing, which CGAL falls back to below the spacing.
 ```
 
 ---
@@ -10806,7 +11464,7 @@ Select outlier vertices using LoOP.
 ```{py:function} ms.select_outliers(**params)
 :module: _meshlab
 
-Select the vertex classified as outlier using the Local Outlier Probability (LoOP) measure of Kriegel et al. The probability of each vertex, from 0 to 1, is kept in the per-vertex custom attribute `outlierScore` (float), so that another threshold can be applied by an expression without recomputing it.
+Select the vertex classified as outlier using the Local Outlier Probability (LoOP) measure of Kriegel et al. The probability of each vertex, from 0 to 1, is kept as the vertex scalar `outlier_score`, so that another threshold can be applied by an expression, or after Set Current Scalar, without recomputing it.
 
 **References:**
 
@@ -10816,6 +11474,64 @@ Select the vertex classified as outlier using the Local Outlier Probability (LoO
 
 - **PropThreshold** (*double*, default: `0.8`) — Threshold to select a vertex. Vertex is selected if LoOP value is above threshold.
 - **KNearest** (*int*, default: `32`) — Number of neighbors used to compute LoOP.
+```
+
+---
+
+(filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal)=
+
+## Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)
+
+**Categories:** `Selection/by Attribute`
+
+**Plugin:** meshlab2.filter.cgal
+
+Select the points lying on sharp edges, from the shape of their Voronoi covariance.
+
+```{py:function} ms.select_point_cloud_feature_edges_by_voronoi_covariance_cgal(**params)
+:module: _meshlab
+
+Selects the points that lie on sharp edges, from the *Voronoi Covariance Measure* around them: on a smooth part its second eigenvalue is small, and across an edge it grows with the edge's external angle. The vertex selection is replaced.
+
+*Minimum Edge Angle* is the external angle, the turn of the surface across the edge, from which a point is selected: CGAL selects when $\alpha \ge \tfrac{2}{\sqrt{3}}\sqrt{t}$, so the threshold used is $t = \tfrac{3}{4}\alpha^2$. The radii are those of *Compute Point Cloud Normals by Voronoi Covariance*.
+
+The method of Mérigot, Ovsjanikov and Guibas, through CGAL's `compute_vcm` and `vcm_is_on_feature_edge`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.
+
+**References:**
+
+- Quentin Mérigot, Maks Ovsjanikov, Leonidas J. Guibas. **Voronoi-based curvature and feature estimation from point clouds**. *IEEE Transactions on Visualization and Computer Graphics* (2011). [DOI](https://doi.org/10.1109/TVCG.2010.261)
+
+**Parameters:**
+
+- **minimumAngle** (*double*, default: `26.5`) — In degrees: the external angle across an edge from which its points are selected. CGAL's example threshold, 0.16, is 26.5 degrees.
+- **offsetRadius** (*absperc*, default: `@pointSpacing5x`) — The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.
+- **convolutionRadius** (*absperc*, default: `@pointSpacing3x`) — The radius over which the cells' covariances are summed. Default: 3 times the point spacing.
+```
+
+---
+
+(filter-select-point-cloud-outliers-by-neighbor-distance-cgal)=
+
+## Select Point Cloud Outliers by Neighbor Distance (CGAL)
+
+**Categories:** `Selection/by Attribute`
+
+**Plugin:** meshlab2.filter.cgal
+
+Select the points farthest from their neighbors, up to a share of the cloud.
+
+```{py:function} ms.select_point_cloud_outliers_by_neighbor_distance_cgal(**params)
+:module: _meshlab
+
+Selects outliers: every point is ranked by the root-mean-square distance to its *Neighbors* nearest, and the points ranked highest are selected, those farther than *Distance Threshold*, but never more than *Maximum Percentage* of the cloud. With a threshold of 0 exactly that percentage is selected. The vertex selection is replaced; delete it with *Remove Selected Vertices*.
+
+Through CGAL's `remove_outliers`, in parallel. It differs from *Select Point Cloud Outliers Statistically (Open3D)*, which thresholds by the spread of the distances, in taking an absolute distance and a cap on the share.
+
+**Parameters:**
+
+- **neighbors** (*int*, default: `24`) — How many nearest neighbors each point is measured against. CGAL's example uses 24.
+- **maxPercentage** (*double*, default: `10.0`) — The most points selected, as a share of the cloud, in percent. CGAL's default is 10.
+- **distanceThreshold** (*absperc*, default: `@pointSpacing4x`) — Only points whose distance to their neighbors exceeds this are selected; 0 selects exactly the Maximum Percentage. Default: 4 times the point spacing.
 ```
 
 ---

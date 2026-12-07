@@ -246,9 +246,11 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="testing-framework">
 <h1>Testing Framework<a class="headerlink" href="#testing-framework" title="Link to this heading">¶</a></h1>
-<p>Proposal, not implemented. Source audit on 2026-11-29; the mapping below awaits
-approval before any test or build definition moves. Counts describe the working
-tree, including existing maintainer edits, rather than only HEAD.</p>
+<p>Proposal, not implemented. Initial audit on 2026-11-29; refreshed on 2026-11-30
+with hybrid per-plugin ownership and a <a class="reference internal" href="testing_split_map.html"><span class="std std-doc">detailed split map</span></a>.
+The maps await approval before any test or build definition moves. The refreshed
+baseline is commit <code class="docutils literal notranslate"><span class="pre">a40b2a88e3acebb691cc812890c523187b132a50</span></code>, with a clean worktree
+at the beginning of the follow-up audit.</p>
 <section id="recommendation">
 <h2>Recommendation<a class="headerlink" href="#recommendation" title="Link to this heading">¶</a></h2>
 <p>Keep Qt Test, CTest, pytest, and the application’s GPU probes. Organize tests by
@@ -259,9 +261,20 @@ of the boundaries between document, views, and Python.</p>
 <p>Read with <a class="reference internal" href="../architecture.html"><span class="std std-doc">Architecture</span></a>, <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a>,
 <a class="reference internal" href="../rendering.html#verifying-the-render-path"><span class="std std-ref">Rendering</span></a>, and
 <a class="reference internal" href="../test_data.html"><span class="std std-doc">Test Data</span></a>. Keep the descriptor/smoke/behaviour rules and existing
-data locations. Do not reorganize around individual plugin directories: plugins
-such as <code class="docutils literal notranslate"><span class="pre">filter_meshing</span></code> span several user-facing categories, and shared document
-contracts apply across plugins.</p>
+data locations. Use <strong>hybrid ownership</strong>: plugin-specific numerical behavior and
+I/O regressions belong in <code class="docutils literal notranslate"><span class="pre">tests/plugins/&lt;plugin&gt;/</span></code>, while descriptor rules,
+registry-wide sweeps and document execution contracts remain shared. A plugin
+spanning several user-facing categories is still a valid maintenance boundary;
+categories do not determine source ownership.</p>
+<p>Keep workflows that assert a relationship between several plugins in
+<code class="docutils literal notranslate"><span class="pre">tests/integration/</span></code>, and document/undo/persistence contracts in <code class="docutils literal notranslate"><span class="pre">tests/core/</span></code>.
+A plugin used only to prepare a fixture or provide a measurement oracle does
+not automatically own the test. Resolve actual filter IDs through the manifests
+before assigning ownership. The detailed map records the boundary decisions.</p>
+<p>Prefer the central <code class="docutils literal notranslate"><span class="pre">tests/plugins/</span></code> tree over <code class="docutils literal notranslate"><span class="pre">&lt;plugin&gt;/tests/</span></code> for now: discovery,
+shared support and build orchestration stay together. Directories do not dictate
+executable boundaries. Document constructs the static plugin registry, so merely
+moving a source into a plugin folder does not make it independently linkable.</p>
 </section>
 <section id="measured-inventory">
 <h2>Measured inventory<a class="headerlink" href="#measured-inventory" title="Link to this heading">¶</a></h2>
@@ -273,8 +286,8 @@ contracts apply across plugins.</p>
 registers 25 CTest entries: those 23 executables and two script-mode runs.
 <code class="docutils literal notranslate"><span class="pre">ctest</span> <span class="pre">--show-only=json-v1</span></code> reports no labels, explicit test timeouts, or
 processor requirements. This is registration inspection, not a test run.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code> has 20,586 lines and 288 out-of-class test-method
-definitions; <code class="docutils literal notranslate"><span class="pre">test_document.cpp</span></code> has 6,321 lines and 128. These are source
+<li><p><code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code> now has 20,688 lines and 290 out-of-class test-method
+definitions; <code class="docutils literal notranslate"><span class="pre">test_document.cpp</span></code> has 6,403 lines and 129. These are source
 counts, not executed test-row counts. The latter mixes camera arithmetic,
 document/undo/memory contracts, format I/O, project persistence, helper
 processes, geometry checks, and a <code class="docutils literal notranslate"><span class="pre">QBENCHMARK</span></code> load measurement.</p></li>
@@ -292,7 +305,8 @@ The standalone macOS CTest workflow is manual. macOS/Windows app packaging
 build the tests but do not invoke CTest; wheel validation uses cibuildwheel.
 <code class="docutils literal notranslate"><span class="pre">test_data.md</span></code>’s CI account does not mention the Linux CTest step.</p></li>
 <li><p>Both existing <code class="docutils literal notranslate"><span class="pre">build-release</span></code> and <code class="docutils literal notranslate"><span class="pre">build-wheel</span></code> caches say <code class="docutils literal notranslate"><span class="pre">Release</span></code>.
-No current timings, coverage percentages, or pass counts were measured.</p></li>
+The follow-up rebuilt <code class="docutils literal notranslate"><span class="pre">build-release</span></code> and measured the complete SingleMesh
+smoke executable; see the timing section below. No coverage percentage is claimed.</p></li>
 </ul>
 </section>
 <section id="improve-reliability-before-moving-files">
@@ -343,10 +357,10 @@ build/artifact directory; the committed creation HTML report should be reviewed
 for retirement, not regenerated in source by routine verification.</p>
 </section>
 </section>
-<section id="organization-map-first-a-mechanical-move-only">
-<h2>Organization map: first, a mechanical move only<a class="headerlink" href="#organization-map-first-a-mechanical-move-only" title="Link to this heading">¶</a></h2>
-<p>Each name below is relative to <code class="docutils literal notranslate"><span class="pre">tests/</span></code> unless stated otherwise. All target
-filenames and CTest names stay the same. Group membership comes from the linked
+<section id="organization-map-intact-suites-and-deferred-splits">
+<h2>Organization map: intact suites and deferred splits<a class="headerlink" href="#organization-map-intact-suites-and-deferred-splits" title="Link to this heading">¶</a></h2>
+<p>Each name below is relative to <code class="docutils literal notranslate"><span class="pre">tests/</span></code> unless stated otherwise. For intact
+suites, filenames and CTest names stay the same. Group membership comes from the linked
 sources and assertions, not from the filename alone. Directory membership says
 what a test protects; labels separately say how it runs.</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -364,52 +378,57 @@ what a test protects; labels separately say how it runs.</p>
 <td><p>Root lines 647–1100 register all suites and script cases</p></td>
 <td><p>Move one block; retain root test enablement</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_document.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_preferences.cpp</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_preferences.cpp</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">core/</span></code></p></td>
-<td><p>Document/plugin integration and preference schema/storage assertions</p></td>
-<td><p>Move 2 suites; document splitting deferred</p></td>
+<td><p>Preference schema/storage assertions</p></td>
+<td><p>Move 1 intact suite</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_filter_descriptors.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filter_smoke.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filter_creation.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_filter_descriptors.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filter_smoke.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_filter_creation.cpp</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">filters/</span></code></p></td>
-<td><p>Descriptor validation, two registry-driven runtime sweeps, behavioural assertions</p></td>
-<td><p>Move 4 suites; retain tiers</p></td>
+<td><p>Descriptor validation and two registry-driven runtime sweeps</p></td>
+<td><p>Move 3 intact suites; retain tiers</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_mathmarkdown.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_parameterform.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_layerwidget.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_toolstrip.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_undographlayout.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewsplitterlayout.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewgridlayout.cpp</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_document.cpp</span></code></p></td>
+<td><p>Per-method destinations in <a class="reference internal" href="testing_split_map.html"><span class="std std-doc">the detailed map</span></a></p></td>
+<td><p>419 definitions: 275 plugin-owned, 20 shared filter, 27 integration, 92 core, 2 UI, 2 repository, 1 benchmark</p></td>
+<td><p>Defer these 2 source files until split-map approval; no intermediate relocation</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_mathmarkdown.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_parameterform.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_layerwidget.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_toolstrip.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_undographlayout.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewsplitterlayout.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewgridlayout.cpp</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ui/</span></code></p></td>
 <td><p>Help/form/widgets and layout; the two view-layout tests cover splitter/tile layout rather than pixels</p></td>
 <td><p>Move 7 suites</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_colormap.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_clipplane.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_linegeometry.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_rendersettingsjson.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_shader_interfaces.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewaxisgizmo.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewfrustumgizmo.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewgrid.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewtrackball.cpp</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_colormap.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_clipplane.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_linegeometry.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_rendersettingsjson.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_shader_interfaces.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewaxisgizmo.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewfrustumgizmo.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewgrid.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">test_viewtrackball.cpp</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">render/</span></code></p></td>
 <td><p>Rendering arithmetic, state, baked shader interfaces, and gizmo interaction; no rendered-pixel checks</p></td>
 <td><p>Move 9 suites; classify headless/widget requirements individually</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_third_party.cpp</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_third_party.cpp</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">repository/</span></code></p></td>
 <td><p>Reads dependency declarations against About-library metadata</p></td>
 <td><p>Move 1 suite</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">isolatedsettings.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">testdatasets.h</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">isolatedsettings.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">testdatasets.h</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">support/</span></code></p></td>
 <td><p>Shared settings isolation and optional dataset lookup</p></td>
 <td><p>Move 2 support files</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_script_mode.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_script_mode.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">app/</span></code></p></td>
 <td><p>Invoked twice through the real executable, for success/failure</p></td>
 <td><p>Move 1 script, retain 2 registrations</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">python/tests/</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">python/tests/</span></code></p></td>
 <td><p>Unchanged</p></td>
 <td><p>Four pytest modules and one wheel-specific smoke script</p></td>
 <td><p>Keep 5 files</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">render_probes/*/generate_api.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">render_probes/*/generate_api.py</span></code></p></td>
 <td><p>Unchanged</p></td>
 <td><p>12 scripts use the application’s existing hook</p></td>
 <td><p>Keep 12 files</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">data/</span></code>, <code class="docutils literal notranslate"><span class="pre">sample_mesh/</span></code>, <code class="docutils literal notranslate"><span class="pre">datasets/</span></code>, <code class="docutils literal notranslate"><span class="pre">local/</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">data/</span></code>, <code class="docutils literal notranslate"><span class="pre">sample_mesh/</span></code>, <code class="docutils literal notranslate"><span class="pre">datasets/</span></code>, <code class="docutils literal notranslate"><span class="pre">local/</span></code></p></td>
 <td><p>Unchanged</p></td>
 <td><p>Documented size/provenance policy and existing consumers</p></td>
 <td><p>Keep all 4 locations</p></td>
@@ -417,36 +436,48 @@ what a test protects; labels separately say how it runs.</p>
 </tbody>
 </table>
 </div>
-<p>Totals: <strong>23 C++ suites = 2 + 4 + 7 + 9 + 1</strong>; <strong>2 support files</strong>;
-<strong>18 Python entry files = 1 app + 5 wheel/API + 12 GPU</strong>. The initial move changes
-paths for <strong>26 files = 23 + 2 + 1</strong>, plus one CMake block, and preserves the current
-25 CTest registrations in this configuration. No fixtures are moved.</p>
+<p>Totals: <strong>23 C++ suites = 21 intact + 2 to split</strong>, with the intact suites
+accounted for as <strong>1 + 3 + 7 + 9 + 1</strong>; <strong>2 support files</strong>;
+<strong>18 Python entry files = 1 app + 5 wheel/API + 12 GPU</strong>. Moving only the intact
+suites/support/app script changes paths for <strong>24 files = 21 + 2 + 1</strong>, plus one
+CMake block, and preserves the current 25 CTest registrations. The subsequent
+split changes source composition; executable grouping is a separate decision.
+No fixtures are moved.</p>
 <p>The implementation must update references in CMake, AGENTS.md, design docs and
 scripts. Moving CMake must preserve absolute fixture paths, the root <code class="docutils literal notranslate"><span class="pre">.qsb</span></code>
 location, report destinations, and settings isolation. Keep one small helper
 for repetitive target/CTest setup, with explicit libraries and dependencies per
 suite; do not make every test link MeshLab2Plugins.</p>
 </section>
-<section id="split-by-responsibilities-only-after-the-mechanical-move">
-<h2>Split by responsibilities only after the mechanical move<a class="headerlink" href="#split-by-responsibilities-only-after-the-mechanical-move" title="Link to this heading">¶</a></h2>
-<p>The next useful split is within the two large suites, rather than more folders:</p>
+<section id="detailed-split-by-ownership">
+<h2>Detailed split by ownership<a class="headerlink" href="#detailed-split-by-ownership" title="Link to this heading">¶</a></h2>
+<p>The <a class="reference internal" href="testing_split_map.html"><span class="std std-doc">detailed mapping</span></a> assigns every method in the two large
+suites, with source links, target paths, evidence and a disposition. Its totals
+are <strong>417 ordinary test methods + 1 benchmark + 1 data factory = 419 definitions</strong>,
+plus <strong>2 inline lifecycle hooks</strong>. It also maps <strong>79 free helper functions</strong>:
+78 retained and one unused helper proposed for removal after approval.</p>
 <ul class="simple">
 <li><p>Document: layers/signals, undo/revisions/memory, mesh I/O, project/raster
 persistence, camera/lens arithmetic, helper-process lifecycle.</p></li>
-<li><p>Filters: shared execution contracts, then coherent behaviour groups such as
-selection/transforms, reconstruction/remeshing, topology/polylines,
-parametrization/textures, and camera/alignment. Keep distinct algorithms and
-their own numerical contracts, even when they solve similar problems.</p></li>
+<li><p>Filters: numerical behavior belongs to its manifest-owning plugin, with
+descriptor conformance and shared execution contracts kept central. Keep
+distinct algorithms and their own numerical contracts even when they solve
+similar problems. Chains and comparisons that genuinely span plugins stay
+in integration; setup alone does not turn a plugin regression into one.</p></li>
+<li><p>I/O: format-specific round trips and reader/writer regressions belong to the
+I/O plugin. Dispatch, project persistence, stored state and general load/save
+policy belong to Document; comparisons across formats stay in integration.</p></li>
 <li><p>Put load/performance measurements in an opt-in benchmark lane, recording
 compiler, build type, threads, input size, and machine. Do not infer
 performance from a tiny fixture or enforce machine-specific timing thresholds
 as ordinary correctness assertions.</p></li>
 </ul>
-<p>These are candidate boundaries, not an approved method migration. Before that
-phase, enumerate every test method and shared fixture into a second mapping
-whose totals reconcile with the original suites. Preserve assertions and compare
-test/data-row inventories before and after. Consolidate helpers only where they
-are actually shared; do not build a general mesh-fixture framework.</p>
+<p>These are proposed destinations, not an approved migration. The map has 61
+destination source paths, including the existing descriptor suite; it does not
+propose 61 new executables. Keep the existing aggregate linkage where needed,
+then measure before choosing per-plugin processes. Preserve assertions and
+compare function/data-row inventories before and after. Consolidate helpers
+only where they are actually shared; do not build a general mesh-fixture framework.</p>
 </section>
 <section id="coverage-priorities-from-the-application-design">
 <h2>Coverage priorities from the application design<a class="headerlink" href="#coverage-priorities-from-the-application-design" title="Link to this heading">¶</a></h2>
@@ -502,12 +533,74 @@ JUnit output (<a class="reference external" href="https://doc.qt.io/qt-6/qtest-o
 CTest provides label selection, timeouts, processor-aware scheduling and JUnit
 process results (<a class="reference external" href="https://cmake.org/cmake/help/latest/manual/ctest.1.html">CTest manual</a>).</p>
 </section>
+<section id="smoke-timing-on-2026-11-30">
+<h2>Smoke timing on 2026-11-30<a class="headerlink" href="#smoke-timing-on-2026-11-30" title="Link to this heading">¶</a></h2>
+<p>The complete <code class="docutils literal notranslate"><span class="pre">MeshLab2FilterSmokeTests</span></code> entry was measured after a successful
+<code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">build-release</span> <span class="pre">-j</span> <span class="pre">4</span></code>. This includes both <code class="docutils literal notranslate"><span class="pre">runsOrRefuses</span></code> (the
+fixture ladder) and <code class="docutils literal notranslate"><span class="pre">survivesDegenerateInput</span></code> (the triangle sweep), not the
+separate creation suite or the whole CTest suite. The command was:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">QT_QPA_PLATFORM</span><span class="o">=</span>offscreen<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build-release<span class="w"> </span>-V<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-R<span class="w"> </span><span class="s1">'^MeshLab2FilterSmokeTests$'</span><span class="w"> </span>--no-tests<span class="o">=</span>error
+</pre></div>
+</div>
+<p>Measurement environment: macOS 27.2.1, arm64; <code class="docutils literal notranslate"><span class="pre">CMAKE_BUILD_TYPE=Release</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CMAKE_CXX_FLAGS_RELEASE=-O3</span> <span class="pre">-DNDEBUG</span></code>, Apple Clang, Ninja, Qt/Qt Test 6.12.0.
+The build completed before timing; no other test/build was launched by this
+review during the measured runs. Algorithm thread settings were left at their
+defaults. This is a local wall-clock observation, not a CI runtime guarantee.
+The successful build emitted compiler warnings and dependency deployment-target
+linker warnings; these were not investigated as part of the documentation review.</p>
+<p>Three consecutive runs, measured with a monotonic clock around CTest:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Run</p></th>
+<th class="head text-right"><p>Wall time, including process startup</p></th>
+<th class="head text-right"><p>Qt Test reported duration</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td class="text-right"><p>158.377 s</p></td>
+<td class="text-right"><p>156.465 s</p></td>
+<td><p>751 passed, 0 failed, 1 skipped</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td class="text-right"><p>155.776 s</p></td>
+<td class="text-right"><p>155.613 s</p></td>
+<td><p>751 passed, 0 failed, 1 skipped</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td class="text-right"><p>155.450 s</p></td>
+<td class="text-right"><p>155.279 s</p></td>
+<td><p>751 passed, 0 failed, 1 skipped</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Median: 155.776 s (about 2 min 36 s); mean: 156.534 s.</strong> The observed range
+was 155.450–158.377 s. Every run reported the same ladder outcome: <strong>347 filters
+ran and 28 refused on every fixture</strong>, out of 375 SingleMesh filters. Those
+accepted refusals are passing contract checks, not skipped tests. The one skip
+is <code class="docutils literal notranslate"><span class="pre">survivesDegenerateInput(remesh_to_quads_quadwild_bimdf)</span></code>, whose existing
+exception explains the excessive remesh size on a single triangle. Qt Test’s
+751 pass count includes lifecycle checks as well as the data rows.</p>
+<p>The smoke suite therefore fits a roughly three-minute local check on this build,
+but it should not be classified as a millisecond descriptor check. This timing
+does not establish the startup cost of running each row in its own process;
+that remains a separate measurement before choosing a process-per-filter layout.</p>
+</section>
 <section id="audit-limits">
 <h2>Audit limits<a class="headerlink" href="#audit-limits" title="Link to this heading">¶</a></h2>
-<p>This proposal is based on source/build-registration inspection. No tests, GPU
-probes, native UI interactions, benchmarks, or rebuild were run for this review.
-No application/test implementation, CMake file, fixture, or existing maintainer
-edit was changed. The mapping needs approval before implementation.</p>
+<p>The original 2026-11-29 audit was source/build-registration inspection only.
+The 2026-11-30 follow-up rebuilt the release tree and ran the smoke suite for
+timing. It did not run the full CTest suite, Python tests, GPU probes, native UI
+interactions, or algorithm benchmarks. No application/test implementation,
+CMake file or fixture was changed. The maps need approval before implementation.
+Built-binary <code class="docutils literal notranslate"><span class="pre">-functions</span></code> discovery matched all 289 executable FilterTests
+functions and 129 DocumentTests functions against the map. CTest still registers
+25 entries, and the final <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">build-release</span> <span class="pre">-j</span> <span class="pre">4</span></code> succeeded.</p>
 </section>
 </section>
 
@@ -557,10 +650,11 @@ edit was changed. The mapping needs approval before implementation.</p>
 <li><a class="reference internal" href="#make-coverage-and-omissions-visible">Make coverage and omissions visible</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#organization-map-first-a-mechanical-move-only">Organization map: first, a mechanical move only</a></li>
-<li><a class="reference internal" href="#split-by-responsibilities-only-after-the-mechanical-move">Split by responsibilities only after the mechanical move</a></li>
+<li><a class="reference internal" href="#organization-map-intact-suites-and-deferred-splits">Organization map: intact suites and deferred splits</a></li>
+<li><a class="reference internal" href="#detailed-split-by-ownership">Detailed split by ownership</a></li>
 <li><a class="reference internal" href="#coverage-priorities-from-the-application-design">Coverage priorities from the application design</a></li>
 <li><a class="reference internal" href="#execution-and-rollout">Execution and rollout</a></li>
+<li><a class="reference internal" href="#smoke-timing-on-2026-11-30">Smoke timing on 2026-11-30</a></li>
 <li><a class="reference internal" href="#audit-limits">Audit limits</a></li>
 </ul>
 </li>

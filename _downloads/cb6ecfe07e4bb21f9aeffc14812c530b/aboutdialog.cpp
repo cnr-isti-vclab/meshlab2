@@ -1,4 +1,5 @@
 #include "aboutdialog.h"
+#include "buildinfo.h"
 
 #include <QClipboard>
 #include <QDialogButtonBox>
@@ -41,15 +42,6 @@ QString buildMode()
 #endif
 }
 
-QString buildId()
-{
-#ifdef MESHLAB2_BUILD_ID
-    return QStringLiteral(MESHLAB2_BUILD_ID);
-#else
-    return QObject::tr("Unavailable");
-#endif
-}
-
 QString buildInformation()
 {
     return QObject::tr(
@@ -60,15 +52,15 @@ QString buildInformation()
         "Compiler: %6\n"
         "Operating system: %7\n"
         "CPU architecture: %8")
-        .arg(buildId(),
-             QStringLiteral(__DATE__),
+        .arg(MeshLab2BuildInfo::buildId(),
+             MeshLab2BuildInfo::buildDate(),
              buildMode(),
              QString::fromLatin1(qVersion()),
              QStringLiteral(QT_VERSION_STR),
              compilerName(),
              QSysInfo::prettyProductName(),
              QSysInfo::currentCpuArchitecture(),
-             QStringLiteral(MESHLAB2_DISPLAY_VERSION));
+             MeshLab2BuildInfo::displayVersion());
 }
 
 // The geometry code MeshLab is built on, split by how much of it there is: a general
@@ -108,6 +100,8 @@ const ThirdPartyEntry kGeometryLibraries[] = {
 const ThirdPartyEntry kFocusedPackages[] = {
     { "PoissonRecon", "https://github.com/mkazhdan/PoissonRecon",
       QT_TR_NOOP("Screened Poisson and SSD surface reconstruction.") },
+    { "OpenGR", "https://github.com/STORM-IRIT/OpenGR",
+      QT_TR_NOOP("Super4PCS and 4PCS: aligning scans with no initial guess.") },
     { "MeshFix", "https://github.com/MarcoAttene/MeshFix-V2.1",
       QT_TR_NOOP("Turning a defective mesh into a single watertight manifold.") },
     { "QSlim", "https://github.com/alecjacobson/qslim",
@@ -190,7 +184,7 @@ AboutDialog::AboutDialog(const QString &systemReport, const QStringList &warning
         "<div style='font-size:28pt; font-weight:600'>MeshLab</div>"
         "<div style='font-size:13pt'>The MeshLab rewrite for Qt 6</div>"
         "<div style='margin-top:8px; color:gray'>%1 &middot; build %2</div>")
-        .arg(QStringLiteral(MESHLAB2_DISPLAY_VERSION), buildId().toHtmlEscaped()));
+        .arg(MeshLab2BuildInfo::displayVersion(), MeshLab2BuildInfo::buildId().toHtmlEscaped()));
     identity->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
     header->addWidget(identity, 1);
     root->addLayout(header);
@@ -210,7 +204,8 @@ AboutDialog::AboutDialog(const QString &systemReport, const QStringList &warning
         "<p><a href='https://github.com/cnr-isti-vclab/meshlab2'>Source code</a> &nbsp;·&nbsp; "
         "<a href='https://github.com/cnr-isti-vclab/meshlab2/issues'>Report an issue</a> &nbsp;·&nbsp; "
         "<a href='https://github.com/cnr-isti-vclab/meshlab2/tree/main/docs'>Documentation</a> &nbsp;·&nbsp; "
-        "<a href='https://www.meshlab.net'>Original MeshLab</a></p>"), tabs),
+        "<a href='https://www.meshlab.net'>Original MeshLab</a> &nbsp;·&nbsp; "
+        "<a href='https://www.visualcomputingfoundation.org'>Support MeshLab</a></p>"), tabs),
         tr("Overview"));
 
     tabs->addTab(htmlPage(tr(
@@ -220,6 +215,11 @@ AboutDialog::AboutDialog(const QString &systemReport, const QStringList &warning
         "Lab</a>, ISTI-CNR. Its architecture and interface are new, while its "
         "purpose, data model traditions and VCGLib foundation come from the "
         "original project.</p>"
+        "<p>MeshLab and VCGLib are supported by the "
+        "<a href='https://www.visualcomputingfoundation.org'>Visual Computing Open "
+        "Source Foundation</a>, a non-profit that funds the maintenance and development "
+        "of open-source visual computing software. Donations to it keep MeshLab "
+        "going.</p>"
         "<p>See the <a href='https://github.com/cnr-isti-vclab/meshlab2/graphs/contributors'>"
         "contributors to this rewrite</a> and the "
         "<a href='https://github.com/cnr-isti-vclab/meshlab/graphs/contributors'>"
@@ -238,8 +238,8 @@ AboutDialog::AboutDialog(const QString &systemReport, const QStringList &warning
 
     QString buildHtml = QStringLiteral("<h2>%1</h2><table cellspacing='7'>")
         .arg(tr("Build information").toHtmlEscaped());
-    buildHtml += htmlTableRow(tr("Revision"), buildId());
-    buildHtml += htmlTableRow(tr("Built"), QStringLiteral(__DATE__));
+    buildHtml += htmlTableRow(tr("Revision"), MeshLab2BuildInfo::buildId());
+    buildHtml += htmlTableRow(tr("Built"), MeshLab2BuildInfo::buildDate());
     buildHtml += htmlTableRow(tr("Configuration"), buildMode());
     buildHtml += htmlTableRow(
         tr("Qt"), tr("%1 (built with %2)").arg(

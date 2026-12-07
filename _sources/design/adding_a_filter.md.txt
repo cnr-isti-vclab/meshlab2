@@ -139,10 +139,11 @@ editor's preset combo offers beside the three spin boxes:
 | `point` (default) | Origin, Mesh BBox Center, Camera Eye Position, Trackball Center |
 | `direction` | ±X, ±Y, ±Z, View Direction |
 | `axis` | X, Y, Z, View Direction — for an axis, where the sign means nothing |
+| `rotation` | None, View's Environment — a rotation vector: the axis, its length the angle in degrees |
 
 `point3fDefaultPreset` opens the combo already on a context-derived preset. It
 takes one of the tokens `cameraEye`, `trackballCenter`, `bboxCenter`,
-`viewDirection` or `origin`, and only those — the fixed-axis entries have none.
+`viewDirection`, `viewEnvironment` or `origin`, and only those — the fixed-axis entries have none.
 A token the role does not offer, or one whose context is unavailable, silently
 leaves the descriptor's literal `default` in place. An unknown role falls back
 to `point`.
@@ -219,9 +220,16 @@ than only in its help text:
 ```
 
 `enabledWhen` names a **bool** parameter in the same filter; the editor greys out while
-that bool is false, and a leading `!` inverts it. An unknown or non-bool id leaves the
-row enabled, so a typo cannot strand a control. Conditions on enum choices or numeric
-values are not expressible — keep describing those in `help`.
+that bool is false, and a leading `!` inverts it. It can also name an **enum** and the
+options it is enabled for, separated by `|`: `"enabledWhen": "lighting=cone"`. An unknown
+id, or one of the wrong type, leaves the row enabled, so a typo cannot strand a control;
+`test_filter_descriptors.cpp` catches both. Conditions on numeric values are not
+expressible — keep describing those in `help`.
+
+An enum whose options are not known when the descriptor is written lists them at run time:
+`"enumOptions": "@environmentMaps"` offers the installed environment maps, the default first
+(`resolvedEnumOptions`, `meshfilterplugin.h`). When the source has nothing to list, the
+parameter takes the empty value, and the filter refuses only if it needs it.
 
 `provenance` is optional and declared once for every filter supplied by a
 third-party project. It is shown in the in-app help and generated documentation.
@@ -406,6 +414,13 @@ up front, or with a `success = false` result that says why.
 
 ## Best practices / what's expected
 
+- **Keep source indices with elements that a library can reorder.** Geogram's atlas
+  maker can run the same parallel segmentation as *Compute Chart Segmentation (geogram)*,
+  which permutes the temporary mesh's facets and vertices. Both writebacks use a Geogram
+  facet attribute holding the original MeshLab face index. Geogram preserves each facet's
+  corner order, so per-wedge UVs go back to the original corners and the source mesh
+  keeps its connectivity.
+
 - **Declare `outputModifies` accurately** — the framework keys compaction, the selection
   report and the polygon count off it, and the UI shows it. The codes, as the UI spells them
   out (`FilterPresentation::modifiedDataLabels`):
@@ -421,7 +436,7 @@ up front, or with a `success = false` result that says why.
   | selection | `VS` | `FS` | `ES` |
 
   The edge codes refer to the real `VCGEdge` elements of a polyline layer, not to
-  the sides of triangles — see [Edge Support](proposals/edge_support.md). For the
+  the sides of triangles — see [Edge Support](history/edge_support_completion.md). For the
   sides of triangles, which are a fourth element class rather than a column of this
   grid, selection is `FES`: the three face-edge bits each face carries, which is what
   the crease and non-manifold-edge filters mark.
@@ -432,6 +447,47 @@ up front, or with a `success = false` result that says why.
   Declaring a selection code is what makes the framework append the
   `Selection now contains …` line to a filter's log output, so a filter that marks
   face edges and declares only `FS` will report the wrong counts.
+- **Name the scalars you write** in `scalarOutputs`, one entry per `VQ`, `FQ` or `EQ`, keyed
+  `vertex`, `face`, `edge` ([Named Scalars](data_model.md#named-scalars)):
+
+  ```json
+  "outputModifies": ["VQ"],
+  "scalarOutputs": { "vertex": "geodesic_distance" }
+  ```
+
+  A value is a lowercase snake_case name, and not an expression variable (`q`, `fi`, `elen`,
+  …: `MeshScalars::isValidName`, which tier 1 checks); or `{ "parameter": "CurvatureType", "names":
+  { "mean": "mean_curvature", ... } }`, a name for every option of an enum parameter, or for
+  `"true"` and `"false"` of a bool one (`SignedDist`: `signed_distance_to_reference`,
+  `distance_to_reference`) -- an option that writes nothing to that element is `@current`
+  there; or a rule: `@current` for an edit in place, which keeps the scalar's name;
+  `@vertex` or `@face` for a transfer, which takes the name of that element's scalar;
+  `@scratch` for a filter that only borrows `Q()` as working storage -- it then does **not**
+  declare the code, and the framework puts the user's scalar back after the run;
+  `@parameter:<id>` for a name the user types in a string parameter (an empty one is
+  `@current`), checked by the same rule before the run; `@result` when the name depends on
+  more than one parameter or on another layer -- the filter returns it in
+  `MeshFilterRunResult::scalarNames`, keyed by element, a name or `@current` (the two
+  attribute transfers take the source layer's name, `MeshScalars::currentName`). Do not
+  name anything yourself: write `Q()` as before, and the framework keeps the scalar you
+  replaced under its own name and gives yours the declared one. A filter that computes a
+  second quantity alongside may store it with `MeshScalars::store` under the name other
+  filters give it (*Compute Curvature (Discrete)* keeps the curvature not chosen); it wins
+  over the copy the framework set aside under that name. One quantity has one name whichever
+  backend computes it, so `geodesic_distance` from vcglib replaces `geodesic_distance` from
+  libigl. Tier 1 fails a filter that declares `VQ`, `FQ` or `EQ` without naming it.
+  `tests/test_filter_descriptors.cpp` checks the keys, the rules, the names and the option
+  tables. A `NewMeshes` filter declares no output code but one: a scalar code it names, when
+  it also writes the scalar of the layer it reads (*Sample Surface by Voronoi Relaxation*).
+
+  `scalarOutputs` is about the current layer. **A layer you create names its scalars
+  itself**, right after `addMesh`: `MeshScalars::nameCurrent(entry, element, name)` for a
+  quantity of its own (`hausdorff_distance`, a `circumradius` per face), or
+  `MeshScalars::carryNames(entry, { &source })` when its values are the source's, copied or
+  interpolated -- samples, a copy, a piece -- which keeps the source's names, and leaves one
+  unnamed where several sources disagree. Both do nothing on an element the layer has no
+  scalar for; a scalar left unnamed reads as `quality`. Do not set `IOM_*QUALITY` on a layer
+  whose `Q()` you did not fill: the scalar would be zeros under a name.
 - **Reuse vcglib** — the `vcglib/` submodule at the repo root — for all 3D
   computation.
 - **Parallelize heavy per-element loops** with `std::thread` when independent.

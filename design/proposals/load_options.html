@@ -307,15 +307,19 @@ in the importer or a global preference:</p>
 <td><p>keep every point or a subset; which per-point fields to keep; the coordinate offset</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">io_las</span></code>’s load options <code class="docutils literal notranslate"><span class="pre">maxPoints</span></code> (30 million, an even stride), one <code class="docutils literal notranslate"><span class="pre">keep…</span></code> option per field (on) and <code class="docutils literal notranslate"><span class="pre">keepGpsTime</span></code> (off); the offset is the document origin (<a class="reference internal" href="las_support.html"><span class="std std-doc">LAS Support</span></a>)</p></td>
 </tr>
-<tr class="row-odd"><td><p>glTF, USD, 3MF, E57</p></td>
+<tr class="row-odd"><td><p>PTX</p></td>
+<td><p>points or triangles; the grid’s orientation (Leica or FARO); the grazing angle beyond which samples are not joined</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>’s load options <code class="docutils literal notranslate"><span class="pre">pointsOnly</span></code> (on), <code class="docutils literal notranslate"><span class="pre">flipFaces</span></code> (off), <code class="docutils literal notranslate"><span class="pre">maxAngle</span></code> (85°)</p></td>
+</tr>
+<tr class="row-even"><td><p>glTF, USD, 3MF, E57</p></td>
 <td><p>one layer, or one per node, item or scan</p></td>
 <td><p>always one layer (stage 3)</p></td>
 </tr>
-<tr class="row-even"><td><p>USD, glTF</p></td>
+<tr class="row-odd"><td><p>USD, glTF</p></td>
 <td><p>rotate a Y-up file Z-up</p></td>
 <td><p>the <code class="docutils literal notranslate"><span class="pre">rotateYUpToZUp</span></code> load option, off by default (since 2026-11-28: MeshLab keeps a file’s frame)</p></td>
 </tr>
-<tr class="row-odd"><td><p>OBJ</p></td>
+<tr class="row-even"><td><p>OBJ</p></td>
 <td><p>which of the three importers that accept <code class="docutils literal notranslate"><span class="pre">.obj</span></code> reads it</p></td>
 <td><p>the plugin order</p></td>
 </tr>

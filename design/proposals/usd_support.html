@@ -593,7 +593,7 @@ wrong roughness from glTF; stage 3 added the channel (§6.1).</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">primvars:displayColor</span></code> (and <code class="docutils literal notranslate"><span class="pre">displayOpacity</span></code>), vertex or uniform</p></td>
 </tr>
 <tr class="row-odd"><td><p>vertex scalar</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">primvars:scalar</span></code>, float, vertex (by the vocabulary’s user-facing word)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">primvars:&lt;name&gt;</span></code>, float, vertex, one per <a class="reference internal" href="../data_model.html#named-scalars"><span class="std std-ref">named scalar</span></a>, the current one first (<code class="docutils literal notranslate"><span class="pre">primvars:scalar</span></code> until 2026-12)</p></td>
 </tr>
 <tr class="row-even"><td><p>texture slots</p></td>
 <td><p>one <code class="docutils literal notranslate"><span class="pre">UsdShadeMaterial</span></code> per slot with a <code class="docutils literal notranslate"><span class="pre">UsdPreviewSurface</span></code> and a <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code> per channel present (base color, normal, occlusion, roughness), bound by one <code class="docutils literal notranslate"><span class="pre">GeomSubset</span></code> per slot</p></td>
@@ -777,7 +777,7 @@ bakes every node transform, 3MF every build item and component, E57 merges every
 <td><p>metallic-roughness, as USD</p></td>
 <td><p>cameras carry a field of view and aspect only; intrinsics and images only through <code class="docutils literal notranslate"><span class="pre">extras</span></code></p></td>
 <td><p>meters by definition</p></td>
-<td><p>the first one after USD: same material work, cross-check of the two exports</p></td>
+<td><p>the first one after USD: same material work, cross-check of the two exports. Import as layers implemented 2026-12-01 (a layer per mesh node, with only the materials its faces use); the writer still saves one mesh, so <code class="docutils literal notranslate"><span class="pre">savesScenes</span></code> is false</p></td>
 </tr>
 <tr class="row-odd"><td><p>E57</p></td>
 <td><p>one scan per point-cloud layer, with its pose</p></td>
@@ -797,8 +797,9 @@ bakes every node transform, 3MF every build item and component, E57 merges every
 </table>
 </div>
 <p>Considered and not proposed: X3D/VRML and COLLADA (scene graphs, but superseded by glTF and
-inconsistent across tools), FBX (writing needs Autodesk’s proprietary SDK; a ufbx-based import
-is possible), OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
+inconsistent across tools), FBX (writing needs Autodesk’s proprietary SDK; import through
+ufbx implemented 2026-12-01 in <code class="docutils literal notranslate"><span class="pre">plugins/io_fbx</span></code>, flattened and as layers, on this interface),
+OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
 files are photo alignments rather than scenes: an import of rasters onto existing layers.</p>
 </section>
 <section id="as-implemented-2026-11-28">

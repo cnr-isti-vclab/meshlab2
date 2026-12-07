@@ -1,0 +1,1247 @@
+{
+  "pluginId": "meshlab2.filter.unsharp",
+  "references": [
+    {
+      "id": "herholz2017unsharp",
+      "type": "article-journal",
+      "title": "Unsharp masking geometry improves 3D prints",
+      "author": [
+        { "family": "Herholz", "given": "Philipp" },
+        { "family": "Koch", "given": "Sebastian" },
+        { "family": "Boubekeur", "given": "Tamy" },
+        { "family": "Alexa", "given": "Marc" }
+      ],
+      "container-title": "Computers & Graphics",
+      "volume": "66",
+      "page": "135-142",
+      "issued": { "date-parts": [[2017]] },
+      "DOI": "10.1016/j.cag.2017.05.018"
+    },
+    {
+      "id": "vollmer1999",
+      "type": "article-journal",
+      "title": "Improved Laplacian Smoothing of Noisy Surface Meshes",
+      "author": [
+        { "family": "Vollmer", "given": "J." },
+        { "family": "Mencl", "given": "R." },
+        { "family": "M\u00fcller", "given": "H." }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "18",
+      "issue": "3",
+      "page": "131-138",
+      "issued": { "date-parts": [[1999]] },
+      "DOI": "10.1111/1467-8659.00334",
+      "URL": "https://onlinelibrary.wiley.com/doi/abs/10.1111/1467-8659.00334"
+    },
+    {
+      "id": "belyaev2003",
+      "type": "paper-conference",
+      "title": "A comparison of mesh smoothing methods",
+      "author": [
+        { "family": "Belyaev", "given": "Alexander" },
+        { "family": "Ohtake", "given": "Yutaka" }
+      ],
+      "container-title": "Israel-Korea Bi-National Conference on Geometric Modeling and Computer Graphics",
+      "publisher": "Tel Aviv University",
+      "page": "83-87",
+      "issued": { "date-parts": [[2003]] },
+      "URL": "https://www.researchgate.net/publication/47861030_A_comparison_of_mesh_smoothing_methods"
+    },
+    {
+      "id": "cignoni2005",
+      "type": "article-journal",
+      "title": "A simple normal enhancement technique for interactive non-photorealistic renderings",
+      "author": [
+        { "family": "Cignoni", "given": "Paolo" },
+        { "family": "Scopigno", "given": "Roberto" },
+        { "family": "Tarini", "given": "Marco" }
+      ],
+      "container-title": "Computers & Graphics",
+      "volume": "29",
+      "issue": "1",
+      "page": "125-133",
+      "issued": { "date-parts": [[2005]] },
+      "DOI": "10.1016/j.cag.2004.11.012",
+      "URL": "https://www.sciencedirect.com/science/article/pii/S0097849304001980"
+    },
+    {
+      "id": "desbrun1999",
+      "type": "paper-conference",
+      "title": "Implicit fairing of irregular meshes using diffusion and curvature flow",
+      "author": [
+        { "family": "Desbrun", "given": "Mathieu" },
+        { "family": "Meyer", "given": "Mark" },
+        { "family": "Schr\u00f6der", "given": "Peter" },
+        { "family": "Barr", "given": "Alan H." }
+      ],
+      "container-title": "Proceedings of the 26th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '99)",
+      "publisher": "ACM Press/Addison-Wesley Publishing Co.",
+      "page": "317-324",
+      "issued": { "date-parts": [[1999]] },
+      "DOI": "10.1145/311535.311576",
+      "URL": "https://doi.org/10.1145/311535.311576"
+    },
+    {
+      "id": "taubin1995",
+      "type": "paper-conference",
+      "title": "A signal processing approach to fair surface design",
+      "author": [
+        { "family": "Taubin", "given": "Gabriel" }
+      ],
+      "container-title": "Proceedings of the 22nd Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '95)",
+      "publisher": "Association for Computing Machinery",
+      "page": "351-358",
+      "issued": { "date-parts": [[1995]] },
+      "DOI": "10.1145/218380.218473",
+      "URL": "https://doi.org/10.1145/218380.218473"
+    },
+    {
+      "id": "thurmer1998normals",
+      "type": "article-journal",
+      "title": "Computing Vertex Normals from Polygonal Facets",
+      "author": [
+        { "family": "Th\u00fcrmer", "given": "Grit" },
+        { "family": "W\u00fcthrich", "given": "Charles A." }
+      ],
+      "container-title": "Journal of Graphics Tools",
+      "volume": "3",
+      "issue": "1",
+      "page": "43-46",
+      "issued": { "date-parts": [[1998]] },
+      "DOI": "10.1080/10867651.1998.10487487"
+    },
+    {
+      "id": "max1999normals",
+      "type": "article-journal",
+      "title": "Weights for Computing Vertex Normals from Facet Normals",
+      "author": [
+        { "family": "Max", "given": "Nelson" }
+      ],
+      "container-title": "Journal of Graphics Tools",
+      "volume": "4",
+      "issue": "2",
+      "page": "1-6",
+      "issued": { "date-parts": [[1999]] },
+      "DOI": "10.1080/10867651.1999.10487501"
+    },
+    {
+      "id": "xu2009harmonic",
+      "type": "article-journal",
+      "title": "Dynamic harmonic fields for surface processing",
+      "author": [
+        { "family": "Xu", "given": "Kai" },
+        { "family": "Zhang", "given": "Hao" },
+        { "family": "Cohen-Or", "given": "Daniel" },
+        { "family": "Xiong", "given": "Yueshan" }
+      ],
+      "container-title": "Computers & Graphics",
+      "volume": "33",
+      "issue": "3",
+      "page": "391-398",
+      "issued": { "date-parts": [[2009]] },
+      "DOI": "10.1016/j.cag.2009.03.022"
+    }
+  ],
+  "filters": [
+    {
+      "id": "cut_along_crease_edges",
+      "categories": ["Meshing/Remeshing"],
+      "name": "Cut Along Crease Edges",
+      "pythonName": "cut_along_crease_edges",
+      "shortDescription": "Split the mesh along sharp edges.",
+      "longDescriptionMarkdown": "Cut the mesh along crease edges, duplicating the vertices as necessary. Crease (or sharp) edges are defined according to the variation of normal of the adjacent faces.",
+      "tags": [
+        "smoothing",
+        "crease",
+        "remeshing"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "angleDeg",
+          "label": "Crease Angle (degree)",
+          "help": "If the angle between adjacent face normals is larger than this threshold, the edge is treated as a crease and the mesh is cut along it.",
+          "group": "main",
+          "type": "double",
+          "default": 90.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 3
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "FV",
+        "VN",
+        "FN"
+      ],
+      "inputPrepare": [
+        "FF"
+      ]
+    },
+    {
+      "id": "smooth_vertices_by_laplacian_vcglib",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Smooth Vertices by Laplacian (vcglib)",
+      "pythonName": "smooth_vertices_by_laplacian_vcglib",
+      "shortDescription": "Average vertex positions with their neighbors.",
+      "longDescriptionMarkdown": "Laplacian smoothing: each vertex moves toward the average position of its neighbours. The simplest and fastest of the smoothing filters, and the one that shrinks the mesh most -- repeated passes pull the surface inward. Use Taubin or HC Laplacian where that matters.",
+      "tags": [
+        "smoothing",
+        "laplacian",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "stepSmoothNum",
+          "label": "Smoothing steps",
+          "help": "Number of smoothing iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "Boundary",
+          "label": "1D Boundary Smoothing",
+          "help": "Smooth boundary edges only by themselves instead of shrinking them into the surface.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "cotangentWeight",
+          "label": "Cotangent weighting",
+          "help": "Use cotangent weights instead of umbrella weights for the position average.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "smooth_vertices_by_hc_laplacian",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Smooth Vertices by HC Laplacian",
+      "pythonName": "smooth_vertices_by_hc_laplacian",
+      "shortDescription": "Improved Laplacian smoothing with better shape preservation.",
+      "longDescriptionMarkdown": "HC Laplacian smoothing: an extended Laplacian smoothing that pushes each vertex back toward its original position after every averaging step, which removes most of the shrinkage plain Laplacian smoothing causes.",
+      "referenceIds": ["vollmer1999"],
+      "tags": [
+        "smoothing",
+        "laplacian",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "smooth_vertices_by_scale_dependent_laplacian",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Smooth Vertices by Scale-Dependent Laplacian",
+      "pythonName": "smooth_vertices_by_scale_dependent_laplacian",
+      "shortDescription": "Fujiwara-style scale-dependent Laplacian smoothing.",
+      "longDescriptionMarkdown": "Scale-dependent Laplacian smoothing, using the Fujiwara extended umbrella operator. Weighting each neighbour by the inverse of its edge length makes the smoothing step independent of how unevenly the mesh is tessellated, so dense and sparse regions are faired at the same rate rather than the dense ones collapsing first.",
+      "referenceIds": ["desbrun1999"],
+      "tags": [
+        "smoothing",
+        "laplacian",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "stepSmoothNum",
+          "label": "Smoothing steps",
+          "help": "Number of smoothing iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "delta",
+          "label": "delta",
+          "help": "Maximum displacement scale used by the Fujiwara operator.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag001",
+          "min": 0.0,
+          "max": "@bboxDiagTenth",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "smooth_vertices_by_two_step_normal_fitting",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Smooth Vertices by Two-Step Normal Fitting",
+      "pythonName": "smooth_vertices_by_two_step_normal_fitting",
+      "shortDescription": "Feature-preserving smoothing through normal smoothing and vertex fitting.",
+      "longDescriptionMarkdown": "A feature-preserving fairing filter that runs in two stages:\n\n1. **Normal smoothing** -- face normals that already point in similar directions are averaged together, while normals that differ sharply are left alone, so creases survive.\n2. **Vertex repositioning** -- vertices are then moved to fit the smoothed normals.\n\nSmoothing the normals first and the positions second is what separates this from plain Laplacian smoothing: noise is removed without rounding off the edges that carry the shape.",
+      "referenceIds": ["belyaev2003"],
+      "tags": [
+        "smoothing",
+        "features",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "stepSmoothNum",
+          "label": "Smoothing steps",
+          "help": "Number of full algorithm iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "normalThr",
+          "label": "Feature Angle Threshold (deg)",
+          "help": "Features forming angles larger than this threshold are preserved.",
+          "group": "main",
+          "type": "double",
+          "default": 60.0,
+          "min": 0.0,
+          "max": 90.0,
+          "decimals": 3
+        },
+        {
+          "id": "stepNormalNum",
+          "label": "Normal Smoothing steps",
+          "help": "Number of normal smoothing iterations per step.",
+          "group": "advanced",
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "stepFitNum",
+          "label": "Vertex Fitting steps",
+          "help": "Number of vertex fitting iterations per step.",
+          "group": "advanced",
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 1000000
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ],
+      "inputPrepare": [
+        "VF"
+      ]
+    },
+    {
+      "id": "smooth_vertices_by_taubin_vcglib",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Smooth Vertices by Taubin (vcglib)",
+      "pythonName": "smooth_vertices_by_taubin_vcglib",
+      "shortDescription": "Lambda-mu smoothing with reduced shrinkage.",
+      "longDescriptionMarkdown": "The $\\lambda$-$\\mu$ Taubin smoothing. Each iteration combines two low-pass filtering steps -- a positive $\\lambda$ pass followed by a negative $\\mu$ pass -- so that noise is attenuated without the volume loss of repeated Laplacian smoothing.",
+      "referenceIds": ["taubin1995"],
+      "tags": [
+        "smoothing",
+        "taubin",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "lambda",
+          "label": "Lambda",
+          "help": "Lambda parameter of Taubin smoothing.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": -10.0,
+          "max": 10.0,
+          "decimals": 6
+        },
+        {
+          "id": "mu",
+          "label": "mu",
+          "help": "Mu parameter of Taubin smoothing.",
+          "group": "main",
+          "type": "double",
+          "default": -0.53,
+          "min": -10.0,
+          "max": 10.0,
+          "decimals": 6
+        },
+        {
+          "id": "stepSmoothNum",
+          "label": "Smoothing steps",
+          "help": "Number of Taubin smoothing iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000000
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "smooth_vertices_along_one_direction",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Smooth Vertices along One Direction",
+      "pythonName": "smooth_vertices_along_one_direction",
+      "shortDescription": "Smooth vertices only along a given depth direction.",
+      "longDescriptionMarkdown": "A laplacian smooth that is constrained to move vertices only in one given direction (usually the viewer direction).",
+      "tags": [
+        "smoothing",
+        "depth",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "stepSmoothNum",
+          "label": "Smoothing steps",
+          "help": "Number of smoothing iterations.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "viewPoint",
+          "label": "Viewpoint",
+          "help": "Position of the viewpoint that defines the allowed displacement direction.",
+          "group": "main",
+          "type": "point3f",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "point3fRole": "point",
+          "point3fDefaultPreset": "cameraEye"
+        },
+        {
+          "id": "delta",
+          "label": "Strength",
+          "help": "How much smoothing is applied: 0 means no smoothing, 1 means full smoothing.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "project_vertices_onto_line_of_sight",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Project Vertices onto the Line of Sight",
+      "pythonName": "project_vertices_onto_line_of_sight",
+      "shortDescription": "Snap vertices back onto the sight line through their stored position.",
+      "longDescriptionMarkdown": "Projects every vertex back onto the line joining **Viewpoint** to the position stored for it in a per-vertex custom point attribute, keeping only the part of its displacement that lies along that line and discarding the part across it.\n\nWriting $o$ for the stored position, $p$ for the current one and $d$ for the unit vector from the viewpoint to $o$:\n\n$$p_{\\mathrm{new}} = o + d\\,\\big((p-o)\\cdot d\\big).$$\n\nRun it after a smoothing filter to confine that filter's effect to depth. Time-of-flight scanners resolve *x,y* well but carry much larger depth error, so smoothing is worth trusting along the line of sight and worth undoing across it. Store the original coordinates first, in the custom attribute named here.\n\nNote that this is a projection, not a blend: there is no mixing factor, and every vertex moves.",
+      "tags": [
+        "smoothing",
+        "geometry",
+        "custom attributes"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "attr_name",
+          "label": "Custom attribute name",
+          "help": "Name of the per-vertex custom point attribute containing the original geometry.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "id": "viewPoint",
+          "label": "Viewpoint",
+          "help": "Position of the viewpoint whose sight lines the vertices are projected onto.",
+          "group": "main",
+          "type": "point3f",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "point3fRole": "point",
+          "point3fDefaultPreset": "cameraEye"
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "smooth_vertex_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Smooth Vertex Scalar",
+      "pythonName": "smooth_vertex_scalar",
+      "shortDescription": "Laplacian smoothing of vertex quality values.",
+      "longDescriptionMarkdown": "Laplacian smooth of the <a href='https://stackoverflow.com/questions/58610746'>quality per vertex</a> values.",
+      "tags": [
+        "smoothing",
+        "quality",
+        "scalar field"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireVertexQuality": true
+      },
+      "outputModifies": [
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
+    },
+    {
+      "id": "smooth_face_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Smooth Face Scalar",
+      "pythonName": "smooth_face_scalar",
+      "shortDescription": "Laplacian smoothing of face scalar values.",
+      "longDescriptionMarkdown": "Laplacian smooth of the scalar per face: each face takes the average of its own value and those of the faces sharing an edge with it. Apply it several times for a stronger smoothing.",
+      "tags": [
+        "smoothing",
+        "quality",
+        "scalar field",
+        "faces"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true,
+        "requireFaceQuality": true
+      },
+      "outputModifies": [
+        "FQ"
+      ],
+      "scalarOutputs": {
+        "face": "@current"
+      }
+    },
+    {
+      "id": "smooth_edge_scalar",
+      "categories": ["Attribute/Scalar"],
+      "name": "Smooth Edge Scalar",
+      "pythonName": "smooth_edge_scalar",
+      "shortDescription": "Laplacian smoothing of edge scalar values.",
+      "longDescriptionMarkdown": "Laplacian smooth of the scalar per edge of a **polyline layer**: each edge takes the average of its own value and those of the edges sharing a vertex with it. Apply it several times for a stronger smoothing.",
+      "tags": [
+        "smoothing",
+        "quality",
+        "scalar field",
+        "edge",
+        "polyline"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "edges",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireEdges": true,
+        "requireEdgeQuality": true
+      },
+      "outputModifies": [
+        "EQ"
+      ],
+      "scalarOutputs": {
+        "edge": "@current"
+      }
+    },
+    {
+      "id": "smooth_face_normals",
+      "categories": ["Attribute/Normal"],
+      "name": "Smooth Face Normals",
+      "pythonName": "smooth_face_normals",
+      "shortDescription": "Laplacian smoothing of face normals.",
+      "longDescriptionMarkdown": "Laplacian smooth of the face normals, without touching the position of the vertices.",
+      "tags": [
+        "normals",
+        "smoothing",
+        "faces"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "FN"
+      ]
+    },
+    {
+      "id": "sharpen_face_normals_by_unsharp_mask",
+      "categories": ["Attribute/Normal"],
+      "name": "Sharpen Face Normals by Unsharp Mask",
+      "pythonName": "sharpen_face_normals_by_unsharp_mask",
+      "shortDescription": "Enhance face normal variation using an unsharp mask.",
+      "longDescriptionMarkdown": "Sharpens the **per-face normals**, so that shading brings out variations in orientation that a flat rendering hides. The geometry is untouched -- only the normals change -- which makes it a rendering aid rather than a modelling operation.\n\nUnsharp masking exaggerates local variation by adding back the difference between the signal and a smoothed copy of it: $$s' = s + \\lambda\\,(s - \\mathrm{smooth}(s)).$$ **Weight** is $\\lambda$; larger values sharpen harder and amplify noise along with the features. **Smoothing steps** sets how blurred the subtracted copy is, which fixes the scale of the detail being enhanced.\n\n",
+      "referenceIds": ["cignoni2005"],
+      "tags": [
+        "normals",
+        "unsharp",
+        "enhancement"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "recalc",
+          "label": "Recompute Normals",
+          "help": "Recompute face normals from geometry before applying the unsharp mask.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "weight",
+          "label": "Unsharp Weight",
+          "help": "Unsharp weight applied to the high-frequency component.",
+          "group": "main",
+          "type": "double",
+          "default": 0.3,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "weightOrig",
+          "label": "Original Weight",
+          "help": "Weight of the original normal signal.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "iterations",
+          "label": "Smooth Iterations",
+          "help": "Number of Laplacian smoothing iterations used to build the low-pass component.",
+          "group": "advanced",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 1000000
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "sharpen_vertices_by_unsharp_mask",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Sharpen Vertices by Unsharp Mask",
+      "pythonName": "sharpen_vertices_by_unsharp_mask",
+      "shortDescription": "Enhance geometric ridges and valleys with an unsharp mask.",
+      "longDescriptionMarkdown": "Sharpens the **vertex positions**, deepening ridges and valleys in the surface itself. Unlike the normal variant this really moves geometry, so the effect survives export.\n\nUnsharp masking exaggerates local variation by adding back the difference between the signal and a smoothed copy of it: $$s' = s + \\lambda\\,(s - \\mathrm{smooth}(s)).$$ **Weight** is $\\lambda$; larger values sharpen harder and amplify noise along with the features. **Smoothing steps** sets how blurred the subtracted copy is, which fixes the scale of the detail being enhanced.\n\n",
+      "referenceIds": ["cignoni2005"],
+      "tags": [
+        "smoothing",
+        "unsharp",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "faces",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "weight",
+          "label": "Unsharp Weight",
+          "help": "Unsharp weight applied to the high-frequency geometric component.",
+          "group": "main",
+          "type": "double",
+          "default": 0.3,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "weightOrig",
+          "label": "Original Weight",
+          "help": "Weight of the original geometry signal.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "iterations",
+          "label": "Smooth Iterations",
+          "help": "Number of Laplacian smoothing iterations used to build the low-pass geometry.",
+          "group": "advanced",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 1000000
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ]
+    },
+    {
+      "id": "sharpen_vertices_by_adaptive_unsharp_mask",
+      "categories": ["Geometry/Smoothing"],
+      "name": "Sharpen Vertices by Adaptive Unsharp Mask",
+      "pythonName": "sharpen_vertices_by_adaptive_unsharp_mask",
+      "shortDescription": "Exaggerate the surface's mid-scale features while keeping its overall shape, as for 3D printing small copies.",
+      "longDescriptionMarkdown": "Exaggerates the features of the surface around the *Feature Size*, the way *Sharpen Vertices by Unsharp Mask* does, but with three differences that keep the shape: the smoothing is geometric (implicit cotangent flow, which moves vertices along the normal and does not depend on the tessellation), only a band of sizes is amplified rather than everything finer than the smoothing, and the effect is turned down where smoothing would shrink the shape, on thin parts and tips, which plain unsharp masking swells. Its purpose in the paper is 3D printing: a small print loses its detail, and moderately exaggerated detail brings it back.\n\nThree smoothed copies $V_1, V_2, V_3$ come from $(M + d\\,L)\\,V_i = M\\,V_0$ at $d = \\delta/2, \\delta, 10\\,\\delta$, with $\\delta = (L_f / 2\\pi)^2$ for the *Feature Size* $L_f$: a feature of wavelength $L_f$ is halved by the middle smoothing. With the bands $D_1 = V_0 - V_1$, $D_2 = V_1 - V_2$ and $D_3 = V_2 - V_3$, the result is $$V = V_2 + \\lambda\\,W\\,D_2 + \\lambda_1\\,D_1, \\qquad W = \\exp\\!\\big(-\\mu\\,|D_3|^2 / \\overline{|D_3|^2}\\big),$$ $\\lambda$ the *Exaggeration*, $\\lambda_1$ the *Fine Detail Weight* and $\\mu$ the *Shape Preservation*, relative to the mean over the vertices, so the same shape is treated alike at any resolution. With all three at 1, 1 and 0 the mesh is unchanged.\n\nThe method of Herholz, Koch, Boubekeur and Alexa, from vcglib (`ImplicitSmoother::AdaptiveUnsharpMask`). The paper normalizes $\\mu$ by the norm of the whole $D_3$ vector, which depends on the vertex count; here it is relative to the per-vertex mean. It solves three sparse systems, so it takes memory on large meshes.",
+      "tags": [
+        "smoothing",
+        "unsharp",
+        "sharpen",
+        "exaggerate",
+        "features",
+        "3D printing",
+        "geometry"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "featureSize",
+          "label": "Feature Size",
+          "help": "The size of the features exaggerated, on the surface: the band amplified lies between about half and three times this wavelength. It must be at least a few edges long to change anything; the log says how many edges it spans, and warns below 2. The default, 1% of the bounding box diagonal, is the paper's on a mesh scaled to the unit sphere, meant for dense meshes: on a coarse one, raise it.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "exaggeration",
+          "label": "Exaggeration",
+          "help": "The factor on the band of features: 1 leaves them as they are. The paper's prints used 20, 40 and 80, the band being the small difference between two close smoothings; its subjects preferred 20 to 40 over the original and over 80.",
+          "group": "main",
+          "type": "double",
+          "default": 20.0,
+          "min": 0.0,
+          "max": 1000.0,
+          "decimals": 2
+        },
+        {
+          "id": "shapePreservation",
+          "label": "Shape Preservation",
+          "help": "How strongly the exaggeration is turned down where smoothing moves the surface far, on thin parts and tips: 0 does not, and the larger the more.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "fineWeight",
+          "label": "Fine Detail Weight",
+          "help": "The factor on the features finer than the band: 1 keeps them, 0 removes them, as the paper does to keep scan noise out of prints.",
+          "group": "advanced",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 10.0,
+          "decimals": 3
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "FN"
+      ],
+      "referenceIds": ["herholz2017unsharp"]
+    },
+    {
+      "id": "sharpen_vertex_scalar_by_unsharp_mask",
+      "categories": ["Attribute/Scalar"],
+      "name": "Sharpen Vertex Scalar by Unsharp Mask",
+      "pythonName": "sharpen_vertex_scalar_by_unsharp_mask",
+      "shortDescription": "Enhance per-vertex quality variations with an unsharp mask.",
+      "longDescriptionMarkdown": "Sharpens the **per-vertex scalar field**, so that gentle gradients in the values become steeper and easier to read once the field is mapped to color.\n\nUnsharp masking exaggerates local variation by adding back the difference between the signal and a smoothed copy of it: $$s' = s + \\lambda\\,(s - \\mathrm{smooth}(s)).$$ **Weight** is $\\lambda$; larger values sharpen harder and amplify noise along with the features. **Smoothing steps** sets how blurred the subtracted copy is, which fixes the scale of the detail being enhanced.\n\n",
+      "referenceIds": ["cignoni2005"],
+      "tags": [
+        "smoothing",
+        "unsharp",
+        "quality"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireVertexQuality": true
+      },
+      "parameters": [
+        {
+          "id": "weight",
+          "label": "Unsharp Weight",
+          "help": "Unsharp weight applied to the high-frequency quality component.",
+          "group": "main",
+          "type": "double",
+          "default": 0.3,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "weightOrig",
+          "label": "Original Weight",
+          "help": "Weight of the original quality signal.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "iterations",
+          "label": "Smooth Iterations",
+          "help": "Number of Laplacian smoothing iterations used to build the low-pass quality signal.",
+          "group": "advanced",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 1000000
+        }
+      ],
+      "outputModifies": [
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
+    },
+    {
+      "id": "sharpen_vertex_color_by_unsharp_mask",
+      "categories": ["Attribute/Color"],
+      "name": "Sharpen Vertex Color by Unsharp Mask",
+      "pythonName": "sharpen_vertex_color_by_unsharp_mask",
+      "shortDescription": "Enhance per-vertex color variation with an unsharp mask.",
+      "longDescriptionMarkdown": "Sharpens the **per-vertex color**, pulling out variation that is hard to see in a low-contrast or noisy color field.\n\nUnsharp masking exaggerates local variation by adding back the difference between the signal and a smoothed copy of it: $$s' = s + \\lambda\\,(s - \\mathrm{smooth}(s)).$$ **Weight** is $\\lambda$; larger values sharpen harder and amplify noise along with the features. **Smoothing steps** sets how blurred the subtracted copy is, which fixes the scale of the detail being enhanced.\n\n",
+      "referenceIds": ["cignoni2005"],
+      "tags": [
+        "smoothing",
+        "unsharp",
+        "color"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireVertexColor": true
+      },
+      "parameters": [
+        {
+          "id": "weight",
+          "label": "Unsharp Weight",
+          "help": "Unsharp weight applied to the high-frequency color component.",
+          "group": "main",
+          "type": "double",
+          "default": 0.3,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "weightOrig",
+          "label": "Original Color Weight",
+          "help": "Weight of the original color signal.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": -1000.0,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "iterations",
+          "label": "Smooth Iterations",
+          "help": "Number of Laplacian smoothing iterations used to build the low-pass color signal.",
+          "group": "advanced",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 1000000
+        }
+      ],
+      "outputModifies": [
+        "VC"
+      ]
+    },
+    {
+      "id": "compute_vertex_normals",
+      "categories": ["Attribute/Normal"],
+      "referenceIds": ["thurmer1998normals", "max1999normals"],
+      "name": "Compute Vertex Normals",
+      "pythonName": "compute_vertex_normals",
+      "shortDescription": "Recompute vertex normals using one of several weighting schemes.",
+      "longDescriptionMarkdown": "Recompute vertex normals according to four different schemes:\n\n1) Simple (no weights) average of normals of the incident faces\n2) Area weighted average of normals of the incident faces\n3) Angle weighted sum of normals of the incident faces according to Th\u00fcrmer and W\u00fcthrich. Probably this is the best all-purpose choice. It could slightly bias the result for degenerate, fat triangles.\n4) Weighted sum of normals of the incident faces, as defined by Max. The weight for each wedge is the cross product of the two edges over the product of the square of the two edge lengths.According to the original article it is perfect only for spherical surface, but it should perform well also in practice.",
+      "tags": [
+        "normals",
+        "vertex normals",
+        "recompute"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "weightMode",
+          "label": "Weighting Mode",
+          "help": "Choose how incident face normals contribute to each vertex normal.",
+          "group": "main",
+          "type": "enum",
+          "default": "simple_average",
+          "enumOptions": [
+            {
+              "id": "simple_average",
+              "label": "Simple Average"
+            },
+            {
+              "id": "by_area",
+              "label": "By Area"
+            },
+            {
+              "id": "by_angle",
+              "label": "By Angle"
+            },
+            {
+              "id": "nelson_max",
+              "label": "As defined by N. Max"
+            }
+          ]
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_face_normals",
+      "categories": ["Attribute/Normal"],
+      "name": "Compute Face Normals",
+      "pythonName": "compute_face_normals",
+      "shortDescription": "Recompute face normals from geometry.",
+      "longDescriptionMarkdown": "Recompute face normals as the normal of the plane of the face.\\\nSee <a href='https://math.stackexchange.com/questions/305642/'>How to find surface normal of a triangle</a>",
+      "tags": [
+        "normals",
+        "face normals",
+        "recompute"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "FN"
+      ]
+    },
+    {
+      "id": "compute_polygon_face_normals",
+      "categories": ["Attribute/Normal"],
+      "name": "Compute Polygon Face Normals",
+      "pythonName": "compute_polygon_face_normals",
+      "shortDescription": "Recompute polygon-shading normals for faux-edge polygon meshes.",
+      "longDescriptionMarkdown": "Recompute face normals as the average of the normals of the triangles that builds a polygon. Useful for showing uniformly shaded quad or polygonal meshes represented using <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>.",
+      "tags": [
+        "normals",
+        "polygon mesh",
+        "recompute"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "FN"
+      ]
+    },
+    {
+      "id": "normalize_face_normals",
+      "categories": ["Attribute/Normal"],
+      "name": "Normalize Face Normals",
+      "pythonName": "normalize_face_normals",
+      "shortDescription": "Normalize face normals to unit length.",
+      "longDescriptionMarkdown": "Normalize Face Normal Lengths to unit vectors.",
+      "tags": [
+        "normals",
+        "normalize",
+        "faces"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "outputModifies": [
+        "FN"
+      ]
+    },
+    {
+      "id": "normalize_vertex_normals",
+      "categories": ["Attribute/Normal"],
+      "name": "Normalize Vertex Normals",
+      "pythonName": "normalize_vertex_normals",
+      "shortDescription": "Normalize vertex normals to unit length.",
+      "longDescriptionMarkdown": "Normalize Vertex Normal Lengths to unit vectors.",
+      "tags": [
+        "normals",
+        "normalize",
+        "vertices"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "displace_vertices_toward_target_mesh",
+      "categories": ["Geometry/Deformation"],
+      "name": "Displace Vertices toward Target Mesh",
+      "pythonName": "displace_vertices_toward_target_mesh",
+      "shortDescription": "Linearly morph the current mesh toward another mesh.",
+      "longDescriptionMarkdown": "Morphs the current mesh toward a target mesh that has the same number of vertices in the same order. Each source vertex moves along the straight line to its counterpart:\n\n$$p_i^{\\mathrm{result}}=(1-\\lambda)\\,p_i^{\\mathrm{source}}+\\lambda\\,p_i^{\\mathrm{target}}.$$\n\n**Weight** is $\\lambda$: 0 leaves the mesh alone, 1 lands exactly on the target, and values in between interpolate. Values outside $[0,1]$ extrapolate past either end.",
+      "tags": [
+        "smoothing",
+        "morphing",
+        "geometry"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "TargetMesh",
+          "label": "Target Mesh",
+          "help": "Mesh that acts as the morph target.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "PercentMorph",
+          "label": "% Morph",
+          "help": "0 keeps the current mesh, 100 reaches the target mesh, values outside [0,100] extrapolate.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": -150.0,
+          "max": 250.0,
+          "decimals": 3
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_harmonic_scalar_field",
+      "categories": ["Attribute/Scalar"],
+      "referenceIds": ["xu2009harmonic"],
+      "name": "Compute Harmonic Scalar Field",
+      "pythonName": "compute_harmonic_scalar_field",
+      "shortDescription": "Compute a harmonic scalar field over the mesh.",
+      "longDescriptionMarkdown": "Generates a scalar harmonic field over the mesh. Input scalar values must be assigned to two vertices as Dirichlet boundary conditions. Applying the filter, a discrete Laplace operator generates the harmonic field values for all the mesh vertices, which are stored in the <a href='https://stackoverflow.com/questions/58610746'>quality per vertex attribute</a> of the mesh, and also in the per-vertex custom attribute `harmonic` (float), which keeps the field when a later filter overwrites the scalar.",
+      "tags": [
+        "smoothing",
+        "harmonic",
+        "quality",
+        "scalar field"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "point1",
+          "label": "Point 1",
+          "help": "A vertex on the mesh representing one harmonic field boundary condition.",
+          "group": "main",
+          "type": "point3f",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "point3fRole": "point"
+        },
+        {
+          "id": "point2",
+          "label": "Point 2",
+          "help": "A vertex on the mesh representing the other harmonic field boundary condition.",
+          "group": "main",
+          "type": "point3f",
+          "default": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "point3fRole": "point"
+        },
+        {
+          "id": "value1",
+          "label": "value for the 1st point",
+          "help": "Harmonic field value assigned to the first constrained vertex.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "value2",
+          "label": "value for the 2nd point",
+          "help": "Harmonic field value assigned to the second constrained vertex.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VQ",
+        "VA"
+      ],
+      "scalarOutputs": {
+        "vertex": "harmonic_field"
+      },
+      "inputPrepare": [
+        "FF",
+        "FMark",
+        "VMark"
+      ]
+    }
+  ]
+}

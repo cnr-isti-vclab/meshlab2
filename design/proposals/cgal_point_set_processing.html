@@ -1,0 +1,899 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>CGAL Point Set Processing - MeshLab 0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/proposals/cgal_point_set_processing.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="cgal-point-set-processing">
+<h1>CGAL Point Set Processing<a class="headerlink" href="#cgal-point-set-processing" title="Link to this heading">¶</a></h1>
+<p>Which algorithms of CGAL’s <a class="reference external" href="https://doc.cgal.org/latest/Point_set_processing_3/index.html">Point Set Processing</a>
+package become MeshLab filters, in what order, under which names, and the framework support
+they share. <strong>Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>
+token implemented 2026-12-03, stage 2 on 2026-12-04, stage 3’s planes and structuring on 2026-12-05
+(below); the OpenGR aligners on 2026-12-06.</strong></p>
+<p>See also: <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a>, <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>,
+<a class="reference internal" href="las_support.html"><span class="std std-doc">LAS/LAZ Support</span></a>, <a class="reference internal" href="scalar_fields.html"><span class="std std-doc">Named Scalars</span></a>.</p>
+<section id="why-this-package">
+<h2>Why this package<a class="headerlink" href="#why-this-package" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">filter_cgal</span></code> already links CGAL (vcpkg, 6.2) for nine reconstruction filters, and uses only
+two functions of this package: <code class="docutils literal notranslate"><span class="pre">compute_average_spacing</span></code> and <code class="docutils literal notranslate"><span class="pre">mst_orient_normals</span></code>
+(<em>Orient Point Cloud Normals</em>). Every header the plan needs is installed
+(<code class="docutils literal notranslate"><span class="pre">build-release/vcpkg_installed/*/include/CGAL/</span></code>: <code class="docutils literal notranslate"><span class="pre">wlop_simplify_and_regularize_point_set.h</span></code>,
+<code class="docutils literal notranslate"><span class="pre">edge_aware_upsample_point_set.h</span></code>, <code class="docutils literal notranslate"><span class="pre">vcm_estimate_normals.h</span></code>, <code class="docutils literal notranslate"><span class="pre">vcm_estimate_edges.h</span></code>,
+<code class="docutils literal notranslate"><span class="pre">poisson_eliminate.h</span></code>, <code class="docutils literal notranslate"><span class="pre">cluster_point_set.h</span></code>, <code class="docutils literal notranslate"><span class="pre">structure_point_set.h</span></code>,
+<code class="docutils literal notranslate"><span class="pre">scanline_orient_normals.h</span></code>), and so is TBB (<code class="docutils literal notranslate"><span class="pre">vcpkg.json</span></code>), which the parallel WLOP and
+bilateral smoothing need. Stages 1 and 2 add no dependency. CGAL’s <code class="docutils literal notranslate"><span class="pre">callback</span></code> named parameter
+(progress 0 to 1, <code class="docutils literal notranslate"><span class="pre">false</span></code> interrupts) is <strong>not</strong> used: see stage 1.</p>
+</section>
+<section id="inventory">
+<h2>Inventory<a class="headerlink" href="#inventory" title="Link to this heading">¶</a></h2>
+<p>Every algorithm the package documents, against what MeshLab ships, measured by the filter
+manifests (<code class="docutils literal notranslate"><span class="pre">plugins/*/filters.json</span></code>) on 2026-12-03.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>CGAL function</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>MeshLab today</p></th>
+<th class="head"><p>Verdict</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">jet_smooth_point_set</span></code></p></td>
+<td><p>Projects each point on a jet (polynomial) fitted to its k neighbors; no normals needed</p></td>
+<td><p>Nothing moves point positions: <em>Smooth Point Cloud Normals</em> smooths normals only</p></td>
+<td><p><strong>Stage 1</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bilateral_smooth_point_set</span></code></p></td>
+<td><p>Projection onto an implicit surface that keeps sharp features; needs normals</p></td>
+<td><p>Nothing</p></td>
+<td><p><strong>Stage 1</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">jet_estimate_normals</span></code></p></td>
+<td><p>Normals from a jet fit; per CGAL, better on curved surfaces</p></td>
+<td><p>vcglib and Open3D, both plane fits</p></td>
+<td><p><strong>Stage 1</strong> (third backend)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">vcm_estimate_normals</span></code></p></td>
+<td><p>Normals from the Voronoi Covariance Measure; robust to noise, slower</p></td>
+<td><p>Same</p></td>
+<td><p><strong>Stage 1</strong> (fourth backend)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compute_vcm</span></code> + <code class="docutils literal notranslate"><span class="pre">vcm_is_on_feature_edge</span></code></p></td>
+<td><p>Marks points on sharp edges</p></td>
+<td><p>Nothing on point clouds</p></td>
+<td><p><strong>Stage 1</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wlop_simplify_and_regularize_point_set</span></code></p></td>
+<td><p>Thins the cloud and evens out its noise and spacing</p></td>
+<td><p>Thinning only (grid, Poisson-disk, clustering)</p></td>
+<td><p><strong>Stage 1</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hierarchy_simplify_point_set</span></code></p></td>
+<td><p>Recursive splitting until clusters are small and flat: keeps points where the surface curves</p></td>
+<td><p>Uniform thinning only</p></td>
+<td><p><strong>Stage 2</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">edge_aware_upsample_point_set</span></code></p></td>
+<td><p>Densifies the cloud, more points near sharp edges; fills small holes; needs normals</p></td>
+<td><p>Nothing</p></td>
+<td><p><strong>Stage 2</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cluster_point_set</span></code></p></td>
+<td><p>Connected parts of a cloud under a neighbor radius</p></td>
+<td><p>Connected components for meshes only</p></td>
+<td><p><strong>Stage 2</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">remove_outliers</span></code></p></td>
+<td><p>Ranks by average squared distance to neighbors; percentage cap and distance threshold</p></td>
+<td><p>Open3D statistical and radius, LoOP</p></td>
+<td><p><strong>Stage 2</strong> (another implementation), as a selection like the others</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">grid_simplify_point_set</span></code></p></td>
+<td><p>One point per cell, with <code class="docutils literal notranslate"><span class="pre">min_points_per_cell</span></code> dropping sparse cells</p></td>
+<td><p>Open3D voxel grid, vcglib clustering</p></td>
+<td><p><strong>Stage 2</strong>: thins and denoises in one pass</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">poisson_eliminate</span></code></p></td>
+<td><p>Weighted sample elimination to an exact count, optionally progressive</p></td>
+<td><p>vcglib Poisson-disk pruning, by radius</p></td>
+<td><p><strong>Stage 2</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scanline_orient_normals</span></code></p></td>
+<td><p>Orients the normals of LIDAR scans from scan angle and scanline order</p></td>
+<td><p>Nothing</p></td>
+<td><p><strong>Stage 2</strong>, needs one <code class="docutils literal notranslate"><span class="pre">io_las</span></code> addition (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">structure_point_set</span></code></p></td>
+<td><p>Snaps planar regions, creases and corners to exact geometry</p></td>
+<td><p>Nothing</p></td>
+<td><p><strong>Stage 3</strong>: needs CGAL’s plane detection (<code class="docutils literal notranslate"><span class="pre">Efficient_RANSAC</span></code>) as a filter first</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OpenGR::register_point_sets</span></code></p></td>
+<td><p>Global alignment with no initial guess (Super4PCS)</p></td>
+<td><p>Open3D RANSAC feature matching</p></td>
+<td><p><strong>Stage 3</strong>: new dependency (OpenGR), evaluated on its own</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pointmatcher::register_point_sets</span></code></p></td>
+<td><p>ICP through libpointmatcher</p></td>
+<td><p>MeshLab ICP, Open3D point-to-point and point-to-plane</p></td>
+<td><p><strong>No</strong>: a heavy dependency for a third ICP</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pca_estimate_normals</span></code></p></td>
+<td><p>Plane-fit normals</p></td>
+<td><p>vcglib and Open3D, same method</p></td>
+<td><p><strong>No</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">random_simplify_point_set</span></code></p></td>
+<td><p>Random deletion</p></td>
+<td><p><em>Sample Mesh Elements</em> and others</p></td>
+<td><p><strong>No</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compute_average_spacing</span></code>, <code class="docutils literal notranslate"><span class="pre">estimate_*_scale</span></code></p></td>
+<td><p>Spacing and scale of a cloud</p></td>
+<td><p>Nothing as a value</p></td>
+<td><p><strong>Framework</strong>: the <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> token (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">read_*</span></code>/<code class="docutils literal notranslate"><span class="pre">write_*</span></code> (XYZ, PLY, LAS)</p></td>
+<td><p>Point I/O</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>, <code class="docutils literal notranslate"><span class="pre">io_las</span></code></p></td>
+<td><p><strong>No</strong></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Totals: 20 rows; 13 filters (6 in stage 1, 7 in stage 2), 2 in stage 3, 1 framework
+addition, 4 not taken.</p>
+</section>
+<section id="stage-1-new-capabilities">
+<h2>Stage 1: new capabilities<a class="headerlink" href="#stage-1-new-capabilities" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Filter</p></th>
+<th class="head"><p>CGAL function</p></th>
+<th class="head"><p>Parameters</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><em>Smooth Point Cloud by Jet Fitting (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">jet_smooth_point_set</span></code></p></td>
+<td><p>neighbors k (CGAL suggests 24 for real data), polynomial degree (advanced)</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Smooth Point Cloud by Bilateral Projection (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bilateral_smooth_point_set</span></code></p></td>
+<td><p>k (CGAL’s example 120), sharpness angle in degrees (25), iterations (3)</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Compute Point Cloud Normals by Jet Fitting (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">jet_estimate_normals</span></code></p></td>
+<td><p>k (12)</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Compute Point Cloud Normals by Voronoi Covariance (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcm_estimate_normals</span></code></p></td>
+<td><p>offset radius, convolution radius (lengths, <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> multiples)</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">compute_vcm</span></code> + <code class="docutils literal notranslate"><span class="pre">vcm_is_on_feature_edge</span></code></p></td>
+<td><p>the two radii, threshold (CGAL’s example 0.16)</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Sample Point Cloud by WLOP (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wlop_simplify_and_regularize_point_set</span></code></p></td>
+<td><p>percentage kept, neighbor radius (length), uniform sampling (bool); a new layer</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Order: jet smoothing, jet normals, feature edges, WLOP, bilateral smoothing. Each with a
+behavioural test on a noisy sampled shape of known geometry (a sphere and a cube with
+Gaussian noise at a known fraction of the spacing): smoothing lowers the distance to the true
+surface, normals agree with the true ones within a measured angle, the feature edges of the
+cube are found and its faces are not, WLOP’s output spacing is more uniform than its input’s.</p>
+<section id="stage-1-as-implemented-2026-12-03">
+<h3>Stage 1 as implemented (2026-12-03)<a class="headerlink" href="#stage-1-as-implemented-2026-12-03" title="Link to this heading">¶</a></h3>
+<p>The six filters are in <code class="docutils literal notranslate"><span class="pre">filter_cgal</span></code>, sharing one body (<code class="docutils literal notranslate"><span class="pre">runPointSet</span></code>: live vertices as tagged
+points, the CGAL call, the result written back by index). Measured by
+<code class="docutils literal notranslate"><span class="pre">FilterTests::cgalPointSetProcessingStage1</span></code> on a unit sphere of 5000 points with radial noise of
+0.01 (a fifth of the spacing) and a cube of 6000 points on its faces:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Filter</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Jet smoothing (k 24)</p></td>
+<td><p>mean distance from the sphere 0.0079 → 0.0032</p></td>
+</tr>
+<tr class="row-odd"><td><p>Jet normals (k 12)</p></td>
+<td><p>7.3° from the radial direction on average</p></td>
+</tr>
+<tr class="row-even"><td><p>Voronoi covariance normals</p></td>
+<td><p>1.6°</p></td>
+</tr>
+<tr class="row-odd"><td><p>Feature edges (26.5°)</p></td>
+<td><p>all 713 points within a spacing of an edge selected, none of 3411 farther than 4 spacings</p></td>
+</tr>
+<tr class="row-even"><td><p>WLOP (5%)</p></td>
+<td><p>250 points; nearest-neighbor spacing varies by 0.07 (std/mean) against 0.48 for a random 5%; closer to the sphere (0.0066 against 0.0079)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bilateral smoothing (k 120, 30°, 3 iterations), noisy cube</p></td>
+<td><p>mean distance from the faces 0.0156 → 0.0014; the corners kept (0.981)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Times on a million points (Release, this Mac): jet smoothing 1.4 s, jet normals 1.0 s, WLOP
+4.1 s, bilateral smoothing 37 s, Voronoi covariance normals and edges 42 s each (one thread: a
+3D Delaunay triangulation of the cloud). They are in the filters’ help.</p>
+<p>What changed from the plan:</p>
+<ul class="simple">
+<li><p><strong>No CGAL callback.</strong> In CGAL 6.2 the functions keep the callback as a reference to the
+temporary <code class="docutils literal notranslate"><span class="pre">get_parameter</span></code> returns by value (<code class="docutils literal notranslate"><span class="pre">jet_estimate_normals.h:209</span></code>); under
+<code class="docutils literal notranslate"><span class="pre">Parallel_tag</span></code> a polling thread of CGAL’s reads it after it is gone, and the first test run
+crashed there. The parallel path also calls it only from that thread, where the document’s
+progress cannot be called. Progress is reported between stages on the filter’s thread, and
+bilateral smoothing can be canceled between iterations; the others cannot be interrupted.
+Worth reporting to CGAL (<code class="docutils literal notranslate"><span class="pre">std::cref</span></code> around the callback avoids the dangling reference).</p></li>
+<li><p><strong>TBB clashes with Qt’s <code class="docutils literal notranslate"><span class="pre">emit</span></code></strong> (<code class="docutils literal notranslate"><span class="pre">oneapi/tbb/profiling.h</span></code> names a member <code class="docutils literal notranslate"><span class="pre">emit</span></code>): the plugin
+is compiled with <code class="docutils literal notranslate"><span class="pre">QT_NO_KEYWORDS</span></code>, as <code class="docutils literal notranslate"><span class="pre">io_usd</span></code> is for LightUSD’s <code class="docutils literal notranslate"><span class="pre">slots</span></code>.</p></li>
+<li><p><strong>The feature-edge threshold is an angle.</strong> <code class="docutils literal notranslate"><span class="pre">vcm_is_on_feature_edge</span></code> selects when the edge’s
+external angle α satisfies α ≥ (2/√3)√t (<code class="docutils literal notranslate"><span class="pre">vcm_estimate_edges.h</span></code>), so the filter takes
+<em>Minimum Edge Angle</em> in degrees and passes t = ¾α²; CGAL’s example threshold 0.16 is 26.5°.</p></li>
+<li><p><strong>Defaults.</strong> WLOP’s radius is CGAL’s own default, 8 times the spacing, made visible
+(<code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing8x</span></code>); the Voronoi covariance radii are 5 and 3 times the spacing (offset and
+convolution), which gave the results above; bilateral smoothing takes the library’s 30°.</p></li>
+<li><p><strong>Normals’ sign.</strong> CGAL’s normals are unoriented: each new normal is turned to agree with the
+point’s previous one where there was one, and the log counts the others and points to <em>Orient
+Point Cloud Normals</em>.</p></li>
+</ul>
+</section>
+<section id="pointspacing-as-implemented">
+<h3><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> as implemented<a class="headerlink" href="#pointspacing-as-implemented" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> and its whole multiples (<code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing2x</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing5x</span></code>, …) resolve in
+<code class="docutils literal notranslate"><span class="pre">FilterDescriptorLoader</span></code>, only when a descriptor uses them. The value is cached on the layer
+(<code class="docutils literal notranslate"><span class="pre">MeshEntry::pointSpacing</span></code>, with the <code class="docutils literal notranslate"><span class="pre">geometryRevision</span></code> it was computed at), because
+<code class="docutils literal notranslate"><span class="pre">Document::filterInfos()</span></code> resolves every descriptor of every plugin whenever a menu or the
+search is rebuilt: uncached, every refresh would build a kd-tree. On the 5000-point sphere it
+resolves to 0.0486 (a square grid of that density spaces points 0.050 apart); the first
+resolution on a million points takes 0.15 s, later ones nothing. The background worker (2) is
+not built.</p>
+</section>
+</section>
+<section id="stage-2-second-implementations-and-lidar">
+<h2>Stage 2: second implementations and LIDAR<a class="headerlink" href="#stage-2-second-implementations-and-lidar" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Filter</p></th>
+<th class="head"><p>CGAL function</p></th>
+<th class="head"><p>Parameters</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><em>Simplify Point Cloud by Hierarchy Clustering (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">hierarchy_simplify_point_set</span></code></p></td>
+<td><p>maximum cluster size, maximum surface variation (0 to 1/3)</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Refine Point Cloud near Edges (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">edge_aware_upsample_point_set</span></code></p></td>
+<td><p>target count, edge sensitivity (0 to 1), sharpness angle, neighbor radius</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Split Point Cloud into Clusters (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cluster_point_set</span></code></p></td>
+<td><p>neighbor radius; the cluster as a named scalar, or separate layers</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Select Point Cloud Outliers by Neighbor Distance (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">remove_outliers</span></code></p></td>
+<td><p>k, percentage cap, distance threshold (length)</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Simplify Point Cloud by Grid (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">grid_simplify_point_set</span></code></p></td>
+<td><p>cell size (length), minimum points per cell</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Sample Point Cloud by Poisson Elimination (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">poisson_eliminate</span></code></p></td>
+<td><p>target count, progressive (bool)</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Orient Point Cloud Normals by Scanlines (CGAL)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">scanline_orient_normals</span></code></p></td>
+<td><p>none beyond the attributes it reads</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Upsampling is <code class="docutils literal notranslate"><span class="pre">Refine</span></code></strong> (decided 2026-12-03). The lexicon admits <code class="docutils literal notranslate"><span class="pre">Refine</span></code> narrowly, for
+subdividing adaptively where the data decides which elements split; edge-aware upsampling
+adds points where the data decides, so the entry widens to point clouds, and <em>upsample</em>,
+<em>upsampling</em> and <em>densify</em> become search aliases of <em>refine</em>, so that a search for upsampling
+finds every refinement filter. Applied to <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a> when the filter lands.</p>
+<p><strong>Scanline orientation needs one importer addition.</strong> CGAL reads either a per-point scan
+angle or a scanline id, or both, and needs the points in acquisition order. <code class="docutils literal notranslate"><span class="pre">io_las</span></code> already
+keeps the scan angle (<code class="docutils literal notranslate"><span class="pre">scan_angle</span></code>, a named attribute since the named scalars landed) and the
+file order, but not the scan direction flag, from whose changes CGAL’s own LAS example derives
+the scanline id. <em>Keep scan direction</em>, one more load option writing an int attribute
+<code class="docutils literal notranslate"><span class="pre">scan_direction</span></code>, completes the input; the filter derives the scanlines and refuses, with a
+message naming the load options, when neither attribute is there. Any filter that reorders
+vertices before it (compaction after deletion does) breaks the order, and the help says so.</p>
+<section id="stage-2-as-implemented-2026-12-04">
+<h3>Stage 2 as implemented (2026-12-04)<a class="headerlink" href="#stage-2-as-implemented-2026-12-04" title="Link to this heading">¶</a></h3>
+<p>Seven filters in <code class="docutils literal notranslate"><span class="pre">filter_cgal</span></code>, and <em>Keep scan direction</em> in <code class="docutils literal notranslate"><span class="pre">io_las</span></code>. Measured by
+<code class="docutils literal notranslate"><span class="pre">FilterTests::cgalPointSetProcessingStage2</span></code>:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Filter</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Hierarchy clustering (size 10, variation 0.01), 12,000 points on a cube</p></td>
+<td><p>1,883 kept: 21.6% of the points within 0.1 of an edge, 14.4% of those on the faces; the new layer has the source’s attributes and scalar name</p></td>
+</tr>
+<tr class="row-odd"><td><p>Grid (2 spacings, 3 points per cell), the cube plus 300 points of noise in its volume</p></td>
+<td><p>none of the noise kept</p></td>
+</tr>
+<tr class="row-even"><td><p>Poisson elimination (20%), 5000 points on a sphere</p></td>
+<td><p>exactly 1000; spacing varies by 0.11 (std/mean of the nearest-neighbor distance) against 0.52 for a random fifth</p></td>
+</tr>
+<tr class="row-odd"><td><p>Outliers (k 24, 10%, 4 spacings), 50 points scattered around a clean sphere</p></td>
+<td><p>all 50 selected, none of the sphere’s</p></td>
+</tr>
+<tr class="row-even"><td><p>Clusters (3 spacings), two spheres 3 apart</p></td>
+<td><p>two, as the scalar <code class="docutils literal notranslate"><span class="pre">cluster</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Refinement (factor 2), 3000 points on a cube</p></td>
+<td><p>6000; the new points on the faces, 85% of them within 0.1 of an edge</p></td>
+</tr>
+<tr class="row-even"><td><p>Scanlines, a simulated airborne scan (ground, a roof, 60 alternating scanlines), normals randomly flipped</p></td>
+<td><p>all 6000 face the scanner</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On 200,000 points every filter takes under a second, but refinement, 6.3 s to double them.</p>
+<p>What changed from the plan:</p>
+<ul class="simple">
+<li><p><strong>Clusters are a scalar, not layers.</strong> A filter either modifies the current layer or makes new
+ones, and <code class="docutils literal notranslate"><span class="pre">Compute</span></code> is the verb for writing an attribute: <em>Compute Point Cloud Clusters (CGAL)</em>
+writes the scalar <code class="docutils literal notranslate"><span class="pre">cluster</span></code>. Splitting a layer by a vertex scalar is a general filter of its own,
+which LAS classification wants too; not built.</p></li>
+<li><p><strong>The thinning filters keep the input’s points with their attributes.</strong> Hierarchy, grid and
+Poisson elimination make a new layer by duplicating the source (<code class="docutils literal notranslate"><span class="pre">Document::duplicateMesh</span></code>, which
+keeps named attributes and scalar names) and deleting the points not kept; <code class="docutils literal notranslate"><span class="pre">poisson_eliminate</span></code>
+returns positions, matched back to the input exactly. vcglib’s <code class="docutils literal notranslate"><span class="pre">Append</span></code> copies only the
+attributes its destination already has, so a plain copy would have lost <code class="docutils literal notranslate"><span class="pre">classification</span></code> and the
+other LAS fields.</p></li>
+<li><p><strong>Derived layers keep the source’s matrix.</strong> WLOP (stage 1) did not: fixed with the others.</p></li>
+<li><p><strong>Refinement’s new points</strong> take every component but position and normal from the nearest input
+point, so a colored cloud stays colored.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">io_las</span></code> keeps the scan direction flag</strong> as the int attribute <code class="docutils literal notranslate"><span class="pre">scan_direction</span></code> (load option
+<em>Keep scan direction</em>, on by default), read and written back; the LAS test round-trips it.</p></li>
+<li><p><strong>Vocabulary:</strong> <code class="docutils literal notranslate"><span class="pre">Refine</span></code> widened to point clouds, with <code class="docutils literal notranslate"><span class="pre">upsample</span></code>, <code class="docutils literal notranslate"><span class="pre">upsampling</span></code> and <code class="docutils literal notranslate"><span class="pre">densify</span></code> as
+search aliases (<code class="docutils literal notranslate"><span class="pre">FilterPresentation::searchAliases</span></code>).</p></li>
+</ul>
+</section>
+</section>
+<section id="stage-3">
+<h2>Stage 3<a class="headerlink" href="#stage-3" title="Link to this heading">¶</a></h2>
+<section id="planes-and-structuring-implemented-2026-12-05">
+<h3>Planes and structuring (implemented 2026-12-05)<a class="headerlink" href="#planes-and-structuring-implemented-2026-12-05" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><em><strong>Compute Point Cloud Planes by Efficient RANSAC (CGAL)</strong></em> (Schnabel, Wahl and Klein, through
+<code class="docutils literal notranslate"><span class="pre">Shape_detection::Efficient_RANSAC</span></code> with the plane factory) writes each point’s plane, numbered
+from 0, or -1 for none, as the scalar <code class="docutils literal notranslate"><span class="pre">plane</span></code>. Its lengths default to the point spacing (distance)
+and three times it (connection); the minimum plane is a percentage of the cloud; RANSAC draws from
+CGAL’s default generator, which the filter seeds from <code class="docutils literal notranslate"><span class="pre">randomSeed</span></code>. The plane index is an integer
+label carried in a float scalar, as <code class="docutils literal notranslate"><span class="pre">cluster</span></code> is (stage 2); how MeshLab represents such labels is
+being decided separately, and both move with it.</p></li>
+<li><p><em><strong>Sample Point Cloud by Plane Structuring (CGAL)</strong></em> (Lafarge and Alliez, <code class="docutils literal notranslate"><span class="pre">structure_point_set</span></code>)
+reads that scalar, refits each plane to its points by least squares (a plane of fewer than three
+points is left out) and writes the structured points to a new layer. The two filters are
+independent: structuring takes any <code class="docutils literal notranslate"><span class="pre">plane</span></code> scalar, not CGAL’s shape objects. The vocabulary has no
+<code class="docutils literal notranslate"><span class="pre">Structure</span></code> verb, and the result is a new sampling, so the name is <em>Sample … by Plane Structuring</em>;
+the plan’s <em>Detect Planes</em> became <em>Compute … Planes</em> for the same reason (no <code class="docutils literal notranslate"><span class="pre">Detect</span></code>).</p></li>
+</ul>
+<p>Measured by <code class="docutils literal notranslate"><span class="pre">FilterTests::cgalPointSetProcessingStage3</span></code> on a box [-1, 1]³ of 12,000 points with
+noise of 0.005 along the normals, beside a sphere of 2000 points: six planes, 11,946 of the box’s
+points under their face’s label, none of the sphere’s on a plane, and the same labels from the same
+seed. Structuring puts the box’s points within 0.0006 of its faces, 372 points exactly on its edges
+and points exactly on 7 of its 8 corners: CGAL builds corners from triples of adjacent planes and
+missed one, whose nearest point is 0.038 away, under the spacing (0.044). The sphere’s 2000 points,
+on no plane, are kept as they were. Structuring is in the smoke sweep’s <code class="docutils literal notranslate"><span class="pre">expectedRefusals()</span></code>: no rung
+carries a <code class="docutils literal notranslate"><span class="pre">plane</span></code> scalar.</p>
+</section>
+<section id="opengr-super4pcs-4pcs-3pcs-implemented-2026-12-06">
+<h3>OpenGR (Super4PCS, 4PCS, 3PCS): implemented 2026-12-06<a class="headerlink" href="#opengr-super4pcs-4pcs-3pcs-implemented-2026-12-06" title="Link to this heading">¶</a></h3>
+<p>OpenGR (<a class="reference external" href="https://github.com/STORM-IRIT/OpenGR">STORM-IRIT/OpenGR</a>, Apache-2.0) is the library of
+4PCS (Aiger, Mitra and Cohen-Or) and Super4PCS (Mellado, Aiger and Mitra), global registration with
+no initial guess. It is the submodule <code class="docutils literal notranslate"><span class="pre">external/opengr</span></code> (pinned at <code class="docutils literal notranslate"><span class="pre">abfe0f4</span></code>, 2023-11-28), and its
+own plugin, <code class="docutils literal notranslate"><span class="pre">filter_opengr</span></code>: only the header-only matching is built, with vcpkg’s Eigen and without
+OpenMP. It is called directly, not through CGAL’s wrapper, which leaves out the choice of 4PCS, the
+color check and the score.</p>
+<ul class="simple">
+<li><p><em>Align Layer to Reference by Congruent Point Sets (OpenGR)</em> and <em>Align Sets by Congruent Point
+Sets (OpenGR)</em>, with <em>Method</em> Super4PCS (default), 4PCS or 3PCS (named <em>by Super4PCS</em>, with an
+<em>Original 4PCS</em> bool, until the 3PCS rename below). Which layers move and which are the reference is the policy the Open3D
+aligners already had, moved into a shared helper, <code class="docutils literal notranslate"><span class="pre">AlignmentLayers</span></code> (<code class="docutils literal notranslate"><span class="pre">src/plugins/alignmentlayers.h</span></code>),
+which <code class="docutils literal notranslate"><span class="pre">filter_open3d</span></code> now calls too; its 15 alignment tests pass unchanged.</p></li>
+<li><p><strong>Defaults measured</strong> on two partly overlapping range maps (faccia000 thrown off its known fine
+pose by 60° and half its diagonal): at OpenGR’s default 200 samples every run failed (5% to 87% of
+the diagonal off); at 1000 samples, overlap 0.5 and an accuracy of twice the point spacing (0.43% of
+the diagonal), five seeds out of five landed within 2 to 4%, in about 2 s, a coarse pose that ICP
+finishes. The filter defaults to these. <code class="docutils literal notranslate"><span class="pre">FilterTests::openGRAlignsRangeMaps</span></code>: Super4PCS 2.2% in
+2.9 s, 4PCS 4.1% in 5.2 s, the set form as the layer form.</p></li>
+<li><p><strong>The time limit is soft</strong>: OpenGR checks it only between candidate bases, and one sweep run took
+130 s against 10. The help says so. Cancel takes effect at the same points: the plugin passes
+OpenGR a transform visitor, called after every base with the share of the search done, which
+drives the progress bar and throws when the user cancels (added 2026-12-06, after 3PCS).</p></li>
+<li><p><strong>The score</strong> is the share of the <em>reference’s</em> samples matched, so partial overlap caps it: a
+correct pose scored 0.275. No threshold is put on it.</p></li>
+</ul>
+</section>
+<section id="pcs-table-approved-and-applied-2026-12-06">
+<h3>3PCS (table approved and applied 2026-12-06)<a class="headerlink" href="#pcs-table-approved-and-applied-2026-12-06" title="Link to this heading">¶</a></h3>
+<p>OpenGR’s <code class="docutils literal notranslate"><span class="pre">Match3pcs</span></code> is its documentation’s worked example of extending the library (<code class="docutils literal notranslate"><span class="pre">doc/extend.md</span></code>),
+covered by its own test (<code class="docutils literal notranslate"><span class="pre">tests/matching3pcs.cc</span></code>): a random triangle of the reference, and every
+triple of moving samples whose three side lengths match it within the accuracy, found by brute force
+(cubic in the samples per base), with no normal or color check (a TODO upstream). Measured with a
+temporary hook, on the same range maps and setup as the 4PCS test:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Samples</p></th>
+<th class="head"><p>3PCS, five seeds (error, share of the diagonal)</p></th>
+<th class="head"><p>Time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>100 to 200</p></td>
+<td><p>10% to 86%</p></td>
+<td><p>under 0.1 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>400 (three seeds)</p></td>
+<td><p>2.3% to 7.5%</p></td>
+<td><p>0.1 s</p></td>
+</tr>
+<tr class="row-even"><td><p>1000</p></td>
+<td><p>1.5% to 4.6%</p></td>
+<td><p>3 to 5 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>2000</p></td>
+<td><p>1.5% to 3.1%</p></td>
+<td><p>44 to 68 s</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>At 1000 samples it does about as well as Super4PCS (2% to 4%, about 2 s): another implementation
+worth shipping, cubic where Super4PCS is linear, and blind to normals and colors.</p>
+<p>A third algorithm does not fit the bool <em>Original 4PCS</em>, and running 3PCS under a filter named <em>by
+Super4PCS</em> would put the wrong method in the log and the action history. Proposed:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Current id · name</p></th>
+<th class="head"><p>Target id · name</p></th>
+<th class="head"><p>Evidence</p></th>
+<th class="head"><p>Verdict</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">align_layer_to_reference_by_super4pcs_opengr</span></code> · <em>Align Layer to Reference by Super4PCS (OpenGR)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">align_layer_to_reference_by_congruent_point_sets_opengr</span></code> · <em>Align Layer to Reference by Congruent Point Sets (OpenGR)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_opengr/filters.json</span></code>: the method becomes a parameter, and the name the family (4PCS is <em>4-Points Congruent Sets</em>)</p></td>
+<td><p>id, name, pythonName</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">align_sets_by_super4pcs_opengr</span></code> · <em>Align Sets by Super4PCS (OpenGR)</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">align_sets_by_congruent_point_sets_opengr</span></code> · <em>Align Sets by Congruent Point Sets (OpenGR)</em></p></td>
+<td><p>same file</p></td>
+<td><p>id, name, pythonName</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">original4pcs</span></code> · <em>Original 4PCS</em>, bool, false</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">method</span></code> · <em>Method</em>, enum <code class="docutils literal notranslate"><span class="pre">super4pcs</span></code> (default), <code class="docutils literal notranslate"><span class="pre">4pcs</span></code>, <code class="docutils literal notranslate"><span class="pre">3pcs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">openGRfilterplugin.cpp</span></code>: one matcher per value</p></td>
+<td><p>id, type</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FilterTests::openGRAlignsRangeMaps</span></code>, <code class="docutils literal notranslate"><span class="pre">UPSTREAM.md</span></code>, this section, the README index</p></td>
+<td><p>follow the ids, and the test runs all three methods</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_filters.cpp</span></code></p></td>
+<td><p>text</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Totals: 2 filters renamed, 1 parameter replaced by another; nothing removed. The pymeshlab2 names
+change with no alias. The alternative that renames nothing, two more filters <em>by 3PCS (OpenGR)</em>,
+leaves the <em>Original 4PCS</em> bool as it is and repeats eleven parameters in two more dialogs.</p>
+<p>Further direct OpenGR filters remain possible: its tree also has a brute-force 4PCS functor.</p>
+</section>
+</section>
+<section id="the-pointspacing-token">
+<h2>The <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> token<a class="headerlink" href="#the-pointspacing-token" title="Link to this heading">¶</a></h2>
+<p>Most lengths above are a few times the point spacing in CGAL’s own examples (radius 2 x
+spacing, cell 2 x spacing). As a fraction of the diagonal, a default fits only clouds of
+average density; tied to the spacing, it fits any. <strong>Approved 2026-12-03.</strong></p>
+<p><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> resolves to the average distance from a point to its 6 nearest neighbors
+(<code class="docutils literal notranslate"><span class="pre">compute_average_spacing</span></code>’s “one ring”), estimated from 10,000 points drawn at random and
+queried against a vcglib <code class="docutils literal notranslate"><span class="pre">KdTree</span></code> of all of them. Measured on this Mac (Apple clang -O2,
+single thread, points spread over a sphere):</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Points</p></th>
+<th class="head"><p>Build the tree</p></th>
+<th class="head"><p>10,000 queries</p></th>
+<th class="head"><p>Spacing from the sample against all</p></th>
+<th class="head"><p>All queries</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1M</p></td>
+<td><p>0.12 s</p></td>
+<td><p>9 ms</p></td>
+<td><p>within 0.7%</p></td>
+<td><p>0.7 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>10M</p></td>
+<td><p>1.4 s</p></td>
+<td><p>14 ms</p></td>
+<td><p>within 0.8%</p></td>
+<td><p>11.3 s</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Building the tree is the whole cost, about 0.14 s per million points. Proposed:</p>
+<ol class="arabic simple">
+<li><p><strong>On demand, cached.</strong> The loader computes the token the first time a dialog needs it and
+keeps it on the layer, keyed by <code class="docutils literal notranslate"><span class="pre">geometryRevision</span></code>, so it is recomputed only after the
+points move. Below a few million points the first dialog waits a fraction of a second, and
+no other.</p></li>
+<li><p><strong>In the background, for large clouds.</strong> Your suggestion: after a load or a geometry
+change, a worker computes it for layers above a threshold (2M points proposed), so that a
+dialog finds it ready. Until it is, the dialog computes it as in (1). Whether this is worth
+a worker is measured after (1) lands: on 10M points (1) costs 1.4 s once per geometry
+change.</p></li>
+</ol>
+<p>The token is spacing-relative by construction, not a percentage, so <code class="docutils literal notranslate"><span class="pre">absperc</span></code> parameters show
+it as an absolute value; a help line says “default: 2 x the point spacing”. vcglib, not CGAL,
+computes it: the descriptor loader is in Core, which does not link CGAL.</p>
+</section>
+<section id="conventions-every-filter-follows">
+<h2>Conventions every filter follows<a class="headerlink" href="#conventions-every-filter-follows" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Neighbor counts stay counts; radii and cell sizes are <code class="docutils literal notranslate"><span class="pre">absperc</span></code> lengths defaulting to
+multiples of <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>; angles in degrees.</p></li>
+<li><p>Filters that delete points produce a selection where MeshLab’s others do (outliers), and a
+new layer where the result is a different sampling (WLOP, Poisson elimination); smoothing
+and normals modify the layer.</p></li>
+<li><p>Named scalars carry per-point results (cluster index), through <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code>.</p></li>
+<li><p>A behavioural test per filter in <code class="docutils literal notranslate"><span class="pre">tests/test_filters.cpp</span></code>; smoke rows must run in seconds on
+the ladder, or the parameters that make them slow are named in the test as the reason.</p></li>
+</ul>
+</section>
+<section id="open-questions">
+<h2>Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>Whether stage 3’s plane detection belongs with this package or with a CGAL Shape Detection
+proposal of its own (it also detects spheres, cylinders, cones and tori).</p></li>
+<li><p>Whether the background spacing worker (2) is needed at all; decided on measurement.</p></li>
+</ol>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">CGAL Point Set Processing</a><ul>
+<li><a class="reference internal" href="#why-this-package">Why this package</a></li>
+<li><a class="reference internal" href="#inventory">Inventory</a></li>
+<li><a class="reference internal" href="#stage-1-new-capabilities">Stage 1: new capabilities</a><ul>
+<li><a class="reference internal" href="#stage-1-as-implemented-2026-12-03">Stage 1 as implemented (2026-12-03)</a></li>
+<li><a class="reference internal" href="#pointspacing-as-implemented"><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> as implemented</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#stage-2-second-implementations-and-lidar">Stage 2: second implementations and LIDAR</a><ul>
+<li><a class="reference internal" href="#stage-2-as-implemented-2026-12-04">Stage 2 as implemented (2026-12-04)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#stage-3">Stage 3</a><ul>
+<li><a class="reference internal" href="#planes-and-structuring-implemented-2026-12-05">Planes and structuring (implemented 2026-12-05)</a></li>
+<li><a class="reference internal" href="#opengr-super4pcs-4pcs-3pcs-implemented-2026-12-06">OpenGR (Super4PCS, 4PCS, 3PCS): implemented 2026-12-06</a></li>
+<li><a class="reference internal" href="#pcs-table-approved-and-applied-2026-12-06">3PCS (table approved and applied 2026-12-06)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#the-pointspacing-token">The <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> token</a></li>
+<li><a class="reference internal" href="#conventions-every-filter-follows">Conventions every filter follows</a></li>
+<li><a class="reference internal" href="#open-questions">Open questions</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

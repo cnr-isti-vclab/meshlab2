@@ -123,6 +123,7 @@ bool parseMeshLabProjectFile(
                 mesh.sourcePath = resolveProjectEntryPath(
                     filename,
                     attrs.value(QStringLiteral("filename")).toString());
+                mesh.visible = attrs.value(QStringLiteral("visible")) != QStringLiteral("0");
                 meshes.push_back(std::move(mesh));
                 currentMesh = &meshes.back();
             } else if (name == QStringLiteral("MLMatrix44")) {
@@ -206,8 +207,16 @@ bool parseMeshLabProjectFile(
     return true;
 }
 
-QString resolveTexturePath(const QString &meshFilePath, const QString &declaredTextureName)
+QString resolveTexturePath(const QString &meshFilePath, const QString &declaredTextureName, QStringList *guesses)
 {
+    bool guessed = false;
+    if (const QString found = findTextureFile(meshFilePath, declaredTextureName, &guessed); !found.isEmpty()) {
+        if (guessed && guesses)
+            *guesses << QObject::tr("texture '%1' was not where the file says; found '%2'.")
+                            .arg(declaredTextureName, QDir::toNativeSeparators(found));
+        return found;
+    }
+    // Not found: where the file says, so that the missing file is named as it was declared.
     const QString normalizedName = QDir::fromNativeSeparators(declaredTextureName);
     QFileInfo textureInfo(normalizedName);
     if (textureInfo.isAbsolute())
@@ -219,7 +228,8 @@ QString resolveTexturePath(const QString &meshFilePath, const QString &declaredT
 
 MeshIOMaterialTextureRef normalizeMaterialTextureRef(
     const QString &meshFilePath,
-    const MeshIOMaterialTextureRef &src)
+    const MeshIOMaterialTextureRef &src,
+    QStringList *guesses)
 {
     MeshIOMaterialTextureRef dst = src;
     const QString name = src.fileName.trimmed();
@@ -234,7 +244,7 @@ MeshIOMaterialTextureRef normalizeMaterialTextureRef(
         if (meshFilePath.trimmed().isEmpty())
             dst.filePath = QDir::fromNativeSeparators(source);
         else
-            dst.filePath = resolveTexturePath(meshFilePath, source);
+            dst.filePath = resolveTexturePath(meshFilePath, source, guesses);
         if (dst.fileName.trimmed().isEmpty())
             dst.fileName = QFileInfo(source).fileName();
     } else {
@@ -248,7 +258,8 @@ MeshIOMaterialTextureRef normalizeMaterialTextureRef(
 MeshIOMaterialSet normalizeMaterialSet(
     const QString &meshFilePath,
     const MeshIOMaterialSet &src,
-    const VCGMesh &mesh)
+    const VCGMesh &mesh,
+    QStringList *guesses)
 {
     MeshIOMaterialSet dst;
     dst.entries.reserve(src.entries.size());
@@ -257,7 +268,7 @@ MeshIOMaterialSet normalizeMaterialSet(
         if (slot.name.trimmed().isEmpty())
             slot.name = QObject::tr("Material %1").arg(i + 1);
         forEachTextureRef(slot, [&](MeshIOTextureRole, MeshIOMaterialTextureRef &ref) {
-            ref = normalizeMaterialTextureRef(meshFilePath, ref);
+            ref = normalizeMaterialTextureRef(meshFilePath, ref, guesses);
         });
         dst.entries.push_back(std::move(slot));
     }
@@ -271,7 +282,7 @@ MeshIOMaterialSet normalizeMaterialSet(
             MeshIOMaterialSlot slot;
             slot.name = QObject::tr("Material %1").arg(i + 1);
             slot.baseColorTexture.fileName = QFileInfo(texName).fileName();
-            slot.baseColorTexture.filePath = resolveTexturePath(meshFilePath, texName);
+            slot.baseColorTexture.filePath = resolveTexturePath(meshFilePath, texName, guesses);
             dst.entries.push_back(std::move(slot));
         }
     }
@@ -419,6 +430,7 @@ void copyMeshEntryMetadata(const Document::MeshEntry &src, Document::MeshEntry &
     dst.ioMask = src.ioMask;
     dst.loadOptions = src.loadOptions;
     dst.polygonFaceCount = src.polygonFaceCount;
+    dst.currentScalarNames = src.currentScalarNames;
     // Shared, not copied: the payloads are immutable, so a duplicate and its original
     // pointing at one instance cannot interfere. The copy is O(entries).
     dst.pluginData = src.pluginData;

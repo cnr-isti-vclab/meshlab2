@@ -275,13 +275,13 @@ Canonical verbs for the leading word of a name. One meaning each.
 | `Mirror` | Negate one or more axes | **`Flip`** — reserved above for edge flipping, which is its opposite: connectivity changes and vertices do not |
 | `Project` | Move vertices onto existing geometry, or onto a line | Admitted **narrowly**, for geometric projection. Still a rejected synonym for `Transfer` wherever attributes move between domains |
 | `Define` | Declare a new named custom attribute | Admitted **narrowly**, for that alone; otherwise still a rejected synonym for `Set` |
-| `Refine` | Subdivide adaptively, where which elements split depends on the data | Admitted **narrowly**; plain uniform splitting is `Subdivide` |
+| `Refine` | Subdivide adaptively, where which elements split depends on the data; for a point cloud, add points where the data decides (*Refine Point Cloud near Edges (CGAL)*, 2026-12-04) | Admitted **narrowly**; plain uniform splitting is `Subdivide`. `Upsample`, `Densify` lead here |
 | `Add` | Add a quantity to an existing attribute (*Add Noise to Vertex Color*) | Admitted **narrowly**; still rejected for producing a layer, where `Create` wins |
 | `Dilate`, `Erode` | Grow or shrink the selection by one ring of adjacent elements; for `Dilate`, also grow the filled region of an image outwards (2026-11-12, for *Dilate Texture across Seams*) | The standard morphological pair, which means the same on an image; `Select` names the act of selecting, not these two operations on an existing selection |
 | `Inpaint` | Fill a region of an image from its surroundings (2026-11-12, for *Inpaint Texture on Selected Faces*) | Admitted **narrowly**, as the image-processing term of art. `Repair` would fit, but would not tell it from *Repair Texture Seams*; `Fill` stays rejected under `Close`; also `Retouch`, `Heal` |
 | `Close` | Fill a boundary loop with new faces | `Fill`, `Patch`, `Cap` — *close a hole* is the established term of art, and `Repair` is too coarse to separate it from the other `Repair/*` filters |
 | `Import`, `Export` | Read or write data in a file outside the document | `Load`, `Save` — those are the File menu's document-level operations, and a filter that writes a camera rig or a multiresolution build beside the mesh is not saving the document; also `Read`, `Write` |
-| `Rename` | Change the label of a layer or raster, or the name of a texture (the file name it is saved under) | `Relabel`. `Set` would have covered it and matches the ids, but *rename* is the word a user searches for |
+| `Rename` | Change the label of a layer or raster, the name of a texture (the file name it is saved under), or the name of a scalar (2026-12-02) | `Relabel`. `Set` would have covered it and matches the ids, but *rename* is the word a user searches for |
 | `Render` | Produce an image from the scene | `Draw`, `Snapshot`, `Screenshot` — and not `Create`, which produces a layer |
 | `Defragment` | Reduce the fragmentation of a texture atlas by merging compatible charts and resampling | Admitted **narrowly**, for that alone. It is the term of the paper the filter implements (Maggiordomo et al. 2021); `Merge` describes only half of it, and `Pack` means arranging charts rather than merging them |
 | `Embed` | Make a curve part of a surface's tessellation, so that its segments become mesh edges (2026-10-05, for *Embed Polyline in Surface*) | `Insert`, `Imprint`, `Conform`, `Project` (which moves vertices onto a surface without retriangulating it) |
@@ -360,12 +360,13 @@ display name leads with a word that is not here.
 |---|---|---|
 | Mesh element | `vertex`, `face`, `edge`, `wedge` | `point` (for vertex), `triangle`, `corner` |
 | Per-element qualifier | `per-vertex`, `per-face`, `per-wedge`, `per-mesh` | `vertex-wise`, `PerVertex` in prose |
-| Per-element scalar attribute | `scalar` / `scalar field` (user-facing) · `quality` (code/API only) | `quality` in user-facing text, `value` |
+| Per-element scalar attribute | `scalar` / `scalar field` (user-facing) · `quality` (code/API only). A layer holds several per element, each **named** (lowercase snake_case, a valid expression identifier and no expression variable, saying what the value is: `geodesic_distance`, `mean_curvature`); the one filters, the color map and the histogram read is **the current scalar** (2026-12-02, [Named Scalars](proposals/scalar_fields.md)) | `quality` in user-facing text, `value`; `active`, `selected` or `primary` scalar for the current one |
 | Texture coordinates | `UV` (user-facing), `texcoord` (code/API) | `tex coords`, `UVW`, `st` |
 | UV creation | `parametrization` | `parameterization`, `unwrapping` |
 | Connected piece of a UV layout (2026-10-01) | `UV island` — the faces reachable from one another across edges whose UVs agree on both sides, so the mesh borders and the UV seams bound it | `UV shell` |
 | Texture image | `texture` | `image`, `map` (except `normal map`) |
 | Registered photo layer | `raster` | `image`, `photo`, `camera image` |
+| [Shallow relief made from a 3D view](history/bas_relief.md) | `bas-relief` in prose, `Bas-Relief` in filter names | `basrelief`, `low relief` in filter names |
 | Geometric object | `mesh` | `model`, `object`, `shape` |
 | Document slot | `layer` | `entry`, `item`, `slot` |
 | Colour | `color` (American) | `colour`, `Colourisation` |
@@ -380,6 +381,7 @@ display name leads with a word that is not here.
 | Scale a gradient-domain (screened Poisson) filter acts at (UI label and id, 2026-11-13) | `Detail Size`, id `detailSize`, a length on the surface (`absperc`): the wavelength at which the filter is halfway between keeping the input and acting on it, smaller patterns being smoothed, sharpened or transferred and larger ones kept. Qualified by what is filtered when a dialog has another (`Sharpening Detail Size`, `Normal Smoothing Size`). See [Fidelity as a length](history/texture_signal_processing.md#fidelity-as-a-length-approved-and-applied-2026-11-13) | `Fidelity`, `Interpolation Weight`, `Screening Weight` — the solver's weight, unitless on a surface scaled to unit area, which no one can relate to the mesh |
 | Size of a pattern a filter grows on the surface (UI label and id, 2026-11-14) | `Pattern Size`, id `patternSize`, a length on the surface (`absperc`): the period, the distance from one stripe or dot to the next. The texture's size then only sets how many texels draw it. See [Reaction-diffusion's scale as a length](history/texture_signal_processing.md#reaction-diffusions-scale-as-a-length-approved-and-applied-2026-11-14) | `Diffusion Scale` (the solver's factor, which with the program's scaling made the pattern a number of texels), `Stripe Width` (half the period, and no word for dots) |
 | Normal vector | `normal` | `normals direction` |
+| The PBR material's inputs (UI labels, 2026-11-30) | `Base color`, `Metallic`, `Roughness`, `Occlusion`, `Normal map`, as glTF and USD name them. A source that is a number is `Value`, one that is the layer's scalar `Scalar`, the file's material `Material`; the number beside a source is unlabelled and its tooltip says what it does | `Albedo`, `Diffuse color`, `AO Map`, `Roughness Map`, `Rough fac`, `Constant` for a number |
 | Layer matrix | `matrix` | `transformation matrix` (verbose), `xform` |
 | Layer/file stored state (2026-11-18) | **Saved** (the file holds this state), **Modified** (changes since saving), **Not saved** (no file holds it yet); table heading **Status**. The same labels apply to textures and raster planes | Filled/hollow dots, `D`/`G`, or `New` (does not say whether a file holds it) |
 | 1D abstraction of a shape | `curve skeleton` | `skeleton` alone, `morphological skeleton`, `medial axis`, `centerline` |
@@ -508,6 +510,7 @@ positions. A match through an alias ranks below a direct one.
 | isoline, contour | isocontour |
 | hole, holes | boundary |
 | stats | measure |
+| upsample, upsampling, densify | refine |
 
 The table itself is `FilterPresentation::searchAliases()` (`src/ui/filterpresentation.cpp`);
 how the search uses it is in [User Interface](user_interface.md#filter-search).

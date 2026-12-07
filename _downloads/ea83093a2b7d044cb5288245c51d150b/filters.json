@@ -1,0 +1,432 @@
+{
+  "pluginId": "meshlab2.filter.layer",
+  "filters": [
+    {
+      "id": "extract_selected_faces",
+      "categories": ["Document/Layer"],
+      "name": "Extract Selected Faces",
+      "pythonName": "extract_selected_faces",
+      "shortDescription": "Extract the selected faces into a new mesh layer, moving or copying them.",
+      "longDescriptionMarkdown": "Selected faces are moved (or duplicated) in a new layer. Warning! per-vertex and per-face user defined attributes will not be transferred.",
+      "tags": ["layer", "selection", "split", "faces"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "selected faces",
+      "parameters": [
+        {
+          "id": "DeleteOriginal",
+          "label": "Delete original selection",
+          "help": "Deletes the original selected faces, thus splitting the mesh among layers. If false, the selected faces are duplicated in the new layer.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "extract_selected_vertices",
+      "categories": ["Document/Layer"],
+      "name": "Extract Selected Vertices",
+      "pythonName": "extract_selected_vertices",
+      "shortDescription": "Extract the selected vertices into a new mesh layer, moving or copying them.",
+      "longDescriptionMarkdown": "Selected vertices are moved (or duplicated) in a new layer. Warning! per-vertex user defined attributes will not be transferred.",
+      "tags": ["layer", "selection", "split", "vertices"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "selected vertices",
+      "parameters": [
+        {
+          "id": "DeleteOriginal",
+          "label": "Delete original selection",
+          "help": "Deletes the original selected vertices, thus splitting the mesh among layers. If false, the selected vertices are duplicated in the new layer.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "split_into_connected_components",
+      "categories": ["Document/Layer"],
+      "name": "Split into Connected Components",
+      "pythonName": "split_into_connected_components",
+      "shortDescription": "Split the current layer into one layer per connected component.",
+      "longDescriptionMarkdown": "Split current layer into many layers, one for each connected component. A layer of faces is split by the faces that share an edge; a layer with no faces, a graph or a collection of loops, by the edges that share a vertex, so each isolated graph or loop becomes a layer of its own. The layer is not touched, selection included, and the new layers start with no selection.",
+      "tags": ["layer", "connected components", "split", "edges", "graph"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "part %1",
+      "parameters": [
+        {
+          "id": "delete_source_mesh",
+          "label": "Delete source mesh",
+          "help": "Deletes the source mesh after all the connected component meshes are generated.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "duplicate_current_layer",
+      "categories": ["Document/Layer"],
+      "name": "Duplicate Current Layer",
+      "pythonName": "duplicate_current_layer",
+      "shortDescription": "Create a new layer containing the same model as the current one.",
+      "longDescriptionMarkdown": "Create a new layer containing the same model as the current one.",
+      "tags": ["layer", "duplicate", "mesh"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "copy",
+      "parameters": []
+    },
+    {
+      "id": "remove_current_mesh_layer",
+      "categories": ["Document/Layer"],
+      "name": "Remove Current Mesh Layer",
+      "pythonName": "remove_current_mesh_layer",
+      "shortDescription": "Remove the current mesh layer.",
+      "longDescriptionMarkdown": "The current mesh layer is deleted.",
+      "tags": ["layer", "delete", "mesh"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": []
+    },
+    {
+      "id": "remove_hidden_mesh_layers",
+      "categories": ["Document/Layer"],
+      "name": "Remove Hidden Mesh Layers",
+      "pythonName": "remove_hidden_mesh_layers",
+      "shortDescription": "Remove every mesh layer that is currently hidden.",
+      "longDescriptionMarkdown": "All the non visible mesh layers are deleted.",
+      "tags": ["layer", "delete", "visibility", "mesh"],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": []
+    },
+    {
+      "id": "remove_current_raster",
+      "categories": ["Document/Layer"],
+      "name": "Remove Current Raster",
+      "pythonName": "remove_current_raster",
+      "shortDescription": "Remove the current raster layer.",
+      "longDescriptionMarkdown": "The current raster layer is deleted.",
+      "tags": ["layer", "delete", "raster"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": []
+    },
+    {
+      "id": "remove_hidden_rasters",
+      "categories": ["Document/Layer"],
+      "name": "Remove Hidden Rasters",
+      "pythonName": "remove_hidden_rasters",
+      "shortDescription": "Remove every raster layer that is currently hidden.",
+      "longDescriptionMarkdown": "All non-active raster layers are deleted. As in MeshLab, active rasters are the visible raster layers.",
+      "tags": ["layer", "delete", "raster", "visibility"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": []
+    },
+    {
+      "id": "merge_visible_layers",
+      "categories": ["Document/Layer"],
+      "name": "Merge Visible Layers",
+      "pythonName": "merge_visible_layers",
+      "shortDescription": "Merge all layers, or only the visible ones, into a single new mesh. Also known as flattening.",
+      "longDescriptionMarkdown": "Merge all layers, or only the visible ones, into a single new mesh. Also known as flattening.\\\nTransformations are preserved. Existing layers can be optionally deleted.",
+      "tags": ["layer", "merge", "flatten", "mesh"],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "outputTag": "merged",
+      "parameters": [
+        {
+          "id": "MergeVisible",
+          "label": "Merge Only Visible Layers",
+          "help": "If true, flatten only visible layers, otherwise all layers are used.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "DeleteLayer",
+          "label": "Delete Layers",
+          "help": "Delete all the layers used as source in flattening. If all layers are visible only a single layer will remain after the invocation of this filter.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "MergeVertices",
+          "label": "Merge duplicate vertices",
+          "help": "Merge the vertices that are duplicated among different layers. Very useful when the layers are spliced portions of a single big mesh.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "AlsoUnreferenced",
+          "label": "Keep unreferenced vertices",
+          "help": "Do not discard unreferenced vertices from source layers. Necessary for point-cloud layers.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "rename_current_mesh_layer",
+      "categories": ["Document/Layer"],
+      "name": "Rename Current Mesh Layer",
+      "pythonName": "rename_current_mesh_layer",
+      "shortDescription": "Explicitly change the label shown for the current mesh.",
+      "longDescriptionMarkdown": "Explicitly change the label shown for a given mesh.",
+      "tags": ["layer", "rename", "mesh"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "newName",
+          "label": "New Label",
+          "help": "New label for the mesh.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "rename_current_raster",
+      "categories": ["Document/Layer"],
+      "name": "Rename Current Raster",
+      "pythonName": "rename_current_raster",
+      "shortDescription": "Explicitly change the label shown for the current raster.",
+      "longDescriptionMarkdown": "Explicitly change the label shown for the current raster.",
+      "tags": ["layer", "rename", "raster"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "newName",
+          "label": "New Label",
+          "help": "New label for the raster.",
+          "group": "main",
+          "type": "string",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "export_cameras_from_visible_rasters",
+      "categories": ["Document/Camera"],
+      "name": "Export Cameras from Visible Rasters",
+      "pythonName": "export_cameras_from_visible_rasters",
+      "shortDescription": "Export the cameras of the visible raster layers to a file.",
+      "longDescriptionMarkdown": "Exports the cameras of all visible raster layers as MeshLab-compatible VCGCamera XML entries, each with its lens distortion when it has one (LensModel and LensParams, which old MeshLab ignores).",
+      "tags": ["layer", "raster", "camera", "export"],
+      "inputDomain": "None",
+      "outputDomain": "Information",
+      "parameters": [
+        {
+          "id": "camera_file",
+          "label": "Camera File",
+          "help": "Destination XML file for the active raster cameras.",
+          "group": "main",
+          "type": "file_save",
+          "default": "",
+          "fileDialogTitle": "Save Raster Cameras",
+          "fileNameFilters": ["XML files (*.xml)", "All files (*)"],
+          "fileDefaultSuffix": "xml"
+        }
+      ]
+    },
+    {
+      "id": "import_cameras_to_visible_rasters",
+      "categories": ["Document/Camera"],
+      "name": "Import Cameras to Visible Rasters",
+      "pythonName": "import_cameras_to_visible_rasters",
+      "shortDescription": "Import cameras from a file into the visible raster layers.",
+      "longDescriptionMarkdown": "Imports MeshLab-compatible VCGCamera XML entries and assigns them, in file order, to visible raster layers, with their lens distortion: a raster given a lens shows its photo undistorted through it.",
+      "tags": ["layer", "raster", "camera", "import"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "camera_file",
+          "label": "Camera File",
+          "help": "XML file containing VCGCamera entries for the active raster layers.",
+          "group": "main",
+          "type": "file_open",
+          "default": "",
+          "fileDialogTitle": "Open Raster Cameras",
+          "fileNameFilters": ["XML files (*.xml)", "All files (*)"]
+        }
+      ]
+    },
+    {
+      "id": "import_image_to_current_raster",
+      "categories": ["Document/Layer"],
+      "name": "Import Image to Current Raster",
+      "pythonName": "import_image_to_current_raster",
+      "shortDescription": "Replace the image of the current raster, or add one beside it, keeping its camera.",
+      "longDescriptionMarkdown": "Reads an image file into the current raster layer, keeping the raster's camera: a color-corrected or full-resolution version of the photo, a mask, or another band taken from the same viewpoint.\n\n**Replace the current plane** puts the new image in place of the one the raster shows. **Add as a new plane** keeps the old image as a plane of the raster and makes the new one current; *Set as Current Plane* in the layer panel switches between them. Everything that uses a raster's image, from the raster view to the color projection filters, reads its current plane.\n\nEvery plane is read at the camera's resolution. An image of another resolution with the same aspect ratio can replace a raster's only plane: the camera then takes the new resolution, with its center and pixel size rescaled and its focal length unchanged, so that it still sees the same picture. An added plane, or a replacement next to other planes, must have the resolution of the camera.",
+      "tags": ["layer", "raster", "image", "plane", "import", "replace"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "image_file",
+          "label": "Image File",
+          "help": "The image to read into the current raster.",
+          "group": "main",
+          "type": "file_open",
+          "default": "",
+          "fileDialogTitle": "Import Image to Raster",
+          "fileNameFilters": ["Images (*.png *.jpg *.jpeg *.tif *.tiff *.bmp)", "All files (*)"]
+        },
+        {
+          "id": "mode",
+          "label": "Mode",
+          "help": "Replace the image the raster shows, or add the new image as another plane and make it current.",
+          "group": "main",
+          "type": "enum",
+          "default": "replace",
+          "enumOptions": [
+            { "id": "replace", "label": "Replace the current plane" },
+            { "id": "add_plane", "label": "Add as a new plane" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "render_from_render_state_json",
+      "categories": ["Document/Render"],
+      "name": "Render from Render-State JSON",
+      "pythonName": "render_from_render_state_json",
+      "shortDescription": "Run a deterministic offscreen render from a serialized render-state JSON payload.",
+      "longDescriptionMarkdown": "Applies a render-state JSON payload to the active view, renders an offscreen snapshot, and optionally saves it as PNG and/or adds it as a raster layer. Useful for reproducible filter-driven rendering workflows.",
+      "tags": ["layer", "render", "snapshot", "json", "automation"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "camera_state",
+          "label": "Camera State",
+          "help": "Camera-state JSON payload (kind = MeshLab.CameraState). Source can be Text, File, or Current View.",
+          "group": "main",
+          "type": "camerastate",
+          "default": "",
+          "fileDialogTitle": "Open Camera-State JSON",
+          "fileNameFilters": ["JSON files (*.json)", "All files (*)"]
+        },
+        {
+          "id": "render_state",
+          "label": "Render State",
+          "help": "Render-state JSON payload (kind = MeshLab.RenderState). Source can be Text, File, or Current View.",
+          "group": "main",
+          "type": "renderstate",
+          "default": "",
+          "fileDialogTitle": "Open Render-State JSON",
+          "fileNameFilters": ["JSON files (*.json)", "All files (*)"]
+        },
+        {
+          "id": "output_width",
+          "label": "Output Width (px)",
+          "help": "Output width in pixels. Use 0 to keep the current active view width.",
+          "group": "main",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 16384
+        },
+        {
+          "id": "output_height",
+          "label": "Output Height (px)",
+          "help": "Output height in pixels. Use 0 to keep the current active view height.",
+          "group": "main",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 16384
+        },
+        {
+          "id": "save_png_path",
+          "label": "Save PNG Path",
+          "help": "Optional output PNG path. If empty, no PNG file is written.",
+          "group": "main",
+          "type": "file_save",
+          "default": "",
+          "fileDialogTitle": "Save Render Snapshot",
+          "fileNameFilters": ["PNG files (*.png)"],
+          "fileDefaultSuffix": "png"
+        },
+        {
+          "id": "add_as_raster",
+          "label": "Add Snapshot as Raster Layer",
+          "help": "If true, adds the rendered snapshot as a new raster layer in the document.",
+          "group": "main",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "raster_name",
+          "label": "Raster Name",
+          "help": "Name used when adding the snapshot as a raster layer.",
+          "group": "advanced",
+          "type": "string",
+          "default": "Programmatic Render"
+        }
+      ]
+    },
+    {
+      "id": "set_unit",
+      "categories": ["Document"],
+      "name": "Set Unit",
+      "pythonName": "set_unit",
+      "shortDescription": "Set the unit the coordinates of the document are measured in.",
+      "longDescriptionMarkdown": "Sets the unit the coordinates of every layer are measured in, a property of the whole document. Most mesh formats do not say, so a document starts with the unit not set; opening a 3MF, glTF or E57 file, which do, into an empty document sets it from the file.\n\nThe unit is a label: no coordinate changes and no layer is scaled. Once it is set, the absolute lengths of the filter parameters and the lengths the measuring tool shows and saves are given in it, it is saved in the project, and a 3MF file records it.\n\nThe unit in the status bar changes it through this filter, so a change made there is in the action history and in a generated script.",
+      "tags": ["unit", "document", "millimeters", "meters", "inches"],
+      "inputDomain": "None",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "unit",
+          "label": "Unit",
+          "help": "The unit the coordinates are measured in. Not Set clears it.",
+          "group": "main",
+          "type": "enum",
+          "default": "@documentUnit",
+          "enumOptions": [
+            { "id": "not_set", "label": "Not Set" },
+            { "id": "um", "label": "Micrometers (µm)" },
+            { "id": "mm", "label": "Millimeters (mm)" },
+            { "id": "cm", "label": "Centimeters (cm)" },
+            { "id": "m", "label": "Meters (m)" },
+            { "id": "km", "label": "Kilometers (km)" },
+            { "id": "in", "label": "Inches (in)" },
+            { "id": "ft", "label": "Feet (ft)" }
+          ]
+        }
+      ]
+    }
+  ]
+}

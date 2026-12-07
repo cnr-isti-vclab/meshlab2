@@ -1,0 +1,487 @@
+{
+  "pluginId": "meshlab2.filter.embree",
+  "references": [
+    {
+      "id": "iones2003obscurance",
+      "type": "article-journal",
+      "title": "Fast, realistic lighting for video games",
+      "author": [
+        { "family": "Iones", "given": "A." },
+        { "family": "Krupkin", "given": "A." },
+        { "family": "Sbert", "given": "M." },
+        { "family": "Zhukov", "given": "S." }
+      ],
+      "container-title": "IEEE Computer Graphics and Applications",
+      "volume": "23",
+      "issue": "3",
+      "page": "54-64",
+      "issued": { "date-parts": [[2003]] },
+      "DOI": "10.1109/MCG.2003.1198263"
+    },
+    {
+      "id": "shapira2008sdf",
+      "type": "article-journal",
+      "title": "Consistent mesh partitioning and skeletonisation using the shape diameter function",
+      "author": [
+        { "family": "Shapira", "given": "Lior" },
+        { "family": "Shamir", "given": "Ariel" },
+        { "family": "Cohen-Or", "given": "Daniel" }
+      ],
+      "container-title": "The Visual Computer",
+      "volume": "24",
+      "issue": "4",
+      "page": "249-259",
+      "issued": { "date-parts": [[2008]] },
+      "DOI": "10.1007/s00371-007-0197-5"
+    },
+    {
+      "id": "takayama2014orientation",
+      "type": "article-journal",
+      "title": "A Simple Method for Correcting Facet Orientations in Polygon Meshes Based on Ray Casting",
+      "author": [
+        { "family": "Takayama", "given": "Kenshi" },
+        { "family": "Jacobson", "given": "Alec" },
+        { "family": "Kavan", "given": "Ladislav" },
+        { "family": "Sorkine-Hornung", "given": "Olga" }
+      ],
+      "container-title": "Journal of Computer Graphics Techniques",
+      "volume": "3",
+      "issue": "4",
+      "issued": { "date-parts": [[2014]] },
+      "URL": "https://jcgt.org/published/0003/04/02/"
+    }
+  ],
+  "filters": [
+    {
+      "id": "compute_obscurance",
+      "categories": ["Attribute/Scalar"],
+      "referenceIds": ["iones2003obscurance"],
+      "name": "Compute Obscurance",
+      "pythonName": "compute_obscurance",
+      "shortDescription": "Computes volumetric obscurance and stores it in quality.",
+      "longDescriptionMarkdown": "Compute ambient Obscurance. <br />Ambient obscurance is a computer graphics technique used to simulate the effect of global ambient light in a 3D scene, making the mesh appear more realistic. <br />This filter requires two values:<ul>\t<li> the number of rays(defined by the user), which will be shot from the barycenter of each face in order to compute how many time it is visible from these directions;</li>\t<li> the tau value which represent the T spatial decay; </li></ul>The resulting values for the obscurance are saved per face, and each vertex takes the average of the values of the faces around it, so both the per-face and the per-vertex scalar are written. The filter does not bake colors; after it runs the view switches to showing the per-face scalar. <br />This filter uses Embree3 library by INTEL.",
+      "tags": [
+        "quality",
+        "embree",
+        "obscurance"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "rays",
+          "label": "Rays",
+          "help": "Number of rays shot from each face barycenter.",
+          "group": "main",
+          "type": "int",
+          "default": 64,
+          "min": 1,
+          "max": 8192
+        },
+        {
+          "id": "tau",
+          "label": "Tau",
+          "help": "Spatial decay factor used in obscurance accumulation.",
+          "group": "main",
+          "type": "double",
+          "default": 0.1,
+          "min": 0.0,
+          "max": 10.0,
+          "decimals": 4
+        }
+      ],
+      "outputModifies": [
+        "FQ",
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "obscurance",
+        "face": "obscurance"
+      }
+    },
+    {
+      "id": "compute_mesh_ambient_occlusion",
+      "categories": ["Attribute/Color", "Attribute/Scalar"],
+      "name": "Compute Mesh Ambient Occlusion",
+      "pythonName": "compute_mesh_ambient_occlusion",
+      "shortDescription": "Computes cosine-weighted ambient visibility of a surface mesh, per face and per vertex, and shades it as a gray vertex color.",
+      "longDescriptionMarkdown": "Computes self-occlusion on a surface mesh by tracing rays with Intel Embree. Rays start at each face barycenter and only directions in the outward hemisphere contribute, weighted by the cosine of their angle to the face normal. The resulting ambient-visibility scalar is stored per face, and each vertex then takes the average of the values of the faces around it, so both the per-face and the per-vertex scalar are written (replacing any they held); a larger value means that more ambient light reaches the surface. The average unoccluded direction is also stored in the per-face custom attribute `BentNormal`. The scalar is the share of the light that reaches the surface, from 0 (fully occluded) to 1 (nothing in the way): the cosine-weighted rays that escape over all of them, each weighed by the **Lighting**. Under **Uniform** every direction counts alike; under **Cone** a share of the rays (**Cone Weight**) also goes within the cone of **Cone Direction** and **Cone Half-Angle**, so that what blocks it counts more; under **Environment** each direction is weighed by the luminance an environment map sends from it, read averaged over the share of the sphere one ray stands for, so a small bright source is not missed. The map is fixed to the scene, as in the view, and turned by **Environment Orientation**. A scalar computed under the environment the view uses is the occlusion the PBR material's *Occlusion = Scalar* expects: it darkens a point by the light it actually loses. More rays improve angular sampling at greater cost. The per-vertex value is also written as a vertex color, replacing any the mesh had: under uniform or cone lighting a gray, black fully occluded and white fully open; under an environment the light that reaches the surface, in color, as a white diffuse surface would show it in the view at exposure 0. The view switches to it. For a layer without faces use *Compute Point Cloud Ambient Occlusion*.",
+      "tags": [
+        "quality",
+        "color",
+        "gray",
+        "embree",
+        "ao"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "rays",
+          "label": "Rays",
+          "help": "Number of lighting directions tested at each face barycenter.",
+          "group": "main",
+          "type": "int",
+          "default": 64,
+          "min": 1,
+          "max": 8192
+        },
+        {
+          "id": "lighting",
+          "label": "Lighting",
+          "help": "How the rays are weighed. **Uniform**: every direction alike, the classic ambient occlusion. **Cone**: a share of the rays also within a cone, so that what blocks it counts more (a sky overhead). **Environment**: every direction weighed by the light an environment map sends from it, the same maps the view is lit with.",
+          "group": "lighting",
+          "type": "enum",
+          "default": "uniform",
+          "enumOptions": [
+            { "id": "uniform", "label": "Uniform" },
+            { "id": "cone", "label": "Cone" },
+            { "id": "environment", "label": "Environment" }
+          ]
+        },
+        {
+          "id": "cone_direction",
+          "label": "Cone Direction",
+          "help": "Axis of the cone, in the layer's own frame.",
+          "group": "lighting",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 1.0, 0.0],
+          "enabledWhen": "lighting=cone"
+        },
+        {
+          "id": "cone_half_angle",
+          "label": "Cone Half-Angle",
+          "help": "Half-angle of the cone, in degrees.",
+          "group": "lighting",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 2,
+          "enabledWhen": "lighting=cone"
+        },
+        {
+          "id": "cone_weight",
+          "label": "Cone Weight",
+          "help": "Share of the rays sent within the cone, on top of those covering the sphere: 0 is uniform lighting, 1 the cone alone.",
+          "group": "lighting",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3,
+          "enabledWhen": "lighting=cone"
+        },
+        {
+          "id": "environment",
+          "label": "Environment Map",
+          "help": "The environment map whose light weighs the rays: the maps MeshLab ships and those added in the view's settings.",
+          "group": "lighting",
+          "type": "enum",
+          "enumOptions": "@environmentMaps",
+          "enabledWhen": "lighting=environment"
+        },
+        {
+          "id": "environment_orientation",
+          "label": "Environment Orientation",
+          "help": "How the map is turned in the scene, as a rotation vector: the axis, its length the angle in degrees ([0, 30, 0] turns it 30° about the up axis). It opens on the current view's orientation, which the Ctrl+Shift drag sets, so that the shadows fall where the view's lighting puts them.",
+          "group": "lighting",
+          "type": "point3f",
+          "point3fRole": "rotation",
+          "point3fDefaultPreset": "viewEnvironment",
+          "default": [0.0, 0.0, 0.0],
+          "enabledWhen": "lighting=environment"
+        }
+      ],
+      "outputModifies": [
+        "FQ",
+        "VQ",
+        "VC",
+        "FA"
+      ],
+      "scalarOutputs": {
+        "vertex": "ambient_occlusion",
+        "face": "ambient_occlusion"
+      }
+    },
+    {
+      "id": "compute_point_cloud_ambient_occlusion",
+      "categories": ["Attribute/Color", "Attribute/Scalar"],
+      "name": "Compute Point Cloud Ambient Occlusion",
+      "pythonName": "compute_point_cloud_ambient_occlusion",
+      "shortDescription": "Computes point-cloud visibility against a surface occluder, and shades it as a gray vertex color.",
+      "longDescriptionMarkdown": "Traces rays from every point of the current point-cloud layer against a separate **Occluder Mesh**, using Intel Embree. The result is stored in vertex quality; a larger value means that the point is more exposed. Layer transforms are respected, and the average direction of escaping rays is stored in the per-vertex custom attribute `BentNormal`. **Normal Source** selects the meaning of the measurement:<ul><li><b>Point cloud normals</b> computes classical cosine-weighted hemisphere visibility around each existing point normal. Every point must have a valid normal.</li><li><b>Closest occluder surface</b> uses the geometric normal of the nearest occluder triangle. This is useful when point normals are absent or noisy and the points sample that surface; it assumes that the occluder orientation is meaningful.</li><li><b>No normal (spherical occlusion)</b> tests all sampled directions with equal weight. Under uniform lighting this is orientation-independent full-sphere accessibility: enclosed points have low values and exposed points have high values. It is not classical hemisphere ambient occlusion; under cone or environment lighting it measures accessibility weighed by that light.</li></ul>The value is the share of the light that reaches the point, from 0 to 1, each ray weighed by the **Lighting**: **Uniform**, every direction alike; **Cone**, a share of the rays (**Cone Weight**) also within the cone of **Cone Direction** and **Cone Half-Angle**; **Environment**, each direction weighed by the luminance an environment map sends from it, fixed to the scene as in the view and turned by **Environment Orientation**. More rays improve angular sampling at greater cost. The value is also written as a vertex color, replacing any the points had: under uniform or cone lighting a gray, black fully occluded and white fully open; under an environment the light that reaches the point, in color, as the view would show a white diffuse surface at exposure 0. The view switches to it.",
+      "tags": [
+        "quality",
+        "color",
+        "gray",
+        "embree",
+        "ao",
+        "point cloud"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "occluder_mesh",
+          "label": "Occluder Mesh",
+          "help": "Surface mesh tested by rays from the current point cloud.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true,
+            "requireFaces": true
+          }
+        },
+        {
+          "id": "normal_source",
+          "label": "Normal Source",
+          "help": "Selects an existing point normal, the closest occluder triangle normal, or orientation-independent spherical visibility.",
+          "group": "main",
+          "type": "enum",
+          "default": "closest_occluder_surface",
+          "enumOptions": [
+            {
+              "id": "point_normals",
+              "label": "Point cloud normals"
+            },
+            {
+              "id": "closest_occluder_surface",
+              "label": "Closest occluder surface"
+            },
+            {
+              "id": "no_normal_spherical",
+              "label": "No normal (spherical occlusion)"
+            }
+          ]
+        },
+        {
+          "id": "rays",
+          "label": "Rays",
+          "help": "Number of visibility directions tested at each point.",
+          "group": "main",
+          "type": "int",
+          "default": 64,
+          "min": 1,
+          "max": 8192
+        },
+        {
+          "id": "lighting",
+          "label": "Lighting",
+          "help": "How the rays are weighed. **Uniform**: every direction alike, the classic ambient occlusion. **Cone**: a share of the rays also within a cone, so that what blocks it counts more (a sky overhead). **Environment**: every direction weighed by the light an environment map sends from it, the same maps the view is lit with.",
+          "group": "lighting",
+          "type": "enum",
+          "default": "uniform",
+          "enumOptions": [
+            { "id": "uniform", "label": "Uniform" },
+            { "id": "cone", "label": "Cone" },
+            { "id": "environment", "label": "Environment" }
+          ]
+        },
+        {
+          "id": "cone_direction",
+          "label": "Cone Direction",
+          "help": "Axis of the cone, in the layer's own frame.",
+          "group": "lighting",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [0.0, 1.0, 0.0],
+          "enabledWhen": "lighting=cone"
+        },
+        {
+          "id": "cone_half_angle",
+          "label": "Cone Half-Angle",
+          "help": "Half-angle of the cone, in degrees.",
+          "group": "lighting",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 2,
+          "enabledWhen": "lighting=cone"
+        },
+        {
+          "id": "cone_weight",
+          "label": "Cone Weight",
+          "help": "Share of the rays sent within the cone, on top of those covering the sphere: 0 is uniform lighting, 1 the cone alone.",
+          "group": "lighting",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3,
+          "enabledWhen": "lighting=cone"
+        },
+        {
+          "id": "environment",
+          "label": "Environment Map",
+          "help": "The environment map whose light weighs the rays: the maps MeshLab ships and those added in the view's settings.",
+          "group": "lighting",
+          "type": "enum",
+          "enumOptions": "@environmentMaps",
+          "enabledWhen": "lighting=environment"
+        },
+        {
+          "id": "environment_orientation",
+          "label": "Environment Orientation",
+          "help": "How the map is turned in the scene, as a rotation vector: the axis, its length the angle in degrees ([0, 30, 0] turns it 30° about the up axis). It opens on the current view's orientation, which the Ctrl+Shift drag sets, so that the shadows fall where the view's lighting puts them.",
+          "group": "lighting",
+          "type": "point3f",
+          "point3fRole": "rotation",
+          "point3fDefaultPreset": "viewEnvironment",
+          "default": [0.0, 0.0, 0.0],
+          "enabledWhen": "lighting=environment"
+        }
+      ],
+      "outputModifies": [
+        "VQ",
+        "VC",
+        "VA"
+      ],
+      "scalarOutputs": {
+        "vertex": "ambient_occlusion"
+      }
+    },
+    {
+      "id": "compute_shape_diameter_function",
+      "categories": ["Attribute/Scalar"],
+      "referenceIds": ["shapira2008sdf"],
+      "name": "Compute Shape Diameter Function",
+      "pythonName": "compute_shape_diameter_function",
+      "shortDescription": "Computes SDF and stores it in quality.",
+      "longDescriptionMarkdown": "Compute Shape-Diameter Function <br />The SDF defines the distance between a point in 3D space and the nearest point on the object's surface.This filter can be used to find out the thickness of the mesh <br />Given a face, a set of rays are shot inward, and an average of the distance to hit a face is saved in the face quality. The filter does not bake colors; after it runs MeshLab switches the view to face-quality color visualization.This filter requires two values:<ul>\t<li> the number of rays which will be shot from the barycenter of each face </li>\t<li> the cone amplitude (in degrees) of the cone which we value as valid for the shooting angle </li></ul> <br />This filter uses Embree3 library by INTEL.",
+      "tags": [
+        "quality",
+        "embree",
+        "sdf"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "rays",
+          "label": "Rays",
+          "help": "Number of rays shot from each face barycenter.",
+          "group": "main",
+          "type": "int",
+          "default": 64,
+          "min": 1,
+          "max": 8192
+        },
+        {
+          "id": "cone_amplitude",
+          "label": "Cone Amplitude",
+          "help": "Cone opening angle in degrees used for SDF ray directions.",
+          "group": "main",
+          "type": "double",
+          "default": 90.0,
+          "min": 1.0,
+          "max": 179.0,
+          "decimals": 2
+        }
+      ],
+      "outputModifies": [
+        "FQ",
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "shape_diameter",
+        "face": "shape_diameter"
+      }
+    },
+    {
+      "id": "select_visible_faces",
+      "categories": ["Selection/by Visibility"],
+      "name": "Select Visible Faces",
+      "pythonName": "select_visible_faces",
+      "shortDescription": "Selects faces visible from a user-defined direction.",
+      "longDescriptionMarkdown": "Select visible face <br />This filter displays all visible faces from a given direction, selecting the face is is visible from the point given.This filter utilizes the Embree3 library by INTEL.",
+      "tags": [
+        "selection",
+        "embree",
+        "visibility"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "incrementalSelection": true,
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "help": "Visibility ray direction.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "direction",
+          "default": [
+            1.0,
+            1.0,
+            0.0
+          ]
+        }
+      ],
+      "outputModifies": [
+        "FS"
+      ]
+    },
+    {
+      "id": "orient_face_normals_by_ray_casting",
+      "categories": ["Attribute/Normal"],
+      "referenceIds": ["takayama2014orientation"],
+      "name": "Orient Face Normals by Ray Casting",
+      "pythonName": "orient_face_normals_by_ray_casting",
+      "shortDescription": "Reorients wrongly oriented faces using Embree ray casting.",
+      "longDescriptionMarkdown": "Reorient face normals by geometry.Given the input mesh, this filter uses raytracing to determine if any faces are pointing inward and corrects their orientation. The number of rays is defined by the user; the higher the number, the higher the precision, but at the cost of computation time.This filter requires two values:<ul>\t<li> the number of rays to be shot from the barycenter of each face </li>\t<li> Parity Sampling: If selected, the normal analysis will be performed using the Parity Sampling algorithm. It is suggested to use this algotirhm when the standard one (visibility sampling) faild to riorient all faces because it is used to reorient faces invisible from the outside</li></ul>\n\nThis filter uses the Embree3 library by Intel.",
+      "tags": [
+        "normals",
+        "embree",
+        "orientation"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "rays",
+          "label": "Rays",
+          "help": "Number of rays shot from each face barycenter.",
+          "group": "main",
+          "type": "int",
+          "default": 64,
+          "min": 1,
+          "max": 8192
+        },
+        {
+          "id": "parity_sampling",
+          "label": "Parity Sampling",
+          "help": "Uses parity sampling instead of visibility sampling.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "FN",
+        "VN"
+      ]
+    }
+  ]
+}

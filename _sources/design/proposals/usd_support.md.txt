@@ -181,7 +181,7 @@ wrong roughness from glTF; stage 3 added the channel (§6.1).
 | vertex normals | `normals`, vertex interpolation |
 | vertex or wedge texture coordinates | `primvars:st`, vertex or faceVarying |
 | vertex or face color | `primvars:displayColor` (and `displayOpacity`), vertex or uniform |
-| vertex scalar | `primvars:scalar`, float, vertex (by the vocabulary's user-facing word) |
+| vertex scalar | `primvars:<name>`, float, vertex, one per [named scalar](../data_model.md#named-scalars), the current one first (`primvars:scalar` until 2026-12) |
 | texture slots | one `UsdShadeMaterial` per slot with a `UsdPreviewSurface` and a `UsdUVTexture` per channel present (base color, normal, occlusion, roughness), bound by one `GeomSubset` per slot |
 | document unit | `metersPerUnit`; nothing authored while the unit is not set |
 | | `upAxis` `Y`, as MeshLab's default view shows the coordinates (decided 2026-11-28; stage 1 wrote `Z`). A Y-up stage read as it is comes back as it was; a Z-up stage read as it is comes back declared Y-up, until a layer records the frame it came from (5.3) |
@@ -296,13 +296,14 @@ bakes every node transform, 3MF every build item and component, E57 merges every
 
 | Format | Layers and matrices | Materials | Rasters | Unit | Use |
 |---|---|---|---|---|---|
-| glTF / GLB | named nodes with transforms | metallic-roughness, as USD | cameras carry a field of view and aspect only; intrinsics and images only through `extras` | meters by definition | the first one after USD: same material work, cross-check of the two exports |
+| glTF / GLB | named nodes with transforms | metallic-roughness, as USD | cameras carry a field of view and aspect only; intrinsics and images only through `extras` | meters by definition | the first one after USD: same material work, cross-check of the two exports. Import as layers implemented 2026-12-01 (a layer per mesh node, with only the materials its faces use); the writer still saves one mesh, so `savesScenes` is false |
 | E57 | one scan per point-cloud layer, with its pose | color only | **yes**: images with pinhole or spherical cameras and their poses | meters | scan projects: point clouds plus calibrated photos; points only, no meshes |
 | 3MF | build items with transforms, named objects | base materials, color groups, textures | no | stated in the file | 3D printing: several parts with their placement |
 
 Considered and not proposed: X3D/VRML and COLLADA (scene graphs, but superseded by glTF and
-inconsistent across tools), FBX (writing needs Autodesk's proprietary SDK; a ufbx-based import
-is possible), OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
+inconsistent across tools), FBX (writing needs Autodesk's proprietary SDK; import through
+ufbx implemented 2026-12-01 in `plugins/io_fbx`, flattened and as layers, on this interface),
+OBJ (named objects but no transforms). Bundler, NVM, COLMAP and Agisoft camera
 files are photo alignments rather than scenes: an import of rasters onto existing layers.
 
 ### 5.5 As implemented (2026-11-28)

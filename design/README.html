@@ -337,7 +337,7 @@ the intent.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="proposals/testing_framework.html"><span class="std std-doc">Testing Framework</span></a></p></td>
-<td><p>Source audit and proposed test organization: trustworthy GPU exit status, execution metadata, a measured file map, and document/view/Python boundary coverage. Not implemented; mapping awaits approval.</p></td>
+<td><p>Hybrid per-plugin/shared test organization, <a class="reference internal" href="proposals/testing_split_map.html"><span class="std std-doc">419-definition split map</span></a>, smoke timings, execution metadata, and document/view/Python boundary coverage. Not implemented; maps await approval.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="proposals/llm_integration.html"><span class="std std-doc">LLM Integration</span></a></p></td>
 <td><p>Option space for driving MeshLab from a model. Not implemented.</p></td>
@@ -346,7 +346,7 @@ the intent.</p>
 <td><p>What a filter works on and produces (<code class="docutils literal notranslate"><span class="pre">Mesh/Triangle</span></code>, <code class="docutils literal notranslate"><span class="pre">Point</span> <span class="pre">Cloud</span></code>, …) as a classification facet beside the category; moved out of Vocabulary. Not implemented.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="proposals/usage_statistics.html"><span class="std std-doc">Usage Statistics</span></a></p></td>
-<td><p>Aggregate usage collection in two channels: an update check that counts installs by version and platform without an identifier, and an opt-in session digest the census lets you reweight. Privacy by construction — no free text, no timestamps, a budgeted fingerprint, country counted unlinked. Not implemented.</p></td>
+<td><p>Aggregate usage collection in two channels: an update check that counts installs by version and platform without an identifier, and an opt-in session digest the census lets you reweight. Privacy by construction — no free text, no timestamps, a budgeted fingerprint, country counted unlinked. The update check that carries the census has landed (see <a class="reference internal" href="release_process.html#how-installs-learn-about-a-release"><span class="std std-ref">Branches and Releases</span></a>); the counting endpoint and the opt-in digest are not implemented.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="proposals/local_usage_model.html"><span class="std std-doc">Local Usage Model</span></a></p></td>
 <td><p>The other half: a local journal of the user’s own actions, never transmitted, and the statistics built on it — search ranked by use, parameter defaults that learn, runtime estimates, next-filter and repeated-pipeline suggestions; the views that show a user their own record (session recap as a script, per-document provenance, comparison against the shipped prior) and four exports, including an air-gapped contribution bundle. Not implemented.</p></td>
@@ -354,8 +354,8 @@ the intent.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="proposals/gaussian_splatting.html"><span class="std std-doc">Gaussian Splatting</span></a></p></td>
 <td><p>Splat loading, rendering and editing. Not implemented; some decisions taken, the renderer plan revised for Open3D 0.20’s MIT splat pipeline, and the core prerequisite (named attributes surviving undo) landed for <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">Point3f</span></code> and <code class="docutils literal notranslate"><span class="pre">int</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/edge_support.html"><span class="std std-doc">Edge Support</span></a></p></td>
-<td><p>Every stage has shipped; open questions only, ready for history. Stages 1-3 shipped 2026-09-16 (in history), stage 4, the polyline colorize, transfer and custom-attribute filters, 2026-11-26, and arc length along a chain, the edge option of Select All/None/Invert and the rubber band’s edge mode 2026-11-27.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/scalar_fields.html"><span class="std std-doc">Named Scalars</span></a></p></td>
+<td><p>Any number of named scalars per vertex, face and edge, one of each kind current and held in <code class="docutils literal notranslate"><span class="pre">Q()</span></code>, so readers and the renderer do not change: the framework names what a filter wrote from a new <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code> manifest field, and today’s named float attributes become the other scalars. Mapping tables for the 49 declared writers, 13 readers, 21 undeclared users and every named attribute; undo, PLY, LAS, E57, USD and Python. Direction and four decisions taken 2026-12-02; all four stages implemented, described in <a class="reference internal" href="data_model.html#named-scalars"><span class="std std-ref">Data Model</span></a>: stage 1 (model, naming step, undo, the three scalar filters, panel rows, histogram); stage 2 (every scalar a filter writes or creates is named: after enum and bool parameters, a <code class="docutils literal notranslate"><span class="pre">name</span></code> parameter, the run for the transfers, the filter itself for the layers it creates); stage 3 (PLY both ways with the current scalar’s name in a header comment and every other numeric property a stored scalar, LAS, E57 and PTX <code class="docutils literal notranslate"><span class="pre">intensity</span></code>, USD primvars by name, Python accessors); stage 4 (expressions read every scalar by name, no name is an expression variable, the three <em>Define Custom … Scalar Attribute</em> filters retired). Integer labels (decision 2) refined 2026-12-03, with their mapping tables, not implemented: float storage, a categorical flag from manifests, loaders and <em>Convert Scalar</em>, refused by default.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="proposals/coral_branch_phenotyping.html"><span class="std std-doc">Coral Branch Phenotyping</span></a></p></td>
 <td><p>Mapping table for porting Yuri Andraccio’s curve-skeleton branch segmentation and measurement plugin (and its three vcglib additions, redone and landed 2026-09-28). Plugin not implemented; awaiting approval; <code class="docutils literal notranslate"><span class="pre">curve</span> <span class="pre">skeleton</span></code> approved, five issues open.</p></td>
@@ -390,6 +390,15 @@ the intent.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="proposals/las_support.html"><span class="std std-doc">LAS/LAZ Support</span></a></p></td>
 <td><p>Reading and writing LAS and LAZ through LASzip (Apache-2.0, no dependencies), and a document origin kept in double precision, subtracted before the float conversion, so georeferenced coordinates survive: measured 2026-11-25, an E57 grid 1 mm apart at UTM coordinates collapses to 4 × 1 distinct positions. Classification and other fields as named attributes, a point budget by default, COPC level of detail later. The document origin is implemented for E57 (2026-11-28); <code class="docutils literal notranslate"><span class="pre">io_las</span></code> reads and writes LAS 1.0–1.4 and LAZ with the point budget, Keep GPS time and one option per field as load options (2026-11-29); extra bytes, the coordinate system’s round trip and COPC are not done.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/environment_lighting.html"><span class="std std-doc">Environment Lighting</span></a></p></td>
+<td><p>Image-based lighting from equirectangular <code class="docutils literal notranslate"><span class="pre">.hdr</span></code> maps, fixed to the scene, and the PBR material replaced by metallic-roughness GGX (decided 2026-11-30): SH irradiance and a pre-filtered cubemap computed once and cached, exposure and tone mapping in the shader, environment backgrounds. Five CC0 maps shipped next to the application; a per-user asset folder (<code class="docutils literal notranslate"><span class="pre">AppDataLocation</span></code>) shared with future features; a download catalogue for Debevec’s light probes, whose copyright allows no redistribution. Stages 1 and 2 implemented 2026-11-30 (asset folders, registry, five shipped maps, environment background; the PBR material lit by the map, with SH irradiance, a pre-filtered cube map and GGX); stage 3 (downloads) not.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/cgal_point_set_processing.html"><span class="std std-doc">CGAL Point Set Processing</span></a></p></td>
+<td><p>Thirteen point-cloud filters from CGAL’s Point Set Processing package in two stages (jet and bilateral smoothing, jet and Voronoi-covariance normals, feature edges, WLOP; then hierarchy and grid simplification, edge-aware refinement, clustering, outliers, Poisson elimination, scanline orientation of LIDAR normals), two in a third (plane structuring, Super4PCS), and a <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code> bound token measured at 0.14 s per million points. Plan, order, the token and upsampling as <code class="docutils literal notranslate"><span class="pre">Refine</span></code> approved 2026-12-03; stage 1 and the token implemented the same day, stage 2 (with <em>Keep scan direction</em> in <code class="docutils literal notranslate"><span class="pre">io_las</span></code>) on 2026-12-04, plane detection and structuring on 2026-12-05; the OpenGR aligners in <code class="docutils literal notranslate"><span class="pre">filter_opengr</span></code> (Super4PCS, 4PCS, then 3PCS, renamed <em>by Congruent Point Sets</em>) on 2026-12-06.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/coarse_alignment_methods.html"><span class="std std-doc">Coarse Alignment Methods</span></a></p></td>
+<td><p>OpenGR’s congruent-set matching (Super4PCS, 4PCS, 3PCS) as the first-pose step of the multi-scan aligners, today FPFH-only: a registry of coarse methods next to <code class="docutils literal notranslate"><span class="pre">AlignmentLayers</span></code>, listed through an <code class="docutils literal notranslate"><span class="pre">&#64;coarseAligners</span></code> enum source, recommended over a direct Open3D-to-OpenGR call. Proposed 2026-12-06.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -404,80 +413,86 @@ the intent.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="history/filter_classification.html"><span class="std std-doc">Filter Classification</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/bas_relief.html"><span class="std std-doc">Bas-Relief from a 3D View</span></a></p></td>
+<td><p>The four implemented filters, fitted camera and depth sampling, shared clipping, and multigrid integration. Completed 2026-12-04.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/filter_classification.html"><span class="std std-doc">Filter Classification</span></a></p></td>
 <td><p>The 2026-07-29 pass-1 migration of 272 filters.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/filter_names.html"><span class="std std-doc">Filter Names</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/filter_names.html"><span class="std std-doc">Filter Names</span></a></p></td>
 <td><p>The pass-1 renaming rounds, verb by verb, with the rulings made along the way.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/category_migration.html"><span class="std std-doc">Category Migration</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/category_migration.html"><span class="std std-doc">Category Migration</span></a></p></td>
 <td><p>The 32 old <code class="docutils literal notranslate"><span class="pre">menuPath</span></code> values mapped onto the category ontology, and the search change that made dropping category prefixes safe.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/plugin_reorganization.html"><span class="std std-doc">Plugin Reorganization</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/plugin_reorganization.html"><span class="std std-doc">Plugin Reorganization</span></a></p></td>
 <td><p>The 2026-08 plan to fold the filter plugins into user-facing families, with its mapping table and rulings; not carried out.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/pass2_identifier_map.html"><span class="std std-doc">Pass 2 Identifier Map</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/pass2_identifier_map.html"><span class="std std-doc">Pass 2 Identifier Map</span></a></p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">id</span></code> / <code class="docutils literal notranslate"><span class="pre">pythonName</span></code> mapping applied 2026-09-03.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/repository_rename.html"><span class="std std-doc">Repository Rename</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/repository_rename.html"><span class="std std-doc">Repository Rename</span></a></p></td>
 <td><p>The QMeshLab → meshlab2 rename, six surfaces in five phases, applied 2026-09-13.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/layer_naming.html"><span class="std std-doc">Layer Naming</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/layer_naming.html"><span class="std std-doc">Layer Naming</span></a></p></td>
 <td><p>The 87 layer-creating filters, measured before and after, applied 2026-09-19.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/geogram_port.html"><span class="std std-doc">Geogram Port</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/geogram_port.html"><span class="std std-doc">Geogram Port</span></a></p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">filter_geogram</span></code> plugin: four phases, eight rulings and four measured corrections, completed 2026-09-20; the one deferred item, the OpenSCAD compiler, was dropped 2026-11-26.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/openscad_csg.html"><span class="std std-doc">OpenSCAD CSG</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/openscad_csg.html"><span class="std std-doc">OpenSCAD CSG</span></a></p></td>
 <td><p>One filter that would have exposed geogram’s OpenSCAD-subset compiler to build a mesh from a script. Split out of the geogram port, then dropped 2026-11-26 as not useful enough; never implemented.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/clipping_plane.html"><span class="std std-doc">Clipping Plane</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/clipping_plane.html"><span class="std std-doc">Clipping Plane</span></a></p></td>
 <td><p>Replacing the near-plane cutting trick with a real plane in the shaders: the OpenGL 3.2 floor and the measurements behind it, applied 2026-09-24.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/selection_scope_audit.html"><span class="std std-doc">Selection Scope Audit</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/selection_scope_audit.html"><span class="std std-doc">Selection Scope Audit</span></a></p></td>
 <td><p>The 50 filters that honour a selection, measured, and their migration to one framework <code class="docutils literal notranslate"><span class="pre">selectedOnly</span></code> with a single contract; eleven defects fixed, applied 2026-09-28.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/transform_result_audit.html"><span class="std std-doc">Transform Result Audit</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/transform_result_audit.html"><span class="std std-doc">Transform Result Audit</span></a></p></td>
 <td><p>The 20 filters that write a layer matrix, and the migration of nine Freeze Matrix toggles and five alignments to one framework <em>Assign matrix</em> / <em>Bake positions</em> choice; the ignored <code class="docutils literal notranslate"><span class="pre">compose</span></code> and the camera filters’ double move fixed, applied 2026-09-29.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/citations_to_references.html"><span class="std std-doc">Citations to References</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/citations_to_references.html"><span class="std std-doc">Citations to References</span></a></p></td>
 <td><p>The 31 descriptions that typed their papers out, moved to the manifests’ <code class="docutils literal notranslate"><span class="pre">references</span></code> with Crossref evidence; three citations corrected, applied 2026-10-30.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/project_persistence.html"><span class="std std-doc">Project Persistence</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/project_persistence.html"><span class="std std-doc">Project Persistence</span></a></p></td>
 <td><p>How the user’s work reaches the disk: a stored state for layers, textures and planes kept outside undo and shown as one mark in the layer panel; texture filters that write no file; Save Texture and Rename Texture; project save by stored state under unique names; the document folder. The 39-row mapping table and eleven decisions, applied 2026-10-31 in five stages.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/two_layer_filters.html"><span class="std std-doc">Two-Layer Filters</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/two_layer_filters.html"><span class="std std-doc">Two-Layer Filters</span></a></p></td>
 <td><p>The rule that a filter reading two layers and changing one changes the current layer: the 25 filters measured, the 15 migrated (five had written the other layer), <em>Transfer Texture from Another Layer</em> split out, five aligner and transfer renames, and <code class="docutils literal notranslate"><span class="pre">selectionScopeMesh</span></code> removed. Applied 2026-11-01 in three stages.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/face_scalar_from_rasters.html"><span class="std std-doc">Face Scalar from Rasters</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/face_scalar_from_rasters.html"><span class="std std-doc">Face Scalar from Rasters</span></a></p></td>
 <td><p>Turning <em>Compute Face Scalar from Raster Coverage</em> into a measure of how well a photo set covers each face: count, best resolution in pixels per unit, best angle; the majority-of-three-interior-points visibility rule; the 8-row mapping table, and the measured sensitivity of the absolute depth tolerance. Applied 2026-11-01.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/raster_alignment.html"><span class="std std-doc">Raster Alignment</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/raster_alignment.html"><span class="std std-doc">Raster Alignment</span></a></p></td>
 <td><p>Stage 3 of the lens model: old MeshLab’s three alignment plugins (10,846 lines, a 9-row table) replaced by about 1,700 lines with their comments, carried out in four stages: point correspondences with <code class="docutils literal notranslate"><span class="pre">vcg::ShotResection</span></code>, the drag-to-pair tool in the raster view, mutual information on a CPU rendering, and Dellepiane and Scopigno’s global refinement, ported from the paper where it and the old code disagree. The measurements behind each stage, the false maximum of the normal map on a real scan, and the nine decisions. Applied 2026-11-03.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/texture_consolidation.html"><span class="std std-doc">Texture Consolidation</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/texture_consolidation.html"><span class="std std-doc">Texture Consolidation</span></a></p></td>
 <td><p>Liu, Wang, Kim and Kazhdan’s registration-and-stitching texture builder as a second <em>Transfer Color from Visible Rasters to Texture</em>, run as three helper programs from a recursive submodule on four forks. The measured upstream, the camera conversion and its test, two out-of-bounds reads and an uninitialized read that had corrupted every texture, the scheduling fixes that made the pipeline repeatable, the stitcher’s compile cost cut from 151 s to 57 s, and the move of the Linux build to Ubuntu 24.04. Completed 2026-11-07; what is still open, the upstream pull requests among it, is in <code class="docutils literal notranslate"><span class="pre">plugins/filter_texture_consolidation/UPSTREAM.md</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/documentation_reorganization.html"><span class="std std-doc">Documentation Reorganization</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/documentation_reorganization.html"><span class="std std-doc">Documentation Reorganization</span></a></p></td>
 <td><p>The 139-section mapping table that gave each reference document one audience: UI behaviour to User Interface, third-party policy to its own document, finished migrations here, unbuilt designs to proposals, duplicates merged. Moves and trims applied 2026-11-15.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/pymeshlab_merge.html"><span class="std std-doc">Folding the pymeshlab2 Wheel</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/pymeshlab_merge.html"><span class="std std-doc">Folding the pymeshlab2 Wheel</span></a></p></td>
 <td><p>Retiring the separate <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> repository and building the wheel here: the 23-file mapping table, the in-app facade renamed from <code class="docutils literal notranslate"><span class="pre">pymeshlab</span></code> to <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code>, vcpkg’s <code class="docutils literal notranslate"><span class="pre">python3</span></code> port hijacking <code class="docutils literal notranslate"><span class="pre">find_package(Python)</span></code>, and the wheels joining <code class="docutils literal notranslate"><span class="pre">release.yml</span></code>. Completed 2026-11-22 with the <code class="docutils literal notranslate"><span class="pre">2026.11</span></code> release; the old repository is archived.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/filter_search.html"><span class="std std-doc">Filter Search</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/filter_search.html"><span class="std std-doc">Filter Search</span></a></p></td>
 <td><p>The proposal behind word-start matching, one-way search aliases and five-level ranking, implemented 2026-10-30: the old search measured, the first alias table and the 24 reference queries. How it works now is in User Interface.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/orthographic_camera.html"><span class="std std-doc">Orthographic Camera</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/orthographic_camera.html"><span class="std std-doc">Orthographic Camera</span></a></p></td>
 <td><p>The orthographic projection for the view and every camera consumer, in five stages (2026-10): the visible-height invariant, the 45-row mapping table, and the vcglib <code class="docutils literal notranslate"><span class="pre">GetMatrix</span></code> and <code class="docutils literal notranslate"><span class="pre">GetFrustum</span></code> fixes with their measurements. How it works now is in Rendering.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/camera_lens_model.html"><span class="std std-doc">Camera Lens Model</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/camera_lens_model.html"><span class="std std-doc">Camera Lens Model</span></a></p></td>
 <td><p>Lens distortion behind a hard boundary, implemented 2026-11-02: vcglib’s old radial model and old MeshLab audited and removed (a 14-row table), the Brown-Conrady lens on rasters (an 11-row table), and native COLMAP import. How it works now is in Data Model.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="history/local_flattening.html"><span class="std std-doc">Local Flattening</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="history/local_flattening.html"><span class="std std-doc">Local Flattening</span></a></p></td>
 <td><p>Pietroni et al.’s local flattening operator, steps 1 to 5, implemented 2026-11-15 to 17: why its equation 1 needs a conformal energy, the decisions, the <code class="docutils literal notranslate"><span class="pre">PoissonSolver</span></code> clean-up and the measurements on cylinders and scans. The rules are in vcglib’s <code class="docutils literal notranslate"><span class="pre">local_flattening.h</span></code> and the filter’s description.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="history/edge_support.html"><span class="std std-doc">Edge Support, Stages 1-3</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="history/edge_support.html"><span class="std std-doc">Edge Support, Stages 1-3</span></a></p></td>
 <td><p>The proposal as it stood when stages 1-3 shipped (2026-09-16): per-edge colour and scalar, the edge expression and colorize filters, selected edges in the overlay, stamped isocontour levels.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="history/edge_support_completion.html"><span class="std std-doc">Edge Support, Stage 4 and Edge Selection</span></a></p></td>
+<td><p>The rest of the proposal, closed 2026-12-01: the polyline colorize, transfer and custom-attribute filters (2026-11-26), arc length along a chain, the edge option of the set-operation filters, the rubber band’s edge mode limited to polylines, <em>Remove Selected Edges</em> and <em>Touching</em> (2026-11-27 to 28), and the questions left open.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="history/open3d_scan_processing.html"><span class="std std-doc">Open3D Scan Processing, Phases 0-2</span></a></p></td>
 <td><p>The proposal behind <code class="docutils literal notranslate"><span class="pre">filter_open3d</span></code> (2026-10-14 to 10-30): the VTK build route rejected, the 116-file vendored subset and its three cuts, and the measurements behind the registration filters’ choices (FGR’s orientation limit, sequential chaining, restart, <code class="docutils literal notranslate"><span class="pre">absperc</span></code> lengths).</p></td>

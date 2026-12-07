@@ -2,9 +2,12 @@
 #include "textureassociationutils.h"
 #include "layerwidget.h"
 #include "document.h"
+#include "meshscalars.h"
 #include "preferences.h"
 #include <wrap/io_trimesh/io_mask.h>
 #include <vcg/complex/allocate.h>
+#include <vcg/complex/algorithms/clean.h>
+#include <vcg/complex/algorithms/update/selection.h>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -46,6 +49,8 @@
 #include <QStyleOptionViewItem>
 #include <QToolButton>
 #include <QToolTip>
+#include <set>
+#include <typeindex>
 #include <functional>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -63,25 +68,29 @@ constexpr int kRoleRasterIndex = Qt::UserRole + 3;
 constexpr int kRoleRasterId = Qt::UserRole + 4;
 constexpr int kRolePlaneIndex = Qt::UserRole + 5;
 constexpr int kRoleTextureIndex = Qt::UserRole + 6;
+// A scalar row: its MeshScalars::Element, and its name.
+constexpr int kRoleScalarElement = Qt::UserRole + 7;
+constexpr int kRoleScalarName = Qt::UserRole + 8;
 const QKeySequence kDuplicateLayerShortcut(Qt::CTRL | Qt::Key_D);
 constexpr int kLayerKindMesh = 1;
 constexpr int kLayerKindRaster = 2;
 
+// The custom attributes that are not scalars: float ones are, and have rows of their own.
 struct MeshCustomAttributeInfo {
-    QStringList vertexScalars;
+    QStringList vertexInts;
     QStringList vertexColors;
     QStringList vertexPoints;
-    QStringList faceScalars;
+    QStringList faceInts;
     QStringList faceColors;
     QStringList facePoints;
 
     int vertexCount() const
     {
-        return vertexScalars.size() + vertexColors.size() + vertexPoints.size();
+        return vertexInts.size() + vertexColors.size() + vertexPoints.size();
     }
     int faceCount() const
     {
-        return faceScalars.size() + faceColors.size() + facePoints.size();
+        return faceInts.size() + faceColors.size() + facePoints.size();
     }
 };
 
@@ -288,61 +297,40 @@ private:
     mutable QHash<QString, QPixmap> m_checkPixmaps;
 };
 
+// By the type recorded at creation: VCGLib's own lookup matches by size, so a float, an int
+// and a color would all pass for one another.
 template<typename T>
-QStringList collectPerVertexAttributeNames(VCGMesh &mesh)
+QStringList attributeNamesOfType(const std::set<vcg::PointerToAttribute> &attributes)
 {
-    std::vector<std::string> names;
-    vcg::tri::Allocator<VCGMesh>::GetAllPerVertexAttribute<T>(mesh, names);
     QStringList out;
-    out.reserve(int(names.size()));
-    for (const std::string &name : names) {
-        if (name.empty())
-            continue;
-        out.push_back(QString::fromStdString(name));
+    for (const vcg::PointerToAttribute &a : attributes) {
+        if (!a._name.empty() && a._type == std::type_index(typeid(T)))
+            out.push_back(QString::fromStdString(a._name));
     }
-    out.removeDuplicates();
-    out.sort(Qt::CaseInsensitive);
-    return out;
-}
-
-template<typename T>
-QStringList collectPerFaceAttributeNames(VCGMesh &mesh)
-{
-    std::vector<std::string> names;
-    vcg::tri::Allocator<VCGMesh>::GetAllPerFaceAttribute<T>(mesh, names);
-    QStringList out;
-    out.reserve(int(names.size()));
-    for (const std::string &name : names) {
-        if (name.empty())
-            continue;
-        out.push_back(QString::fromStdString(name));
-    }
-    out.removeDuplicates();
     out.sort(Qt::CaseInsensitive);
     return out;
 }
 
 MeshCustomAttributeInfo collectCustomAttributes(const VCGMesh &mesh)
 {
-    VCGMesh &mutableMesh = const_cast<VCGMesh &>(mesh);
     MeshCustomAttributeInfo attrs;
-    attrs.vertexScalars = collectPerVertexAttributeNames<float>(mutableMesh);
-    attrs.vertexColors = collectPerVertexAttributeNames<vcg::Color4b>(mutableMesh);
-    attrs.vertexPoints = collectPerVertexAttributeNames<vcg::Point3f>(mutableMesh);
-    attrs.faceScalars = collectPerFaceAttributeNames<float>(mutableMesh);
-    attrs.faceColors = collectPerFaceAttributeNames<vcg::Color4b>(mutableMesh);
-    attrs.facePoints = collectPerFaceAttributeNames<vcg::Point3f>(mutableMesh);
+    attrs.vertexInts = attributeNamesOfType<int>(mesh.vert_attr);
+    attrs.vertexColors = attributeNamesOfType<vcg::Color4b>(mesh.vert_attr);
+    attrs.vertexPoints = attributeNamesOfType<vcg::Point3f>(mesh.vert_attr);
+    attrs.faceInts = attributeNamesOfType<int>(mesh.face_attr);
+    attrs.faceColors = attributeNamesOfType<vcg::Color4b>(mesh.face_attr);
+    attrs.facePoints = attributeNamesOfType<vcg::Point3f>(mesh.face_attr);
     return attrs;
 }
 
 QString ownerAttributeSummary(
-    const QStringList &scalars,
+    const QStringList &ints,
     const QStringList &colors,
     const QStringList &points)
 {
     QStringList parts;
-    if (!scalars.isEmpty())
-        parts << QObject::tr("S[%1]").arg(scalars.join(QStringLiteral(", ")));
+    if (!ints.isEmpty())
+        parts << QObject::tr("I[%1]").arg(ints.join(QStringLiteral(", ")));
     if (!colors.isEmpty())
         parts << QObject::tr("C[%1]").arg(colors.join(QStringLiteral(", ")));
     if (!points.isEmpty())
@@ -352,14 +340,14 @@ QString ownerAttributeSummary(
 
 QString ownerAttributeTooltip(
     const QString &ownerLabel,
-    const QStringList &scalars,
+    const QStringList &ints,
     const QStringList &colors,
     const QStringList &points)
 {
     QStringList lines;
     lines << QObject::tr("%1 custom attributes:").arg(ownerLabel);
-    if (!scalars.isEmpty())
-        lines << QObject::tr("  Scalar: %1").arg(scalars.join(QStringLiteral(", ")));
+    if (!ints.isEmpty())
+        lines << QObject::tr("  Integer: %1").arg(ints.join(QStringLiteral(", ")));
     if (!colors.isEmpty())
         lines << QObject::tr("  Color: %1").arg(colors.join(QStringLiteral(", ")));
     if (!points.isEmpty())
@@ -387,14 +375,13 @@ int selectedEdgeCount(const VCGMesh &mesh)
     return count;
 }
 
-int selectedFaceCount(const VCGMesh &mesh)
+// In polygons on a polygon mesh, as its face count is (displayedFaceCount): the framework keeps
+// a selection there to whole polygons.
+int selectedFaceCount(const Document::MeshEntry &entry)
 {
-    int count = 0;
-    for (const auto &f : mesh.face) {
-        if (!f.IsD() && f.IsS())
-            ++count;
-    }
-    return count;
+    if (entry.polygonFaceCount >= 0)
+        return vcg::tri::Clean<VCGMesh>::CountBitLargePolygons(entry.mesh, true);
+    return int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(entry.mesh));
 }
 
 // A count, or nothing for zero: used where a zero would only be noise.
@@ -565,7 +552,7 @@ QString meshDataTooltip(const Document::MeshEntry &entry, int faceCount)
     QStringList selected{ QObject::tr("V=%1").arg(selectedVertexCount(entry.mesh)) };
     if (faceCount > 0) {
         counts << QObject::tr("F=%1%2").arg(faceCount).arg(triangleDetail);
-        selected << QObject::tr("F=%1").arg(selectedFaceCount(entry.mesh));
+        selected << QObject::tr("F=%1").arg(selectedFaceCount(entry));
     }
     if (entry.mesh.EN() > 0) {
         counts << QObject::tr("E=%1").arg(entry.mesh.EN());
@@ -577,11 +564,11 @@ QString meshDataTooltip(const Document::MeshEntry &entry, int faceCount)
         lines << QObject::tr("Transform: %1").arg(meshTransformSummary(entry.transform));
     if (attrs.vertexCount() > 0) {
         lines << QObject::tr("Vertex custom attributes: %1")
-                     .arg(ownerAttributeSummary(attrs.vertexScalars, attrs.vertexColors, attrs.vertexPoints));
+                     .arg(ownerAttributeSummary(attrs.vertexInts, attrs.vertexColors, attrs.vertexPoints));
     }
     if (attrs.faceCount() > 0) {
         lines << QObject::tr("Face custom attributes: %1")
-                     .arg(ownerAttributeSummary(attrs.faceScalars, attrs.faceColors, attrs.facePoints));
+                     .arg(ownerAttributeSummary(attrs.faceInts, attrs.faceColors, attrs.facePoints));
     }
     if (!entry.pluginData.empty()) {
         lines << QObject::tr("Plugin data:");
@@ -1396,6 +1383,8 @@ LayerWidget::LayerWidget(Document *doc, QWidget *parent)
     connect(m_meshTree, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *item) {
         if (item && item->data(0, kRoleTextureIndex).isValid())
             editTextureName(item);
+        else if (item && item->data(0, kRoleScalarName).isValid())
+            requestScalarFilterRun(scalarRowRef(item), QStringLiteral("set_current_scalar"));
     });
     connect(m_meshTree, &QTreeWidget::currentItemChanged, this, &LayerWidget::onTreeCurrentItemChanged);
 
@@ -1620,7 +1609,7 @@ void LayerWidget::refreshSelectionCounts(int meshIndex)
             else if (row->text(1) == tr("Edge"))
                 row->setText(2, countOrBlank(selectedEdgeCount(entry.mesh)));
             else if (row->text(1) == tr("Face"))
-                row->setText(2, countOrBlank(selectedFaceCount(entry.mesh)));
+                row->setText(2, countOrBlank(selectedFaceCount(entry)));
         }
     }
     if (QTableWidgetItem *name = m_meshTable->item(meshIndex, 1))
@@ -2050,7 +2039,7 @@ void LayerWidget::rebuildTree()
             const QString faceCountText = locale.toString(static_cast<qlonglong>(faceCount));
             const QString selectedVertText = countOrBlank(selectedVertexCount(entry.mesh));
             const QString selectedEdgeText = countOrBlank(selectedEdgeCount(entry.mesh));
-            const QString selectedFaceText = countOrBlank(selectedFaceCount(entry.mesh));
+            const QString selectedFaceText = countOrBlank(selectedFaceCount(entry));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(vertCountText));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(edgeCountText));
             maxCountTextWidth = std::max(maxCountTextWidth, fm.horizontalAdvance(faceCountText));
@@ -2082,11 +2071,11 @@ void LayerWidget::rebuildTree()
 
             if (attrs.vertexCount() > 0) {
                 auto *vAttrItem = new QTreeWidgetItem(
-                    {QString(), tr("VAttr"), ownerAttributeSummary(attrs.vertexScalars, attrs.vertexColors, attrs.vertexPoints)});
+                    {QString(), tr("VAttr"), ownerAttributeSummary(attrs.vertexInts, attrs.vertexColors, attrs.vertexPoints)});
                 vAttrItem->setFlags(vAttrItem->flags() & ~Qt::ItemIsSelectable);
                 const QString tip = ownerAttributeTooltip(
                     tr("Vertex"),
-                    attrs.vertexScalars,
+                    attrs.vertexInts,
                     attrs.vertexColors,
                     attrs.vertexPoints);
                 vAttrItem->setToolTip(0, tip);
@@ -2097,17 +2086,44 @@ void LayerWidget::rebuildTree()
 
             if (attrs.faceCount() > 0) {
                 auto *fAttrItem = new QTreeWidgetItem(
-                    {QString(), tr("FAttr"), ownerAttributeSummary(attrs.faceScalars, attrs.faceColors, attrs.facePoints)});
+                    {QString(), tr("FAttr"), ownerAttributeSummary(attrs.faceInts, attrs.faceColors, attrs.facePoints)});
                 fAttrItem->setFlags(fAttrItem->flags() & ~Qt::ItemIsSelectable);
                 const QString tip = ownerAttributeTooltip(
                     tr("Face"),
-                    attrs.faceScalars,
+                    attrs.faceInts,
                     attrs.faceColors,
                     attrs.facePoints);
                 fAttrItem->setToolTip(0, tip);
                 fAttrItem->setToolTip(1, tip);
                 fAttrItem->setToolTip(2, tip);
                 item->addChild(fAttrItem);
+            }
+
+            // A row per named scalar, the current one of each element first; double-clicking
+            // another runs Set Current Scalar, the context menu renames and removes.
+            for (const MeshScalars::Element element : MeshScalars::kElements) {
+                const QStringList names = MeshScalars::names(entry, element);
+                const QString current = MeshScalars::currentName(entry, element);
+                const QString label = element == MeshScalars::Element::Face ? tr("FScalar")
+                                    : element == MeshScalars::Element::Edge ? tr("EScalar")
+                                                                            : tr("VScalar");
+                const QString kind = MeshScalars::elementLabel(element);
+                for (const QString &name : names) {
+                    const bool isCurrent = name == current;
+                    auto *sItem = new QTreeWidgetItem(
+                        {QString(), label, isCurrent && names.size() > 1 ? tr("%1 (current)").arg(name) : name});
+                    sItem->setFlags(sItem->flags() & ~Qt::ItemIsSelectable);
+                    sItem->setData(0, kRoleScalarElement, int(element));
+                    sItem->setData(0, kRoleScalarName, name);
+                    const QString tip = isCurrent
+                        ? tr("The current %1 scalar: the one filters, the color map and the histogram read.\n"
+                             "Right-click to rename or remove it.").arg(kind)
+                        : tr("A %1 scalar that is not current.\n"
+                             "Double-click to make it current; right-click to rename or remove it.").arg(kind);
+                    for (int column = 0; column < 3; ++column)
+                        sItem->setToolTip(column, tip);
+                    item->addChild(sItem);
+                }
             }
 
             if (!isIdentityTransform(entry.transform)) {
@@ -2565,6 +2581,26 @@ void LayerWidget::requestFilterRun(const QString &filterId, const QVariantMap &p
     scheduleRebuild(); // no such filter in this build: put the old name back
 }
 
+LayerWidget::ScalarRowRef LayerWidget::scalarRowRef(QTreeWidgetItem *scalarItem)
+{
+    const LayerItemRef ref = layerRefForItem(scalarItem);
+    return { ref.kind == LayerItemKind::Mesh ? ref.index : -1,
+             scalarItem->data(0, kRoleScalarElement).toInt(),
+             scalarItem->data(0, kRoleScalarName).toString() };
+}
+
+void LayerWidget::requestScalarFilterRun(const ScalarRowRef &scalar, const QString &filterId,
+                                         QVariantMap parameters)
+{
+    if (scalar.meshIndex < 0 || scalar.meshIndex >= m_doc->meshCount())
+        return;
+    // The scalar filters act on the current layer.
+    m_doc->setCurrentMeshIndex(scalar.meshIndex);
+    parameters.insert(QStringLiteral("element"), MeshScalars::elementKey(MeshScalars::Element(scalar.element)));
+    parameters.insert(QStringLiteral("name"), scalar.name);
+    requestFilterRun(filterId, parameters);
+}
+
 void LayerWidget::renameLayer(LayerItemRef ref, const QString &typedName)
 {
     const QString newName = typedName.trimmed();
@@ -2858,6 +2894,36 @@ void LayerWidget::contextMenuEvent(QContextMenuEvent *event)
             menu.exec(event->globalPos());
             return;
         }
+    }
+
+    // Right-click on a scalar row
+    if (itemUnderCursor && itemUnderCursor->parent() && itemUnderCursor->data(0, kRoleScalarName).isValid()) {
+        const ScalarRowRef scalar = scalarRowRef(itemUnderCursor);
+        const bool isCurrent = scalar.meshIndex >= 0 && scalar.meshIndex < m_doc->meshCount()
+            && scalar.name == MeshScalars::currentName(m_doc->mesh(scalar.meshIndex),
+                                                       MeshScalars::Element(scalar.element));
+        QMenu menu(this);
+        QAction *currentAction = menu.addAction(tr("Set as Current Scalar"));
+        currentAction->setEnabled(!isCurrent);
+        connect(currentAction, &QAction::triggered, this, [this, scalar] {
+            requestScalarFilterRun(scalar, QStringLiteral("set_current_scalar"));
+        });
+        QAction *renameAction = menu.addAction(tr("Rename..."));
+        connect(renameAction, &QAction::triggered, this, [this, scalar] {
+            bool ok = false;
+            const QString newName = QInputDialog::getText(
+                this, tr("Rename Scalar"), tr("New name (letters, digits and underscores):"),
+                QLineEdit::Normal, scalar.name, &ok).trimmed();
+            if (ok && !newName.isEmpty() && newName != scalar.name)
+                requestScalarFilterRun(scalar, QStringLiteral("rename_scalar"), { { QStringLiteral("newName"), newName } });
+        });
+        menu.addSeparator();
+        QAction *removeAction = menu.addAction(tr("Remove"));
+        connect(removeAction, &QAction::triggered, this, [this, scalar] {
+            requestScalarFilterRun(scalar, QStringLiteral("remove_scalar"));
+        });
+        menu.exec(event->globalPos());
+        return;
     }
 
     // Right-click on a plane child item

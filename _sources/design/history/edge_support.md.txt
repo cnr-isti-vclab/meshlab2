@@ -2,9 +2,9 @@
 > stood when stages 1-3 had shipped (2026-09-16): per-edge colour and scalar on
 > `VCGEdge`, the four edge expression and colorize filters, the `EdgeColor`
 > visualization hint, PLY edge scalars (`IOM_EDGEQUALITY`), selected edges in the
-> selection overlay, and isocontour levels stamped on their edges. What remains —
-> the other colorize filters and interactive edge selection — is in
-> [proposals/edge_support.md](../proposals/edge_support.md). The rules for what
+> selection overlay, and isocontour levels stamped on their edges. What remained —
+> the other colorize filters and interactive edge selection — shipped by
+> 2026-11-28 and is recorded in [edge_support_completion.md](edge_support_completion.md). The rules for what
 > shipped live in [Data Model](../data_model.md) (`VCGEdge`, PLY edge colour and
 > scalar), [Rendering](../rendering.md) (edge colour sources, the selection
 > overlay), [Adding a Filter](../adding_a_filter.md) (`requireEdgeQuality`) and

@@ -1,0 +1,1750 @@
+{
+  "pluginId": "meshlab2.filter.cgal",
+  "references": [
+    {
+      "id": "schnabel2007efficient",
+      "type": "article-journal",
+      "title": "Efficient RANSAC for Point-Cloud Shape Detection",
+      "author": [
+        { "family": "Schnabel", "given": "Ruwen" },
+        { "family": "Wahl", "given": "Roland" },
+        { "family": "Klein", "given": "Reinhard" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "26",
+      "issue": "2",
+      "page": "214-226",
+      "issued": { "date-parts": [[2007]] },
+      "DOI": "10.1111/j.1467-8659.2007.01016.x"
+    },
+    {
+      "id": "lafarge2013surface",
+      "type": "article-journal",
+      "title": "Surface Reconstruction through Point Set Structuring",
+      "author": [
+        { "family": "Lafarge", "given": "Florent" },
+        { "family": "Alliez", "given": "Pierre" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "32",
+      "issue": "2",
+      "page": "225-234",
+      "issued": { "date-parts": [[2013]] },
+      "DOI": "10.1111/cgf.12042"
+    },
+    {
+      "id": "pauly2002efficient",
+      "type": "paper-conference",
+      "title": "Efficient simplification of point-sampled surfaces",
+      "author": [
+        { "family": "Pauly", "given": "Mark" },
+        { "family": "Gross", "given": "Markus" },
+        { "family": "Kobbelt", "given": "Leif P." }
+      ],
+      "container-title": "IEEE Visualization 2002",
+      "page": "163-170",
+      "issued": { "date-parts": [[2002]] },
+      "DOI": "10.1109/VISUAL.2002.1183771"
+    },
+    {
+      "id": "yuksel2015sample",
+      "type": "article-journal",
+      "title": "Sample Elimination for Generating Poisson Disk Sample Sets",
+      "author": [
+        { "family": "Yuksel", "given": "Cem" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "34",
+      "issue": "2",
+      "page": "25-32",
+      "issued": { "date-parts": [[2015]] },
+      "DOI": "10.1111/cgf.12538"
+    },
+    {
+      "id": "cazals2005jets",
+      "type": "article-journal",
+      "title": "Estimating differential quantities using polynomial fitting of osculating jets",
+      "author": [
+        { "family": "Cazals", "given": "Frédéric" },
+        { "family": "Pouget", "given": "Marc" }
+      ],
+      "container-title": "Computer Aided Geometric Design",
+      "volume": "22",
+      "issue": "2",
+      "page": "121-146",
+      "issued": { "date-parts": [[2005]] },
+      "DOI": "10.1016/j.cagd.2004.09.004"
+    },
+    {
+      "id": "merigot2011voronoi",
+      "type": "article-journal",
+      "title": "Voronoi-based curvature and feature estimation from point clouds",
+      "author": [
+        { "family": "Mérigot", "given": "Quentin" },
+        { "family": "Ovsjanikov", "given": "Maks" },
+        { "family": "Guibas", "given": "Leonidas J." }
+      ],
+      "container-title": "IEEE Transactions on Visualization and Computer Graphics",
+      "volume": "17",
+      "issue": "6",
+      "page": "743-756",
+      "issued": { "date-parts": [[2011]] },
+      "DOI": "10.1109/TVCG.2010.261"
+    },
+    {
+      "id": "huang2009consolidation",
+      "type": "article-journal",
+      "title": "Consolidation of unorganized point clouds for surface reconstruction",
+      "author": [
+        { "family": "Huang", "given": "Hui" },
+        { "family": "Li", "given": "Dan" },
+        { "family": "Zhang", "given": "Hao" },
+        { "family": "Ascher", "given": "Uri" },
+        { "family": "Cohen-Or", "given": "Daniel" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "28",
+      "issue": "5",
+      "issued": { "date-parts": [[2009]] },
+      "DOI": "10.1145/1618452.1618522"
+    },
+    {
+      "id": "huang2013edge",
+      "type": "article-journal",
+      "title": "Edge-aware point set resampling",
+      "author": [
+        { "family": "Huang", "given": "Hui" },
+        { "family": "Wu", "given": "Shihao" },
+        { "family": "Gong", "given": "Minglun" },
+        { "family": "Cohen-Or", "given": "Daniel" },
+        { "family": "Ascher", "given": "Uri" },
+        { "family": "Zhang", "given": "Hao (Richard)" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "32",
+      "issue": "1",
+      "issued": { "date-parts": [[2013]] },
+      "DOI": "10.1145/2421636.2421645"
+    },
+    {
+      "id": "portaneri2022alpha",
+      "type": "article-journal",
+      "title": "Alpha wrapping with an offset",
+      "author": [
+        { "family": "Portaneri", "given": "Cédric" },
+        { "family": "Rouxel-Labbé", "given": "Mael" },
+        { "family": "Hemmer", "given": "Michael" },
+        { "family": "Cohen-Steiner", "given": "David" },
+        { "family": "Alliez", "given": "Pierre" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "41",
+      "issue": "4",
+      "page": "1-22",
+      "issued": { "date-parts": [[2022]] },
+      "DOI": "10.1145/3528223.3530152"
+    },
+    {
+      "id": "edelsbrunner1994alpha",
+      "type": "article-journal",
+      "title": "Three-dimensional alpha shapes",
+      "author": [
+        { "family": "Edelsbrunner", "given": "Herbert" },
+        { "family": "Mücke", "given": "Ernst P." }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "13",
+      "issue": "1",
+      "page": "43-72",
+      "issued": { "date-parts": [[1994]] },
+      "DOI": "10.1145/174462.156635"
+    },
+    {
+      "id": "amenta1999voronoi",
+      "type": "article-journal",
+      "title": "Surface Reconstruction by Voronoi Filtering",
+      "author": [
+        { "family": "Amenta", "given": "N." },
+        { "family": "Bern", "given": "M." }
+      ],
+      "container-title": "Discrete & Computational Geometry",
+      "volume": "22",
+      "issue": "4",
+      "page": "481-504",
+      "issued": { "date-parts": [[1999]] },
+      "DOI": "10.1007/PL00009475"
+    },
+    {
+      "id": "digne2011scale",
+      "type": "article-journal",
+      "title": "Scale Space Meshing of Raw Data Point Sets",
+      "author": [
+        { "family": "Digne", "given": "Julie" },
+        { "family": "Morel", "given": "Jean-Michel" },
+        { "family": "Souzani", "given": "Charyar-Mehdi" },
+        { "family": "Lartigue", "given": "Claire" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "30",
+      "issue": "6",
+      "page": "1630-1642",
+      "issued": { "date-parts": [[2011]] },
+      "DOI": "10.1111/j.1467-8659.2011.01848.x"
+    },
+    {
+      "id": "cohensteiner2004greedy",
+      "type": "article-journal",
+      "title": "A greedy Delaunay-based surface reconstruction algorithm",
+      "author": [
+        { "family": "Cohen-Steiner", "given": "David" },
+        { "family": "Da", "given": "Frank" }
+      ],
+      "container-title": "The Visual Computer",
+      "volume": "20",
+      "issue": "1",
+      "page": "4-16",
+      "issued": { "date-parts": [[2004]] },
+      "DOI": "10.1007/s00371-003-0217-z"
+    },
+    {
+      "id": "hoppe1992surface",
+      "type": "paper-conference",
+      "title": "Surface reconstruction from unorganized points",
+      "author": [
+        { "family": "Hoppe", "given": "Hugues" },
+        { "family": "DeRose", "given": "Tony" },
+        { "family": "Duchamp", "given": "Tom" },
+        { "family": "McDonald", "given": "John" },
+        { "family": "Stuetzle", "given": "Werner" }
+      ],
+      "container-title": "Proceedings of the 19th annual conference on Computer graphics and interactive techniques",
+      "page": "71-78",
+      "issued": { "date-parts": [[1992]] },
+      "DOI": "10.1145/133994.134011"
+    },
+    {
+      "id": "kazhdan2006poisson",
+      "type": "paper-conference",
+      "title": "Poisson Surface Reconstruction",
+      "author": [
+        { "family": "Kazhdan", "given": "Michael" },
+        { "family": "Bolitho", "given": "Matthew" },
+        { "family": "Hoppe", "given": "Hugues" }
+      ],
+      "container-title": "Proceedings of the Fourth Eurographics Symposium on Geometry Processing",
+      "publisher": "The Eurographics Association",
+      "page": "61-70",
+      "issued": { "date-parts": [[2006]] },
+      "DOI": "10.2312/SGP/SGP06/061-070"
+    },
+    {
+      "id": "bauchet2020kinetic",
+      "type": "article-journal",
+      "title": "Kinetic Shape Reconstruction",
+      "author": [
+        { "family": "Bauchet", "given": "Jean-Philippe" },
+        { "family": "Lafarge", "given": "Florent" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "39",
+      "issue": "5",
+      "page": "1-14",
+      "issued": { "date-parts": [[2020]] },
+      "DOI": "10.1145/3376918"
+    },
+    {
+      "id": "chang2011obb",
+      "type": "article-journal",
+      "title": "Fast Oriented Bounding Box Optimization on the Rotation Group SO(3,ℝ)",
+      "author": [
+        { "family": "Chang", "given": "Chia-Tche" },
+        { "family": "Gorissen", "given": "Bastien" },
+        { "family": "Melchior", "given": "Samuel" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "30",
+      "issue": "5",
+      "page": "1-16",
+      "issued": { "date-parts": [[2011]] },
+      "DOI": "10.1145/2019627.2019641"
+    }
+  ],
+  "filters": [
+    {
+      "id": "reconstruct_surface_by_alpha_wrapping",
+      "categories": [
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": ["portaneri2022alpha"],
+      "name": "Reconstruct Surface by Alpha Wrapping",
+      "pythonName": "reconstruct_surface_by_alpha_wrapping",
+      "shortDescription": "Generate a watertight alpha wrapping of the current mesh or point cloud using CGAL.",
+      "longDescriptionMarkdown": "Compute an alpha wrapping with an offset around the current mesh and add the result as a new mesh layer. Alpha wrapping is useful for producing robust watertight approximations of defective, self-intersecting, open, or highly detailed input geometry. Smaller `Alpha` values follow the input more tightly but increase output complexity and computation time. `Offset` controls the clearance added around the input surface and must be strictly positive.\n\nFaces are optional, but they are **used**, not merely a container for the vertices:\n\n- A layer **with faces** is wrapped as a *triangle soup*. Triangle interiors are part of the input, so a large flat face is solid to the rolling ball, and CGAL subdivides oversized faces so that the spatial structure resolves at the `Alpha` scale.\n- A layer with **only vertices** is wrapped as a *point set*, which makes this a point-cloud reconstruction method. Unlike Poisson-family reconstruction it needs no vertex normals, because the positive offset is what defines the envelope.\n\nThe two paths therefore give **different results on the same geometry**. Where a triangle spans a wide gap, the point-set path sees only its three corners and the ball can roll into the space between them, denting or holing the wrap. Wrap a point cloud only when the sampling is dense relative to `Alpha` and `Offset`; if the layer has faces, keep them.\n\nThe result is an *approximating* reconstruction: the offset is strictly positive, so the output surface never passes through the input points.\n\nThe filter uses CGAL's 3D Alpha Wrapping implementation.\n\nOriginal MeshLab plugin contribution: Lex van der Sluijs, PTC.",
+      "tags": [
+        "cgal",
+        "alpha wrap",
+        "remeshing",
+        "watertight",
+        "point cloud",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "inputPrepare": [
+        "BBox"
+      ],
+      "outputTag": "alpha wrap",
+      "parameters": [
+        {
+          "id": "Alpha",
+          "label": "Alpha",
+          "help": "Radius of the rolling ball used by CGAL alpha wrapping. Smaller values produce a tighter and more detailed wrap, but increase computation time and output mesh size. MeshLab default: 2% of the bounding-box diagonal.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag002",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "Offset",
+          "label": "Offset",
+          "help": "Positive offset added around the input surface. Larger values make a looser, more conservative envelope; very small values can make the computation heavier. MeshLab default: 0.1% of the bounding-box diagonal.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag001",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ]
+    },
+    {
+      "id": "reconstruct_surface_by_alpha_shape",
+      "categories": [
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": ["edelsbrunner1994alpha"],
+      "name": "Reconstruct Surface by Alpha Shape",
+      "pythonName": "reconstruct_surface_by_alpha_shape",
+      "shortDescription": "Build the alpha complex or alpha shape of the current mesh or point cloud.",
+      "longDescriptionMarkdown": "Builds the **alpha shape** of the current layer's vertices: the subcomplex of their Delaunay triangulation kept by a ball of radius `Alpha` that can reach it without enclosing any point. Small `Alpha` values give a sparse, pitted result; as `Alpha` grows the shape fills in and converges to the convex hull.\n\nOnly vertex positions are used, so a raw point cloud with no faces and no normals works — it is an *interpolating* reconstruction, meaning every output vertex is one of the input points.\n\n**Output** selects what is written:\n\n- *Alpha Shape* — the boundary of the alpha complex (CGAL `REGULAR` facets). This is the surface.\n- *Alpha Complex* — also keeps the `SINGULAR` facets, the lower-dimensional sheets that the boundary drops. Useful for seeing what the complex contains, not for a clean surface.\n\nEach face carries its **circumradius in face scalar**, so the scalar histogram shows the alpha distribution and helps pick a better value.\n\nFacet orientation comes from the Delaunay triangulation and is not made globally coherent; run *Orient Faces Consistently* if you need it.\n\nImplemented with CGAL's 3D Alpha Shapes.",
+      "tags": [
+        "cgal",
+        "alpha shape",
+        "alpha complex",
+        "delaunay",
+        "point cloud",
+        "reconstruction",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "inputPrepare": [
+        "BBox"
+      ],
+      "outputTag": "alpha shape",
+      "parameters": [
+        {
+          "id": "alpha",
+          "label": "Alpha",
+          "help": "Radius of the probing ball, as a percentage of the bounding box diagonal. Small values carve the shape away; large values converge to the convex hull.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag002",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "output",
+          "label": "Output",
+          "help": "Alpha Shape writes the boundary surface. Alpha Complex additionally writes the singular facets held by the complex.",
+          "group": "main",
+          "type": "enum",
+          "default": "shape",
+          "enumOptions": [
+            {
+              "id": "shape",
+              "label": "Alpha Shape"
+            },
+            {
+              "id": "complex",
+              "label": "Alpha Complex"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reconstruct_surface_by_voronoi_filtering",
+      "categories": [
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": ["amenta1999voronoi"],
+      "name": "Reconstruct Surface by Voronoi Filtering",
+      "pythonName": "reconstruct_surface_by_voronoi_filtering",
+      "shortDescription": "Reconstruct a surface from an unoriented point cloud with the Amenta-Bern crust.",
+      "longDescriptionMarkdown": "Reconstructs a surface from the current layer's vertices using **Voronoi filtering**, the crust algorithm of Amenta and Bern. It needs **no vertex normals**, which is what distinguishes it from the Poisson-family filters.\n\nHow it works, in two Delaunay passes:\n\n1. Triangulate the samples. For each sample the two *poles* are found — the Voronoi vertices of its cell farthest from it, one on each side. Poles approximate the medial axis, so they lie far from the surface.\n2. Triangulate samples and poles together. A Delaunay triangle whose three corners are all samples cannot span the medial axis, so those triangles are the reconstructed surface.\n\nThis is an *interpolating* reconstruction: every output vertex is one of the input points, and no new positions are invented.\n\n**Limitations**, inherent to the algorithm rather than this implementation: it assumes a **closed, well-sampled, noise-free** surface. Points lying on the convex hull have unbounded Voronoi cells and therefore no finite outer pole, so open boundaries stay ragged; noisy input scatters the poles and thins the crust. For scanned or noisy data prefer *Reconstruct Surface by Screened Poisson*.\n\n**Threshold** discards Voronoi vertices farther from their sample than that multiple of the bounding box diagonal, keeping near-degenerate cells from throwing a pole off to infinity.\n\nBuilt on CGAL's 3D Delaunay triangulation.",
+      "tags": [
+        "cgal",
+        "voronoi",
+        "crust",
+        "delaunay",
+        "point cloud",
+        "reconstruction",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "inputPrepare": [
+        "BBox"
+      ],
+      "outputTag": "crust",
+      "parameters": [
+        {
+          "id": "threshold",
+          "label": "Threshold",
+          "help": "Discard Voronoi vertices farther from their sample than this multiple of the bounding box diagonal. Guards against near-degenerate cells sending a pole to infinity.",
+          "group": "main",
+          "type": "double",
+          "default": 10.0,
+          "min": 0.001,
+          "max": 2000.0,
+          "decimals": 3
+        }
+      ]
+    },
+    {
+      "id": "reconstruct_surface_by_scale_space",
+      "categories": [
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": ["digne2011scale"],
+      "name": "Reconstruct Surface by Scale Space",
+      "pythonName": "reconstruct_surface_by_scale_space",
+      "shortDescription": "Reconstruct a surface by smoothing the point set to a coarser scale, then meshing it.",
+      "longDescriptionMarkdown": "Smooths the current layer's points for a number of iterations — moving them to a coarser *scale* at which a surface is easier to extract — and then triangulates the smoothed points.\n\nOnly vertex positions are used, so a raw point cloud with no faces and no normals works.\n\n**Iterations** controls how far the point set is smoothed: more iterations tolerate more noise but lose detail. **Neighbors** and **Samples** configure the weighted-PCA smoother.\n\n**Mesher** selects how the smoothed points are triangulated:\n\n- *Alpha Shape* — uses **Alpha** as the probing radius, and can be asked to separate shells or to force a manifold result.\n- *Advancing Front* — grows a triangulation outward and needs no radius.\n\nUnlike the other interpolating reconstructions here, the output vertices are the **smoothed** positions, not the original points: this filter moves the geometry before meshing it. Keep the input layer if you need the originals.\n\nImplemented with CGAL's 3D Scale-Space Surface Reconstruction.",
+      "tags": [
+        "cgal",
+        "scale space",
+        "point cloud",
+        "reconstruction",
+        "smoothing",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "inputPrepare": [
+        "BBox"
+      ],
+      "outputTag": "scale space",
+      "parameters": [
+        {
+          "id": "iterations",
+          "label": "Smoothing Iterations",
+          "help": "How many times the point set is smoothed before meshing. Zero meshes the points as they are; more iterations tolerate more noise but lose detail.",
+          "group": "main",
+          "type": "int",
+          "default": 4,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "id": "mesher",
+          "label": "Mesher",
+          "help": "How the smoothed points are triangulated. Alpha Shape uses the Alpha radius below; Advancing Front needs no radius.",
+          "group": "main",
+          "type": "enum",
+          "default": "alpha_shape",
+          "enumOptions": [
+            {
+              "id": "alpha_shape",
+              "label": "Alpha Shape"
+            },
+            {
+              "id": "advancing_front",
+              "label": "Advancing Front"
+            }
+          ]
+        },
+        {
+          "id": "alpha",
+          "label": "Alpha",
+          "help": "Probing ball radius for the Alpha Shape mesher, as a percentage of the bounding box diagonal. Ignored by the Advancing Front mesher.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag002",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "Number of nearest neighbours used by the weighted-PCA smoother at each point.",
+          "group": "advanced",
+          "type": "int",
+          "default": 12,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "samples",
+          "label": "Samples",
+          "help": "Number of points sampled to estimate the smoothing neighbourhood radius.",
+          "group": "advanced",
+          "type": "int",
+          "default": 300,
+          "min": 3,
+          "max": 10000000
+        },
+        {
+          "id": "forceManifold",
+          "label": "Force Manifold",
+          "help": "Ask the Alpha Shape mesher for a manifold result, dropping the facets that would violate it.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "separateShells",
+          "label": "Separate Shells",
+          "help": "Keep separate shells of the Alpha Shape mesher's output apart instead of merging them.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "reconstruct_surface_by_advancing_front",
+      "categories": [
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": ["cohensteiner2004greedy"],
+      "name": "Reconstruct Surface by Advancing Front",
+      "pythonName": "reconstruct_surface_by_advancing_front",
+      "shortDescription": "Reconstruct a surface from an unoriented point cloud by growing a triangulation outward.",
+      "longDescriptionMarkdown": "Grows a triangulation outward from a seed facet, repeatedly choosing the most plausible candidate triangle on the advancing boundary. It is an **interpolating** reconstruction: every output vertex is one of the input points, and no normals are required.\n\n**Radius Ratio Bound** rejects candidate triangles whose circumradius is more than this multiple of the shortest edge, which is what stops the front from bridging across gaps. Raise it on sparse or uneven sampling; lower it to keep holes open rather than filling them with sliver triangles.\n\n**Beta** is half the angle of the wedge in which only the triangle radius decides plausibility.\n\nThis is CGAL's counterpart to the *Reconstruct Surface by Ball Pivoting* filters: both grow a surface outward and interpolate the input points, but they are different algorithms and are worth comparing on the same cloud. CGAL has no ball-pivoting implementation of its own.\n\nImplemented with CGAL's Advancing Front Surface Reconstruction.",
+      "tags": [
+        "cgal",
+        "advancing front",
+        "point cloud",
+        "reconstruction",
+        "interpolating",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "inputPrepare": [
+        "BBox"
+      ],
+      "outputTag": "advancing front",
+      "parameters": [
+        {
+          "id": "radiusRatioBound",
+          "label": "Radius Ratio Bound",
+          "help": "Reject a candidate triangle whose circumradius exceeds this multiple of its shortest edge. Larger values close more holes; smaller values leave sparse regions open.",
+          "group": "main",
+          "type": "double",
+          "default": 5.0,
+          "min": 1.0,
+          "max": 1000.0,
+          "decimals": 3
+        },
+        {
+          "id": "beta",
+          "label": "Beta (degrees)",
+          "help": "Half the angle of the wedge in which only the triangle radius counts towards plausibility. CGAL's default is 0.52 rad, about 30 degrees.",
+          "group": "advanced",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.0,
+          "max": 89.9,
+          "decimals": 3
+        }
+      ]
+    },
+    {
+      "id": "orient_point_cloud_normals",
+      "categories": [
+        "Attribute/Normal"
+      ],
+      "referenceIds": ["hoppe1992surface"],
+      "name": "Orient Point Cloud Normals",
+      "pythonName": "orient_point_cloud_normals",
+      "shortDescription": "Make an unoriented normal field consistently point outward, using a minimum spanning tree.",
+      "longDescriptionMarkdown": "Orients the vertex normals of a point cloud so that neighbouring normals agree in sign, by propagating orientation along a **minimum spanning tree of the Riemannian graph** (Hoppe et al.).\n\nThis is the missing step between normal *estimation* and surface *reconstruction*. Filters such as *Compute Point Cloud Normals* fit a local surface and give each normal an arbitrary sign; Poisson-family and kinetic reconstruction all need normals that consistently point outward, and produce unusable results otherwise.\n\n**Neighbors** sets how many nearest neighbours are linked in the Riemannian graph. Larger values bridge gaps in sparse data but can propagate orientation across thin structures that should stay separate.\n\nA cloud in several disconnected pieces cannot be oriented as a whole: the normals of every component after the first are reported as unoriented and left untouched. Enable **Remove Unoriented Vertices** to delete them instead.\n\nImplemented with CGAL's Point Set Processing.",
+      "tags": [
+        "cgal",
+        "normal",
+        "orientation",
+        "point cloud",
+        "mst",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "Number of nearest neighbours linked in the Riemannian graph. Larger values bridge sparse regions but risk propagating orientation across thin structures.",
+          "group": "main",
+          "type": "int",
+          "default": 18,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "id": "removeUnoriented",
+          "label": "Remove Unoriented Vertices",
+          "help": "Delete the vertices whose normals could not be oriented instead of leaving them untouched. They are usually disconnected components.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "reconstruct_surface_by_poisson_cgal",
+      "categories": [
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": ["kazhdan2006poisson"],
+      "name": "Reconstruct Surface by Poisson (CGAL)",
+      "pythonName": "reconstruct_surface_by_poisson_cgal",
+      "shortDescription": "Reconstruct a watertight surface from oriented points with CGAL's Poisson solver.",
+      "longDescriptionMarkdown": "Solves the Poisson equation for an implicit function whose gradient best matches the input normal field, then extracts its zero level set.\n\nIt differs from *Reconstruct Surface by Screened Poisson* in how that level set is **meshed**: CGAL uses Delaunay refinement rather than marching cubes, so the output is manifold with well-shaped triangles and a size driven by the sampling, at the cost of being slower. The two are worth comparing on the same cloud — that is why both are here.\n\n**Requires oriented normals.** If the layer has none, run *Compute Point Cloud Normals* and then *Orient Point Cloud Normals* first.\n\nTriangle size and quality are controlled relative to the estimated average point spacing:\n\n- **Minimum Angle** — the lower bound on triangle angles, in degrees.\n- **Maximum Radius** — largest triangle circumradius, as a multiple of the spacing.\n- **Approximation Error** — how far the mesh may deviate from the level set, as a multiple of the spacing.\n\nImplemented with CGAL's Poisson Surface Reconstruction.",
+      "tags": [
+        "cgal",
+        "poisson",
+        "point cloud",
+        "reconstruction",
+        "watertight",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "inputPrepare": [
+        "BBox"
+      ],
+      "outputTag": "poisson cgal",
+      "parameters": [
+        {
+          "id": "smAngle",
+          "label": "Minimum Angle (degrees)",
+          "help": "Lower bound on the angles of the output triangles. Lower values are easier to satisfy; CGAL's default is 20.",
+          "group": "main",
+          "type": "double",
+          "default": 20.0,
+          "min": 1.0,
+          "max": 30.0,
+          "decimals": 3
+        },
+        {
+          "id": "smRadius",
+          "label": "Maximum Radius",
+          "help": "Largest triangle circumradius, as a multiple of the estimated average point spacing. Smaller values give a denser mesh.",
+          "group": "main",
+          "type": "double",
+          "default": 30.0,
+          "min": 0.1,
+          "max": 1000.0,
+          "decimals": 3
+        },
+        {
+          "id": "smDistance",
+          "label": "Approximation Error",
+          "help": "How far the mesh may deviate from the implicit surface, as a multiple of the average point spacing. Smaller values follow the data more closely and cost more.",
+          "group": "main",
+          "type": "double",
+          "default": 0.375,
+          "min": 0.001,
+          "max": 100.0,
+          "decimals": 4
+        },
+        {
+          "id": "perturb",
+          "label": "Perturb the input",
+          "help": "Displace every input point by about a millionth of the bounding-box diagonal before reconstructing. Far below any modelling tolerance, and invisible in the result, but it breaks the exact symmetries that can stop CGAL's surface mesher terminating -- an analytically generated sphere or cylinder, where every point lies exactly on the same surface, is the case that needs it. Leave it off for scanned or otherwise noisy data, which is never degenerate in this way. The displacement is deterministic, so a run stays reproducible.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "spacingNeighbors",
+          "label": "Spacing Neighbors",
+          "help": "Number of neighbours used to estimate the average point spacing that the three settings above are relative to.",
+          "group": "advanced",
+          "type": "int",
+          "default": 6,
+          "min": 2,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "id": "reconstruct_surface_by_kinetic_partition",
+      "categories": [
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": ["bauchet2020kinetic"],
+      "name": "Reconstruct Surface by Kinetic Partition",
+      "pythonName": "reconstruct_surface_by_kinetic_partition",
+      "shortDescription": "Reconstruct a piecewise-planar surface from oriented points by kinetic space partition and min-cut.",
+      "longDescriptionMarkdown": "A piecewise-planar reconstruction pipeline, run end to end by this one filter:\n\n1. **Shape detection** finds planar regions in the point cloud.\n2. **Regularization** aligns those planes where they are nearly parallel, coplanar or orthogonal.\n3. **Kinetic space partition** propagates the planes until they collide, cutting the bounding box into convex volumes.\n4. **Min-cut** labels each volume inside or outside; the surface is the boundary between the two labels.\n\nBecause the output is built from detected planes rather than fitted to the samples, it is planar **by construction** — which suits buildings, rooms and other man-made shapes far better than a smooth reconstruction, and is quite unsuitable for organic ones.\n\n**Requires oriented normals.** Run *Compute Point Cloud Normals* and then *Orient Point Cloud Normals* first if the layer has none.\n\n**Maximum Distance** is the most important setting: it is how far a point may sit from a plane and still belong to it, so it must be set to the scale of the noise in the data. **Lambda** trades faithfulness against simplicity — higher values give fewer, larger facets.\n\nThe reconstruction emits convex polygons, which this filter fan-triangulates because MeshLab stores triangle meshes.\n\nImplemented with CGAL's Kinetic Surface Reconstruction.",
+      "tags": [
+        "cgal",
+        "kinetic",
+        "planar",
+        "point cloud",
+        "reconstruction",
+        "urban",
+        "bibliography"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputPrepare": [
+        "BBox"
+      ],
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "kinetic",
+      "parameters": [
+        {
+          "id": "maximumDistance",
+          "label": "Maximum Distance",
+          "help": "How far a point may lie from a plane and still be assigned to it. Set this to the noise scale of the data; it is the setting that most affects the result.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "maximumAngle",
+          "label": "Maximum Angle (degrees)",
+          "help": "Largest angle between a point's normal and its plane's normal for the point to be assigned to that plane.",
+          "group": "main",
+          "type": "double",
+          "default": 15.0,
+          "min": 0.1,
+          "max": 89.9,
+          "decimals": 3
+        },
+        {
+          "id": "lambda",
+          "label": "Lambda",
+          "help": "Trades data faithfulness against model complexity, in [0, 1). Higher values give a simpler surface with fewer facets.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5,
+          "min": 0.0,
+          "max": 0.999,
+          "decimals": 3
+        },
+        {
+          "id": "minimumRegionSize",
+          "label": "Minimum Region Size",
+          "help": "Smallest number of points a detected planar region must contain to be kept.",
+          "group": "advanced",
+          "type": "int",
+          "default": 50,
+          "min": 3,
+          "max": 1000000
+        },
+        {
+          "id": "kNeighbors",
+          "label": "Neighbors",
+          "help": "Number of nearest neighbours used when growing planar regions.",
+          "group": "advanced",
+          "type": "int",
+          "default": 12,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "intersections",
+          "label": "Intersections",
+          "help": "How many times propagating planes may intersect before the partition stops. Higher values give a finer partition and cost considerably more.",
+          "group": "advanced",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "id": "create_mesh_bounding_box",
+      "categories": [
+        "Creation/Primitives"
+      ],
+      "referenceIds": ["chang2011obb"],
+      "name": "Create Mesh Bounding Box",
+      "pythonName": "create_mesh_bounding_box",
+      "shortDescription": "Turn the current layer's bounding box into a mesh of its own.",
+      "longDescriptionMarkdown": "Creates a new layer holding the bounding box of the current layer as an actual eight-vertex, twelve-triangle box, rather than as an annotation drawn over the viewport. Useful whenever the box has to be *operated on* — measured, exported, intersected, used as a crop volume or as a stand-in for the object in a larger scene.\n\n**Alignment** chooses between the three boxes worth having:\n\n- **Axis aligned** is the box the viewport draws: the smallest box whose sides are parallel to the layer's own axes. It is exact, instant, and depends on how the object happens to be oriented.\n- **Oriented** is the smallest box in *any* orientation, found by searching the space of rotations. For an object lying at an angle it is dramatically tighter than the axis-aligned one; for an object already aligned to its axes the two coincide. The search is an approximation, not a proven optimum, and it costs time on large inputs — it runs on the convex hull, so cost follows the hull rather than the vertex count.\n- **Oriented, turning the layer** finds the same box and then turns the object instead of the box: the rotation is written into the layer's transformation, so the layer comes to rest on the axes and the box is created axis-aligned alongside it. The vertices are not touched — only the matrix — which is how you straighten an object that was digitised or exported at an arbitrary angle.\n\nThe new layer inherits the source layer's matrix, so the box sits on the object wherever the object has been moved to.\n\nTo box the whole scene rather than one layer, use **Create Scene Bounding Box**.\n\nThe oriented box is computed with CGAL's Optimal Bounding Box package.",
+      "tags": [
+        "cgal",
+        "bounding box",
+        "obb",
+        "aabb",
+        "box",
+        "extent",
+        "primitive"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "inputPrepare": [
+        "BBox"
+      ],
+      "outputTag": "bbox",
+      "parameters": [
+        {
+          "id": "alignment",
+          "label": "Alignment",
+          "help": "Axis aligned is the box the viewport draws, parallel to the layer's own axes. Oriented searches for the smallest box in any orientation, which is much tighter for an object lying at an angle but costs time to find.",
+          "group": "main",
+          "type": "enum",
+          "default": "axis_aligned",
+          "enumOptions": [
+            {
+              "id": "axis_aligned",
+              "label": "Axis Aligned"
+            },
+            {
+              "id": "oriented",
+              "label": "Oriented (minimum volume)"
+            },
+            {
+              "id": "oriented_rotate_layer",
+              "label": "Oriented, turning the layer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "create_scene_bounding_box",
+      "categories": [
+        "Creation/Primitives"
+      ],
+      "referenceIds": ["chang2011obb"],
+      "name": "Create Scene Bounding Box",
+      "pythonName": "create_scene_bounding_box",
+      "shortDescription": "Turn the bounding box of every visible layer into a mesh of its own.",
+      "longDescriptionMarkdown": "Creates a new layer holding the bounding box of the **whole scene**: one box around every *visible* layer, measured in world space so each layer's own transformation is taken into account. Hidden layers are ignored, which is how you box a subset — hide what should not count and run it again.\n\nThe box is created in world space with an identity transformation, so it stays put whatever the layers it was measured from do afterwards.\n\n**Alignment** chooses between the two boxes worth having:\n\n- **Axis aligned** is the smallest box whose sides are parallel to the world axes — the extent the viewport frames to.\n- **Oriented** is the smallest box in *any* orientation. For a scene laid out at an angle it is much tighter; for one already square to the axes the two coincide. The search is an approximation, not a proven optimum, and it costs time on large scenes — it runs on the convex hull, so cost follows the hull rather than the total vertex count.\n\nThere is deliberately no *turning the scene* option: straightening is a per-layer operation, and **Create Mesh Bounding Box** offers it for the current layer.\n\nThe oriented box is computed with CGAL's Optimal Bounding Box package.",
+      "tags": [
+        "cgal",
+        "bounding box",
+        "scene",
+        "obb",
+        "aabb",
+        "box",
+        "extent",
+        "primitive"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {},
+      "outputTag": "bbox",
+      "parameters": [
+        {
+          "id": "alignment",
+          "label": "Alignment",
+          "help": "Axis aligned is the smallest box parallel to the world axes. Oriented searches for the smallest box in any orientation, which is much tighter for a scene laid out at an angle but costs time to find.",
+          "group": "main",
+          "type": "enum",
+          "default": "axis_aligned",
+          "enumOptions": [
+            {
+              "id": "axis_aligned",
+              "label": "Axis Aligned"
+            },
+            {
+              "id": "oriented",
+              "label": "Oriented (minimum volume)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "smooth_point_cloud_by_jet_fitting_cgal",
+      "categories": [
+        "Geometry/Smoothing"
+      ],
+      "referenceIds": [
+        "cazals2005jets"
+      ],
+      "name": "Smooth Point Cloud by Jet Fitting (CGAL)",
+      "pythonName": "smooth_point_cloud_by_jet_fitting_cgal",
+      "shortDescription": "Move each point onto a smooth polynomial surface fitted to its nearest neighbors, reducing noise.",
+      "longDescriptionMarkdown": "Moves every point onto a *jet*, a polynomial height surface fitted to its nearest neighbors by least squares, which removes noise while following the shape's curvature. It needs no normals, and works on the vertices of a mesh too.\n\nMore *Neighbors* smooth over a larger area and remove more noise, and round off small features with it; the polynomial *Degree* sets how much curvature a jet can follow (2, a quadric, by default).\n\nThe method of Cazals and Pouget, through CGAL's `jet_smooth_point_set`, in parallel. The points keep their normals, which no longer match the moved positions: compute them again after. About 1.4 s for a million points.",
+      "tags": [
+        "point cloud",
+        "smoothing",
+        "denoise",
+        "jet",
+        "polynomial fitting",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "How many nearest neighbors each jet is fitted to: more smooth over a larger area. CGAL's suggestion for real scans is 24.",
+          "group": "main",
+          "type": "int",
+          "default": 24,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "degree",
+          "label": "Degree",
+          "help": "The degree of the fitted polynomial: 1 fits planes, 2 quadrics, which follow the surface's curvature.",
+          "group": "advanced",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 4
+        }
+      ],
+      "outputModifies": [
+        "VG"
+      ]
+    },
+    {
+      "id": "smooth_point_cloud_by_bilateral_projection_cgal",
+      "categories": [
+        "Geometry/Smoothing"
+      ],
+      "referenceIds": [
+        "huang2013edge"
+      ],
+      "name": "Smooth Point Cloud by Bilateral Projection (CGAL)",
+      "pythonName": "smooth_point_cloud_by_bilateral_projection_cgal",
+      "shortDescription": "Smooth a point cloud while keeping its sharp edges, projecting each point along its normal.",
+      "longDescriptionMarkdown": "Smooths a point cloud while keeping its sharp edges and corners: each point is projected onto a local surface whose neighbors are weighted by distance and by how much their normals differ, so points across an edge barely pull on each other. Positions and normals both change. It needs normals, oriented or not.\n\n*Neighbors* sets the area each projection looks at, *Sharpness Angle* how different two normals must be for the neighbor to be ignored (smaller keeps more edges), and *Iterations* how many projections are made.\n\nThe bilateral projection of Huang et al.'s edge-aware resampling, through CGAL's `bilateral_smooth_point_set`, in parallel. About 37 s for a million points with the defaults, growing with *Neighbors*; it can be canceled between iterations.",
+      "tags": [
+        "point cloud",
+        "smoothing",
+        "denoise",
+        "bilateral",
+        "feature preserving",
+        "sharp edges",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "How many nearest neighbors each projection looks at: more smooth more. CGAL's example uses 120.",
+          "group": "main",
+          "type": "int",
+          "default": 120,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "sharpnessAngle",
+          "label": "Sharpness Angle",
+          "help": "In degrees: neighbors whose normals differ by more than about this hardly count, so edges sharper than it are kept. Larger smooths more.",
+          "group": "main",
+          "type": "double",
+          "default": 30.0,
+          "min": 1.0,
+          "max": 90.0,
+          "decimals": 1
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many times the projection is applied.",
+          "group": "main",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_point_cloud_normals_by_jet_fitting_cgal",
+      "categories": [
+        "Attribute/Normal"
+      ],
+      "referenceIds": [
+        "cazals2005jets"
+      ],
+      "name": "Compute Point Cloud Normals by Jet Fitting (CGAL)",
+      "pythonName": "compute_point_cloud_normals_by_jet_fitting_cgal",
+      "shortDescription": "Estimate each point's normal from a polynomial surface fitted to its nearest neighbors.",
+      "longDescriptionMarkdown": "Estimates every point's normal from a *jet*, a polynomial surface fitted to its nearest neighbors, rather than a plane, as *Compute Point Cloud Normals (vcglib)* and *(Open3D)* do: on curved surfaces the normal follows the curvature better.\n\nThe normals CGAL computes have no consistent sign. Where the point already had a normal, the new one is turned to agree with it; otherwise it points either way, and the log says how many: run *Orient Point Cloud Normals* then.\n\nThe method of Cazals and Pouget, through CGAL's `jet_estimate_normals`, in parallel. About 1 s for a million points.",
+      "tags": [
+        "point cloud",
+        "normals",
+        "estimation",
+        "jet",
+        "polynomial fitting",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "How many nearest neighbors each jet is fitted to: more are steadier on noisy data and blur sharp edges.",
+          "group": "main",
+          "type": "int",
+          "default": 12,
+          "min": 3,
+          "max": 1000
+        },
+        {
+          "id": "degree",
+          "label": "Degree",
+          "help": "The degree of the fitted polynomial: 1 fits planes, 2 quadrics.",
+          "group": "advanced",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 4
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_point_cloud_normals_by_voronoi_covariance_cgal",
+      "categories": [
+        "Attribute/Normal"
+      ],
+      "referenceIds": [
+        "merigot2011voronoi"
+      ],
+      "name": "Compute Point Cloud Normals by Voronoi Covariance (CGAL)",
+      "pythonName": "compute_point_cloud_normals_by_voronoi_covariance_cgal",
+      "shortDescription": "Estimate each point's normal from the covariance of the Voronoi cells around it, robustly to noise.",
+      "longDescriptionMarkdown": "Estimates every point's normal from the *Voronoi Covariance Measure*: the covariance of the points' Voronoi cells, cut to an offset of the cloud and averaged over a neighborhood. It is slower than the plane and jet fits, and more robust to noise.\n\n*Offset Radius* should exceed the noise; *Convolution Radius* is the neighborhood averaged over. Both default to multiples of the point spacing.\n\nThe normals have no consistent sign: where the point had a normal, the new one is turned to agree with it; otherwise run *Orient Point Cloud Normals*.\n\nThe method of Mérigot, Ovsjanikov and Guibas, through CGAL's `vcm_estimate_normals`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.",
+      "tags": [
+        "point cloud",
+        "normals",
+        "estimation",
+        "Voronoi",
+        "covariance",
+        "VCM",
+        "robust",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "offsetRadius",
+          "label": "Offset Radius",
+          "help": "The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing5x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "convolutionRadius",
+          "label": "Convolution Radius",
+          "help": "The radius over which the cells' covariances are summed. Default: 3 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "select_point_cloud_feature_edges_by_voronoi_covariance_cgal",
+      "categories": [
+        "Selection/by Attribute"
+      ],
+      "referenceIds": [
+        "merigot2011voronoi"
+      ],
+      "name": "Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)",
+      "pythonName": "select_point_cloud_feature_edges_by_voronoi_covariance_cgal",
+      "shortDescription": "Select the points lying on sharp edges, from the shape of their Voronoi covariance.",
+      "longDescriptionMarkdown": "Selects the points that lie on sharp edges, from the *Voronoi Covariance Measure* around them: on a smooth part its second eigenvalue is small, and across an edge it grows with the edge's external angle. The vertex selection is replaced.\n\n*Minimum Edge Angle* is the external angle, the turn of the surface across the edge, from which a point is selected: CGAL selects when $\\alpha \\ge \\tfrac{2}{\\sqrt{3}}\\sqrt{t}$, so the threshold used is $t = \\tfrac{3}{4}\\alpha^2$. The radii are those of *Compute Point Cloud Normals by Voronoi Covariance*.\n\nThe method of Mérigot, Ovsjanikov and Guibas, through CGAL's `compute_vcm` and `vcm_is_on_feature_edge`. It builds a 3D Delaunay triangulation of the cloud and runs on one thread: about 8 s for 200,000 points and 42 s for a million, and it cannot be canceled.",
+      "tags": [
+        "point cloud",
+        "feature edges",
+        "sharp edges",
+        "creases",
+        "selection",
+        "Voronoi",
+        "VCM",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "minimumAngle",
+          "label": "Minimum Edge Angle",
+          "help": "In degrees: the external angle across an edge from which its points are selected. CGAL's example threshold, 0.16, is 26.5 degrees.",
+          "group": "main",
+          "type": "double",
+          "default": 26.5,
+          "min": 1.0,
+          "max": 120.0,
+          "decimals": 1
+        },
+        {
+          "id": "offsetRadius",
+          "label": "Offset Radius",
+          "help": "The radius of the offset the Voronoi cells are cut to; larger than the noise. Default: 5 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing5x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "convolutionRadius",
+          "label": "Convolution Radius",
+          "help": "The radius over which the cells' covariances are summed. Default: 3 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VS"
+      ]
+    },
+    {
+      "id": "sample_point_cloud_by_wlop_cgal",
+      "categories": [
+        "Creation/Sampling"
+      ],
+      "referenceIds": [
+        "huang2009consolidation"
+      ],
+      "name": "Sample Point Cloud by WLOP (CGAL)",
+      "pythonName": "sample_point_cloud_by_wlop_cgal",
+      "shortDescription": "Create a smaller, evenly spaced and denoised point cloud from the current one.",
+      "longDescriptionMarkdown": "Creates a new point cloud with a *Percentage* of the points of the current one, placed by *Weighted Locally Optimal Projection*: the new points are attracted to the input and repel each other, so they come out denoised and evenly spaced, unlike a thinning, which keeps input points as they are. Outliers and noise are reduced along the way.\n\n*Neighbor Radius* is the area each point is attracted from and repelled within: it should take in at least two rings of the output's points. Too small and the points are not regularized; too large and they shrink inward. CGAL's own default, 8 times the input's point spacing, is the default here.\n\nThe method of Huang et al., through CGAL's `wlop_simplify_and_regularize_point_set`, in parallel. About 4 s for a million points at 5%.",
+      "tags": [
+        "point cloud",
+        "simplification",
+        "resampling",
+        "denoise",
+        "regularize",
+        "WLOP",
+        "consolidation",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "wlop",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "percentage",
+          "label": "Percentage",
+          "help": "The share of the input's points the new cloud has, in percent.",
+          "group": "main",
+          "type": "double",
+          "default": 5.0,
+          "min": 0.1,
+          "max": 100.0,
+          "decimals": 2
+        },
+        {
+          "id": "neighborRadius",
+          "label": "Neighbor Radius",
+          "help": "The radius each point is attracted from and repelled within; it should take in two rings of output points. Default: 8 times the point spacing, CGAL's own default.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing8x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "uniformSampling",
+          "label": "Uniform Sampling",
+          "help": "Make the output evenly spaced whatever the input's density, at extra cost; off, denser parts of the input stay denser.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "iterations",
+          "label": "Iterations",
+          "help": "How many projection steps are made. CGAL's default is 35.",
+          "group": "advanced",
+          "type": "int",
+          "default": 35,
+          "min": 1,
+          "max": 1000
+        }
+      ],
+      "outputModifies": []
+    },
+    {
+      "id": "simplify_point_cloud_by_hierarchy_clustering_cgal",
+      "categories": [
+        "Meshing/Simplification"
+      ],
+      "referenceIds": [
+        "pauly2002efficient"
+      ],
+      "name": "Simplify Point Cloud by Hierarchy Clustering (CGAL)",
+      "pythonName": "simplify_point_cloud_by_hierarchy_clustering_cgal",
+      "shortDescription": "Keep fewer points where the surface is flat and more where it curves, by recursive clustering.",
+      "longDescriptionMarkdown": "Thins a point cloud adaptively: the points are split in two again and again, along their direction of largest spread, until every cluster has at most *Cluster Size* points and is flat enough, its *surface variation* $\\lambda_0 / (\\lambda_0 + \\lambda_1 + \\lambda_2)$ below *Maximum Variation*; each cluster then keeps the point nearest its centroid. Flat parts end in large clusters and keep few points, curved and creased parts in small ones and keep many, unlike grid or Poisson-disk thinning, which keep the same density everywhere.\n\nA new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.\n\nThe method of Pauly, Gross and Kobbelt, through CGAL's `hierarchy_simplify_point_set`.",
+      "tags": [
+        "point cloud",
+        "simplification",
+        "decimation",
+        "adaptive",
+        "clustering",
+        "PCA",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "hierarchy simplified",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "clusterSize",
+          "label": "Cluster Size",
+          "help": "The most points a cluster may hold: about how many input points become one, on flat parts. CGAL's default is 10.",
+          "group": "main",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 100000
+        },
+        {
+          "id": "maximumVariation",
+          "label": "Maximum Variation",
+          "help": "How flat a cluster must be to stop splitting, as its surface variation: 0 is a plane, 1/3 points spread alike in every direction, where this has no effect. Lower keeps more points on curved parts. CGAL's example uses 0.01.",
+          "group": "main",
+          "type": "double",
+          "default": 0.01,
+          "min": 0.0,
+          "max": 0.3334,
+          "decimals": 5
+        }
+      ],
+      "outputModifies": []
+    },
+    {
+      "id": "simplify_point_cloud_by_grid_cgal",
+      "categories": [
+        "Meshing/Simplification"
+      ],
+      "name": "Simplify Point Cloud by Grid (CGAL)",
+      "pythonName": "simplify_point_cloud_by_grid_cgal",
+      "shortDescription": "Keep one point per grid cell, dropping the cells too sparse to be surface.",
+      "longDescriptionMarkdown": "Thins a point cloud on a regular grid: each cell of side *Cell Size* keeps one of its points, as *Sample Point Cloud by Voxel Grid (Open3D)* does, but a cell holding fewer than *Minimum Points per Cell* keeps none, so isolated points and sparse noise go too, in the same pass. The point kept is one of the input's, not an average.\n\nA new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.\n\nThrough CGAL's `grid_simplify_point_set`.",
+      "tags": [
+        "point cloud",
+        "simplification",
+        "voxel",
+        "grid",
+        "denoise",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "grid simplified",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "cellSize",
+          "label": "Cell Size",
+          "help": "The side of the grid's cells. Default: twice the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing2x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "minPointsPerCell",
+          "label": "Minimum Points per Cell",
+          "help": "A cell with fewer points keeps none: 1 keeps every occupied cell, more drops sparse noise.",
+          "group": "main",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 1000
+        }
+      ],
+      "outputModifies": []
+    },
+    {
+      "id": "sample_point_cloud_by_poisson_elimination_cgal",
+      "categories": [
+        "Creation/Sampling"
+      ],
+      "referenceIds": [
+        "yuksel2015sample"
+      ],
+      "name": "Sample Point Cloud by Poisson Elimination (CGAL)",
+      "pythonName": "sample_point_cloud_by_poisson_elimination_cgal",
+      "shortDescription": "Keep an exact share of a point cloud's points, evenly spread, by eliminating the most crowded ones.",
+      "longDescriptionMarkdown": "Thins a point cloud to an exact *Percentage* of its points with a Poisson-disk spread: every point is weighted by how crowded its neighborhood is, and the most crowded is removed, one at a time, its neighbors' weights updated, until the count is reached. Unlike *Simplify Point Cloud*, which prunes by a radius and so reaches a count only roughly, it keeps the count asked for, and the points kept are the input's own.\n\nA new layer holds the points kept, each with every attribute and scalar it had; the current layer is not changed.\n\nThe sample elimination of Yuksel, through CGAL's `poisson_eliminate`, for points on a surface.",
+      "tags": [
+        "point cloud",
+        "sampling",
+        "Poisson disk",
+        "blue noise",
+        "simplification",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "poisson eliminated",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "percentage",
+          "label": "Percentage",
+          "help": "The share of the points kept, in percent.",
+          "group": "main",
+          "type": "double",
+          "default": 20.0,
+          "min": 0.1,
+          "max": 99.9,
+          "decimals": 2
+        }
+      ],
+      "outputModifies": []
+    },
+    {
+      "id": "select_point_cloud_outliers_by_neighbor_distance_cgal",
+      "categories": [
+        "Selection/by Attribute"
+      ],
+      "name": "Select Point Cloud Outliers by Neighbor Distance (CGAL)",
+      "pythonName": "select_point_cloud_outliers_by_neighbor_distance_cgal",
+      "shortDescription": "Select the points farthest from their neighbors, up to a share of the cloud.",
+      "longDescriptionMarkdown": "Selects outliers: every point is ranked by the root-mean-square distance to its *Neighbors* nearest, and the points ranked highest are selected, those farther than *Distance Threshold*, but never more than *Maximum Percentage* of the cloud. With a threshold of 0 exactly that percentage is selected. The vertex selection is replaced; delete it with *Remove Selected Vertices*.\n\nThrough CGAL's `remove_outliers`, in parallel. It differs from *Select Point Cloud Outliers Statistically (Open3D)*, which thresholds by the spread of the distances, in taking an absolute distance and a cap on the share.",
+      "tags": [
+        "point cloud",
+        "outliers",
+        "noise",
+        "selection",
+        "cleaning",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighbors",
+          "label": "Neighbors",
+          "help": "How many nearest neighbors each point is measured against. CGAL's example uses 24.",
+          "group": "main",
+          "type": "int",
+          "default": 24,
+          "min": 2,
+          "max": 1000
+        },
+        {
+          "id": "maxPercentage",
+          "label": "Maximum Percentage",
+          "help": "The most points selected, as a share of the cloud, in percent. CGAL's default is 10.",
+          "group": "main",
+          "type": "double",
+          "default": 10.0,
+          "min": 0.0,
+          "max": 100.0,
+          "decimals": 2
+        },
+        {
+          "id": "distanceThreshold",
+          "label": "Distance Threshold",
+          "help": "Only points whose distance to their neighbors exceeds this are selected; 0 selects exactly the Maximum Percentage. Default: 4 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing4x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VS"
+      ]
+    },
+    {
+      "id": "compute_point_cloud_clusters_cgal",
+      "categories": [
+        "Attribute/Scalar"
+      ],
+      "name": "Compute Point Cloud Clusters (CGAL)",
+      "pythonName": "compute_point_cloud_clusters_cgal",
+      "shortDescription": "Number the connected parts of a point cloud: points closer than a radius belong to the same cluster.",
+      "longDescriptionMarkdown": "Finds the connected parts of a point cloud, where two points are connected when they are closer than *Neighbor Radius*, and writes each point's part, numbered from 0, as the vertex scalar `cluster`. The log gives the count; *Select Vertices by Scalar* then picks one part.\n\nThrough CGAL's `cluster_point_set`.",
+      "tags": [
+        "point cloud",
+        "clustering",
+        "segmentation",
+        "connected components",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "neighborRadius",
+          "label": "Neighbor Radius",
+          "help": "Points closer than this are in the same cluster. Default: 3 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "cluster"
+      }
+    },
+    {
+      "id": "refine_point_cloud_near_edges_cgal",
+      "categories": [
+        "Meshing/Subdivision"
+      ],
+      "referenceIds": [
+        "huang2013edge"
+      ],
+      "name": "Refine Point Cloud near Edges (CGAL)",
+      "pythonName": "refine_point_cloud_near_edges_cgal",
+      "shortDescription": "Add points to a point cloud, more of them along its sharp edges, filling small holes.",
+      "longDescriptionMarkdown": "Densifies a point cloud with normals until it is *Size Factor* times larger: new points are inserted where the cloud is sparsest, and, with *Edge Sensitivity* above 0, preferentially along sharp edges, which are kept sharp. Small holes fill along the way. The new points take their normals from the insertion, and every other component (color, scalar) from the nearest input point.\n\nIt needs normals, oriented or not. *Sharpness Angle* sets how different two normals must be for the points to be on two sides of an edge.\n\nThe edge-aware resampling of Huang et al., through CGAL's `edge_aware_upsample_point_set`. Doubling 200,000 points takes about 6 s, and cannot be canceled.",
+      "tags": [
+        "point cloud",
+        "upsampling",
+        "upsample",
+        "densify",
+        "refinement",
+        "edge-aware",
+        "hole filling",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "sizeFactor",
+          "label": "Size Factor",
+          "help": "How many times larger the cloud becomes: 2 doubles it.",
+          "group": "main",
+          "type": "double",
+          "default": 2.0,
+          "min": 1.01,
+          "max": 100.0,
+          "decimals": 2
+        },
+        {
+          "id": "edgeSensitivity",
+          "label": "Edge Sensitivity",
+          "help": "From 0 to 1: how much the new points go to sharp edges rather than spreading evenly. CGAL's default is 1.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 2
+        },
+        {
+          "id": "sharpnessAngle",
+          "label": "Sharpness Angle",
+          "help": "In degrees: how different two normals must be for their points to lie on two sides of an edge. CGAL's default is 30.",
+          "group": "main",
+          "type": "double",
+          "default": 30.0,
+          "min": 1.0,
+          "max": 90.0,
+          "decimals": 1
+        },
+        {
+          "id": "neighborRadius",
+          "label": "Neighbor Radius",
+          "help": "The neighborhood each insertion looks at: larger fills bigger holes, and makes edge points less regular. Default: 3 times the point spacing, which CGAL falls back to below the spacing.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "VC",
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "@current"
+      }
+    },
+    {
+      "id": "orient_point_cloud_normals_by_scanlines_cgal",
+      "categories": [
+        "Attribute/Normal"
+      ],
+      "name": "Orient Point Cloud Normals by Scanlines (CGAL)",
+      "pythonName": "orient_point_cloud_normals_by_scanlines_cgal",
+      "shortDescription": "Orient the normals of an airborne LIDAR scan from its scan angle and scanlines.",
+      "longDescriptionMarkdown": "Orients the normals of an airborne LIDAR point cloud, in its acquisition order, so that they face the scanner: the points are cut into scanlines, and in each the position of the scanner is estimated, from the scan angle where there is one, then every normal is turned toward it. It is the best choice for 2.5D scans of terrain and cities, where *Orient Point Cloud Normals* (a spanning tree) goes wrong at walls and occlusions.\n\nIt reads the scalar `scan_angle` and the attribute `scan_direction`, which a LAS or LAZ file gives with its *Keep scan angle* and *Keep scan direction* load options, and uses whichever the layer has; with neither, the points must still be in scanline order, and the log says so. The points must be in the file's order: a filter that reorders vertices first breaks it. The normals must already be computed (*Compute Point Cloud Normals*); only their sign changes.\n\nThrough CGAL's `scanline_orient_normals`.",
+      "tags": [
+        "point cloud",
+        "normals",
+        "orientation",
+        "LIDAR",
+        "LAS",
+        "airborne",
+        "scanline",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [],
+      "outputModifies": [
+        "VN"
+      ]
+    },
+    {
+      "id": "compute_point_cloud_planes_by_efficient_ransac_cgal",
+      "categories": [
+        "Attribute/Scalar"
+      ],
+      "referenceIds": [
+        "schnabel2007efficient"
+      ],
+      "name": "Compute Point Cloud Planes by Efficient RANSAC (CGAL)",
+      "pythonName": "compute_point_cloud_planes_by_efficient_ransac_cgal",
+      "shortDescription": "Find the planar parts of a point cloud, numbering each point's plane in a vertex scalar.",
+      "longDescriptionMarkdown": "Finds the planes a point cloud is made of, such as the walls, floors and roofs of a building or the faces of a machined part, and writes each point's plane, numbered from 0, as the vertex scalar `plane`; a point on no plane gets -1. *Sample Point Cloud by Plane Structuring (CGAL)* builds on it.\n\nA plane is kept when at least *Minimum Percentage* of the points lie within *Distance* of it, with normals within *Maximum Angle* of its own, and connected to each other within *Connection Distance*. Planes are found from random samples (RANSAC), so *Random seed* decides the result; it needs normals, oriented or not.\n\nThe method of Schnabel, Wahl and Klein, through CGAL's `Shape_detection::Efficient_RANSAC`.",
+      "tags": [
+        "point cloud",
+        "plane detection",
+        "RANSAC",
+        "segmentation",
+        "primitives",
+        "shape detection",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "distance",
+          "label": "Distance",
+          "help": "How far a point may be from a plane and still belong to it: about the noise. Default: the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "connectionDistance",
+          "label": "Connection Distance",
+          "help": "A plane's points must be connected within this distance, so that two coplanar walls apart are two planes. Default: 3 times the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing3x",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        },
+        {
+          "id": "maximumAngle",
+          "label": "Maximum Angle",
+          "help": "In degrees: how far a point's normal may turn from the plane's. 25.8 is CGAL's default threshold, a cosine of 0.9.",
+          "group": "main",
+          "type": "double",
+          "default": 25.8,
+          "min": 1.0,
+          "max": 90.0,
+          "decimals": 1
+        },
+        {
+          "id": "minimumPercentage",
+          "label": "Minimum Percentage",
+          "help": "The smallest plane kept, as a share of the cloud's points, in percent. CGAL's default is 1.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.001,
+          "max": 100.0,
+          "decimals": 3
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run; any other value makes the planes exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ],
+      "outputModifies": [
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "plane"
+      }
+    },
+    {
+      "id": "sample_point_cloud_by_plane_structuring_cgal",
+      "categories": [
+        "Creation/Sampling"
+      ],
+      "referenceIds": [
+        "lafarge2013surface"
+      ],
+      "name": "Sample Point Cloud by Plane Structuring (CGAL)",
+      "pythonName": "sample_point_cloud_by_plane_structuring_cgal",
+      "shortDescription": "Resample the planar parts of a point cloud noise-free, with exact creases and corners where planes meet.",
+      "longDescriptionMarkdown": "Rebuilds the planar parts of a point cloud as a new, clean one: the points of each plane are replaced by points on a regular grid, the creases where two planes meet are resampled along their exact intersection line, and the corners where three meet are put at their exact intersection. Buildings, rooms and machined parts come out with sharp, straight edges, which a surface reconstruction then keeps.\n\nIt reads the scalar `plane` that *Compute Point Cloud Planes by Efficient RANSAC (CGAL)* writes, refits each plane to its points by least squares, and needs normals. Points on no plane are kept as they are where they are not near one. *Spacing* is the grid's: the planes are sampled at about this distance, the creases at twice it.\n\nThe point set structuring of Lafarge and Alliez, through CGAL's `structure_point_set`. A new layer holds the result, positions and normals only.",
+      "tags": [
+        "point cloud",
+        "structuring",
+        "planes",
+        "resampling",
+        "sharp edges",
+        "creases",
+        "buildings",
+        "CGAL"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "outputTag": "structured",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "parameters": [
+        {
+          "id": "spacing",
+          "label": "Spacing",
+          "help": "The grid the planes are resampled on; the creases are sampled at twice it. Default: the point spacing.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@pointSpacing",
+          "min": 0.0,
+          "max": "@bboxDiagHalf",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": []
+    }
+  ]
+}

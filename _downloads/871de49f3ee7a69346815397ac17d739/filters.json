@@ -1,0 +1,1170 @@
+{
+  "pluginId": "meshlab2.filter.sampling",
+  "references": [
+    {
+      "id": "tarini2003detailrecovery",
+      "type": "paper-conference",
+      "title": "Visibility Based Methods and Assessment for Detail-Recovery",
+      "author": [
+        { "family": "Tarini", "given": "Marco" },
+        { "family": "Cignoni", "given": "Paolo" },
+        { "family": "Scopigno", "given": "Roberto" }
+      ],
+      "container-title": "IEEE Visualization 2003",
+      "page": "457-464",
+      "issued": { "date-parts": [[2003]] }
+    },
+    {
+      "id": "corsini2012blue",
+      "type": "article-journal",
+      "title": "Efficient and Flexible Sampling with Blue Noise Properties of Triangular Meshes",
+      "author": [
+        { "family": "Corsini", "given": "M." },
+        { "family": "Cignoni", "given": "P." },
+        { "family": "Scopigno", "given": "R." }
+      ],
+      "container-title": "IEEE Transactions on Visualization and Computer Graphics",
+      "volume": "18",
+      "issue": "6",
+      "page": "914-924",
+      "issued": { "date-parts": [[2012]] },
+      "DOI": "10.1109/TVCG.2012.34"
+    }
+  ],
+  "filters": [
+    {
+      "id": "sample_mesh_elements",
+      "categories": ["Creation/Sampling"],
+      "name": "Sample Mesh Elements",
+      "pythonName": "sample_mesh_elements",
+      "shortDescription": "Create a point set by subsampling mesh vertices, edges, or faces.",
+      "longDescriptionMarkdown": "Create a new layer holding one sample per mesh element. **Number of samples** elements are drawn uniformly at random -- every element of the chosen kind is equally likely -- and one point is emitted for each: a **Vertex** contributes its own position, an **Edge** its midpoint, a **Face** its barycenter. Asking for at least as many samples as there are elements simply returns them all.\n\nEdge sampling ignores *faux* edges, the diagonals that triangulate a polygonal face, since those are not edges of the polygonal mesh and the wireframe does not draw them. Note that midpoints and barycenters lie slightly inside a curved surface, which is inherent to taking a single sample per element. To place several samples along each edge instead, in proportion to its length, use *Sample Surface by Stratified Triangles* with the **Sample Edges** strategy.",
+      "tags": [
+        "sampling",
+        "subsampling",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "element samples",
+      "parameters": [
+        {
+          "id": "Sampling",
+          "label": "Element to sample",
+          "help": "Choose which mesh elements are sampled.",
+          "group": "main",
+          "type": "enum",
+          "default": "vertex",
+          "enumOptions": [
+            {
+              "id": "vertex",
+              "label": "Vertex"
+            },
+            {
+              "id": "edge",
+              "label": "Edge"
+            },
+            {
+              "id": "face",
+              "label": "Face"
+            }
+          ]
+        },
+        {
+          "id": "SampleNum",
+          "label": "Number of samples",
+          "help": "How many elements to draw. Reaching or exceeding the element count returns every element.",
+          "group": "main",
+          "type": "int",
+          "default": 1000,
+          "min": 1,
+          "max": 100000000
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the chosen subset of elements exactly reproducible. It has no effect when the requested number reaches the element count, since then every element is taken.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "sample_surface_by_monte_carlo",
+      "categories": ["Creation/Sampling"],
+      "name": "Sample Surface by Monte Carlo",
+      "pythonName": "sample_surface_by_monte_carlo",
+      "shortDescription": "Create a random point cloud from the current surface.",
+      "longDescriptionMarkdown": "Create a new layer populated with a point sampling of the current mesh; samples are generated in a randomly uniform way, or with a distribution biased by the per-vertex quality values of the mesh.",
+      "tags": [
+        "sampling",
+        "montecarlo",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "montecarlo samples",
+      "parameters": [
+        {
+          "id": "SampleNum",
+          "label": "Number of samples",
+          "help": "Desired number of generated samples.",
+          "group": "main",
+          "type": "int",
+          "default": 1000,
+          "min": 1,
+          "max": 100000000
+        },
+        {
+          "id": "Weighted",
+          "label": "Quality Weighted Sampling",
+          "help": "Use per-vertex quality to bias the sampling density.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "PerFaceNormal",
+          "label": "Per-Face Normal",
+          "help": "Store the face normal on each sample instead of interpolated vertex normals.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "RadiusVariance",
+          "label": "Radius Variance",
+          "help": "When quality-weighted sampling is used, the sampling radius may vary between r/var and r*var.",
+          "group": "advanced",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.001,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "ExactNum",
+          "label": "Exact Sample Number",
+          "help": "If enabled, try to generate exactly the requested number of samples.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "EdgeSampling",
+          "label": "Sample Crease Edges Only",
+          "help": "Restrict sampling to mesh edges.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the sample positions exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "sample_surface_by_stratified_triangles",
+      "categories": ["Creation/Sampling"],
+      "name": "Sample Surface by Stratified Triangles",
+      "pythonName": "sample_surface_by_stratified_triangles",
+      "shortDescription": "Generate structured samples over the triangle mesh.",
+      "longDescriptionMarkdown": "Create a new layer populated with a point sampling of the current mesh; to generate multiple samples inside a triangle each triangle is subdivided according to various <i>stratified</i> strategies. Distribution is often biased by triangle shape.",
+      "tags": [
+        "sampling",
+        "stratified",
+        "triangle"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "stratified samples",
+      "parameters": [
+        {
+          "id": "SampleNum",
+          "label": "Number of samples",
+          "help": "Desired number of generated samples.",
+          "group": "main",
+          "type": "int",
+          "default": 5000,
+          "min": 1,
+          "max": 100000000
+        },
+        {
+          "id": "Sampling",
+          "label": "Sampling strategy",
+          "help": "Choose the structured sampling strategy.",
+          "group": "main",
+          "type": "enum",
+          "default": "similar_triangle",
+          "enumOptions": [
+            {
+              "id": "similar_triangle",
+              "label": "Similar Triangle"
+            },
+            {
+              "id": "dual_similar_triangle",
+              "label": "Dual Similar Triangle"
+            },
+            {
+              "id": "long_edge_subdiv",
+              "label": "Long Edge Subdivision"
+            },
+            {
+              "id": "sample_edges",
+              "label": "Sample Edges"
+            },
+            {
+              "id": "sample_nonfaux_edges",
+              "label": "Sample Non-Faux Edges"
+            }
+          ]
+        },
+        {
+          "id": "Random",
+          "label": "Random Sampling",
+          "help": "For each virtual cell, choose a random sample instead of the midpoint.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the sample positions inside each face exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "sample_vertices_by_clustering",
+      "categories": ["Creation/Sampling"],
+      "name": "Sample Vertices by Clustering",
+      "pythonName": "sample_vertices_by_clustering",
+      "shortDescription": "Cluster the point set into grid cells and keep one representative per cell.",
+      "longDescriptionMarkdown": "Create a new layer populated with a subsampling of the vertices of the current mesh; the subsampling is driven by a simple one-per-gridded cell strategy.",
+      "tags": [
+        "sampling",
+        "clustering",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "cluster samples",
+      "parameters": [
+        {
+          "id": "Threshold",
+          "label": "Cell Size",
+          "help": "Size of the clustering grid cell. Smaller cells preserve more detail.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "Sampling",
+          "label": "Representative Strategy",
+          "help": "Choose how each cell representative is computed.",
+          "group": "main",
+          "type": "enum",
+          "default": "closest_to_center",
+          "enumOptions": [
+            {
+              "id": "average",
+              "label": "Average"
+            },
+            {
+              "id": "closest_to_center",
+              "label": "Closest to center"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sample_surface_by_poisson_disk",
+      "categories": ["Creation/Sampling"],
+      "referenceIds": ["corsini2012blue"],
+      "name": "Sample Surface by Poisson Disk",
+      "pythonName": "sample_surface_by_poisson_disk",
+      "shortDescription": "Generate well-spaced samples over a surface or point cloud.",
+      "longDescriptionMarkdown": "Create a new layer populated with a point sampling of the current mesh;samples are generated according to a Poisson-disk distribution, using the algorithm of Corsini, Cignoni and Scopigno.",
+      "tags": [
+        "sampling",
+        "poisson disk",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "poisson samples",
+      "parameters": [
+        {
+          "id": "SampleNum",
+          "label": "Number of samples",
+          "help": "Desired number of samples. Ignored if an explicit radius is provided.",
+          "group": "main",
+          "type": "int",
+          "default": 1000,
+          "min": 0,
+          "max": 100000000
+        },
+        {
+          "id": "Radius",
+          "label": "Explicit Radius",
+          "help": "If non-zero, overrides the sample number and uses this radius directly.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "MontecarloRate",
+          "label": "Montecarlo Oversampling",
+          "help": "Oversampling factor used to generate the initial Montecarlo candidates.",
+          "group": "advanced",
+          "type": "int",
+          "default": 20,
+          "min": 1,
+          "max": 10000
+        },
+        {
+          "id": "SaveMontecarlo",
+          "label": "Save Montecarlo",
+          "help": "Also create a layer containing the raw Montecarlo candidates.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "ApproximateGeodesicDistance",
+          "label": "Approximate Geodesic Distance",
+          "help": "Use a normal-aware approximate geodesic distance during Poisson pruning.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "Subsample",
+          "label": "Base Mesh Subsampling",
+          "help": "Use the original vertices as the candidate set instead of generating Montecarlo samples.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "RefineFlag",
+          "label": "Refine Existing Samples",
+          "help": "Use an existing sample layer as pre-generated seeds that are refined further.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "RefineMesh",
+          "label": "Samples to refine",
+          "help": "Layer used as the initial sample set when Refine Existing Samples is enabled.",
+          "group": "advanced",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "BestSampleFlag",
+          "label": "Best Sample Heuristic",
+          "help": "Use a heuristic to improve the maximality of the chosen sample set.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "BestSamplePool",
+          "label": "Best Sample Pool Size",
+          "help": "Number of candidate attempts used when the best-sample heuristic is enabled.",
+          "group": "advanced",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "id": "ExactNumFlag",
+          "label": "Precise Sample Number",
+          "help": "Search for a radius that matches the requested number of samples within the given tolerance.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "ExactNumTolerance",
+          "label": "Precise Sample Tolerance",
+          "help": "Tolerance used by precise sample count search, expressed as a fraction of the requested sample count.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.005,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "RadiusVariance",
+          "label": "Radius Variance",
+          "help": "Allow the Poisson disk radius to vary between r and r*var using vertex quality as a density bias.",
+          "group": "advanced",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.001,
+          "max": 1000.0,
+          "decimals": 6
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the generated sample set exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "measure_hausdorff_distance",
+      "categories": ["Measurement/Geometric", "Attribute/Scalar"],
+      "name": "Measure Hausdorff Distance",
+      "pythonName": "measure_hausdorff_distance",
+      "shortDescription": "Compute directional Hausdorff distance statistics between two meshes.",
+      "longDescriptionMarkdown": "Compute the Measure Hausdorff Distance between two layers, sampling one of the two and finding for each sample the closest point over the other mesh. If sample layers are saved, distances are stored in vertex quality and MeshLab switches those layers to vertex-quality color visualization without baking colors.",
+      "tags": [
+        "sampling",
+        "distance",
+        "hausdorff",
+        "analysis"
+      ],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "outputTag": [
+        "hausdorff samples",
+        "hausdorff closest points"
+      ],
+      "outputSource": "SampledMesh",
+      "parameters": [
+        {
+          "id": "SampledMesh",
+          "label": "Sampled mesh",
+          "help": "The mesh whose surface is sampled.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "TargetMesh",
+          "label": "Target mesh",
+          "help": "The reference mesh searched for closest points.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "SaveSample",
+          "label": "Save Samples",
+          "help": "Create two new layers with the used sample points and closest points.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "SampleVert",
+          "label": "Sample Vertices",
+          "help": "Sample vertices of the sampled mesh.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "SampleEdge",
+          "label": "Sample Edges",
+          "help": "Sample edges of the sampled mesh.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "SampleFauxEdge",
+          "label": "Sample Faux Edges",
+          "help": "Include faux edges when edge sampling is enabled.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "SampleFace",
+          "label": "Sample Faces",
+          "help": "Sample faces of the sampled mesh by Montecarlo sampling.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "SampleNum",
+          "label": "Number of samples",
+          "help": "Desired number of samples for each enabled sampling strategy.",
+          "group": "advanced",
+          "type": "int",
+          "default": 1000,
+          "min": 1,
+          "max": 100000000
+        },
+        {
+          "id": "MaxDist",
+          "label": "Max Distance",
+          "help": "Discard sample points whose closest point is farther than this threshold.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@bboxDiagHalf",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the measured sample set exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    },
+    {
+      "id": "compute_distance_from_reference_mesh",
+      "categories": ["Measurement/Geometric", "Attribute/Scalar"],
+      "name": "Compute Distance from Reference Mesh",
+      "pythonName": "compute_distance_from_reference_mesh",
+      "shortDescription": "Compute per-vertex distance from another mesh or point cloud.",
+      "longDescriptionMarkdown": "Compute the signed/unsigned (per vertex) distance of the current mesh/pointcloud from a reference mesh/pointcloud. Distance is stored in vertex quality; after the filter runs MeshLab switches the current mesh to vertex-quality color visualization without baking colors.",
+      "tags": [
+        "sampling",
+        "distance",
+        "quality",
+        "analysis"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Reference mesh",
+          "help": "The mesh or point cloud the current layer's distances are measured from.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "SignedDist",
+          "label": "Compute Signed Distance",
+          "help": "If enabled, compute a signed distance instead of the absolute value.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "MaxDist",
+          "label": "Max Distance",
+          "help": "Search is interrupted when nothing is found within this range.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@bboxDiag",
+          "min": 0.0,
+          "max": "@bboxDiag5x",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "SignedDist",
+          "names": {
+            "true": "signed_distance_to_reference",
+            "false": "distance_to_reference"
+          }
+        }
+      }
+    },
+    {
+      "id": "sample_texels",
+      "categories": ["Creation/Sampling"],
+      "name": "Sample Texels",
+      "pythonName": "sample_texels",
+      "shortDescription": "Create one point sample per covered texel in texture space.",
+      "longDescriptionMarkdown": "Create a new layer with a point sampling of the current mesh, a sample for each texel of the mesh is generated",
+      "tags": [
+        "sampling",
+        "texture",
+        "uv",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireTextureCoordinates": true
+      },
+      "outputTag": "texel samples",
+      "parameters": [
+        {
+          "id": "TextureW",
+          "label": "Texture Width",
+          "help": "Sampling resolution in texels. If 0 and Recover Color is enabled, use the current texture width.",
+          "group": "main",
+          "type": "int",
+          "default": 512,
+          "min": 0,
+          "max": 32768
+        },
+        {
+          "id": "TextureH",
+          "label": "Texture Height",
+          "help": "Sampling resolution in texels. If 0 and Recover Color is enabled, use the current texture height.",
+          "group": "main",
+          "type": "int",
+          "default": 512,
+          "min": 0,
+          "max": 32768
+        },
+        {
+          "id": "TextureSpace",
+          "label": "UV Space Sampling",
+          "help": "Place output points in UV space instead of the original mesh space.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "RecoverColor",
+          "label": "Recover Color",
+          "help": "Sample the current texture image and store its colors on the generated points.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "sourceTexture",
+          "label": "Source Texture",
+          "help": "When Recover Color is enabled, choose which associated texture to sample. Automatic uses each face's per-wedge texture slot assignment.",
+          "group": "advanced",
+          "type": "textureref",
+          "default": 0,
+          "allowAutomatic": true
+        }
+      ]
+    },
+    {
+      "id": "transfer_vertex_attributes_from_another_layer",
+      "categories": ["Transfer/Between Layers"],
+      "referenceIds": ["tarini2003detailrecovery"],
+      "name": "Transfer Vertex Attributes from Another Layer",
+      "pythonName": "transfer_vertex_attributes_from_another_layer",
+      "shortDescription": "Transfer attributes from one mesh to another, matching each vertex to the closest point of the source or along its normal.",
+      "longDescriptionMarkdown": "Transfer the chosen per-vertex attributes from the **Source mesh** to the current mesh. Useful to transfer attributes to different representations of a same object.\\\nFor each vertex of the current mesh the closest point (not vertex!) on the source mesh is computed, and the requested interpolated attributes from that source point are copied into the vertex.\\\nThe algorithm assumes that the two meshes are reasonably similar and aligned.",
+      "tags": [
+        "sampling",
+        "transfer",
+        "attributes",
+        "projection"
+      ],
+      "inputDomain": "SingleMesh",
+      "selectionScope": "vertices",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Source mesh",
+          "help": "The mesh that provides the attributes to transfer to the current one.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "VertexSampling",
+          "label": "Vertex Sampling",
+          "help": "If enabled, transfer attributes from the closest source vertex instead of the closest point on the source surface.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "GeomTransfer",
+          "label": "Transfer Geometry",
+          "help": "Snap target vertices onto the corresponding closest point on the source.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "NormalTransfer",
+          "label": "Transfer Normal",
+          "help": "Transfer interpolated normals from the source.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "ColorTransfer",
+          "label": "Transfer Color",
+          "help": "Transfer vertex colors from the source.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "QualityTransfer",
+          "label": "Transfer Quality",
+          "help": "Transfer vertex quality from the source.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "SelectionTransfer",
+          "label": "Transfer Selection",
+          "help": "Select target vertices whose corresponding closest point lies on selected source elements.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "QualityDistance",
+          "label": "Store Distance as Quality",
+          "help": "Store the transfer distance in the target vertex quality.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "SaveBarycentric",
+          "label": "Save Barycentric Coords",
+          "help": "Store barycentric coordinates and nearest face or vertex indices as per-vertex attributes on the target mesh.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "correspondence",
+          "label": "Correspondence",
+          "help": "How each vertex finds its point on the source.",
+          "group": "main",
+          "type": "enum",
+          "default": "closest_point",
+          "enumOptions": [
+            {"id": "closest_point", "label": "Closest point", "help": "The point of the source closest to the vertex. Robust, never misses, but bunches samples where the source bends towards the current mesh."},
+            {"id": "along_normal", "label": "Along the normal", "help": "Where a ray along the vertex normal, either way, meets the source, the outward hit first; the closest point where both rays miss. Samples the source more evenly (Tarini et al. 2003); needs a source with faces."}
+          ]
+        },
+        {
+          "id": "UpperBound",
+          "label": "Max Dist Search",
+          "help": "Closest-point searches farther than this threshold are rejected.",
+          "group": "advanced",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        }
+      ],
+      "outputModifies": [
+        "VG",
+        "VN",
+        "VC",
+        "VQ",
+        "VS"
+      ],
+      "scalarOutputs": {
+        "vertex": "@result"
+      }
+    },
+    {
+      "id": "remesh_uniformly_by_volumetric_resampling",
+      "categories": ["Meshing/Remeshing"],
+      "name": "Remesh Uniformly by Volumetric Resampling",
+      "pythonName": "remesh_uniformly_by_volumetric_resampling",
+      "shortDescription": "Build an offset mesh from a signed distance field sampled on a regular grid.",
+      "longDescriptionMarkdown": "Create a new mesh that is a resampled version of the current one.\\\nThe resampling is done by building a uniform volumetric representation where each voxel contains the signed distance from the original surface. The resampled surface is reconstructed using the <b>marching cube</b> algorithm over this volume.",
+      "tags": [
+        "sampling",
+        "resampling",
+        "offset",
+        "marching cubes"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "resampled",
+      "parameters": [
+        {
+          "id": "CellSize",
+          "label": "Precision",
+          "help": "Sampling cell size. Smaller cells give more precise results at higher cost.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "Offset",
+          "label": "Offset",
+          "help": "Offset of the extracted surface relative to the original mesh.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": "@negBboxDiagTenth",
+          "max": "@bboxDiagTenth",
+          "decimals": 6
+        },
+        {
+          "id": "mergeCloseVert",
+          "label": "Clean Vertices",
+          "help": "Merge nearly coincident vertices in the generated mesh.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "discretize",
+          "label": "Discretize",
+          "help": "Use fixed edge midpoints instead of linear interpolation for a stair-step appearance.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "multisample",
+          "label": "Multi-sample",
+          "help": "Compute the distance field more accurately by multisampling the volume.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "absDist",
+          "label": "Absolute Distance",
+          "help": "Use an unsigned distance field to create an inner and outer shell around the input mesh.",
+          "group": "main",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "colorize_vertices_by_voronoi_regions",
+      "categories": ["Attribute/Color"],
+      "name": "Colorize Vertices by Voronoi Regions",
+      "pythonName": "colorize_vertices_by_voronoi_regions",
+      "shortDescription": "Color a mesh according to projected seed points from another layer.",
+      "longDescriptionMarkdown": "Given a Mesh <b>M</b> and a Pointset <b>P</b>, The filter project each vertex of P over M and color M according to the geodesic distance from these projected points. Projection and coloring are done on a per vertex basis.",
+      "tags": [
+        "sampling",
+        "coloring",
+        "voronoi",
+        "projection"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Vertex mesh",
+          "help": "The point cloud whose vertices are used as Voronoi seeds.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "backward",
+          "label": "BackDistance",
+          "help": "Color according to the distance from the Voronoi frontier instead of from the seed.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "VC",
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": {
+          "parameter": "backward",
+          "names": {
+            "false": "voronoi_seed_distance",
+            "true": "voronoi_border_distance"
+          }
+        }
+      }
+    },
+    {
+      "id": "colorize_vertices_by_disk_distance",
+      "categories": ["Attribute/Color"],
+      "name": "Colorize Vertices by Disk Distance",
+      "pythonName": "colorize_vertices_by_disk_distance",
+      "shortDescription": "Color a mesh according to the distance from projected point-cloud disks.",
+      "longDescriptionMarkdown": "Given a Mesh <b>M</b> and a Pointset <b>P</b>, The filter project each vertex of P over M and color M according to the Euclidean distance from these projected points. Projection and coloring are done on a per vertex basis.",
+      "tags": [
+        "sampling",
+        "coloring",
+        "distance",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true },
+      "parameters": [
+        {
+          "id": "sourceMesh",
+          "label": "Vertex mesh",
+          "help": "The point cloud whose vertices are used as disk centers.",
+          "group": "main",
+          "type": "mesh",
+          "default": "@otherMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          }
+        },
+        {
+          "id": "Radius",
+          "label": "Radius",
+          "help": "Disk radius around each point-cloud seed.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiagTenth",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "SampleRadius",
+          "label": "Use sample radius",
+          "help": "Use the per-vertex quality of the seed cloud as the disk radius.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "ApproximateGeodetic",
+          "label": "Use Approximate Geodetic",
+          "help": "Weight the Euclidean distance by the normal difference between the two points.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "outputModifies": [
+        "VQ"
+      ],
+      "scalarOutputs": {
+        "vertex": "disk_distance"
+      }
+    },
+    {
+      "id": "sample_offset_surface_recursively",
+      "categories": ["Creation/Sampling"],
+      "name": "Sample Offset Surface Recursively",
+      "pythonName": "sample_offset_surface_recursively",
+      "shortDescription": "Generate offset surface samples by recursively subdividing the bounding box.",
+      "longDescriptionMarkdown": "The bounding box is recursively partitioned in a octree style, center of bbox are considered, when the center is nearer to the surface than a given threshold it is projected on it. It works also for building offsetted samples.",
+      "tags": [
+        "sampling",
+        "recursive",
+        "offset",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "outputTag": "offset samples",
+      "parameters": [
+        {
+          "id": "CellSize",
+          "label": "Precision",
+          "help": "Subdivision threshold. Smaller values generate denser samples.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiag01",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "Offset",
+          "label": "Offset",
+          "help": "Offset distance applied to the projected samples.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": "@negBboxDiagTenth",
+          "max": "@bboxDiagTenth",
+          "decimals": 6
+        }
+      ]
+    },
+    {
+      "id": "simplify_point_cloud",
+      "categories": ["Meshing/Simplification"],
+      "referenceIds": ["corsini2012blue"],
+      "name": "Simplify Point Cloud",
+      "pythonName": "simplify_point_cloud",
+      "shortDescription": "Simplify a point cloud with Poisson-disk pruning.",
+      "longDescriptionMarkdown": "Create a new layer populated with a simplified version of the current point cloud. The simplification is performed by subsampling the original point cloud using a Poisson Disk strategy, using the algorithm of Corsini, Cignoni and Scopigno.",
+      "tags": [
+        "sampling",
+        "simplification",
+        "point cloud"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "simplified",
+      "parameters": [
+        {
+          "id": "SampleNum",
+          "label": "Number of samples",
+          "help": "Desired number of samples. Ignored if an explicit radius is provided.",
+          "group": "main",
+          "type": "int",
+          "default": 1000,
+          "min": 0,
+          "max": 100000000
+        },
+        {
+          "id": "Radius",
+          "label": "Explicit Radius",
+          "help": "If non-zero, overrides the sample number and uses this radius directly.",
+          "group": "main",
+          "type": "absperc",
+          "default": 0.0,
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6
+        },
+        {
+          "id": "BestSampleFlag",
+          "label": "Best Sample Heuristic",
+          "help": "Use a heuristic to improve the maximality of the chosen sample set.",
+          "group": "advanced",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "id": "BestSamplePool",
+          "label": "Best Sample Pool Size",
+          "help": "Number of candidate attempts used when the best-sample heuristic is enabled.",
+          "group": "advanced",
+          "type": "int",
+          "default": 10,
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "id": "ExactNumFlag",
+          "label": "Precise Sample Number",
+          "help": "Search for a radius that matches the requested number of samples within the given tolerance.",
+          "group": "advanced",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "id": "ExactNumTolerance",
+          "label": "Precise Sample Tolerance",
+          "help": "Tolerance used by precise sample count search, expressed as a fraction of the requested sample count.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.005,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 6
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random seed",
+          "help": "Zero draws a fresh seed on every run, so repeated applications differ; any other value makes the surviving subset of points exactly reproducible.",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        }
+      ]
+    }
+  ]
+}

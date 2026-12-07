@@ -305,14 +305,13 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-principal-curvature-directions-per-face-texture-signal-processing">Compute Principal Curvature Directions per Face (TextureSignalProcessing)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-principal-curvature-directions-vcglib">Compute Principal Curvature Directions (vcglib)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-define-custom-edge-point-attribute">Define Custom Edge Point Attribute</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-define-custom-edge-scalar-attribute">Define Custom Edge Scalar Attribute</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-define-custom-face-point-attribute">Define Custom Face Point Attribute</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-define-custom-face-scalar-attribute">Define Custom Face Scalar Attribute</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-define-custom-vertex-point-attribute">Define Custom Vertex Point Attribute</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-define-custom-vertex-scalar-attribute">Define Custom Vertex Scalar Attribute</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-face-normals">Compute Face Normals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-face-normals-by-expression">Compute Face Normals by Expression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-normals-trueform">Compute Normals (TrueForm)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-normals-by-jet-fitting-cgal">Compute Point Cloud Normals by Jet Fitting (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-normals-by-voronoi-covariance-cgal">Compute Point Cloud Normals by Voronoi Covariance (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-normals-open3d">Compute Point Cloud Normals (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-normals-vcglib">Compute Point Cloud Normals (vcglib)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-polygon-face-normals">Compute Polygon Face Normals</a></li>
@@ -322,6 +321,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-normalize-vertex-normals">Normalize Vertex Normals</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-face-normals-by-ray-casting">Orient Face Normals by Ray Casting</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-point-cloud-normals">Orient Point Cloud Normals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-point-cloud-normals-by-scanlines-cgal">Orient Point Cloud Normals by Scanlines (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-orient-vertex-normals-by-cameras">Orient Vertex Normals by Cameras</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sharpen-face-normals-by-unsharp-mask">Sharpen Face Normals by Unsharp Mask</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-face-normals">Smooth Face Normals</a></li>
@@ -343,17 +343,28 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-heat-geodesic-distance-from-selection-libigl">Compute Heat Geodesic Distance from Selection (libigl)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-heat-geodesic-distance-from-selection-vcglib">Compute Heat Geodesic Distance from Selection (vcglib)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-obscurance">Compute Obscurance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-clusters-cgal">Compute Point Cloud Clusters (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-planes-by-efficient-ransac-cgal">Compute Point Cloud Planes by Efficient RANSAC (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-shape-diameter-function">Compute Shape Diameter Function</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-signed-distance-to-mesh-trueform">Compute Signed Distance to Mesh (TrueForm)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-uv-distortion">Compute UV Distortion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-vertex-scalar-by-expression">Compute Vertex Scalar by Expression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-vertex-scalar-from-camera">Compute Vertex Scalar from Camera</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-vertex-scalar-from-raster-coverage">Compute Vertex Scalar from Raster Coverage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-normalize-face-scalar">Normalize Face Scalar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-normalize-vertex-scalar">Normalize Vertex Scalar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remove-scalar">Remove Scalar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-rename-scalar">Rename Scalar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-set-current-scalar">Set Current Scalar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sharpen-vertex-scalar-by-unsharp-mask">Sharpen Vertex Scalar by Unsharp Mask</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-edge-scalar">Smooth Edge Scalar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-face-scalar">Smooth Face Scalar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-vertex-scalar">Smooth Vertex Scalar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-vertex-scalar-by-hessian-energy-libigl">Smooth Vertex Scalar by Hessian Energy (libigl)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-create-bas-relief-cignoni">Create Bas-Relief (Cignoni)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-create-bas-relief-kerber-gradient">Create Bas-Relief (Kerber Gradient)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-create-bas-relief-kerber-range">Create Bas-Relief (Kerber Range)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-create-bas-relief-weyrich">Create Bas-Relief (Weyrich)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-create-annulus">Create Annulus</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-create-circle">Create Circle</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-create-cone">Create Cone</a></li>
@@ -412,7 +423,10 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-trim-surface-by-scalar-isovalue">Trim Surface by Scalar Isovalue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-mesh-elements">Sample Mesh Elements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-offset-surface-recursively">Sample Offset Surface Recursively</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-point-cloud-by-plane-structuring-cgal">Sample Point Cloud by Plane Structuring (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-point-cloud-by-poisson-elimination-cgal">Sample Point Cloud by Poisson Elimination (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-point-cloud-by-voxel-grid-open3d">Sample Point Cloud by Voxel Grid (Open3D)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-point-cloud-by-wlop-cgal">Sample Point Cloud by WLOP (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-surface-by-monte-carlo">Sample Surface by Monte Carlo</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-surface-by-poisson-disk">Sample Surface by Poisson Disk</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-surface-by-stratified-triangles">Sample Surface by Stratified Triangles</a></li>
@@ -451,6 +465,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-render-from-render-state-json">Render from Render-State JSON</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-layer-to-reference-by-bounding-box-trueform">Align Layer to Reference by Bounding Box (TrueForm)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-layer-to-reference-by-colored-icp-open3d">Align Layer to Reference by Colored ICP (Open3D)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-layer-to-reference-by-congruent-point-sets-opengr">Align Layer to Reference by Congruent Point Sets (OpenGR)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-layer-to-reference-by-corresponding-points-trueform">Align Layer to Reference by Corresponding Points (TrueForm)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-layer-to-reference-by-fast-global-registration-open3d">Align Layer to Reference by Fast Global Registration (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-layer-to-reference-by-icp-trueform">Align Layer to Reference by ICP (TrueForm)</a></li>
@@ -461,6 +476,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-meshes-globally-open3d">Align Meshes Globally (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-meshes-globally-vcglib">Align Meshes Globally (vcglib)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-meshes-sequentially-open3d">Align Meshes Sequentially (Open3D)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-sets-by-congruent-point-sets-opengr">Align Sets by Congruent Point Sets (OpenGR)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-sets-by-fast-global-registration-open3d">Align Sets by Fast Global Registration (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-align-sets-by-ransac-feature-matching-open3d">Align Sets by RANSAC Feature Matching (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-vertex-coordinates-by-expression">Compute Vertex Coordinates by Expression</a></li>
@@ -476,6 +492,8 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-project-vertices-onto-mls-surface-rimls">Project Vertices onto MLS Surface (RIMLS)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sharpen-vertices-by-adaptive-unsharp-mask">Sharpen Vertices by Adaptive Unsharp Mask</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sharpen-vertices-by-unsharp-mask">Sharpen Vertices by Unsharp Mask</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-point-cloud-by-bilateral-projection-cgal">Smooth Point Cloud by Bilateral Projection (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-point-cloud-by-jet-fitting-cgal">Smooth Point Cloud by Jet Fitting (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-polyline-on-surface">Smooth Polyline on Surface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-vertices-along-one-direction">Smooth Vertices along One Direction</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-smooth-vertices-by-hc-laplacian">Smooth Vertices by HC Laplacian</a></li>
@@ -564,7 +582,10 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-by-vertex-clustering">Simplify by Vertex Clustering</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-marching-cubes-mesh-by-edge-collapse">Simplify Marching-Cubes Mesh by Edge Collapse</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-point-cloud">Simplify Point Cloud</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-point-cloud-by-grid-cgal">Simplify Point Cloud by Grid (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-simplify-point-cloud-by-hierarchy-clustering-cgal">Simplify Point Cloud by Hierarchy Clustering (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-refine-by-user-expression">Refine by User Expression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-refine-point-cloud-near-edges-cgal">Refine Point Cloud near Edges (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-subdivide-by-butterfly">Subdivide by Butterfly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-subdivide-by-catmull-clark">Subdivide by Catmull-Clark</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-subdivide-by-doo-sabin">Subdivide by Doo-Sabin</a></li>
@@ -638,6 +659,8 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-faces-by-scalar">Select Faces by Scalar</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-faces-by-view-angle">Select Faces by View Angle</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-outliers">Select Outliers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-feature-edges-by-voronoi-covariance-cgal">Select Point Cloud Feature Edges by Voronoi Covariance (CGAL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-outliers-by-neighbor-distance-cgal">Select Point Cloud Outliers by Neighbor Distance (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-outliers-by-radius-open3d">Select Point Cloud Outliers by Radius (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-point-cloud-outliers-statistically-open3d">Select Point Cloud Outliers Statistically (Open3D)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-select-vertices-by-expression">Select Vertices by Expression</a></li>
@@ -703,7 +726,9 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="expressions.html#which-filters-take-expressions">Which filters take expressions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="expressions.html#writing-an-expression">Writing an expression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="expressions.html#variables">Variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="expressions.html#scalars-by-name">Scalars by name</a></li>
 <li class="toctree-l2"><a class="reference internal" href="expressions.html#custom-attributes">Custom attributes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="expressions.html#names">Names</a></li>
 <li class="toctree-l2"><a class="reference internal" href="expressions.html#working-on-the-selection">Working on the selection</a></li>
 <li class="toctree-l2"><a class="reference internal" href="expressions.html#examples">Examples</a></li>
 <li class="toctree-l2"><a class="reference internal" href="expressions.html#what-to-expect">What to expect</a></li>

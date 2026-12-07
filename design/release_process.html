@@ -359,6 +359,208 @@ Publishing is a separate, deliberate step, not yet automated — see Open items.
 <p>Branch from the release tag, fix, merge into <code class="docutils literal notranslate"><span class="pre">main</span></code> and into <code class="docutils literal notranslate"><span class="pre">devel</span></code>, bump to
 <code class="docutils literal notranslate"><span class="pre">YYYY.MM.N</span></code>, tag. The release workflow is the same.</p>
 </section>
+<section id="how-installs-learn-about-a-release">
+<h2>How installs learn about a release<a class="headerlink" href="#how-installs-learn-about-a-release" title="Link to this heading">¶</a></h2>
+<p>A running MeshLab asks once a day whether a newer version has been published, and says so
+in the status bar. It never downloads and never installs: the release page opens in the
+browser and the user decides. <code class="docutils literal notranslate"><span class="pre">Help</span> <span class="pre">&gt;</span> <span class="pre">Check</span> <span class="pre">for</span> <span class="pre">Updates</span></code> asks on demand, in every build.</p>
+<p>The automatic check runs only in a release build (<code class="docutils literal notranslate"><span class="pre">MESHLAB2_RELEASE_BUILD</span></code>). Every other
+build is named by the day it was configured, which is not a version, so comparing it with
+a release is meaningless — and nobody building from source wants the notice.</p>
+<section id="two-endpoints">
+<h3>Two endpoints<a class="headerlink" href="#two-endpoints" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>Address</p></th>
+<th class="head"><p>Counts</p></th>
+<th class="head"><p>Falls over when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Primary</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">https://www.meshlab.net/update/v1/latest.json?v=&amp;os=&amp;arch=</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>we are down</p></td>
+</tr>
+<tr class="row-odd"><td><p>Fallback</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">.../releases/latest/download/update.json</span></code></p></td>
+<td><p>no</p></td>
+<td><p>GitHub is down</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The primary is a small handler on a host we own, and its counters are MeshLab’s install
+census — see <a class="reference internal" href="proposals/usage_statistics.html"><span class="std std-doc">usage_statistics.md</span></a>, tier 0. The address is
+the only part a shipped binary cannot be talked out of, so it is on the project’s own
+website rather than a vendor’s: whatever serves <code class="docutils literal notranslate"><span class="pre">www.meshlab.net</span></code> can be replaced with a
+DNS change.</p>
+<p>The fallback is written by <code class="docutils literal notranslate"><span class="pre">release.yml</span></code> and attached to the release, so there is no
+manifest to keep in step with anything — <code class="docutils literal notranslate"><span class="pre">latest</span></code> resolves itself. It is deliberately
+<strong>not</strong> <code class="docutils literal notranslate"><span class="pre">api.github.com</span></code>, which is capped at 60 requests an hour per IP shared with every
+other unauthenticated caller behind that address; a university NAT can exhaust that. A
+release asset carries no such cap. It only becomes reachable once the draft release is
+published by hand, which is the behaviour we want.</p>
+<p>Both answer with the same two fields — the fallback <em>is</em> a GitHub release object — so one
+parser serves both.</p>
+<p><strong>Both resolve “latest” as GitHub does: the newest release that is neither a draft nor a
+prerelease.</strong> That is the behaviour we want from drafts, and a trap with prereleases: as
+long as every release is ticked <em>pre-release</em>, <code class="docutils literal notranslate"><span class="pre">releases/latest</span></code> is a 404, the endpoint
+answers 503 and the fallback asset does not resolve, so no install is ever told anything.
+Both 2026.11 and 2026.11.1 are ticked that way today, which is why nothing is announced
+yet. <strong>A release meant for everyone must not be marked pre-release.</strong> Changing that
+definition is not an option: <code class="docutils literal notranslate"><span class="pre">releases/latest/download/</span></code> is GitHub’s own behaviour, so the
+fallback could not follow the endpoint anywhere else.</p>
+</section>
+<section id="what-the-request-carries-and-what-it-must-never-carry">
+<h3>What the request carries, and what it must never carry<a class="headerlink" href="#what-the-request-carries-and-what-it-must-never-carry" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">v</span></code>, <code class="docutils literal notranslate"><span class="pre">os</span></code> and <code class="docutils literal notranslate"><span class="pre">arch</span></code>: the running version, one of three operating-system families, and
+one of three architectures. No identifier, no cookie, no document, nothing about what the
+user does in MeshLab, and a constant <code class="docutils literal notranslate"><span class="pre">User-Agent</span></code>. The platform is decided at compile
+time rather than read from <code class="docutils literal notranslate"><span class="pre">QSysInfo::productType()</span></code>, which on Linux names the
+distribution and would be a fingerprinting bit nobody asked a question about.</p>
+<p><strong>This payload is frozen at what the check functionally needs.</strong> Anything else belongs in
+the opt-in channel, because a field added here is not a schema change, it is a change of
+legal basis. The daily cap is what makes the counts mean <em>installs in use</em> rather than
+<em>launches</em>, so it is load-bearing, not politeness.</p>
+<p><code class="docutils literal notranslate"><span class="pre">update.checkAutomatically</span></code> (Preferences &gt; Update) turns the automatic check off, as does
+the <code class="docutils literal notranslate"><span class="pre">MESHLAB2_NO_UPDATE_CHECK</span></code> environment variable. <code class="docutils literal notranslate"><span class="pre">--script</span></code> and <code class="docutils literal notranslate"><span class="pre">--generate-docs</span></code>
+return before the main window exists, so neither ever checks.</p>
+</section>
+<section id="serving-the-primary">
+<h3>Serving the primary<a class="headerlink" href="#serving-the-primary" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">server/update/</span></code> — <code class="docutils literal notranslate"><span class="pre">latest.php</span></code> and <code class="docutils literal notranslate"><span class="pre">census.php</span></code> plus two <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> files, in the
+<code class="docutils literal notranslate"><span class="pre">update/</span></code> folder of the Tophost <strong>Topweb+</strong> space that also serves the website,
+<code class="docutils literal notranslate"><span class="pre">www.meshlab.net</span></code>. <code class="docutils literal notranslate"><span class="pre">latest.php</span></code>
+counts the request and replies with the newest release, taken from GitHub’s own
+<code class="docutils literal notranslate"><span class="pre">releases/latest</span></code> and cached for five minutes, so publishing a draft by hand still
+propagates on its own and GitHub stays the single source of truth.</p>
+<p>Counters are SQLite, keyed by <code class="docutils literal notranslate"><span class="pre">(day,</span> <span class="pre">version,</span> <span class="pre">os,</span> <span class="pre">arch)</span></code> — roughly 25 000 rows a year at
+any scale, because that is versions x platforms x days and not users. No identifier, no
+address, no time finer than the day, so a full dump of the file would say nothing about
+anybody. The database itself is denied over HTTP; <code class="docutils literal notranslate"><span class="pre">census.php</span></code> is the one way in, and it
+is what the secret guards.</p>
+<p>Three properties the code is built around, each worth keeping through any edit:</p>
+<ul class="simple">
+<li><p><strong>Counting must never cost the user their answer.</strong> Every database failure is
+swallowed. Verified: with GitHub returning 404, the request still answered 503 <em>and</em>
+recorded its row.</p></li>
+<li><p><strong>Query parameters are allowlisted before they become rows</strong>, so nobody can fill the
+table with invented versions. A path-traversal string and a 500-digit version both land
+as <code class="docutils literal notranslate"><span class="pre">other</span></code>.</p></li>
+<li><p><strong>A stale answer beats none.</strong> If GitHub cannot be reached, the last cached release is
+served for up to a day — the alternative costs the client a second request to GitHub
+itself. Past that, 503, and the client falls back on its own.</p></li>
+</ul>
+<p>Deploying is an upload: <code class="docutils literal notranslate"><span class="pre">latest.php</span></code>, <code class="docutils literal notranslate"><span class="pre">census.php</span></code> and <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> into <code class="docutils literal notranslate"><span class="pre">update/</span></code> under
+the space’s document root, <code class="docutils literal notranslate"><span class="pre">data/.htaccess</span></code> into a writable <code class="docutils literal notranslate"><span class="pre">update/data/</span></code> beside them.</p>
+<p>The website is the rest of that document root, deployed from the
+<a class="reference external" href="https://github.com/cnr-isti-vclab/mlweb"><code class="docutils literal notranslate"><span class="pre">mlweb</span></code></a> repository by its own workflow, which
+uploads and never deletes, and excludes <code class="docutils literal notranslate"><span class="pre">update/</span></code> — so the census inside it is out of
+its reach twice over. The two share a host because Tophost issues certificates only for a
+space that both <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> and <code class="docutils literal notranslate"><span class="pre">www.meshlab.net</span></code> point at, and never for a third-level
+name: an endpoint on <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code> could not have HTTPS there, and a path under the
+website can.</p>
+<p>Three things about that space that cost an evening to find out:</p>
+<ul class="simple">
+<li><p><strong>Both redirects are Tophost’s, not ours.</strong> <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> → <code class="docutils literal notranslate"><span class="pre">www</span></code> happens at their front
+server, and HTTP → HTTPS is the panel’s <em>Redirect automatico</em>. That switch stops working
+as soon as the document root has its own <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code>, and a hand-written replacement
+must test <code class="docutils literal notranslate"><span class="pre">%{HTTP:X-Forwarded-Proto}</span></code>: TLS ends before Apache, so <code class="docutils literal notranslate"><span class="pre">%{HTTPS}</span></code> is never
+<code class="docutils literal notranslate"><span class="pre">on</span></code> and a rule on it loops. The website therefore carries no root <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code>;
+<code class="docutils literal notranslate"><span class="pre">update/.htaccess</span></code> is below the root and does not count.</p></li>
+<li><p><strong>Nothing else may be called <code class="docutils literal notranslate"><span class="pre">update/</span></code>, and the website’s <code class="docutils literal notranslate"><span class="pre">data/</span></code> is not the census’s.</strong>
+The site has its own <code class="docutils literal notranslate"><span class="pre">data/</span></code> (sample meshes, and the mirror of third-party sources the
+legacy build downloads from); the census lives in <code class="docutils literal notranslate"><span class="pre">update/data/</span></code>, whose deny-all
+<code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> would hide anything else put beside it.</p></li>
+<li><p><strong>The FTP server sends its certificate without the intermediate</strong> (RapidSSL TLS RSA CA
+G1), so a verifying client fails with “unable to get local issuer certificate”. Add the
+intermediate, fetched from the address in the certificate’s AIA field, to the trusted
+set (<code class="docutils literal notranslate"><span class="pre">ssl:ca-file</span></code> in lftp) rather than turning verification off — the mlweb workflow
+does exactly that. Use the host name <code class="docutils literal notranslate"><span class="pre">w-04.th.seeweb.it</span></code>, which the certificate covers;
+<code class="docutils literal notranslate"><span class="pre">ftp.meshlab.net</span></code> does not match it.</p></li>
+</ul>
+<section id="reading-the-census">
+<h4>Reading the census<a class="headerlink" href="#reading-the-census" title="Link to this heading">¶</a></h4>
+<p>Once, to create the secret — on the server, into the directory HTTP cannot reach, and
+never into the repository:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>openssl<span class="w"> </span>rand<span class="w"> </span>-hex<span class="w"> </span><span class="m">32</span><span class="w"> </span>&gt;<span class="w"> </span>data/census.key
+</pre></div>
+</div>
+<p>Keep a copy in <code class="docutils literal notranslate"><span class="pre">~/.meshlab2-census-key</span></code> (<code class="docutils literal notranslate"><span class="pre">chmod</span> <span class="pre">600</span></code>) on the machine that reads. Then:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>server/update/census.sh<span class="w">                          </span><span class="c1"># three standing reports</span>
+server/update/census.sh<span class="w"> </span><span class="s2">"SELECT ... FROM census"</span><span class="w"> </span><span class="c1"># anything else</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">census.php</span></code> authenticates, checkpoints, and streams the whole database; <code class="docutils literal notranslate"><span class="pre">census.sh</span></code>
+pulls it to a temporary file and runs <code class="docutils literal notranslate"><span class="pre">sqlite3</span></code> locally. It hands over the database
+rather than computed summaries on purpose — the questions worth asking change, and SQL
+against a 100 kB file answers them without the endpoint growing a field each time.</p>
+<p>Three things that are deliberate, and cheap to undo by accident:</p>
+<ul class="simple">
+<li><p><strong>The key travels in <code class="docutils literal notranslate"><span class="pre">X-Census-Key</span></code>, never a query parameter.</strong> Apache logs the request
+line verbatim, so a key in the URL lands in the host’s access log, the shell history
+and any <code class="docutils literal notranslate"><span class="pre">Referer</span></code>. <code class="docutils literal notranslate"><span class="pre">census.sh</span></code> passes it to curl on stdin for the same reason: <code class="docutils literal notranslate"><span class="pre">argv</span></code>
+is world-readable.</p></li>
+<li><p><strong>Every refusal is an identical 404</strong> — no key, wrong key, unreadable key file, wrong
+method. An unauthenticated caller cannot even confirm the path exists. A <code class="docutils literal notranslate"><span class="pre">503</span></code> means
+the key was right and there is no database yet, which is a permissions problem on
+<code class="docutils literal notranslate"><span class="pre">data/</span></code>.</p></li>
+<li><p><strong>A key under 32 characters is refused rather than used</strong>, so a truncated or empty
+<code class="docutils literal notranslate"><span class="pre">census.key</span></code> fails closed instead of opening the endpoint to everyone.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">census.sqlite</span></code> is also readable over FTP, which is the fallback if PHP ever stops
+serving. Take <code class="docutils literal notranslate"><span class="pre">census.sqlite*</span></code>, not just the one file: <code class="docutils literal notranslate"><span class="pre">latest.php</span></code> is in WAL mode and
+closes cleanly on every request, so the main file is normally complete, but a copy taken
+mid-request or after an unclean exit can miss the tail. <code class="docutils literal notranslate"><span class="pre">census.php</span></code> checkpoints first
+and has no such edge.</p>
+<p>Two things the endpoint must never do. It must not sit behind a cache, which would absorb
+the requests the count depends on; it sends <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code>. And it must not
+hand out a per-client <code class="docutils literal notranslate"><span class="pre">ETag</span></code>, which would be a supercookie — any <code class="docutils literal notranslate"><span class="pre">ETag</span></code> must be
+content-derived and identical for every caller.</p>
+</section>
+<section id="what-this-hosting-does-not-give-us">
+<h4>What this hosting does not give us<a class="headerlink" href="#what-this-hosting-does-not-give-us" title="Link to this heading">¶</a></h4>
+<p><strong>Country.</strong> <code class="docutils literal notranslate"><span class="pre">usage_statistics.md</span></code> 3.6 gets it free from a CDN edge; shared PHP has no
+geolocation, so it would need a MaxMind GeoLite2 database and a monthly refresh. Deferred
+rather than designed out — the schema has no country column, and adding one later changes
+nothing already written.</p>
+<p><strong>Access logs are the host’s.</strong> Apache records the client address for every request, on
+Seeweb’s retention, not ours. 3.7’s promise is about what <em>we</em> store, and remains true;
+the privacy notice has to say the hosting provider keeps transient logs like any web
+server. Worth asking Tophost what that retention actually is, so the notice can state it.</p>
+</section>
+<section id="if-this-hosting-ever-has-to-be-left">
+<h4>If this hosting ever has to be left<a class="headerlink" href="#if-this-hosting-ever-has-to-be-left" title="Link to this heading">¶</a></h4>
+<p>A CDN edge worker was the other candidate, written and deployed nowhere — better free
+tier, country for nothing, no machine to patch. Binding it to a name of ours needs that
+name’s zone on the CDN, and Tophost, which registered <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code>, cannot delegate its
+nameservers; the remaining routes were a second domain to carry the zone or transferring
+<code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> to another registrar. Moving the website here instead cost nothing, reused
+the PHP already written and tested, and keeps every processor inside the EU, which is a
+materially shorter privacy notice for a public authority than one naming a US processor.</p>
+<p>Nothing about that is permanent. <strong>The address is ours, so moving is a DNS change and no
+shipped binary notices</strong> — which is the whole reason the client asks a name of ours
+rather than a provider’s. Whatever replaces this has two obligations and no others: serve
+<code class="docutils literal notranslate"><span class="pre">/update/v1/latest.json</span></code> with <code class="docutils literal notranslate"><span class="pre">tag_name</span></code> and <code class="docutils literal notranslate"><span class="pre">html_url</span></code>, and count without keeping anything
+per-person. The code is not kept around for that day: a copy nobody runs and nobody tests
+is wrong the moment <code class="docutils literal notranslate"><span class="pre">latest.php</span></code> is fixed, and 90 lines rewritten against the then-current
+file will match, where a stale copy would not.</p>
+</section>
+</section>
+<section id="what-is-not-covered-by-the-tests">
+<h3>What is not covered by the tests<a class="headerlink" href="#what-is-not-covered-by-the-tests" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">tests/test_updatecheck.cpp</span></code> pins the version comparison and the manifest parsing,
+including that an answer naming a page outside this repository is refused before it can
+reach the user’s browser. The request itself is not reachable from ctest — it needs the
+network, an endpoint and a working TLS backend. Qt’s TLS backend is a <strong>plugin</strong>: if
+<code class="docutils literal notranslate"><span class="pre">libqopensslbackend</span></code> and OpenSSL are missing from the Linux AppImage, every HTTPS request
+fails with “TLS initialization failed” and the feature is silently dead on that platform
+alone. Check it on all three packages before trusting a release.</p>
+</section>
+</section>
 <section id="signing">
 <h2>Signing<a class="headerlink" href="#signing" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -501,6 +703,18 @@ Qt and the vcpkg tree inside cibuildwheel’s container.</p></li>
 </li>
 <li><a class="reference internal" href="#python-wheels">Python wheels</a></li>
 <li><a class="reference internal" href="#hotfixes">Hotfixes</a></li>
+<li><a class="reference internal" href="#how-installs-learn-about-a-release">How installs learn about a release</a><ul>
+<li><a class="reference internal" href="#two-endpoints">Two endpoints</a></li>
+<li><a class="reference internal" href="#what-the-request-carries-and-what-it-must-never-carry">What the request carries, and what it must never carry</a></li>
+<li><a class="reference internal" href="#serving-the-primary">Serving the primary</a><ul>
+<li><a class="reference internal" href="#reading-the-census">Reading the census</a></li>
+<li><a class="reference internal" href="#what-this-hosting-does-not-give-us">What this hosting does not give us</a></li>
+<li><a class="reference internal" href="#if-this-hosting-ever-has-to-be-left">If this hosting ever has to be left</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#what-is-not-covered-by-the-tests">What is not covered by the tests</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#signing">Signing</a></li>
 <li><a class="reference internal" href="#build-caches-follow-the-default-branch">Build caches follow the default branch</a><ul>
 <li><a class="reference internal" href="#helper-programs">Helper programs</a></li>

@@ -270,7 +270,7 @@ silently. Add or remove an entry whenever any of these changes:</p>
 <td><p>CGAL, libigl, Geogram, Embree today</p></td>
 </tr>
 <tr class="row-odd"><td><p>A submodule added to or dropped from <code class="docutils literal notranslate"><span class="pre">.gitmodules</span></code></p></td>
-<td><p>VCGLib, TrueForm, MeshFix, QSlim, QuadWild-BiMDF, JKQtPlotter, TextureConsolidation, TextureSignalProcessing today</p></td>
+<td><p>VCGLib, TrueForm, MeshFix, QSlim, QuadWild-BiMDF, JKQtPlotter, TextureConsolidation, TextureSignalProcessing, LightUSD, OpenGR today</p></td>
 </tr>
 <tr class="row-even"><td><p>A tree vendored under <code class="docutils literal notranslate"><span class="pre">plugins/*/upstream/</span></code> or similar</p></td>
 <td><p>PoissonRecon, Texture Defragmentation, xatlas, BPA, Instant Meshes, Isoparametrization, Open3D today</p></td>
@@ -365,6 +365,10 @@ appears. Measured 2026-10-16:</p>
 <td><p><strong>2026-09, active</strong></p></td>
 <td><p>1 file, plus being a 116-file subset of the library</p></td>
 </tr>
+<tr class="row-odd"><td><p>ufbx (FBX import, added 2026-12-01)</p></td>
+<td><p>2026-10, active</p></td>
+<td><p>none; 2 source files and the license, verbatim from tag v0.23.1</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -374,7 +378,7 @@ appears. Measured 2026-10-16:</p>
 first, since <a class="reference external" href="https://github.com/microsoft/vcpkg/pull/53211">microsoft/vcpkg#53211</a> would
 become its port; see <code class="docutils literal notranslate"><span class="pre">plugins/filter_open3d/UPSTREAM.md</span></code> for why it is not an option yet.</p>
 <p>Every <strong>submodule</strong> is unmodified (MeshFix, QSlim, QuadWild-BiMDF, TrueForm,
-JKQtPlotter) except the TextureConsolidation and TextureSignalProcessing forks, which
+JKQtPlotter, OpenGR) except the TextureConsolidation and TextureSignalProcessing forks, which
 carry fixes proposed upstream (<span class="xref myst">UPSTREAM</span>), and <code class="docutils literal notranslate"><span class="pre">external/README.md</span></code> gives each one’s reason; JKQtPlotter’s is the
 clearest case of a vcpkg port that does not suit (it needs vcpkg’s Qt). <strong>vcglib is the
 exception</strong>: it is the project’s own library, edited in lockstep with MeshLab, and is
