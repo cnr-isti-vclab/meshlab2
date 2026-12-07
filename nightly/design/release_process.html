@@ -380,7 +380,7 @@ a release is meaningless — and nobody building from source wants the notice.</
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Primary</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">https://update.meshlab.net/v1/latest.json?v=&amp;os=&amp;arch=</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">https://www.meshlab.net/update/v1/latest.json?v=&amp;os=&amp;arch=</span></code></p></td>
 <td><p>yes</p></td>
 <td><p>we are down</p></td>
 </tr>
@@ -393,9 +393,10 @@ a release is meaningless — and nobody building from source wants the notice.</
 </table>
 </div>
 <p>The primary is a small handler on a host we own, and its counters are MeshLab’s install
-census — see <a class="reference internal" href="proposals/usage_statistics.html"><span class="std std-doc">usage_statistics.md</span></a>, tier 0. The hostname is
-the only part a shipped binary cannot be talked out of, so it is ours rather than a
-vendor’s: whatever serves it can be replaced with a DNS change.</p>
+census — see <a class="reference internal" href="proposals/usage_statistics.html"><span class="std std-doc">usage_statistics.md</span></a>, tier 0. The address is
+the only part a shipped binary cannot be talked out of, so it is on the project’s own
+website rather than a vendor’s: whatever serves <code class="docutils literal notranslate"><span class="pre">www.meshlab.net</span></code> can be replaced with a
+DNS change.</p>
 <p>The fallback is written by <code class="docutils literal notranslate"><span class="pre">release.yml</span></code> and attached to the release, so there is no
 manifest to keep in step with anything — <code class="docutils literal notranslate"><span class="pre">latest</span></code> resolves itself. It is deliberately
 <strong>not</strong> <code class="docutils literal notranslate"><span class="pre">api.github.com</span></code>, which is capped at 60 requests an hour per IP shared with every
@@ -430,8 +431,9 @@ return before the main window exists, so neither ever checks.</p>
 </section>
 <section id="serving-the-primary">
 <h3>Serving the primary<a class="headerlink" href="#serving-the-primary" title="Link to this heading">¶</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">server/update/</span></code> — <code class="docutils literal notranslate"><span class="pre">latest.php</span></code> and <code class="docutils literal notranslate"><span class="pre">census.php</span></code> plus two <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> files, on the
-Tophost <strong>Topweb+</strong> space that already answers for <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code>. <code class="docutils literal notranslate"><span class="pre">latest.php</span></code>
+<p><code class="docutils literal notranslate"><span class="pre">server/update/</span></code> — <code class="docutils literal notranslate"><span class="pre">latest.php</span></code> and <code class="docutils literal notranslate"><span class="pre">census.php</span></code> plus two <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> files, in the
+<code class="docutils literal notranslate"><span class="pre">update/</span></code> folder of the Tophost <strong>Topweb+</strong> space that also serves the website,
+<code class="docutils literal notranslate"><span class="pre">www.meshlab.net</span></code>. <code class="docutils literal notranslate"><span class="pre">latest.php</span></code>
 counts the request and replies with the newest release, taken from GitHub’s own
 <code class="docutils literal notranslate"><span class="pre">releases/latest</span></code> and cached for five minutes, so publishing a draft by hand still
 propagates on its own and GitHub stays the single source of truth.</p>
@@ -452,9 +454,34 @@ as <code class="docutils literal notranslate"><span class="pre">other</span></co
 served for up to a day — the alternative costs the client a second request to GitHub
 itself. Past that, 503, and the client falls back on its own.</p></li>
 </ul>
-<p>Deploying is an upload: <code class="docutils literal notranslate"><span class="pre">latest.php</span></code>, <code class="docutils literal notranslate"><span class="pre">census.php</span></code> and <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> into the space’s
-document root, <code class="docutils literal notranslate"><span class="pre">data/.htaccess</span></code> into a writable <code class="docutils literal notranslate"><span class="pre">data/</span></code> beside it. No DNS change —
-<code class="docutils literal notranslate"><span class="pre">update</span></code> is already a <code class="docutils literal notranslate"><span class="pre">CNAME</span></code> to <code class="docutils literal notranslate"><span class="pre">w-04.th.seeweb.it</span></code>.</p>
+<p>Deploying is an upload: <code class="docutils literal notranslate"><span class="pre">latest.php</span></code>, <code class="docutils literal notranslate"><span class="pre">census.php</span></code> and <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> into <code class="docutils literal notranslate"><span class="pre">update/</span></code> under
+the space’s document root, <code class="docutils literal notranslate"><span class="pre">data/.htaccess</span></code> into a writable <code class="docutils literal notranslate"><span class="pre">update/data/</span></code> beside them.</p>
+<p>The website is the rest of that document root, deployed from the
+<a class="reference external" href="https://github.com/cnr-isti-vclab/mlweb"><code class="docutils literal notranslate"><span class="pre">mlweb</span></code></a> repository by its own workflow, which
+uploads and never deletes, and excludes <code class="docutils literal notranslate"><span class="pre">update/</span></code> — so the census inside it is out of
+its reach twice over. The two share a host because Tophost issues certificates only for a
+space that both <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> and <code class="docutils literal notranslate"><span class="pre">www.meshlab.net</span></code> point at, and never for a third-level
+name: an endpoint on <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code> could not have HTTPS there, and a path under the
+website can.</p>
+<p>Three things about that space that cost an evening to find out:</p>
+<ul class="simple">
+<li><p><strong>Both redirects are Tophost’s, not ours.</strong> <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> → <code class="docutils literal notranslate"><span class="pre">www</span></code> happens at their front
+server, and HTTP → HTTPS is the panel’s <em>Redirect automatico</em>. That switch stops working
+as soon as the document root has its own <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code>, and a hand-written replacement
+must test <code class="docutils literal notranslate"><span class="pre">%{HTTP:X-Forwarded-Proto}</span></code>: TLS ends before Apache, so <code class="docutils literal notranslate"><span class="pre">%{HTTPS}</span></code> is never
+<code class="docutils literal notranslate"><span class="pre">on</span></code> and a rule on it loops. The website therefore carries no root <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code>;
+<code class="docutils literal notranslate"><span class="pre">update/.htaccess</span></code> is below the root and does not count.</p></li>
+<li><p><strong>Nothing else may be called <code class="docutils literal notranslate"><span class="pre">update/</span></code>, and the website’s <code class="docutils literal notranslate"><span class="pre">data/</span></code> is not the census’s.</strong>
+The site has its own <code class="docutils literal notranslate"><span class="pre">data/</span></code> (sample meshes, and the mirror of third-party sources the
+legacy build downloads from); the census lives in <code class="docutils literal notranslate"><span class="pre">update/data/</span></code>, whose deny-all
+<code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> would hide anything else put beside it.</p></li>
+<li><p><strong>The FTP server sends its certificate without the intermediate</strong> (RapidSSL TLS RSA CA
+G1), so a verifying client fails with “unable to get local issuer certificate”. Add the
+intermediate, fetched from the address in the certificate’s AIA field, to the trusted
+set (<code class="docutils literal notranslate"><span class="pre">ssl:ca-file</span></code> in lftp) rather than turning verification off — the mlweb workflow
+does exactly that. Use the host name <code class="docutils literal notranslate"><span class="pre">w-04.th.seeweb.it</span></code>, which the certificate covers;
+<code class="docutils literal notranslate"><span class="pre">ftp.meshlab.net</span></code> does not match it.</p></li>
+</ul>
 <section id="reading-the-census">
 <h4>Reading the census<a class="headerlink" href="#reading-the-census" title="Link to this heading">¶</a></h4>
 <p>Once, to create the secret — on the server, into the directory HTTP cannot reach, and
@@ -507,18 +534,17 @@ server. Worth asking Tophost what that retention actually is, so the notice can 
 </section>
 <section id="if-this-hosting-ever-has-to-be-left">
 <h4>If this hosting ever has to be left<a class="headerlink" href="#if-this-hosting-ever-has-to-be-left" title="Link to this heading">¶</a></h4>
-<p>A CDN edge worker was the other candidate and was written before the hosting was
-probed — better free tier, country for nothing, no machine to patch. It was dropped
-because <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code> already pointed at space we own, and because binding a
-worker to the name needs <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code>’s nameservers moved: that zone carries live mail
-(MX and SPF at Seeweb) and the website’s GitHub Pages records, so the move puts the site
-and the mail on the line to gain a counter. Staying put also keeps every processor inside
-the EU, which is a materially shorter privacy notice for a public authority than one
-naming a US processor.</p>
-<p>Nothing about that is permanent. <strong>The hostname is ours, so moving is one DNS record and
-no shipped binary notices</strong> — which is the whole reason the client asks a name of ours
+<p>A CDN edge worker was the other candidate, written and deployed nowhere — better free
+tier, country for nothing, no machine to patch. Binding it to a name of ours needs that
+name’s zone on the CDN, and Tophost, which registered <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code>, cannot delegate its
+nameservers; the remaining routes were a second domain to carry the zone or transferring
+<code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code> to another registrar. Moving the website here instead cost nothing, reused
+the PHP already written and tested, and keeps every processor inside the EU, which is a
+materially shorter privacy notice for a public authority than one naming a US processor.</p>
+<p>Nothing about that is permanent. <strong>The address is ours, so moving is a DNS change and no
+shipped binary notices</strong> — which is the whole reason the client asks a name of ours
 rather than a provider’s. Whatever replaces this has two obligations and no others: serve
-<code class="docutils literal notranslate"><span class="pre">/v1/latest.json</span></code> with <code class="docutils literal notranslate"><span class="pre">tag_name</span></code> and <code class="docutils literal notranslate"><span class="pre">html_url</span></code>, and count without keeping anything
+<code class="docutils literal notranslate"><span class="pre">/update/v1/latest.json</span></code> with <code class="docutils literal notranslate"><span class="pre">tag_name</span></code> and <code class="docutils literal notranslate"><span class="pre">html_url</span></code>, and count without keeping anything
 per-person. The code is not kept around for that day: a copy nobody runs and nobody tests
 is wrong the moment <code class="docutils literal notranslate"><span class="pre">latest.php</span></code> is fixed, and 90 lines rewritten against the then-current
 file will match, where a stale copy would not.</p>

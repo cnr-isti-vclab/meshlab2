@@ -252,8 +252,8 @@ identify anyone. <strong>Phase 1’s client half has landed; everything from pha
 a proposal.</strong> The update check that carries tier 0 is implemented and documented in
 <a class="reference internal" href="../release_process.html#how-installs-learn-about-a-release"><span class="std std-ref">release_process.md</span></a>, and the
 counting endpoint behind it is deployed. No install is counted yet all the same: the
-endpoint has no certificate for its hostname, and every release so far is marked
-pre-release, so there is nothing for it to answer. There is still no crash handling.</p>
+website it lives under is still moving to the host that can give it a certificate, and
+every release so far is marked pre-release, so there is nothing for it to answer. There is still no crash handling.</p>
 <p>The richer, local-only half of the same idea — the per-user action journal this
 aggregates from, and the predictions built on it — is
 <a class="reference internal" href="local_usage_model.html"><span class="std std-doc">Local Usage Model</span></a>.</p>
@@ -1032,7 +1032,7 @@ exactly what everyone’s payloads became.</p>
 <td><p>Schema mistakes are cheap now and expensive after collection starts. Dogfood a full release cycle, then delete the fields nobody looked at</p></td>
 </tr>
 <tr class="row-odd"><td><p>1</p></td>
-<td><p>Tier 0: update checking, census counters, the manifest endpoint. <strong>Client and endpoint written</strong> (<code class="docutils literal notranslate"><span class="pre">src/ui/updatecheck.*</span></code>, <code class="docutils literal notranslate"><span class="pre">server/update/</span></code>) and deployed; no install is counted until the hostname has a certificate and a release ships unmarked as pre-release</p></td>
+<td><p>Tier 0: update checking, census counters, the manifest endpoint. <strong>Client and endpoint written</strong> (<code class="docutils literal notranslate"><span class="pre">src/ui/updatecheck.*</span></code>, <code class="docutils literal notranslate"><span class="pre">server/update/</span></code>) and deployed; no install is counted until <code class="docutils literal notranslate"><span class="pre">www.meshlab.net</span></code> is served over HTTPS from the same space and a release ships unmarked as pre-release</p></td>
 <td><p>Independent of the consent question, so it need not wait for it, and it produces the denominators that phase 3 reweights against</p></td>
 </tr>
 <tr class="row-even"><td><p>2</p></td>
@@ -1072,15 +1072,17 @@ the post-stratification §3.9 depends on.</p></li>
 <li><p><strong>Identity model</strong> — session-only (maximum privacy, cannot separate heavy users
 from many users) vs. monthly rotating install id (recommended) vs. a stable
 install id (rejected here).</p></li>
-<li><p>~~<strong>Hosting</strong>~~ — <strong>settled: the project’s own Tophost/Seeweb space</strong>, which already
-answered for <code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code>. An ISTI VM was ruled out as impractical to obtain
-and to keep patched; a CDN edge worker was written and then dropped, because binding
-it to the name needs <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code>’s nameservers moved, and that zone carries live
-mail and the website’s GitHub Pages records — too much on the line for a counter. The
+<li><p>~~<strong>Hosting</strong>~~ — <strong>settled: the project’s own Tophost/Seeweb space</strong>, at
+<code class="docutils literal notranslate"><span class="pre">www.meshlab.net/update/</span></code>, with the website moved there from GitHub Pages so that the
+space can carry a certificate (Tophost issues none for third-level names such as
+<code class="docutils literal notranslate"><span class="pre">update.meshlab.net</span></code>). An ISTI VM was ruled out as impractical to obtain and to keep
+patched; a CDN edge worker was written and then dropped, because binding it to a name
+of ours needs that zone on the CDN, and Tophost cannot delegate <code class="docutils literal notranslate"><span class="pre">meshlab.net</span></code>’s
+nameservers. The
 consequence for §3.7 and §3.8 is the good one: every processor is in the EU, there is
 no international transfer to explain, and the privacy notice need only say that the
-hosting provider keeps transient access logs as any web server does. The hostname is
-ours, so this is reversible with one DNS record.</p></li>
+hosting provider keeps transient access logs as any web server does. The address is
+ours, so this is reversible with a DNS change.</p></li>
 <li><p><strong>Country is deferred.</strong> §3.6 assumed a CDN edge deriving it from the transient IP
 for nothing. Shared PHP has no geolocation, so it needs a MaxMind GeoLite2 database
 and a monthly refresh. Nothing already written changes when it arrives: the census

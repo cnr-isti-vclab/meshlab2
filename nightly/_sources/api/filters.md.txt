@@ -5592,6 +5592,46 @@ The **current layer** is the one that moves, and the reference layer stays put. 
 
 ---
 
+(filter-align-layer-to-reference-by-congruent-point-sets-opengr)=
+
+## Align Layer to Reference by Congruent Point Sets (OpenGR)
+
+**Categories:** `Geometry/Alignment`
+
+**Plugin:** meshlab2.filter.opengr
+
+Align the current layer to a reference with no initial guess, by matching congruent sets of points.
+
+```{py:function} ms.align_layer_to_reference_by_congruent_point_sets_opengr(**params)
+:module: _meshlab
+
+Aligns the current layer to *Reference*, or to every other visible layer together. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: small sets of points (bases) are drawn from the reference, the congruent sets are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. The *Method* chooses the bases and the lookup: four nearly coplanar points found by Super4PCS in time linear in the samples, or by the original 4PCS in quadratic time; or three points matched by their side lengths (3PCS), in cubic time and without the normal and color checks. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.
+
+All layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random, and ends at *Time Limit* at the latest or when canceled: both take effect between candidate bases. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), and OpenGR's 3PCS, through OpenGR. When the current layer covers only part of a large reference, the small one is the better reference: its bases are more likely to be found in the other.
+
+**References:**
+
+- Nicolas Mellado, Dror Aiger, Niloy J. Mitra. **Super 4PCS Fast Global Pointcloud Registration via Smart Indexing**. *Computer Graphics Forum* (2014). [DOI](https://doi.org/10.1111/cgf.12446)
+- Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. **4-points congruent sets for robust pairwise surface registration**. *ACM Transactions on Graphics* (2008). [DOI](https://doi.org/10.1145/1360612.1360684)
+
+**Parameters:**
+
+- **referenceMesh** (*mesh*, default: `@otherMeshIndex`) — The layer the current layer is moved onto. It stays put.
+- **useAllVisibleAsReference** (*bool*, default: `False`) — Take every other visible layer together as the reference instead of the one named above, which is then ignored. Their points are combined and downsampled internally. Use it when the current layer overlaps the scans already placed but not the one before it in the sequence.
+- **method** (*enum*, default: `super4pcs`) — Which congruent-set matcher looks for the alignment.
+- **accuracy** (*absperc*, default: `@pointSpacing2x`) — How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.
+- **overlap** (*double*, default: `0.5`) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.
+- **samples** (*int*, default: `1000`) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.
+- **maximumNormalAngle** (*double*, default: `90.0`) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.
+- **timeLimit** (*int*, default: `10`) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.
+- **maximumColorDifference** (*double*, default: `0.0`) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.
+- **maximumRotation** (*double*, default: `0.0`) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.
+- **maximumTranslation** (*absperc*, default: `0.0`) — Solutions moving the layers farther are rejected; 0 allows any.
+- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.
+```
+
+---
+
 (filter-align-layer-to-reference-by-corresponding-points-trueform)=
 
 ## Align Layer to Reference by Corresponding Points (TrueForm)
@@ -5894,46 +5934,6 @@ The **current layer** is the one that moves, and the reference layer stays put. 
 
 ---
 
-(filter-align-layer-to-reference-by-super4pcs-opengr)=
-
-## Align Layer to Reference by Super4PCS (OpenGR)
-
-**Categories:** `Geometry/Alignment`
-
-**Plugin:** meshlab2.filter.opengr
-
-Align the current layer to a reference with no initial guess, by matching congruent sets of four points.
-
-```{py:function} ms.align_layer_to_reference_by_super4pcs_opengr(**params)
-:module: _meshlab
-
-Aligns the current layer to *Reference*, or to every other visible layer together. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.
-
-All layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. When the current layer covers only part of a large reference, the small one is the better reference: its bases are more likely to be found in the other.
-
-**References:**
-
-- Nicolas Mellado, Dror Aiger, Niloy J. Mitra. **Super 4PCS Fast Global Pointcloud Registration via Smart Indexing**. *Computer Graphics Forum* (2014). [DOI](https://doi.org/10.1111/cgf.12446)
-- Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. **4-points congruent sets for robust pairwise surface registration**. *ACM Transactions on Graphics* (2008). [DOI](https://doi.org/10.1145/1360612.1360684)
-
-**Parameters:**
-
-- **referenceMesh** (*mesh*, default: `@otherMeshIndex`) — The layer the current layer is moved onto. It stays put.
-- **useAllVisibleAsReference** (*bool*, default: `False`) — Take every other visible layer together as the reference instead of the one named above, which is then ignored. Their points are combined and downsampled internally. Use it when the current layer overlaps the scans already placed but not the one before it in the sequence.
-- **accuracy** (*absperc*, default: `@pointSpacing2x`) — How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.
-- **overlap** (*double*, default: `0.5`) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.
-- **samples** (*int*, default: `1000`) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.
-- **maximumNormalAngle** (*double*, default: `90.0`) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.
-- **timeLimit** (*int*, default: `10`) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.
-- **original4pcs** (*bool*, default: `False`) — Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.
-- **maximumColorDifference** (*double*, default: `0.0`) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.
-- **maximumRotation** (*double*, default: `0.0`) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.
-- **maximumTranslation** (*absperc*, default: `0.0`) — Solutions moving the layers farther are rejected; 0 allows any.
-- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.
-```
-
----
-
 (filter-align-meshes-globally-open3d)=
 
 ## Align Meshes Globally (Open3D)
@@ -6088,6 +6088,46 @@ Each group is left as a **visibility set** under the layer list, the group's fir
 
 ---
 
+(filter-align-sets-by-congruent-point-sets-opengr)=
+
+## Align Sets by Congruent Point Sets (OpenGR)
+
+**Categories:** `Geometry/Alignment`
+
+**Plugin:** meshlab2.filter.opengr
+
+Align one visibility set to another with no initial guess, each set moved as one rigid group.
+
+```{py:function} ms.align_sets_by_congruent_point_sets_opengr(**params)
+:module: _meshlab
+
+Aligns the layers of *Moving Set* to those of *Reference Set*, each set taken as one rigid group, for two groups of scans each aligned within itself. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: small sets of points (bases) are drawn from the reference, the congruent sets are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. The *Method* chooses the bases and the lookup: four nearly coplanar points found by Super4PCS in time linear in the samples, or by the original 4PCS in quadratic time; or three points matched by their side lengths (3PCS), in cubic time and without the normal and color checks. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.
+
+All layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random, and ends at *Time Limit* at the latest or when canceled: both take effect between candidate bases. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), and OpenGR's 3PCS, through OpenGR. A new visibility set, `aligned`, holds both.
+
+**References:**
+
+- Nicolas Mellado, Dror Aiger, Niloy J. Mitra. **Super 4PCS Fast Global Pointcloud Registration via Smart Indexing**. *Computer Graphics Forum* (2014). [DOI](https://doi.org/10.1111/cgf.12446)
+- Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. **4-points congruent sets for robust pairwise surface registration**. *ACM Transactions on Graphics* (2008). [DOI](https://doi.org/10.1145/1360612.1360684)
+
+**Parameters:**
+
+- **movingSet** (*visibilityset*) — The visibility set that is moved. Its layers move together, all by the same correction, so they stay as they are relative to each other. Make the set with the + under the layer list, or let a filter leave one (Align Meshes Sequentially leaves *aligned*).
+- **referenceSet** (*visibilityset*) — The visibility set the moving set is placed against. It stays put. A layer cannot be in both sets.
+- **method** (*enum*, default: `super4pcs`) — Which congruent-set matcher looks for the alignment.
+- **accuracy** (*absperc*, default: `@pointSpacing2x`) — How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.
+- **overlap** (*double*, default: `0.5`) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.
+- **samples** (*int*, default: `1000`) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.
+- **maximumNormalAngle** (*double*, default: `90.0`) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.
+- **timeLimit** (*int*, default: `10`) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.
+- **maximumColorDifference** (*double*, default: `0.0`) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.
+- **maximumRotation** (*double*, default: `0.0`) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.
+- **maximumTranslation** (*absperc*, default: `0.0`) — Solutions moving the layers farther are rejected; 0 allows any.
+- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.
+```
+
+---
+
 (filter-align-sets-by-fast-global-registration-open3d)=
 
 ## Align Sets by Fast Global Registration (Open3D)
@@ -6186,46 +6226,6 @@ On success the two sets together are left as a new visibility set called *aligne
 - **ransacIterations** (*int*, default: `100000`) — Upper bound on RANSAC samples; it stops earlier once the confidence is reached.
 - **ransacConfidence** (*double*, default: `0.999`) — Probability of having found the best model, at which sampling stops.
 - **randomSeed** (*int*, default: `0`) — Seed for the random sampling this method does. Zero draws a fresh seed each run and reports it, so a result can be reproduced afterwards by pinning that value. Two runs with the same seed give the same pose; two runs with different seeds may not.
-```
-
----
-
-(filter-align-sets-by-super4pcs-opengr)=
-
-## Align Sets by Super4PCS (OpenGR)
-
-**Categories:** `Geometry/Alignment`
-
-**Plugin:** meshlab2.filter.opengr
-
-Align one visibility set to another with no initial guess, each set moved as one rigid group.
-
-```{py:function} ms.align_sets_by_super4pcs_opengr(**params)
-:module: _meshlab
-
-Aligns the layers of *Moving Set* to those of *Reference Set*, each set taken as one rigid group, for two groups of scans each aligned within itself. Finds the rigid motion that aligns the moving layers to the reference with **no initial guess**: sets of four nearly coplanar points (bases) are drawn from the reference, the congruent sets of four are looked up in the moving layers, and the motion that brings the most sampled points within *Accuracy* of the reference (the largest common pointset) wins. Super4PCS finds the congruent sets in time linear in the samples, where the original 4PCS takes quadratic time. The result is a coarse alignment, to refine with ICP; the log gives its score, the share of the reference's samples matched.
-
-All layers are taken in the document's space, and the correction is composed onto the moving layers' matrices: coordinates are not touched. The search is random and ends at *Time Limit* at the latest; it cannot be canceled before. The methods of Aiger, Mitra and Cohen-Or (4PCS) and of Mellado, Aiger and Mitra (Super4PCS), through OpenGR. A new visibility set, `aligned`, holds both.
-
-**References:**
-
-- Nicolas Mellado, Dror Aiger, Niloy J. Mitra. **Super 4PCS Fast Global Pointcloud Registration via Smart Indexing**. *Computer Graphics Forum* (2014). [DOI](https://doi.org/10.1111/cgf.12446)
-- Dror Aiger, Niloy J. Mitra, Daniel Cohen-Or. **4-points congruent sets for robust pairwise surface registration**. *ACM Transactions on Graphics* (2008). [DOI](https://doi.org/10.1145/1360612.1360684)
-
-**Parameters:**
-
-- **movingSet** (*visibilityset*) — The visibility set that is moved. Its layers move together, all by the same correction, so they stay as they are relative to each other. Make the set with the + under the layer list, or let a filter leave one (Align Meshes Sequentially leaves *aligned*).
-- **referenceSet** (*visibilityset*) — The visibility set the moving set is placed against. It stays put. A layer cannot be in both sets.
-- **accuracy** (*absperc*, default: `@pointSpacing2x`) — How close a moved point must come to the reference to count as matched: about the noise and the sampling's spacing. Smaller is stricter, and can find no solution; larger slows the search. Default: twice the point spacing. OpenGR's delta.
-- **overlap** (*double*, default: `0.5`) — The share of the reference the moving layers are expected to cover, from 0 to 1. It sets how wide the point bases are: an estimate too small slows the search and loses accuracy; too large misses the match where the overlap is smaller. OpenGR suggests starting high and lowering it.
-- **samples** (*int*, default: `1000`) — How many points are sampled from each side for the matching. More help with partial overlap, noise and fine detail, and cost time. OpenGR's default is 200, which failed on every run on two overlapping range maps where 1000 succeeded (5 of 5 seeds, about 2 s each); refine with ICP rather than raising it far.
-- **maximumNormalAngle** (*double*, default: `90.0`) — In degrees: pairs of points whose normals differ by more are not matched, when every layer has normals; 180 does not check. OpenGR's default is 90.
-- **timeLimit** (*int*, default: `10`) — In seconds: the search, which is random, stops with the best match found once this has passed. OpenGR checks the clock only between candidate bases, so a run can overshoot it, by much with many samples; a run that the limit ends depends on the machine's speed, and the log says when that happened.
-- **original4pcs** (*bool*, default: `False`) — Use 4PCS (Aiger et al.) instead of its faster Super4PCS (Mellado et al.), for comparison.
-- **maximumColorDifference** (*double*, default: `0.0`) — Pairs of points whose RGB colors differ by more (0 to 441) are not matched, when every layer has colors; 0 does not check.
-- **maximumRotation** (*double*, default: `0.0`) — In degrees: solutions rotating the moving layers by more are rejected, for scans already roughly placed; 0 allows any.
-- **maximumTranslation** (*absperc*, default: `0.0`) — Solutions moving the layers farther are rejected; 0 allows any.
-- **randomSeed** (*int*, default: `0`) — Zero draws a fresh seed on every run; any other value repeats the search exactly, unless the time limit ends it.
 ```
 
 ---
