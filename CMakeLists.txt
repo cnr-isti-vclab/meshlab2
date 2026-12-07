@@ -859,6 +859,13 @@ target_compile_definitions(MeshLab2FilterSmokeTests PRIVATE
 )
 
 add_test(NAME MeshLab2FilterSmokeTests COMMAND MeshLab2FilterSmokeTests)
+# The whole sweep is one QtTest function (runsOrRefuses, one data row per filter), and
+# QtTest's watchdog aborts a function after 300 s. The sweep grows with every filter and took
+# 272 s on a CI runner at 2026-12-07, 332 s on the next run: a limit it had nearly met, not
+# a hang. Both limits are raised together so the one that fires says what it is.
+set_tests_properties(MeshLab2FilterSmokeTests PROPERTIES
+    ENVIRONMENT "QTEST_FUNCTION_TIMEOUT=1800000"
+    TIMEOUT 2400)
 
 # ParameterFormBuilder deliberately depends on nothing but Document + Qt Widgets,
 # so it can be compiled straight into the test rather than dragging in the app.
