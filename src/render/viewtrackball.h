@@ -48,7 +48,7 @@ public:
         float fovYDeg = 45.0f;
         // Kept in both projections, so that switching back restores the perspective view.
         Projection projection = Projection::Perspective;
-        float nearClipRatio = 0.0033333333f;
+        float nearClipRatio = 0.1f;
         float gizmoBaseRadius = 1.0f;
         float gizmoReferenceDistance = 3.0f;
         float gizmoReferenceFovYDeg = 45.0f;
@@ -126,6 +126,8 @@ public:
     // height visible at the centre, so what was framed stays framed.
     void setProjection(Projection projection) { m_projection = projection; }
     float nearClipRatio() const { return m_nearClipRatio; }
+    // Clamped to the range the `view.nearClipRatio` preference is declared within.
+    void setNearClipRatio(float ratio);
     // Distances of the clipping planes from the eye. Perspective: the near plane is a fraction
     // of `distance`, and the far plane a generous reach from the orbit centre (below).
     //
@@ -237,7 +239,7 @@ private:
     bool m_sceneBoundsValid = false;
     float m_fovYDeg = 45.0f;
     Projection m_projection = Projection::Perspective;
-    float m_nearClipRatio = 0.0033333333f;
+    float m_nearClipRatio = 0.1f;
     float m_gizmoBaseRadius = 1.0f;
     float m_gizmoReferenceDistance = 3.0f;
     float m_gizmoReferenceFovYDeg = 45.0f;

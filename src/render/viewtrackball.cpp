@@ -169,10 +169,8 @@ bool ViewTrackball::stateFromCameraStateJson(const QString &json, State &outStat
 namespace {
 // The min/max below stay compile-time: they are the hard range the preference is
 // declared within (resources/preferences.json), not settings themselves.
-constexpr float kDefaultTrackballFovYDeg = 45.0f;
 constexpr float kMinTrackballFovYDeg = 10.0f;
 constexpr float kMaxTrackballFovYDeg = 120.0f;
-constexpr float kDefaultNearClipRatio = 1.0f / 300.0f;
 constexpr float kMinNearClipRatio = 1e-5f;
 constexpr float kMaxNearClipRatio = 2.0f;
 constexpr float kTrackballHyperbolaCutAngleDeg = 45.0f;
@@ -228,7 +226,7 @@ void ViewTrackball::setState(const State &state)
     m_distance = qMax(distanceFloor(m_center, m_radius), state.distance);
     m_fovYDeg = std::clamp(state.fovYDeg, kMinTrackballFovYDeg, kMaxTrackballFovYDeg);
     m_projection = state.projection;
-    m_nearClipRatio = std::clamp(state.nearClipRatio, kMinNearClipRatio, kMaxNearClipRatio);
+    setNearClipRatio(state.nearClipRatio);
 
     const float rotLen2 = state.rotation.lengthSquared();
     if (rotLen2 > 1e-12f)
@@ -401,16 +399,19 @@ ViewTrackball::EyeFraming ViewTrackball::frameFromEye(const std::vector<QVector3
     return EyeFraming::Framed;
 }
 
+void ViewTrackball::setNearClipRatio(float ratio)
+{
+    m_nearClipRatio = std::clamp(ratio, kMinNearClipRatio, kMaxNearClipRatio);
+}
+
 void ViewTrackball::resetToFrame(const QVector3D &center, float radius, float distance)
 {
     m_fovYDeg = std::clamp(
         float(Preferences::instance().doubleValue(QStringLiteral("view.fieldOfView"))),
         kMinTrackballFovYDeg,
         kMaxTrackballFovYDeg);
-    m_nearClipRatio = std::clamp(
-        float(Preferences::instance().doubleValue(QStringLiteral("view.nearClipRatio"))),
-        kMinNearClipRatio,
-        kMaxNearClipRatio);
+    setNearClipRatio(
+        float(Preferences::instance().doubleValue(QStringLiteral("view.nearClipRatio"))));
     setFrame(center, radius, distance);
     m_rotation = defaultTrackballRotation();
     m_navigationMode = NavigationMode::None;

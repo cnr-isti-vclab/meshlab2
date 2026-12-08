@@ -1266,6 +1266,9 @@ QWidget *ParameterFormBuilder::createEditor(const MeshFilterParameterDescriptor 
     }
     case MeshFilterParameterType::Color: {
         auto *w = new QPushButton(m_parentWidget);
+        // In a QDialog every QPushButton is auto-default, so Enter in any editor of the form
+        // (a spin box, say) would press the first color button and open the color picker.
+        w->setAutoDefault(false);
         const QColor c = colorFromVariant(param.defaultValue, QColor(Qt::white));
         w->setProperty("filterColor", c);
         updateColorButtonStyle(w, c);

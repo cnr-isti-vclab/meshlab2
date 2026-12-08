@@ -588,9 +588,15 @@ RenderWidget::RenderWidget(Document *doc, QWidget *parent)
     // The grid's look is read from the preferences every frame; this is what makes a change in the
     // dialog show without waiting for something else to repaint.
     connect(&Preferences::instance(), &Preferences::changed, this,
-            [this](const QString &id, const QVariant &) {
-        if (id.startsWith(QLatin1String("view.grid.")) || id == QLatin1String("render.pointPrimitive"))
+            [this](const QString &id, const QVariant &value) {
+        // The near plane sets depth precision, so a change has to show in the open views: it is
+        // the value you tune while looking at the flicker it is meant to cure.
+        if (id == QLatin1String("view.nearClipRatio")) {
+            m_trackball.setNearClipRatio(float(value.toDouble()));
             update();
+        } else if (id.startsWith(QLatin1String("view.grid.")) || id == QLatin1String("render.pointPrimitive")) {
+            update();
+        }
     });
 
     setFocusPolicy(Qt::StrongFocus); // receive key events for interactive tools
