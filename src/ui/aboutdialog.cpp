@@ -98,6 +98,8 @@ const ThirdPartyEntry kGeometryLibraries[] = {
 };
 
 const ThirdPartyEntry kFocusedPackages[] = {
+    { "ZipPack", "https://graphics.stanford.edu/software/zippack/",
+      QT_TR_NOOP("Stanford mesh zippering and consensus geometry for aligned range scans.") },
     { "PoissonRecon", "https://github.com/mkazhdan/PoissonRecon",
       QT_TR_NOOP("Screened Poisson and SSD surface reconstruction.") },
     { "OpenGR", "https://github.com/STORM-IRIT/OpenGR",

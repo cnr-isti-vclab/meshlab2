@@ -17,6 +17,14 @@ if(MESHLAB2_PYTHON_WHEEL)
 
     install(TARGETS _meshlab LIBRARY DESTINATION pymeshlab2 COMPONENT pymeshlab2)
 
+    if(TARGET MeshLab2ZipperHelper)
+        add_dependencies(_meshlab MeshLab2ZipperHelper)
+        install(TARGETS MeshLab2ZipperHelper
+            RUNTIME DESTINATION pymeshlab2/zippering/bin COMPONENT pymeshlab2)
+        install(FILES "${MESHLAB2_SOURCE_DIR}/plugins/filter_zippering/upstream/LICENSE"
+            DESTINATION pymeshlab2/zippering RENAME LICENSE.txt COMPONENT pymeshlab2)
+    endif()
+
     # The remesher runs as two helper executables; python/pymeshlab2/__init__.py
     # points MESHLAB2_QUADWILD_ROOT at this directory.
     if(TARGET MeshLab2PluginFilterQuadWild)

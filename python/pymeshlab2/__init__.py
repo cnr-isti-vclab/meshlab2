@@ -4,6 +4,10 @@ from pathlib import Path
 import sys
 
 
+_zipper_bin = Path(__file__).resolve().parent / "zippering" / "bin"
+if _zipper_bin.is_dir():
+	os.environ.setdefault("MESHLAB2_ZIPPER_HELPER_DIR", str(_zipper_bin))
+
 _quadwild_root = Path(__file__).resolve().parent / "quadwild-bimdf"
 if _quadwild_root.is_dir():
 	os.environ.setdefault("MESHLAB2_QUADWILD_ROOT", str(_quadwild_root))

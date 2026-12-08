@@ -1,0 +1,61 @@
+{
+  "pluginId": "meshlab2.filter.zippering",
+  "references": [
+    {
+      "id": "turk_levoy_1994_zippering",
+      "type": "paper-conference",
+      "title": "Zippered Polygon Meshes from Range Images",
+      "author": [
+        { "family": "Turk", "given": "Greg" },
+        { "family": "Levoy", "given": "Marc" }
+      ],
+      "container-title": "Proceedings of SIGGRAPH '94",
+      "issued": { "date-parts": [[1994]] },
+      "DOI": "10.1145/192161.192241"
+    }
+  ],
+  "filters": [
+    {
+      "id": "reconstruct_surface_by_zippering",
+      "name": "Reconstruct Surface by Zippering",
+      "pythonName": "reconstruct_surface_by_zippering",
+      "categories": ["Creation/Reconstruction"],
+      "referenceIds": ["turk_levoy_1994_zippering"],
+      "shortDescription": "Merge overlapping, aligned triangle scans by clipping their boundaries together.",
+      "longDescriptionMarkdown": "Uses Stanford ZipPack's clipping method. At least two visible triangle layers must already overlap in a common coordinate system. Layer matrices are applied, and layers are merged in document order, starting with the first visible layer. Move layers or change visibility to choose the merge order and inputs. The result is a new layer.\n\nZippering trims redundant triangles and clips the overlap to a shared boundary. It retains scan coverage limits. Use **Consensus Geometry** to refine the positions of the merged vertices along their local surface normals using the original input layers. This can reduce seam discontinuities and scan noise. The input must be geometry with consistent winding. The result carries vertex confidence and recalculated normals.",
+      "tags": ["scan", "zippering", "reconstruction", "consensus"],
+      "inputDomain": "WholeDocument",
+      "outputDomain": "NewMeshes",
+      "outputTag": "zippered surface",
+      "parameters": [
+        {
+          "id": "sampleSpacing",
+          "label": "Sample Spacing",
+          "type": "double",
+          "group": "main",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1000000000.0,
+          "decimals": 8,
+          "help": "Typical distance between neighboring scan samples in model units. Sets the overlap, clipping and consensus search distances. Zero estimates the spacing from input triangle edges."
+        },
+        {
+          "id": "consensusGeometry",
+          "label": "Consensus Geometry",
+          "type": "bool",
+          "group": "main",
+          "default": false,
+          "help": "Refine the geometry of the merged surface from weighted intersections with the original input layers."
+        },
+        {
+          "id": "useVertexConfidence",
+          "label": "Use Current Vertex Scalar as Confidence",
+          "type": "bool",
+          "group": "advanced",
+          "default": false,
+          "help": "Use each layer's current vertex scalar as scanner confidence when it exists. Values must be between zero and one. Where no confidence is supplied, use uniform interior weights tapered near the scan boundaries."
+        }
+      ]
+    }
+  ]
+}

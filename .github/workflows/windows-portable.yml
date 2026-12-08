@@ -245,10 +245,10 @@ jobs:
           # The helper programs, from where the build bundled them beside MeshLab.exe. Only
           # bin, config and the licence: with Ninja each directory is also that helper
           # set's whole build tree. TextureConsolidation's plugin can be off or skipped.
-          foreach ($set in "quadwild-bimdf", "texture-consolidation") {
+          foreach ($set in "quadwild-bimdf", "texture-consolidation", "zippering") {
             $helperDir = Join-Path (Split-Path $exePath -Parent) $set
             if (!(Test-Path (Join-Path $helperDir "bin"))) {
-              if ($set -eq "texture-consolidation") { continue }
+              if ($set -ne "quadwild-bimdf") { continue }
               throw "Bundled $set helpers not found beside MeshLab.exe"
             }
             $target = Join-Path $portableDir $set

@@ -10,7 +10,7 @@ if (APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET 15.0)
 endif()
 
-project(MeshLab2 LANGUAGES CXX)
+project(MeshLab2 LANGUAGES C CXX)
 
 # Core, Plugins and every plugin library depend on each other: Document's constructor
 # calls the registries in MeshLab2Plugins, which pull in plugin objects, which use more
@@ -549,6 +549,9 @@ target_link_libraries(MeshLab2 PRIVATE
     Qt6::Network
 )
 
+if(COMMAND meshlab2_bundle_zippering)
+    meshlab2_bundle_zippering(MeshLab2)
+endif()
 if(COMMAND meshlab2_bundle_quadwild)
     meshlab2_bundle_quadwild(MeshLab2)
 endif()

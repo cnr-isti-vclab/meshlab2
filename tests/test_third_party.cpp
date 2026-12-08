@@ -54,6 +54,7 @@ const QHash<QString, QString> &aboutName()
         { QStringLiteral("geogram"),                      QStringLiteral("Geogram") },
         { QStringLiteral("embree"),                       QStringLiteral("Embree") },
         // Vendored trees (plugins/*/upstream, plugins/*/Src)
+        { QStringLiteral("filter_zippering"),             QStringLiteral("ZipPack") },
         { QStringLiteral("filter_bpa"),                   QStringLiteral("BPA") },
         { QStringLiteral("filter_instant_meshes"),        QStringLiteral("Instant Meshes") },
         { QStringLiteral("filter_isoparam"),              QStringLiteral("Isoparametrization") },
