@@ -1600,9 +1600,11 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     auto bindGlobalColorButton = [this, setGlobalField](
                                    QPushButton *button,
                                    QColor GlobalRenderSettings::*member,
-                                   const QString &dialogTitle) {
-        connect(button, &QPushButton::clicked, this, [this, setGlobalField, button, member, dialogTitle]() {
-            const QColor picked = QColorDialog::getColor(m_globalSettings.*member, this, dialogTitle);
+                                   const QString &dialogTitle,
+                                   QColorDialog::ColorDialogOptions options = {}) {
+        connect(button, &QPushButton::clicked, this, [this, setGlobalField, button, member, dialogTitle, options]() {
+            const QColor picked =
+                QColorDialog::getColor(m_globalSettings.*member, this, dialogTitle, options);
             if (!picked.isValid())
                 return;
             if (setGlobalField(member, picked))
@@ -1677,7 +1679,8 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     bindGlobalColorButton(
         m_clipPlaneSolidCutColorButton,
         &GlobalRenderSettings::clipPlaneSolidCutColor,
-        tr("Solid Cut Color"));
+        tr("Solid Cut Color"),
+        QColorDialog::ShowAlphaChannel);
     connect(m_clipPlaneFreezeButton, &QPushButton::clicked, this, [this]() {
         emit clipPlaneFreezeToViewRequested();
     });

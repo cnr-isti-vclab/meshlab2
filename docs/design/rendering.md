@@ -456,7 +456,8 @@ pixel rather than built as geometry, in two draws after all the fills
    negative without wrapping into the range tested next.
 2. *Cap.* `ClipPlane::capQuad` — the square the plane gizmo spans, which covers every point
    where the plane can meet the scene's box — drawn where the stored value exceeds the bias,
-   depth-tested and depth-writing.
+   depth-tested and depth-writing, blended by the alpha of `clipPlaneSolidCutColor` (half by
+   default, so the inside of the solid shows through the cut).
 
 Seen from the discarded side, a ray through a point of the cut that lies inside a closed
 solid leaves it once more than it enters, so the count is positive exactly on the cross-

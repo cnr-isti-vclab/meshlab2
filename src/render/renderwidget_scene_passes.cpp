@@ -329,7 +329,7 @@ void RenderWidget::renderSceneSolidCut(
     ubuf[16] = float(base.redF()) * shade;
     ubuf[17] = float(base.greenF()) * shade;
     ubuf[18] = float(base.blueF()) * shade;
-    ubuf[19] = 1.0f;
+    ubuf[19] = float(base.alphaF());
 
     const quint32 vbufSize = quint32(quad.size() * sizeof(float));
     if (!m_clipCapVbuf || m_clipCapVbuf->size() < vbufSize) {

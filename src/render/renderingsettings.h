@@ -420,7 +420,9 @@ struct GlobalRenderSettings {
     // hole, which is a missing face rather than a wrong one. Also decides whether the
     // viewport's Trim button closes the cut it makes.
     bool clipPlaneSolidCut = true;
-    QColor clipPlaneSolidCutColor = QColor(200, 200, 205);
+    // Half transparent by default, so the inside of the solid shows through the cut; the
+    // alpha is the cap's opacity.
+    QColor clipPlaneSolidCutColor = QColor(200, 200, 205, 128);
 
     // Defined in rendersettingsjson.cpp, generated from the same field list as the
     // JSON conversions so the two cannot drift apart.

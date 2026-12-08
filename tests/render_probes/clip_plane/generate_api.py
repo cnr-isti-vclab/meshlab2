@@ -198,6 +198,12 @@ check("the solid cut leaves the silhouette alone",
       abs(coverage(solid_cut) - coverage(open_cut)) < 0.01)
 check("the corner, outside the section, is untouched",
       pixel(solid_cut, 2, 2) == pixel(open_cut, 2, 2))
+# The default cap colour is half transparent: the inside shows through, dimmed.
+default_cut = shot(ms, **dict(facing, clip_plane_solid_cut=True))
+centre_default = brightness(pixel(default_cut, W // 2, H // 2))
+print("  cut centre with the default, half-transparent cap: %.0f" % centre_default)
+check("the default cap lets the inside show through",
+      centre_open + 20 < centre_default < centre_solid - 20)
 
 # A plane that misses the sphere cuts nothing, so nothing may be capped either.
 missing = clip(clip_plane_axis=AXIS["z"], clip_plane_offset=-0.9)

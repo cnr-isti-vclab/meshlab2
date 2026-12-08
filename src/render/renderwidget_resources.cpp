@@ -1256,6 +1256,15 @@ void RenderWidget::ensureRenderResources()
             m_clipCapPipeline->setDepthWrite(true);
             m_clipCapPipeline->setDepthOp(QRhiGraphicsPipeline::LessOrEqual);
             m_clipCapPipeline->setCullMode(QRhiGraphicsPipeline::None);
+            // The colour's alpha is the cap's opacity. It still writes depth, so what is drawn
+            // later is hidden by the cut as if it were opaque.
+            QRhiGraphicsPipeline::TargetBlend capBlend;
+            capBlend.enable = true;
+            capBlend.srcColor = QRhiGraphicsPipeline::SrcAlpha;
+            capBlend.dstColor = QRhiGraphicsPipeline::OneMinusSrcAlpha;
+            capBlend.srcAlpha = QRhiGraphicsPipeline::One;
+            capBlend.dstAlpha = QRhiGraphicsPipeline::OneMinusSrcAlpha;
+            m_clipCapPipeline->setTargetBlends({ capBlend });
             // Passes when the reference -- the bias -- is less than the stored count.
             QRhiGraphicsPipeline::StencilOpState inside;
             inside.compareOp = QRhiGraphicsPipeline::Less;
