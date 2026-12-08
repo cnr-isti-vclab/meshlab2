@@ -439,6 +439,7 @@ private slots:
     void filterApplicabilityReflectsDocumentState();
     void basicFiltersRunOnLoadedMesh();
     void planarSectionSurfaceUsesCpuTessellator();
+    void zipperingMergesAlignedScansAndRefinesTheirGeometry();
     void basReliefCreatesAClosedPlate();
     void basReliefFitsTheCurrentMeshFromTheCameraEye();
     void filterCallbacksHandleCancelAtFixedProgress();
@@ -947,6 +948,76 @@ void FilterTests::filterApplicabilityReflectsDocumentState()
     QVERIFY(hasMeshInfoApplicable);
     QVERIFY(hasNormalizeApplicable);
     QVERIFY(hasDuplicateApplicable);
+}
+
+void FilterTests::zipperingMergesAlignedScansAndRefinesTheirGeometry()
+{
+    Document doc;
+    const QString key = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_zippering"));
+    if (key.isEmpty())
+        QSKIP("Zippering plugin is disabled.");
+
+    // Two slightly displaced scans of the same curved surface overlap in world space.
+    constexpr int size = 22;
+    constexpr float step = 0.01f;
+    QMatrix4x4 movingTransform;
+    movingTransform.translate(0.107f, 0.002f, 0.0015f);
+    for (int scan = 0; scan < 2; ++scan) {
+        const float dx = scan ? 0.107f : 0.0f;
+        const float dy = scan ? 0.002f : 0.0f;
+        std::array<float, size * size> heights;
+        for (int row = 0; row < size; ++row)
+            for (int column = 0; column < size; ++column)
+                heights[row * size + column] =
+                    0.03f * std::sin(10.0f * (step * column + dx)) *
+                    std::sin(9.0f * (step * row + dy));
+        VCGMesh mesh;
+        vcg::tri::Grid(mesh, size, size, step * (size - 1), step * (size - 1), heights.data());
+        vcg::tri::Clean<VCGMesh>::FlipMesh(mesh);
+        QCOMPARE(doc.addMesh(mesh, QStringLiteral("Scan %1").arg(scan + 1)), scan);
+    }
+    doc.setMeshTransform(1, movingTransform);
+
+    QVariantMap params{{QStringLiteral("sampleSpacing"), double(step)}};
+    const auto clipped = doc.runFilter(key, params);
+    QVERIFY2(clipped.success, qPrintable(clipped.errorMessage));
+    QCOMPARE(clipped.newMeshIndices.size(), 1);
+    const int clippedIndex = clipped.newMeshIndices.front();
+    {
+        VCGMesh &mesh = doc.mesh(clippedIndex).mesh;
+        // A joined mesh has less area to tessellate than the two overlapping patches.
+        QVERIFY(mesh.FN() < doc.mesh(0).mesh.FN() + doc.mesh(1).mesh.FN());
+        QVERIFY(mesh.bbox.max.X() > 0.31f);
+        VCGMeshFFAdjScope topology(mesh);
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(mesh);
+        QCOMPARE(vcg::tri::Clean<VCGMesh>::CountConnectedComponents(mesh), 1);
+        QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldEdgeFF(mesh), 0);
+    }
+
+    doc.setMeshVisible(clippedIndex, false);
+    params.insert(QStringLiteral("consensusGeometry"), true);
+    const auto refined = doc.runFilter(key, params);
+    QVERIFY2(refined.success, qPrintable(refined.errorMessage));
+    QCOMPARE(refined.newMeshIndices.size(), 1);
+    const VCGMesh &before = doc.mesh(clippedIndex).mesh;
+    const VCGMesh &after = doc.mesh(refined.newMeshIndices.front()).mesh;
+    QCOMPARE(after.VN(), before.VN());
+    QCOMPARE(after.FN(), before.FN());
+    for (size_t i = 0; i < before.face.size(); ++i)
+        for (int corner = 0; corner < 3; ++corner)
+            QCOMPARE(vcg::tri::Index(after, after.face[i].cV(corner)),
+                     vcg::tri::Index(before, before.face[i].cV(corner)));
+    float movement = 0.0f;
+    for (size_t i = 0; i < before.vert.size(); ++i)
+        movement = std::max(movement, (after.vert[i].cP() - before.vert[i].cP()).Norm());
+    QVERIFY(movement > 1e-5f);
+    QCOMPARE(doc.meshTransform(1), movingTransform);
+
+    doc.setMeshVisible(refined.newMeshIndices.front(), false);
+    doc.setMeshVisible(1, false);
+    const auto insufficient = doc.runFilter(key, {});
+    QVERIFY(!insufficient.success);
+    QCOMPARE(doc.meshCount(), 4);
 }
 
 void FilterTests::basReliefCreatesAClosedPlate()

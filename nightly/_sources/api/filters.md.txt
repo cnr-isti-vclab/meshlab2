@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 453 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 454 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -4380,6 +4380,36 @@ Built on CGAL's 3D Delaunay triangulation.
 **Parameters:**
 
 - **threshold** (*double*, default: `10.0`) — Discard Voronoi vertices farther from their sample than this multiple of the bounding box diagonal. Guards against near-degenerate cells sending a pole to infinity.
+```
+
+---
+
+(filter-reconstruct-surface-by-zippering)=
+
+## Reconstruct Surface by Zippering
+
+**Categories:** `Creation/Reconstruction`
+
+**Plugin:** meshlab2.filter.zippering
+
+Merge overlapping, aligned triangle scans by clipping their boundaries together.
+
+```{py:function} ms.reconstruct_surface_by_zippering(**params)
+:module: _meshlab
+
+Uses Stanford ZipPack's clipping method. At least two visible triangle layers must already overlap in a common coordinate system. Layer matrices are applied, and layers are merged in document order, starting with the first visible layer. Move layers or change visibility to choose the merge order and inputs. The result is a new layer.
+
+Zippering trims redundant triangles and clips the overlap to a shared boundary. It retains scan coverage limits. Use **Consensus Geometry** to refine the positions of the merged vertices along their local surface normals using the original input layers. This can reduce seam discontinuities and scan noise. The input must be geometry with consistent winding. The result carries vertex confidence and recalculated normals.
+
+**References:**
+
+- Greg Turk, Marc Levoy. **Zippered Polygon Meshes from Range Images**. *Proceedings of SIGGRAPH '94* (1994). [DOI](https://doi.org/10.1145/192161.192241)
+
+**Parameters:**
+
+- **sampleSpacing** (*double*, default: `0.0`) — Typical distance between neighboring scan samples in model units. Sets the overlap, clipping and consensus search distances. Zero estimates the spacing from input triangle edges.
+- **consensusGeometry** (*bool*, default: `False`) — Refine the geometry of the merged surface from weighted intersections with the original input layers.
+- **useVertexConfidence** (*bool*, default: `False`) — Use each layer's current vertex scalar as scanner confidence when it exists. Values must be between zero and one. Where no confidence is supplied, use uniform interior weights tapered near the scan boundaries.
 ```
 
 ---
