@@ -21,10 +21,6 @@
 #include <memory>
 #include <vector>
 
-std::vector<vcg::Point3d> *vcg::PointMatchingScale::fix = nullptr;
-std::vector<vcg::Point3d> *vcg::PointMatchingScale::mov = nullptr;
-vcg::Box3d vcg::PointMatchingScale::b;
-
 namespace {
 
 constexpr QLatin1StringView kTwoMeshIcp("align_layer_to_reference_by_icp_vcglib");
