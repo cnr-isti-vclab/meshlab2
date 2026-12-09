@@ -6,6 +6,12 @@ The maps await approval before any test or build definition moves. The refreshed
 baseline is commit `a40b2a88e3acebb691cc812890c523187b132a50`, with a clean worktree
 at the beginning of the follow-up audit.
 
+Since then (2026-12-09) the one piece below that needed no map has landed: the
+"small helper for repetitive target/CTest setup" is `meshlab2_add_test()` in the
+root `CMakeLists.txt`, whose test block now spans lines 710–890 and registers 26
+executables and two script-mode runs. The counts and line numbers below are the
+2026-11-30 snapshot.
+
 ## Recommendation
 
 Keep Qt Test, CTest, pytest, and the application's GPU probes. Organize tests by

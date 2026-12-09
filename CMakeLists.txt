@@ -709,24 +709,25 @@ qt_add_resources(MeshLab2 "help"
 
 enable_testing()
 
-qt_add_executable(MeshLab2Tests
-    tests/test_document.cpp
-)
+# One Qt Test executable registered as one CTest test of the same name. Every test gets
+# QtTest, the repository root on its include path, TEST_SOURCE_DIR (the checkout, for
+# fixtures under tests/) and tests/isolatedsettings.cpp, which keeps the binary out of the
+# developer's MeshLab settings (see the file). Libraries are named per test, never by
+# default: most of these deliberately link Core alone, or nothing of MeshLab's.
+# INCLUDES are relative to the repository root; MeshLab2Core already exports the root,
+# src/core, src/render and src/plugins, and MeshLab2MathHelp exports src/ui.
+function(meshlab2_add_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "SOURCES;LIBS;INCLUDES;DEFINES")
+    qt_add_executable(${name} ${ARG_SOURCES} tests/isolatedsettings.cpp)
+    list(TRANSFORM ARG_INCLUDES PREPEND "${MESHLAB2_SOURCE_DIR}/")
+    target_include_directories(${name} PRIVATE ${MESHLAB2_SOURCE_DIR} ${ARG_INCLUDES})
+    target_link_libraries(${name} PRIVATE ${ARG_LIBS} Qt6::Test)
+    target_compile_definitions(${name} PRIVATE
+        TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}" ${ARG_DEFINES})
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
 
-target_include_directories(MeshLab2Tests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-)
-
-target_link_libraries(MeshLab2Tests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-)
-
-target_compile_definitions(MeshLab2Tests PRIVATE
-    TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}"
-)
-
-add_test(NAME MeshLab2Tests COMMAND MeshLab2Tests)
+meshlab2_add_test(MeshLab2Tests SOURCES tests/test_document.cpp LIBS MeshLab2Plugins)
 
 # Large test data lives outside git; see tests/datasets/datasets.json. Nothing
 # fetches it automatically -- tests that need it skip when it is absent, so a
@@ -739,130 +740,32 @@ add_custom_target(fetch_test_datasets
     COMMENT "Fetching large test datasets"
 )
 
-qt_add_executable(MeshLab2ColorMapTests
-    tests/test_colormap.cpp
-)
-
-target_include_directories(MeshLab2ColorMapTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-)
-
-target_link_libraries(MeshLab2ColorMapTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2ColorMapTests COMMAND MeshLab2ColorMapTests)
+meshlab2_add_test(MeshLab2ColorMapTests SOURCES tests/test_colormap.cpp LIBS MeshLab2Core)
 
 if(MESHLAB2_MATH_HELP)
-    qt_add_executable(MeshLab2MathMarkdownTests
-        tests/test_mathmarkdown.cpp
-    )
-    target_link_libraries(MeshLab2MathMarkdownTests PRIVATE
-        MeshLab2MathHelp
-        Qt6::Test
-    )
-    add_test(NAME MeshLab2MathMarkdownTests COMMAND MeshLab2MathMarkdownTests)
+    meshlab2_add_test(MeshLab2MathMarkdownTests
+        SOURCES tests/test_mathmarkdown.cpp LIBS MeshLab2MathHelp)
 endif()
 
-qt_add_executable(MeshLab2FilterTests
-    tests/test_filters.cpp
-)
+# Includes clipplane.h from src/render: the plane the render panel's Trim button hands to the
+# filter is resolved by the same code the viewport uses, so the test can check the two agree.
+meshlab2_add_test(MeshLab2FilterTests SOURCES tests/test_filters.cpp LIBS MeshLab2Plugins)
 
-target_include_directories(MeshLab2FilterTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    # clipplane.h: the plane the render panel's Trim button hands to the filter is resolved
-    # by the same code the viewport uses, so the test can check the two agree.
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2FilterCreationTests
+    SOURCES tests/test_filter_creation.cpp LIBS MeshLab2Plugins)
 
-target_link_libraries(MeshLab2FilterTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-)
-
-target_compile_definitions(MeshLab2FilterTests PRIVATE
-    TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}"
-)
-
-add_test(NAME MeshLab2FilterTests COMMAND MeshLab2FilterTests)
-
-qt_add_executable(MeshLab2FilterCreationTests
-    tests/test_filter_creation.cpp
-)
-
-target_include_directories(MeshLab2FilterCreationTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-)
-
-target_link_libraries(MeshLab2FilterCreationTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-)
-
-target_compile_definitions(MeshLab2FilterCreationTests PRIVATE
-    TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}"
-)
-
-add_test(NAME MeshLab2FilterCreationTests COMMAND MeshLab2FilterCreationTests)
-
-qt_add_executable(MeshLab2FilterDescriptorTests
-    tests/test_filter_descriptors.cpp
-    src/ui/filterpresentation.h src/ui/filterpresentation.cpp
-)
-
-target_include_directories(MeshLab2FilterDescriptorTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/ui
-)
-
-target_link_libraries(MeshLab2FilterDescriptorTests PRIVATE
-    MeshLab2Plugins
-    MeshLab2MathHelp
-    Qt6::Test
-)
-
-target_compile_definitions(MeshLab2FilterDescriptorTests PRIVATE
-    TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}"
-)
-
-add_test(NAME MeshLab2FilterDescriptorTests COMMAND MeshLab2FilterDescriptorTests)
+meshlab2_add_test(MeshLab2FilterDescriptorTests
+    SOURCES tests/test_filter_descriptors.cpp
+            src/ui/filterpresentation.h src/ui/filterpresentation.cpp
+    LIBS MeshLab2Plugins MeshLab2MathHelp)
 
 # Reads .gitmodules, vcpkg.json and the vendored trees back against the About dialog's
 # Libraries tab, so that list cannot go stale unnoticed. Parses sources as text, so it
 # links nothing but QtTest.
-qt_add_executable(MeshLab2ThirdPartyTests
-    tests/test_third_party.cpp
-)
+meshlab2_add_test(MeshLab2ThirdPartyTests SOURCES tests/test_third_party.cpp)
 
-target_link_libraries(MeshLab2ThirdPartyTests PRIVATE
-    Qt6::Test
-)
-
-target_compile_definitions(MeshLab2ThirdPartyTests PRIVATE
-    TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}"
-)
-
-add_test(NAME MeshLab2ThirdPartyTests COMMAND MeshLab2ThirdPartyTests)
-
-qt_add_executable(MeshLab2FilterSmokeTests
-    tests/test_filter_smoke.cpp
-)
-
-target_include_directories(MeshLab2FilterSmokeTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-)
-
-target_link_libraries(MeshLab2FilterSmokeTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-)
-
-target_compile_definitions(MeshLab2FilterSmokeTests PRIVATE
-    TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}"
-)
-
-add_test(NAME MeshLab2FilterSmokeTests COMMAND MeshLab2FilterSmokeTests)
+meshlab2_add_test(MeshLab2FilterSmokeTests
+    SOURCES tests/test_filter_smoke.cpp LIBS MeshLab2Plugins)
 # The whole sweep is one QtTest function (runsOrRefuses, one data row per filter), and
 # QtTest's watchdog aborts a function after 300 s. The sweep grows with every filter and took
 # 272 s on a CI runner at 2026-12-07, 332 s on the next run: a limit it had nearly met, not
@@ -873,347 +776,107 @@ set_tests_properties(MeshLab2FilterSmokeTests PROPERTIES
 
 # ParameterFormBuilder deliberately depends on nothing but Document + Qt Widgets,
 # so it can be compiled straight into the test rather than dragging in the app.
-qt_add_executable(MeshLab2ParameterFormTests
-    tests/test_parameterform.cpp
-    src/ui/parameterformbuilder.h src/ui/parameterformbuilder.cpp
-)
-
-target_include_directories(MeshLab2ParameterFormTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/ui
-)
-
-target_link_libraries(MeshLab2ParameterFormTests PRIVATE
-    # The document-coupled editors (the layer pickers) can only be exercised against a
-    # real Document, whose constructor registers the built-in plugins -- so this widgets
-    # test has to link them even though it never runs a filter.
-    MeshLab2Plugins
-    MeshLab2Core
-    Qt6::Test
-    Qt6::Widgets
-)
-
-add_test(NAME MeshLab2ParameterFormTests COMMAND MeshLab2ParameterFormTests)
+# The document-coupled editors (the layer pickers) can only be exercised against a
+# real Document, whose constructor registers the built-in plugins -- so this widgets
+# test has to link them even though it never runs a filter.
+meshlab2_add_test(MeshLab2ParameterFormTests
+    SOURCES tests/test_parameterform.cpp
+            src/ui/parameterformbuilder.h src/ui/parameterformbuilder.cpp
+    LIBS MeshLab2Plugins MeshLab2Core Qt6::Widgets
+    INCLUDES src/ui)
 
 # The layer panel only needs Document and Qt Widgets, so it is compiled into its test, which
 # can then look at what it lays out (the visibility-set chips).
-qt_add_executable(MeshLab2LayerWidgetTests
-    tests/test_layerwidget.cpp
-    src/ui/layerwidget.h src/ui/layerwidget.cpp
-)
-
-target_include_directories(MeshLab2LayerWidgetTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/ui
-)
-
-target_link_libraries(MeshLab2LayerWidgetTests PRIVATE
-    MeshLab2Plugins
-    MeshLab2Core
-    Qt6::Test
-    Qt6::Widgets
-)
-
-add_test(NAME MeshLab2LayerWidgetTests COMMAND MeshLab2LayerWidgetTests)
+meshlab2_add_test(MeshLab2LayerWidgetTests
+    SOURCES tests/test_layerwidget.cpp src/ui/layerwidget.h src/ui/layerwidget.cpp
+    LIBS MeshLab2Plugins MeshLab2Core Qt6::Widgets
+    INCLUDES src/ui)
 
 # The interactive tools' strip only needs the InteractiveTool interface and Qt Widgets, so it is
 # compiled into its test, which drives it with a stand-in tool.
-qt_add_executable(MeshLab2ToolStripTests
-    tests/test_toolstrip.cpp
-    src/render/toolstrip.h src/render/toolstrip.cpp
-)
-
-target_include_directories(MeshLab2ToolStripTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
-
-target_link_libraries(MeshLab2ToolStripTests PRIVATE
-    Qt6::Test
-    Qt6::Widgets
-)
-
-add_test(NAME MeshLab2ToolStripTests COMMAND MeshLab2ToolStripTests)
+meshlab2_add_test(MeshLab2ToolStripTests
+    SOURCES tests/test_toolstrip.cpp src/render/toolstrip.h src/render/toolstrip.cpp
+    LIBS Qt6::Widgets
+    INCLUDES src/render)
 
 # The render settings panel, compiled into its test with the Core it reads (preferences, color
 # maps, environment maps); Preferences reaches the plugin registries, hence MeshLab2Plugins.
-qt_add_executable(MeshLab2RenderOverlayPanelTests
-    tests/test_renderoverlaypanel.cpp
-    src/render/renderoverlaypanel.h src/render/renderoverlaypanel.cpp
-)
-
-target_include_directories(MeshLab2RenderOverlayPanelTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
-
-target_link_libraries(MeshLab2RenderOverlayPanelTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-    Qt6::Widgets
-)
-
-add_test(NAME MeshLab2RenderOverlayPanelTests COMMAND MeshLab2RenderOverlayPanelTests)
+meshlab2_add_test(MeshLab2RenderOverlayPanelTests
+    SOURCES tests/test_renderoverlaypanel.cpp
+            src/render/renderoverlaypanel.h src/render/renderoverlaypanel.cpp
+    LIBS MeshLab2Plugins Qt6::Widgets)
 
 # OpenGL links a pipeline's two stages into one program, and refuses it when they declare a
 # shared uniform differently -- which the other backends never check. This reads the GLSL the
 # build baked for the application's shaders, so it runs after the application is built.
-qt_add_executable(MeshLab2ShaderInterfaceTests
-    tests/test_shader_interfaces.cpp
-)
-
-target_compile_definitions(MeshLab2ShaderInterfaceTests PRIVATE
-    TEST_SOURCE_DIR="${MESHLAB2_SOURCE_DIR}"
-    MESHLAB2_QSB_DIR="${CMAKE_CURRENT_BINARY_DIR}/.qsb/shaders"
-)
-
-target_link_libraries(MeshLab2ShaderInterfaceTests PRIVATE
-    Qt6::GuiPrivate
-    Qt6::Test
-)
-
+meshlab2_add_test(MeshLab2ShaderInterfaceTests
+    SOURCES tests/test_shader_interfaces.cpp
+    LIBS Qt6::GuiPrivate
+    DEFINES MESHLAB2_QSB_DIR="${CMAKE_CURRENT_BINARY_DIR}/.qsb/shaders")
 add_dependencies(MeshLab2ShaderInterfaceTests MeshLab2)
-add_test(NAME MeshLab2ShaderInterfaceTests COMMAND MeshLab2ShaderInterfaceTests)
-
-qt_add_executable(MeshLab2PreferencesTests
-    tests/test_preferences.cpp
-)
-
-target_include_directories(MeshLab2PreferencesTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/core
-)
 
 # MeshLab2Core's Document pulls in the plugin registries, so link the same
 # aggregate the other document-backed tests use.
-target_link_libraries(MeshLab2PreferencesTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2PreferencesTests COMMAND MeshLab2PreferencesTests)
+meshlab2_add_test(MeshLab2PreferencesTests
+    SOURCES tests/test_preferences.cpp LIBS MeshLab2Plugins)
 
 # The Action History's layout is pure, so it is compiled straight into its test, which
 # needs only Core (for the undo types and parameter comparison).
-qt_add_executable(MeshLab2UndoGraphLayoutTests
-    tests/test_undographlayout.cpp
-    src/ui/undographlayout.h src/ui/undographlayout.cpp
-)
-
-target_include_directories(MeshLab2UndoGraphLayoutTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/ui
-)
-
-target_link_libraries(MeshLab2UndoGraphLayoutTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2UndoGraphLayoutTests COMMAND MeshLab2UndoGraphLayoutTests)
+meshlab2_add_test(MeshLab2UndoGraphLayoutTests
+    SOURCES tests/test_undographlayout.cpp
+            src/ui/undographlayout.h src/ui/undographlayout.cpp
+    LIBS MeshLab2Core
+    INCLUDES src/ui)
 
 # The update check's version comparison and manifest parsing are pure, so they compile
 # straight into their test. Nothing of MeshLab's is linked: keeping Preferences out of
 # updatecheck.cpp is what lets this be Qt alone rather than the whole plugin aggregate.
 # The request itself is not reachable from ctest -- it needs the network, a TLS backend
 # and a live endpoint.
-qt_add_executable(MeshLab2UpdateCheckTests
-    tests/test_updatecheck.cpp
-    src/ui/updatecheck.h src/ui/updatecheck.cpp
-)
-
-target_include_directories(MeshLab2UpdateCheckTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}/src/ui
-)
-
-target_link_libraries(MeshLab2UpdateCheckTests PRIVATE
-    Qt6::Network
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2UpdateCheckTests COMMAND MeshLab2UpdateCheckTests)
-
-qt_add_executable(MeshLab2ViewLayoutTests
-    tests/test_viewsplitterlayout.cpp
-)
-
-target_include_directories(MeshLab2ViewLayoutTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2UpdateCheckTests
+    SOURCES tests/test_updatecheck.cpp src/ui/updatecheck.h src/ui/updatecheck.cpp
+    LIBS Qt6::Network
+    INCLUDES src/ui)
 
 # Splitter surgery only, so this needs Core rather than the whole plugin aggregate.
-target_link_libraries(MeshLab2ViewLayoutTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-    Qt6::Widgets
-)
-
-add_test(NAME MeshLab2ViewLayoutTests COMMAND MeshLab2ViewLayoutTests)
-
-qt_add_executable(MeshLab2ViewGridLayoutTests
-    tests/test_viewgridlayout.cpp
-)
-
-target_include_directories(MeshLab2ViewGridLayoutTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2ViewLayoutTests
+    SOURCES tests/test_viewsplitterlayout.cpp LIBS MeshLab2Core Qt6::Widgets)
 
 # Tile arithmetic only -- no document, no GPU, not even a widget.
-target_link_libraries(MeshLab2ViewGridLayoutTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2ViewGridLayoutTests COMMAND MeshLab2ViewGridLayoutTests)
-
-qt_add_executable(MeshLab2ViewTrackballTests
-    tests/test_viewtrackball.cpp
-)
-
-target_include_directories(MeshLab2ViewTrackballTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2ViewGridLayoutTests
+    SOURCES tests/test_viewgridlayout.cpp LIBS MeshLab2Core)
 
 # Camera arithmetic only -- no GPU, not even a widget. The trackball reads its defaults from
 # the preferences, and MeshLab2Core's Document pulls in the plugin registries, so link the
 # aggregate that carries them.
-target_link_libraries(MeshLab2ViewTrackballTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2ViewTrackballTests COMMAND MeshLab2ViewTrackballTests)
-
-qt_add_executable(MeshLab2ViewFrustumGizmoTests
-    tests/test_viewfrustumgizmo.cpp
-)
-
-target_include_directories(MeshLab2ViewFrustumGizmoTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2ViewTrackballTests
+    SOURCES tests/test_viewtrackball.cpp LIBS MeshLab2Plugins)
 
 # Frustum arithmetic only -- no document, no GPU, not even a widget.
-target_link_libraries(MeshLab2ViewFrustumGizmoTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2ViewFrustumGizmoTests COMMAND MeshLab2ViewFrustumGizmoTests)
-
-qt_add_executable(MeshLab2ViewGridTests
-    tests/test_viewgrid.cpp
-)
-
-target_include_directories(MeshLab2ViewGridTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2ViewFrustumGizmoTests
+    SOURCES tests/test_viewfrustumgizmo.cpp LIBS MeshLab2Core)
 
 # Which plane and how finely ruled -- no GPU. The style is read from the preferences, which
 # reach the plugin registry, hence the plugins rather than the core alone.
-target_link_libraries(MeshLab2ViewGridTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2ViewGridTests COMMAND MeshLab2ViewGridTests)
-
-qt_add_executable(MeshLab2ClipPlaneTests
-    tests/test_clipplane.cpp
-)
-
-target_include_directories(MeshLab2ClipPlaneTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2ViewGridTests SOURCES tests/test_viewgrid.cpp LIBS MeshLab2Plugins)
 
 # Plane arithmetic only -- no document, no GPU, not even a widget.
-target_link_libraries(MeshLab2ClipPlaneTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2ClipPlaneTests COMMAND MeshLab2ClipPlaneTests)
-
-qt_add_executable(MeshLab2LineGeometryTests
-    tests/test_linegeometry.cpp
-)
-
-target_include_directories(MeshLab2LineGeometryTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
+meshlab2_add_test(MeshLab2ClipPlaneTests SOURCES tests/test_clipplane.cpp LIBS MeshLab2Core)
 
 # Line geometry only -- no document, no GPU, not even a widget.
-target_link_libraries(MeshLab2LineGeometryTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2LineGeometryTests COMMAND MeshLab2LineGeometryTests)
-
-qt_add_executable(MeshLab2AxisGizmoTests
-    tests/test_viewaxisgizmo.cpp
-)
-
-target_include_directories(MeshLab2AxisGizmoTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-    ${MESHLAB2_SOURCE_DIR}/src/core
-)
+meshlab2_add_test(MeshLab2LineGeometryTests
+    SOURCES tests/test_linegeometry.cpp LIBS MeshLab2Core)
 
 # The gizmo reads Preferences, which drags in Document, which references the plugin
 # registries -- so this needs the same aggregate the other document-backed tests link.
-target_link_libraries(MeshLab2AxisGizmoTests PRIVATE
-    MeshLab2Plugins
-    Qt6::Test
-    Qt6::Widgets
-)
+meshlab2_add_test(MeshLab2AxisGizmoTests
+    SOURCES tests/test_viewaxisgizmo.cpp LIBS MeshLab2Plugins Qt6::Widgets)
 
-add_test(NAME MeshLab2AxisGizmoTests COMMAND MeshLab2AxisGizmoTests)
+meshlab2_add_test(MeshLab2RenderSettingsJsonTests
+    SOURCES tests/test_rendersettingsjson.cpp LIBS MeshLab2Core)
 
-qt_add_executable(MeshLab2RenderSettingsJsonTests
-    tests/test_rendersettingsjson.cpp
-)
-
-target_include_directories(MeshLab2RenderSettingsJsonTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
-
-target_link_libraries(MeshLab2RenderSettingsJsonTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2RenderSettingsJsonTests COMMAND MeshLab2RenderSettingsJsonTests)
-
-qt_add_executable(MeshLab2EnvironmentMapTests
-    tests/test_environmentmap.cpp
-)
-
-target_include_directories(MeshLab2EnvironmentMapTests PRIVATE
-    ${MESHLAB2_SOURCE_DIR}
-    ${MESHLAB2_SOURCE_DIR}/src/render
-)
-
-target_link_libraries(MeshLab2EnvironmentMapTests PRIVATE
-    MeshLab2Core
-    Qt6::Test
-)
-
-add_test(NAME MeshLab2EnvironmentMapTests COMMAND MeshLab2EnvironmentMapTests)
-
-# Keep every test binary out of the developer's MeshLab settings (see the file). Each test
-# above is named after its target.
-get_directory_property(MESHLAB2_TEST_NAMES TESTS)
-foreach(test_name IN LISTS MESHLAB2_TEST_NAMES)
-    if(TARGET ${test_name})
-        target_sources(${test_name} PRIVATE tests/isolatedsettings.cpp)
-    endif()
-endforeach()
+meshlab2_add_test(MeshLab2EnvironmentMapTests
+    SOURCES tests/test_environmentmap.cpp LIBS MeshLab2Core)
 
 # Batch mode: the application itself runs tests/test_script_mode.py with no window. A
 # script that raises must fail the process, which the second test inverts.
