@@ -278,6 +278,10 @@ for inline formulas or `$$...$$` for a centered formula:
 Because this is JSON, every LaTeX backslash must be escaped as `\\`. Keep
 formulas to standard LaTeX math commands supported by both JKQTMathText and
 MathJax; links and ordinary formatting should remain Markdown rather than HTML.
+`test_filter_descriptors.cpp` parses every formula of the long description with the help's
+own parser (`MathMarkdownRenderer::unrenderableFormulas`), because one it rejects is shown
+as raw LaTeX and nothing else notices. Standard is not enough: JKQTMathText has no
+`\lVert`/`\rVert`, so write a norm as `\|x\|`. Parameter help is plain text, not drawn as math.
 
 **`\n` is not one of those backslashes.** It is JSON's own escape for a newline, and
 doubling it writes the two characters `\n` into the text, which the help box then shows

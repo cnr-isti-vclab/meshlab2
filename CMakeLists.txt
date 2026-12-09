@@ -818,6 +818,7 @@ target_include_directories(MeshLab2FilterDescriptorTests PRIVATE
 
 target_link_libraries(MeshLab2FilterDescriptorTests PRIVATE
     MeshLab2Plugins
+    MeshLab2MathHelp
     Qt6::Test
 )
 

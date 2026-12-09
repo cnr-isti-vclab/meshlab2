@@ -41,64 +41,22 @@ int closingDelimiter(const QString &text, int from, int delimiterLength)
 }
 
 #ifdef MESHLAB2_MATH_HELP
-QImage formulaImage(
-    const QString &latex,
-    bool display,
-    const QFont &font,
-    const QColor &color,
-    qreal devicePixelRatio)
+// A formula of a Markdown text: [start, end) spans it with its delimiters, $...$ inline or
+// $$...$$ on a line of its own.
+struct FormulaSpan
 {
-    const qreal pointSize = font.pointSizeF() > 0 ? font.pointSizeF() : 12.0;
-    const QString key = QStringLiteral("%1|%2|%3|%4|%5")
-                            .arg(latex)
-                            .arg(display)
-                            .arg(pointSize)
-                            .arg(color.rgba())
-                            .arg(devicePixelRatio);
-    static QHash<QString, QImage> cache;
-    const auto cached = cache.constFind(key);
-    if (cached != cache.cend())
-        return *cached;
-
-    JKQTMathText math;
-    math.useFiraMath();
-    math.setFontColor(color);
-    math.setFontPointSize(pointSize * (display ? 1.25 : 1.15));
-    const auto options =
-        JKQTMathText::ParseOptions(JKQTMathText::StartWithMathMode)
-        | JKQTMathText::AllowLinebreaks;
-    if (!math.parse(latex, JKQTMathText::LatexParser, options) || math.hadErrors())
-        return {};
-
-    QImage image = math.drawIntoImage(
-        false, QColor(Qt::transparent), 1, devicePixelRatio);
-    if (cache.size() >= 128)
-        cache.clear();
-    cache.insert(key, image);
-    return image;
-}
-#endif
-
-struct FormulaResource
-{
-    QString placeholder;
-    QImage image;
+    int start = 0;
+    int end = 0;
+    QString latex;
     bool display = false;
 };
 
-} // namespace
-
-void MathMarkdownRenderer::setMarkdown(QTextBrowser &browser, const QString &markdown)
+// The formulas of a Markdown text, in order: the unescaped $ or $$ pairs outside code spans.
+// An inline formula ends at its line; a $ never closed is left as text.
+QVector<FormulaSpan> findFormulas(const QString &markdown)
 {
-#ifndef MESHLAB2_MATH_HELP
-    browser.setMarkdown(markdown);
-#else
-    QString rendered;
-    rendered.reserve(markdown.size());
-    QVector<FormulaResource> formulas;
-    int copiedUntil = 0;
+    QVector<FormulaSpan> spans;
     int codeTicks = 0;
-
     for (int i = 0; i < markdown.size();) {
         if (markdown.at(i) == QLatin1Char('`')) {
             int run = 1;
@@ -129,32 +87,99 @@ void MathMarkdownRenderer::setMarkdown(QTextBrowser &browser, const QString &mar
             ++i;
             continue;
         }
+        spans.push_back({
+            i,
+            closing + delimiterLength,
+            markdown.mid(i + delimiterLength, closing - i - delimiterLength).trimmed(),
+            delimiterLength == 2 });
+        i = closing + delimiterLength;
+    }
+    return spans;
+}
 
-        const QString latex =
-            markdown.mid(i + delimiterLength, closing - i - delimiterLength).trimmed();
-        const bool display = delimiterLength == 2;
-        const QImage image = latex.isEmpty()
+// Parses a formula as the help draws it; false, with the errors in \a math, if it cannot.
+bool parseFormula(JKQTMathText &math, const QString &latex)
+{
+    const auto options =
+        JKQTMathText::ParseOptions(JKQTMathText::StartWithMathMode)
+        | JKQTMathText::AllowLinebreaks;
+    return math.parse(latex, JKQTMathText::LatexParser, options) && !math.hadErrors();
+}
+
+QImage formulaImage(
+    const QString &latex,
+    bool display,
+    const QFont &font,
+    const QColor &color,
+    qreal devicePixelRatio)
+{
+    const qreal pointSize = font.pointSizeF() > 0 ? font.pointSizeF() : 12.0;
+    const QString key = QStringLiteral("%1|%2|%3|%4|%5")
+                            .arg(latex)
+                            .arg(display)
+                            .arg(pointSize)
+                            .arg(color.rgba())
+                            .arg(devicePixelRatio);
+    static QHash<QString, QImage> cache;
+    const auto cached = cache.constFind(key);
+    if (cached != cache.cend())
+        return *cached;
+
+    JKQTMathText math;
+    math.useFiraMath();
+    math.setFontColor(color);
+    math.setFontPointSize(pointSize * (display ? 1.25 : 1.15));
+    if (!parseFormula(math, latex))
+        return {};
+
+    QImage image = math.drawIntoImage(
+        false, QColor(Qt::transparent), 1, devicePixelRatio);
+    if (cache.size() >= 128)
+        cache.clear();
+    cache.insert(key, image);
+    return image;
+}
+#endif
+
+struct FormulaResource
+{
+    QString placeholder;
+    QImage image;
+    bool display = false;
+};
+
+} // namespace
+
+void MathMarkdownRenderer::setMarkdown(QTextBrowser &browser, const QString &markdown)
+{
+#ifndef MESHLAB2_MATH_HELP
+    browser.setMarkdown(markdown);
+#else
+    QString rendered;
+    rendered.reserve(markdown.size());
+    QVector<FormulaResource> formulas;
+    int copiedUntil = 0;
+
+    for (const FormulaSpan &span : findFormulas(markdown)) {
+        const QImage image = span.latex.isEmpty()
             ? QImage()
             : formulaImage(
-                  latex,
-                  display,
+                  span.latex,
+                  span.display,
                   browser.font(),
                   browser.palette().color(QPalette::Text),
                   browser.devicePixelRatioF());
-        if (image.isNull()) {
-            i = closing + delimiterLength;
-            continue;
-        }
+        if (image.isNull())
+            continue;   // left as its source text
 
-        rendered += markdown.mid(copiedUntil, i - copiedUntil);
+        rendered += markdown.mid(copiedUntil, span.start - copiedUntil);
         const QString placeholder =
             QStringLiteral("MESHLABFORMULA%1TOKEN").arg(formulas.size());
-        rendered += display
+        rendered += span.display
             ? QStringLiteral("\n\n%1\n\n").arg(placeholder)
             : placeholder;
-        formulas.push_back({placeholder, image, display});
-        i = closing + delimiterLength;
-        copiedUntil = i;
+        formulas.push_back({placeholder, image, span.display});
+        copiedUntil = span.end;
     }
     rendered += markdown.mid(copiedUntil);
 
@@ -179,4 +204,22 @@ void MathMarkdownRenderer::setMarkdown(QTextBrowser &browser, const QString &mar
     }
     document->markContentsDirty(0, document->characterCount());
 #endif
+}
+
+QStringList MathMarkdownRenderer::unrenderableFormulas(const QString &markdown)
+{
+    QStringList unrenderable;
+#ifdef MESHLAB2_MATH_HELP
+    for (const FormulaSpan &span : findFormulas(markdown)) {
+        if (span.latex.isEmpty())
+            continue;
+        JKQTMathText math;
+        math.useFiraMath();   // as formulaImage() draws it
+        if (!parseFormula(math, span.latex))
+            unrenderable << QStringLiteral("%1 (%2)").arg(span.latex, math.getErrorList().join(QStringLiteral("; ")));
+    }
+#else
+    Q_UNUSED(markdown);
+#endif
+    return unrenderable;
 }

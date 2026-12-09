@@ -11,6 +11,7 @@
 
 #include "document.h"
 #include "filterpresentation.h"
+#include "mathmarkdownrenderer.h"
 #include "meshscalars.h"
 #include "filtercategories.h"
 #include "selectionscope.h"
@@ -618,6 +619,16 @@ void FilterDescriptorTests::checkHelpText(const MeshFilterDescriptor &d,
     checkHtml(d.longDescriptionMarkdown, QStringLiteral("longDescriptionMarkdown"));
     for (const auto &p : d.parameters)
         checkHtml(p.helpMarkdown, QStringLiteral("help for parameter '%1'").arg(p.id));
+
+    // A formula the help's parser (JKQTMathText) rejects is shown as its raw LaTeX source,
+    // which nothing else notices: Compute Sphere Accessibility shipped \lVert ... \rVert,
+    // a standard command this parser does not know. The check is the renderer's own, so it
+    // agrees with the help by construction. Only the long description is drawn with math;
+    // parameter help is plain text.
+    for (const QString &formula : MathMarkdownRenderer::unrenderableFormulas(d.longDescriptionMarkdown)) {
+        problems << QStringLiteral("longDescriptionMarkdown has a formula the help cannot draw, "
+                                   "shown as raw LaTeX instead: %1").arg(formula);
+    }
 
     // A publication belongs in the manifest's references, attached with referenceIds, which
     // the help, the [bib]/[doi]/[web] buttons and references.bib are all generated from; a

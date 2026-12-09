@@ -28,6 +28,7 @@ private slots:
     void rendersFilterFormulaSubset();
     void ignoresCodeAndEscapedDollars();
     void preservesMalformedMath();
+    void reportsUnrenderableFormulas();
 };
 
 void MathMarkdownTests::rendersInlineAndDisplayMath()
@@ -77,6 +78,20 @@ void MathMarkdownTests::preservesMalformedMath()
         QStringLiteral("An unfinished $formula remains visible."));
     QCOMPARE(imageCount(*browser.document()), 0);
     QVERIFY(browser.toPlainText().contains(QStringLiteral("$formula")));
+}
+
+// The check FilterDescriptorTests runs on every long description: a formula the parser rejects
+// is reported, with the parser's error, and the rest are not -- nor anything setMarkdown()
+// would leave as text anyway, such as code spans and escaped dollars.
+void MathMarkdownTests::reportsUnrenderableFormulas()
+{
+    const QStringList unrenderable = MathMarkdownRenderer::unrenderableFormulas(QStringLiteral(
+        "$x$ and $$r = \\frac{\\|p - x\\|^2}{2\\, n \\cdot (p - x)}$$\n\n"
+        "$$r = \\frac{\\lVert p - x \\rVert^2}{2}$$\n\n"
+        "`$\\lVert$` costs \\$5 and $unfinished"));
+    QCOMPARE(unrenderable.size(), 1);
+    QVERIFY2(unrenderable.first().contains(QStringLiteral("\\lVert")), qPrintable(unrenderable.first()));
+    QVERIFY2(unrenderable.first().contains(QStringLiteral("unknown instruction")), qPrintable(unrenderable.first()));
 }
 
 QTEST_MAIN(MathMarkdownTests)
