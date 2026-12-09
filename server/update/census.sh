@@ -2,7 +2,7 @@
 # Pulls MeshLab's install census and reports it. The endpoint is census.php; the counts
 # come from latest.php. See docs/design/release_process.md.
 #
-#   ./census.sh                       the three standing reports
+#   ./census.sh                       the standing reports
 #   ./census.sh "SELECT ..."          any SQL, against the same database
 #   MESHLAB2_CENSUS_DB=census.sqlite ./census.sh      keep the file afterwards
 #
@@ -77,3 +77,10 @@ sqlite3 -box "$DB" \
     "SELECT day, version, SUM(n) AS n FROM census
      WHERE day >= date('now','-60 days')
      GROUP BY day, version ORDER BY day DESC, n DESC;"
+
+echo
+echo "== countries, by month (last 3 months; install-days, not crossed with anything) =="
+sqlite3 -box "$DB" \
+    "SELECT month, country, n FROM countries
+     WHERE month >= strftime('%Y-%m', 'now', '-2 months')
+     ORDER BY month DESC, n DESC;"

@@ -4,6 +4,10 @@ census.sqlite-shm
 census.sqlite-wal
 latest.json
 
+# Built by ../country_table.py from DB-IP's monthly table and uploaded; regenerated, so
+# never committed.
+country.bin
+
 # The reader's secret (census.php, census.sh). Generate it on the server; it must never
 # reach the repository, and a key shorter than 32 characters is refused rather than used.
 census.key
