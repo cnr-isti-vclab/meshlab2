@@ -950,7 +950,7 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
             if (!SphereAccessibility::ComputeGlobal(mesh, cb))
                 return fail(QObject::tr("Operation canceled."));
         } else {
-            SphereAccessibility::ComputeLocal(mesh);
+            SphereAccessibility::ComputeLocal(mesh, params.getInt(QStringLiteral("ring"), 6));
         }
         doc.markMeshScalarChanged(
             meshIndex,

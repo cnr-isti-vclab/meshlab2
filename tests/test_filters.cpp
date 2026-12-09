@@ -12497,10 +12497,12 @@ void FilterTests::removeTexturesCanTakeOne()
 // largest sphere that touches a face without crossing the surface is the sphere itself, so every
 // face gets about 1: a little less, since the barycenters lie inside the true sphere. Seen from
 // outside nothing limits a face, and every face gets the cap, the bounding-box diagonal. Local
-// looks at fewer barycenters than Global, so it is never below it.
+// looks at fewer barycenters than Global, so it is never below it; more rings can only lower it,
+// and rings that reach every face give Global.
 void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
 {
-    const auto run = [](bool inward, const QString &mode, std::vector<float> &values, QString &name, float &diag) {
+    const auto run = [](bool inward, const QString &mode, std::vector<float> &values, QString &name, float &diag,
+                        int ring = 6) {
         Document doc;
         VCGMesh sphere;
         vcg::tri::Sphere(sphere, 3);
@@ -12511,6 +12513,7 @@ void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
         doc.setCurrentMeshIndex(index);
         MeshFilterParameterValues params;
         params.insert(QStringLiteral("mode"), mode);
+        params.insert(QStringLiteral("ring"), ring);
         const MeshFilterRunResult result =
             doc.runFilter(filterKeyForId(doc, QStringLiteral("compute_sphere_accessibility")), params);
         if (!result.success)
@@ -12541,6 +12544,18 @@ void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
     for (size_t i = 0; i < local.size(); ++i)
         QVERIFY2(local[i] >= global[i],
                  qPrintable(QStringLiteral("face %1: local %2 below global %3").arg(i).arg(local[i]).arg(global[i])));
+
+    std::vector<float> narrow, wide;
+    QVERIFY(run(true, QStringLiteral("local"), narrow, name, diag, 2));
+    QVERIFY(run(true, QStringLiteral("local"), wide, name, diag, 100));   // more rings than the sphere has
+    for (size_t i = 0; i < wide.size(); ++i) {
+        QVERIFY2(narrow[i] >= local[i] && local[i] >= wide[i],
+                 qPrintable(QStringLiteral("face %1: 2 rings %2, 6 rings %3, 100 rings %4, expected non-increasing")
+                                .arg(i).arg(narrow[i]).arg(local[i]).arg(wide[i])));
+        QVERIFY2(std::abs(wide[i] - global[i]) <= 1e-5f * global[i],
+                 qPrintable(QStringLiteral("face %1: local over every face %2, global %3")
+                                .arg(i).arg(wide[i]).arg(global[i])));
+    }
 
     for (const QString &mode : { QStringLiteral("global"), QStringLiteral("local") }) {
         QVERIFY(run(false, mode, global, name, diag));
