@@ -482,6 +482,7 @@ private slots:
     void poissonKeepsColorOnlyWhenTheInputHasIt();
     void poissonDensityIsFinite();
     void volumetricMergingMergesTwoScans();
+    void quadricSimplificationReachesItsTargetWithoutQualityPenalty();
     void curvatureDirectionsRemoveUnreferencedVerticesOnlyWhenAsked();
     void polygonFaceCountCacheTracksFilterChanges();
     void triangleSubdivisionDropsThePolygonStructure();
@@ -3573,6 +3574,30 @@ void FilterTests::volumetricMergingMergesTwoScans()
     QVERIFY(!refused.success);
     QVERIFY2(refused.errorMessage.contains(QStringLiteral("too fine")), qPrintable(refused.errorMessage));
     QCOMPARE(QDir::currentPath(), cwd);
+}
+
+// A Quality Threshold of 0 means no penalty for badly shaped faces. vcglib clamped each
+// collapse's face quality to the threshold and divided the cost by it: with 0, every collapse
+// cost infinity and the default sphere (1280 faces) stopped at 1086 whatever the target.
+void FilterTests::quadricSimplificationReachesItsTargetWithoutQualityPenalty()
+{
+    Document doc;
+    const QString sphereKey = filterKeyForId(doc, QStringLiteral("create_sphere"));
+    const QString simplifyKey = filterKeyForId(doc, QStringLiteral("simplify_by_quadric_edge_collapse_vcglib"));
+    QVERIFY(!sphereKey.isEmpty() && !simplifyKey.isEmpty());
+    QVERIFY2(doc.runFilter(sphereKey, {}).success, "create_sphere failed");
+    QCOMPARE(doc.mesh(0).mesh.FN(), 1280);
+
+    for (const int target : { 640, 100 }) {
+        Document run;
+        run.addMesh(doc.mesh(0).mesh, QStringLiteral("sphere"));
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("QualityThr"), 0.0);
+        params.insert(QStringLiteral("TargetFaceNum"), target);
+        const MeshFilterRunResult result = run.runFilter(simplifyKey, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        QCOMPARE(run.mesh(0).mesh.FN(), target);
+    }
 }
 
 void FilterTests::polygonFaceCountCacheTracksFilterChanges()
@@ -12496,13 +12521,17 @@ void FilterTests::removeTexturesCanTakeOne()
 // Sphere accessibility on a unit sphere. Seen from inside (faces flipped, normals inward) the
 // largest sphere that touches a face without crossing the surface is the sphere itself, so every
 // face gets about 1: a little less, since the barycenters lie inside the true sphere. Seen from
-// outside nothing limits a face, and every face gets the cap, the bounding-box diagonal. Local
-// looks at fewer barycenters than Global, so it is never below it; more rings can only lower it,
-// and rings that reach every face give Global. A cap below every value replaces them all.
+// outside nothing limits a face, and every face gets the cap. Local looks at fewer barycenters
+// than Global, so it is never below it; more rings can only lower it, and rings that reach every
+// face give Global. A cap below every value replaces them all, and the default cap is a tenth of
+// the bounding-box diagonal.
 void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
 {
+    // Above every value on the unit sphere (its diagonal is 2 sqrt 3), so nothing is capped but
+    // the faces that nothing limits. A cap of 0 leaves the parameter at its default.
+    constexpr double kAboveEveryValue = 10.0;
     const auto run = [](bool inward, const QString &mode, std::vector<float> &values, QString &name, float &diag,
-                        int ring = 6, double maxRadius = 0.0) {
+                        int ring = 6, double maxRadius = kAboveEveryValue) {
         Document doc;
         VCGMesh sphere;
         vcg::tri::Sphere(sphere, 3);
@@ -12562,12 +12591,19 @@ void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
     for (const QString &mode : { QStringLiteral("global"), QStringLiteral("local") }) {
         QVERIFY(run(false, mode, global, name, diag));
         for (size_t i = 0; i < global.size(); ++i)
-            QVERIFY2(global[i] == diag,
-                     qPrintable(QStringLiteral("%1, outward face %2: %3, expected the diagonal %4")
+            QVERIFY2(global[i] == float(kAboveEveryValue),
+                     qPrintable(QStringLiteral("%1, outward face %2: %3, expected the cap %4")
+                                    .arg(mode).arg(i).arg(global[i]).arg(kAboveEveryValue)));
+
+        QVERIFY(run(false, mode, global, name, diag, 6, 0.0));
+        for (size_t i = 0; i < global.size(); ++i)
+            QVERIFY2(std::abs(global[i] - 0.1f * diag) <= 1e-6f * diag,
+                     qPrintable(QStringLiteral("%1, outward face %2: %3 under the default cap, expected "
+                                               "a tenth of the diagonal %4")
                                     .arg(mode).arg(i).arg(global[i]).arg(diag)));
     }
 
-    // Every inward value is above 0.85 and every outward one is the diagonal, so a cap of 0.5
+    // Every inward value is above 0.85 and every outward one is the cap, so a cap of 0.5
     // is what every face gets, in both modes and from both sides.
     for (const bool inward : { true, false }) {
         for (const QString &mode : { QStringLiteral("global"), QStringLiteral("local") }) {
