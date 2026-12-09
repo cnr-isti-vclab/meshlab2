@@ -23,6 +23,18 @@ MIT licence. They are not usable through MeshLab's Open3D plugin, but they are w
 lifting, and they change the renderer plan and decision 1 — see
 [Open3D 0.20](#open3d-020-2026-09).
 
+2026-12-09: the plan is revised for what landed since — [named scalars](scalar_fields.md)
+(2026-12-03) and [load options](load_options.md) (2026-11-28) — in decisions 4 to 6. The
+splat fields become **one typed per-vertex attribute**, not 56 named scalars, so they
+never reach the scalar list, the expression variables or Python's `scalar_names()`
+(decision 4). Measured on the `build-claude` tree with a synthetic 1,000-splat degree-3
+PLY (62 float properties), what the code does today without any splat work: the file
+loads as a point cloud whose 56 splat fields all become stored scalars, it saves back
+bit-identical (an empty `face` element is added), and selecting by
+`opacity < 0 && scale_0 > scale_1` and deleting keeps every field on the 776 points left.
+That is the representation rejected below: it works, and it floods every list of
+scalars with `f_rest_0` … `f_rest_44`.
+
 ## What a splat is, and why it is awkward
 
 A 3D Gaussian splat scene is a point cloud where every point carries an
@@ -79,8 +91,9 @@ is in `apps/sample/trimesh_gaussian/` — sample code, not library headers**:
 Two frictions:
 
 - **`DegreeSH` is a compile-time template parameter.** The splat type differs
-  per degree, so a loader must be instantiated for each of 0–3 and dispatched at
-  runtime, or the representation reworked to carry the degree as data.
+  per degree, so code over it is instantiated for each of 0–3 and dispatched at
+  runtime. Decision 4 accepts this: four types, one dispatcher, and the degree chosen
+  at load (decision 6) picks which one a layer holds.
 - **The branch's `vcg/` diffs are 2024-era divergence**, not splat work. The
   submodule is pinned much later. Lift the six headers; do not merge the branch.
 
@@ -177,7 +190,64 @@ still blocks everything, and decision 3 stands; Open3D's attributes (`f_dc`, `f_
    and the GPU path reshapes the buffer layout, so building the CPU one first
    means building the resource layer twice.
 3. **Splat parameters live in vcg named per-vertex attributes**, and the undo
-   pipeline is taught to carry them. Not `LayerData`.
+   pipeline is taught to carry them. Not `LayerData`. Made precise by decision 4: one
+   attribute of a splat type, not one `float` per field.
+4. **A splat layer is a point cloud carrying one `GaussianSplat<D>` per-vertex
+   attribute** (2026-12-09), not a layer kind and not a set of named scalars.
+   - **The type** lives in vcglib, `vcg/space/gaussian_splat.h`, lifted from the
+     student's `gaussian_splat.h`: the canonical fields as the reference PLY stores them
+     (SH DC colour, logit opacity, log scale, quaternion) and the `3·((D+1)² − 1)` higher
+     SH coefficients, `D` from 0 to 3 — 56 to 236 bytes per splat. General geometry, so
+     it goes upstream, and the SH rotation of the splat-aware Rotate goes beside it.
+   - **The attribute** has one reserved name. A layer is a splat cloud when it holds it;
+     its type gives the degree. One Core function (`splatDegree(mesh)`, −1 for none)
+     answers this for the renderer, the splat filters and the layer panel.
+   - **Hidden by construction.** A scalar is a `float` attribute (`MeshScalars::storedNames`),
+     so the splat attribute is not one. The layer panel, the expression filters (which
+     bind every float attribute, `expressionfilterplugin.cpp`), *Set Current Scalar*,
+     rename and remove, and Python's `scalar_names()` never see the fields, with no
+     filtering in any of them. Hiding by a list of names was rejected because each of
+     those places would need it, and every new one too.
+   - **Shown as one thing.** The layer panel gets one row, beside the custom-attribute
+     rows: "Gaussian splats · degree 3". Memory accounting counts it under its own line.
+   - **What still comes free:** vcg's `Reorder` keeps a splat with its point through
+     deletion, compaction and subsampling, so every point-cloud filter that removes points
+     works unchanged; `deepCopyMesh()` carries it through undo, Duplicate Layer and
+     `addMesh` once its four types are on its list (the prerequisite).
+   - **What it costs:** the fields are not readable by expressions. Selection by splat
+     properties goes through a filter that computes a readable quantity into a named
+     scalar (see [Filters wanted](#filters-wanted)) — clearer than the file's encodings
+     anyway. And PLY needs a splat-aware reader and writer, since vcglib's PLY exporter
+     writes only `float` attributes looked up by name (`io_ply.h`, `VertAttrNameVec`):
+     the student's `import_ply_GS.h` / `export_ply_GS.h`, which already work on the
+     struct, lifted into `wrap/io_trimesh/`.
+
+   A filter that moves points without knowing about splats (*Apply Transform*,
+   smoothing) still leaves the ellipsoids and the SH basis behind: a correctness hazard,
+   not a crash. The answer is in the transform path: freezing a layer matrix on a splat
+   cloud rotates the quaternions and SH bands, or refuses a matrix that is not a
+   similarity (Open3D's rule).
+5. **Every common splat format is read, into the same type** (2026-12-09). vcglib holds
+   the header-only readers and writers lifted from the student's branch — PLY, `.splat`,
+   `.ksplat` — each filling `GaussianSplat<D>` with the canonical encodings (logit
+   opacity, log scale, SH DC rather than an 8-bit colour). `io_vcg` exposes them: it
+   already owns `.ply`, so a splat PLY is told apart by its header (`f_dc_0`, `opacity`,
+   `scale_0`, `rot_0`) and read by the splat reader instead of the generic one; two
+   importers claiming `.ply` would make the choice depend on plugin order. SPZ, which
+   needs Niantic's library (vcpkg `spz`, MIT), goes in a small `io_splat` plugin, as do
+   PlayCanvas's compressed PLY and SOG later. A format that stores less (`.splat` has no
+   SH, 8-bit colour and rotation) gives a degree-0 cloud. Writing: PLY always; the others
+   only when a reader needs it, since most are lossy.
+6. **The SH degree is a load option** (2026-12-09). `loadParameters(filename)` reads the
+   header, so the option appears only for a splat file, offering 0 up to the file's own
+   degree and defaulting to it. The chosen degree is the `D` the reader instantiates: the
+   higher bands are never stored, about 180 of 236 bytes per splat saved at degree 0.
+   The `f_rest_*` fields are channel-major (all red coefficients, then green, then blue,
+   each run `(d+1)² − 1` long), so reading at a lower degree takes the head of each run,
+   and writing it back gives the layout a standard viewer expects. *Reload with Options...*
+   restores the bands from the file, and the choice is recorded with the layer like every
+   load option. A point budget (as `io_las`'s `maxPoints`) is the second option worth
+   having for multi-million-splat captures.
 
 ### Why not LayerData
 
@@ -198,11 +268,11 @@ named per-vertex, per-face and per-edge attributes of type `float`, `Point3f` an
 (`customAttributeBytes`); [Data Model](../data_model.md) states the rule.
 
 vcglib's attributes are type-erased, so the copy names the types it carries rather than
-using a registry: a type outside the list is silently left behind. What remains for
-splats is therefore one choice at stage 1 — store each splat field as `float`
-attributes (they survive today; the student's PLY reader already uses
-`AddPerVertexFloatAttribute`), or add the splat struct to the list in
-`document_internal.cpp`, with its byte count in memory accounting.
+using a registry: a type outside the list is silently left behind. Decision 4 settles the
+remaining choice: **the four `GaussianSplat<D>` types go on that list**, per-vertex only,
+with their byte count in memory accounting. They are trivially copyable, so the existing
+templated copy serves; one helper dispatches the four degrees so neither list grows by
+hand per degree.
 
 ## Rendering
 
@@ -243,7 +313,7 @@ Points to settle while building it:
 |---|---|---|
 | **Rotate (splat-aware)** | High | Composing the per-splat quaternion is trivial. Rotating the **spherical harmonics** is not: SH coefficients live in a world-space basis and rotating them means applying a Wigner-D rotation per band — block-diagonal, 1+3+5+7 for degree 3. vcglib already has `vcg/math/spherical_harmonics.h`, which the student's branch extended. A non-uniform scale or shear breaks the model outright and would need the covariance re-decomposed (polar or eigen) back into scale and rotation, or the operation refused. Open3D 0.20 has the SH rotation (Ivanic–Ruedenberg) and refuses the general case; both lift, see [Open3D 0.20](#open3d-020-2026-09). |
 | **Outlier removal** | Low | Ordinary point-cloud work on the splat centres — vcglib has the kd-tree and the cleaning machinery. The only real requirement is that vertex deletion carries the attributes, which vcg's `Reorder` already does once the undo prerequisite is in. Worth also offering opacity- and size-based culling, which are cheaper and often more effective on splat data than geometric outlier tests. |
-| **Select by splat characteristics** | Low–medium | Anisotropy (ratio of scale components), planarity, isolation (k-NN distance), opacity, footprint size. The minimal-code route is a filter that writes the chosen statistic into **per-vertex quality** and then reuses the existing quality-based selection, histogram and colorization filters, rather than building a bespoke selection UI. That also makes the statistic visible before it is used as a threshold. |
+| **Compute splat scalar** (selection by splat characteristics) | Low | The fields are hidden (decision 4), so one filter writes a chosen quantity into a named scalar, made current: opacity (sigmoid, 0–1), footprint size in world units (from the exp scales), anisotropy (largest over smallest scale), and later isolation (k-NN distance on the centres). Selection, the histogram, the color map and expressions then work on it with no new UI, and the quantity is visible before it is used as a threshold. Decoded values, not the file's logit and log encodings, so thresholds mean something. |
 
 ## Staging
 
@@ -272,17 +342,33 @@ Revised 2026-11-04, with Open3D 0.20 as a source:
 - **Stage 3** takes the Ivanic–Ruedenberg rotation into vcglib for the splat-aware Rotate,
   and adds the degree-3 SH evaluation that Open3D's shader leaves out.
 
+Revised 2026-12-09, after decisions 4 to 6:
+
+- **Stage 0** finishes with the four `GaussianSplat<D>` types added to `deepCopyMesh()`'s
+  list and to memory accounting.
+- **Stage 1**, about a week: in vcglib, the type and the PLY, `.splat` and `.ksplat`
+  readers and writers lifted from the student's branch, rewritten to the library's idioms
+  (see `vcglib/AGENTS.md`); in MeshLab, `splatDegree()`, the splat PLY path and the
+  SH-degree option in `io_vcg`, the layer-panel row, the *Compute Splat Scalar* filter,
+  and `io_splat` with SPZ. The splat-aware freeze of a layer matrix can follow.
+- **Stage 2** reads the attribute and packs Open3D's compact GPU layout from it,
+  repacking when the layer's geometry revision changes.
+
 ## Open questions
 
-- Is a splat layer a distinct layer kind, or a point cloud that happens to carry
-  attributes? The latter is less code and lets existing point-cloud filters work
-  unmodified; the former makes it harder to apply a filter that would silently
-  invalidate the splats.
-- Transform baking versus shader-side transform (see above).
-- What the PLY writer guarantees on round-trip, and whether MeshLab should
-  write the compressed formats at all or only read them.
-- Whether SH degree should be a load-time choice (drop to degree 0 on load to
-  save memory) or always preserved.
+Settled 2026-12-09: the layer kind and the hiding of the fields (decision 4), the SH
+degree (a load option, decision 6). Still open:
+
+- Transform baking versus shader-side transform (see above). Decision 4 leans towards
+  the shader carrying the layer matrix while it is a matrix, and the freeze baking it.
+- Which filters a splat cloud should warn about: the ones that move points
+  (smoothing, *Apply Transform* with a non-similarity) silently detach the ellipsoids.
+  A warning keyed on `splatDegree()` is cheap; a per-filter flag is not.
+- Python access: whether `Mesh` exposes the splats as one structured array, or only
+  through *Compute Splat Scalar*.
+- Writing the compressed formats, or reading them only.
+- PLY files that store SH or rotation under other names (some trainers' variants): map
+  them in the vcglib splat PLY reader's header check.
 
 ## Non-goals
 
