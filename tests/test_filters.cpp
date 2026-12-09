@@ -481,6 +481,7 @@ private slots:
     void poissonReadsTheLayerAndLeavesItAlone();
     void poissonKeepsColorOnlyWhenTheInputHasIt();
     void poissonDensityIsFinite();
+    void volumetricMergingMergesTwoScans();
     void curvatureDirectionsRemoveUnreferencedVerticesOnlyWhenAsked();
     void polygonFaceCountCacheTracksFilterChanges();
     void triangleSubdivisionDropsThePolygonStructure();
@@ -3503,6 +3504,74 @@ void FilterTests::poissonDensityIsFinite()
     qDebug("box: %d vertices, %d with a non-finite density", count, nonFinite);
     QVERIFY(count > 1000);
     QCOMPARE(nonFinite, 0);
+}
+
+// Volumetric Merging (PlyMC) on two overlapping range-map-like patches in millimetres, with its
+// defaults. Three defects stopped it on real scans:
+// - Voxel Side, documented as a percentage of the diagonal, was read as an absolute 0.01: on a
+//   scan in millimetres a grid too large to index ("vector"). It is an absperc, 1% by default.
+// - ImporterVMI read padded attributes with the wrong stride, past the end of its buffer, and
+//   every input goes through a VMI temporary file with such an attribute: a crash, or garbage.
+// - The filter changed the process's working directory and left it on the deleted temporary
+//   directory when it failed.
+// A voxel far too fine is refused with a message rather than overflowing the block index.
+void FilterTests::volumetricMergingMergesTwoScans()
+{
+    Document probe;
+    const QString filterKey = filterKeyForId(probe, QStringLiteral("reconstruct_surface_by_volumetric_merging"));
+    if (filterKey.isEmpty())
+        QSKIP("The PlyMC plugin is not available in this build.");
+
+    // A gently curved 200 x 200 mm patch, sampled every 4 mm; the second scan is the same
+    // surface shifted by 60 mm, so the two overlap over two thirds of their extent.
+    const auto patch = [](VCGMesh &m, float shift) {
+        const int n = 51;
+        for (int j = 0; j < n; ++j)
+            for (int i = 0; i < n; ++i) {
+                const float x = shift + 4.0f * float(i), y = 4.0f * float(j);
+                vcg::tri::Allocator<VCGMesh>::AddVertex(m, vcg::Point3f(x, y, 20.0f * std::sin(x / 80.0f)));
+            }
+        for (int j = 0; j + 1 < n; ++j)
+            for (int i = 0; i + 1 < n; ++i) {
+                const int a = j * n + i;
+                vcg::tri::Allocator<VCGMesh>::AddFace(m, a, a + 1, a + n + 1);
+                vcg::tri::Allocator<VCGMesh>::AddFace(m, a, a + n + 1, a + n);
+            }
+        vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(m);
+    };
+    VCGMesh first, second;
+    patch(first, 0.0f);
+    patch(second, 60.0f);
+
+    Document doc;
+    doc.addMesh(first, QStringLiteral("scan"), vcg::tri::io::Mask::IOM_VERTNORMAL);
+    doc.addMesh(second, QStringLiteral("scan"), vcg::tri::io::Mask::IOM_VERTNORMAL);   // same name on purpose
+    const QString cwd = QDir::currentPath();
+
+    const MeshFilterRunResult result = doc.runFilter(filterKey, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QCOMPARE(QDir::currentPath(), cwd);
+    QCOMPARE(doc.meshCount(), 3);
+    const VCGMesh &merged = doc.mesh(2).mesh;
+    QVERIFY(merged.FN() > 1000);
+    vcg::Box3f box;
+    for (const VCGVertex &v : merged.vert)
+        if (!v.IsD())
+            box.Add(v.cP());
+    qDebug("merged: %d vertices, %d faces, x %.1f..%.1f, y %.1f..%.1f", merged.VN(), merged.FN(),
+           box.min[0], box.max[0], box.min[1], box.max[1]);
+    // It spans both scans: x from 0 to 260 mm, y from 0 to 200, within a few voxels (1% of
+    // the 330 mm diagonal) of the borders.
+    QVERIFY(box.min[0] < 15.0f && box.max[0] > 245.0f);
+    QVERIFY(box.min[1] < 15.0f && box.max[1] > 185.0f);
+
+    // A voxel of a micrometre asks for some 10^14 blocks: refused, and the directory kept.
+    MeshFilterParameterValues tiny;
+    tiny.insert(QStringLiteral("voxSize"), 0.001);
+    const MeshFilterRunResult refused = doc.runFilter(filterKey, tiny);
+    QVERIFY(!refused.success);
+    QVERIFY2(refused.errorMessage.contains(QStringLiteral("too fine")), qPrintable(refused.errorMessage));
+    QCOMPARE(QDir::currentPath(), cwd);
 }
 
 void FilterTests::polygonFaceCountCacheTracksFilterChanges()
@@ -9676,16 +9745,16 @@ void FilterTests::newMeshFiltersReportTheirLayers()
         if (info.descriptor.id.contains(QStringLiteral("quadwild")))
             continue;
 
-        // Four filters whose default parameters are sized for real meshes rather than
+        // Three filters whose default parameters are sized for real meshes rather than
         // for the input, so they cost the same on a box as on a scan: measured at 60 s,
-        // 31 s, 22 s and 12 s respectively, together four fifths of the sweep. The
-        // contract being checked here is about the return value and does not depend on
-        // the algorithm running at full resolution.
+        // 31 s and 22 s respectively. The contract being checked here is about the return
+        // value and does not depend on the algorithm running at full resolution.
+        // (Volumetric Merging was the fourth, at 12 s, only because its voxel was an
+        // absolute 0.01 rather than 1% of the diagonal; it takes part again.)
         static const QSet<QString> kTooSlowForASweep = {
             QStringLiteral("remesh_to_quads_instant_meshes"),
             QStringLiteral("reconstruct_surface_by_marching_cubes_rimls"),
             QStringLiteral("reconstruct_surface_by_marching_cubes_apss"),
-            QStringLiteral("reconstruct_surface_by_volumetric_merging"),
         };
         if (kTooSlowForASweep.contains(info.descriptor.id))
             continue;

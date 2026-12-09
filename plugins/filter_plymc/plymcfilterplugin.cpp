@@ -21,7 +21,7 @@
 #include <wrap/io_trimesh/import_ply.h>
 #include <wrap/io_trimesh/io_mask.h>
 
-#include <QDir>
+#include <QFile>
 #include <QTemporaryDir>
 
 namespace {
@@ -115,15 +115,21 @@ MeshFilterRunResult PlyMCFilterPlugin::runFilter(
         if (visibleMeshes.empty())
             return fail(QObject::tr("No visible meshes to reconstruct from."));
 
-        // Save old dir and switch to temp dir
-        const QString oldDir = QDir::currentPath();
+        // PlyMC reads its input and writes its output through files: both live in a temporary
+        // directory, named by absolute path, so the process's working directory is never
+        // changed (it used to be, and every early return or exception left it on the deleted
+        // temporary directory). The directory and everything in it go when it goes out of scope.
         QTemporaryDir tmpDir;
         if (!tmpDir.isValid())
             return fail(QObject::tr("Cannot create temporary directory."));
-        QDir::setCurrent(tmpDir.path());
 
         // Parameters
-        float voxSizePerc = float(p.getDouble(QStringLiteral("voxSize"), 0.01));
+        // An absperc: an absolute length, 1% of the bounding box diagonal by default, as in
+        // legacy MeshLab. It was read as a bare 0.01, an absolute voxel of 0.01 units, which on
+        // a scan in millimetres asks for a grid too large to index.
+        const float voxSize = float(p.getDouble(QStringLiteral("voxSize"), 0.0));
+        if (!(voxSize > 0.0f))
+            return fail(QObject::tr("The Voxel Side must be greater than zero."));
         int subdiv = p.getInt(QStringLiteral("subdiv"), 1);
         float geodesic = float(p.getDouble(QStringLiteral("geodesic"), 2.0));
         int smoothNum = p.getInt(QStringLiteral("smoothNum"), 1);
@@ -142,7 +148,8 @@ MeshFilterRunResult PlyMCFilterPlugin::runFilter(
         pmcp.IPosE[1] = pmcp.IDiv[1] - 1;
         pmcp.IPosE[2] = pmcp.IDiv[2] - 1;
 
-        pmcp.VoxSize = voxSizePerc;
+        pmcp.VoxSize = voxSize;
+        pmcp.basename = tmpDir.filePath(QStringLiteral("plymcout")).toStdString();
         pmcp.QualitySmoothVox = geodesic;
         pmcp.SmoothNum = smoothNum;
         pmcp.WideNum = wideNum;
@@ -177,11 +184,12 @@ MeshFilterRunResult PlyMCFilterPlugin::runFilter(
             for (auto &f : sm.face)
                 f.Q() = float(1);
 
-            QString vmiPath = QStringLiteral("__TMP%1.vmi").arg(ent.name);
-            int ret = tri::io::ExporterVMI<SMesh>::Save(sm, qPrintable(vmiPath));
+            // By layer index: two layers may share a name.
+            const QString vmiPath = tmpDir.filePath(QStringLiteral("input%1.vmi").arg(mi));
+            int ret = tri::io::ExporterVMI<SMesh>::Save(sm, QFile::encodeName(vmiPath).constData());
             if (ret != 0)
                 return fail(QObject::tr("Failed to write VMI temp file: %1").arg(vmiPath));
-            pmc.MP.AddSingleMesh(qPrintable(vmiPath));
+            pmc.MP.AddSingleMesh(QFile::encodeName(vmiPath).constData());
 
             doc.writeLog(QObject::tr("Preprocessed mesh '%1' for reconstruction.").arg(ent.name),
                          Document::LogSource::Application);
@@ -217,15 +225,6 @@ MeshFilterRunResult PlyMCFilterPlugin::runFilter(
                 ++loadedCount;
             }
         }
-
-        // Clean up VMI temp files
-        for (int mi : visibleMeshes) {
-            const auto &ent = doc.mesh(mi);
-            QFile::remove(QStringLiteral("__TMP%1.vmi").arg(ent.name));
-        }
-
-        // Restore current directory
-        QDir::setCurrent(oldDir);
 
         if (loadedCount == 0)
             return fail(QObject::tr("Reconstruction produced no output."));
