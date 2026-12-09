@@ -92,7 +92,9 @@ namespace PoissonRecon
 		DirectSum  operator *  ( Real s )             const { DirectSum _p = *this ; _p *= s ; return _p; }
 		DirectSum  operator /  ( Real s )             const { DirectSum _p = *this ; _p /= s ; return _p; }
 
-		DirectSum( void ){}
+		// MeshLab: value-initialize, so a scalar component (the level-set vertex weight) starts at 0
+		// rather than stack garbage; see UPSTREAM.md.
+		DirectSum( void ) : _first() , _rest() {}
 
 		template< typename _FirstType , typename ... _RestTypes >
 		DirectSum( const _FirstType &first , const _RestTypes & ... rest ) : _first(first) , _rest(rest...){}

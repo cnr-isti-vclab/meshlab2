@@ -480,6 +480,7 @@ private slots:
     void rasterProjectionSkipsTheDepthTestWhenAsked();
     void poissonReadsTheLayerAndLeavesItAlone();
     void poissonKeepsColorOnlyWhenTheInputHasIt();
+    void poissonDensityIsFinite();
     void curvatureDirectionsRemoveUnreferencedVerticesOnlyWhenAsked();
     void polygonFaceCountCacheTracksFilterChanges();
     void triangleSubdivisionDropsThePolygonStructure();
@@ -3458,6 +3459,50 @@ void FilterTests::poissonKeepsColorOnlyWhenTheInputHasIt()
     QVERIFY(std::get<0>(colored));
     QVERIFY(std::get<1>(colored));
     qDebug("colored cap: %d black output vertices", std::get<2>(colored));
+}
+
+// The density of a reconstructed vertex used to be NaN on about 2% of the vertices of real scans
+// (1,261 of 63,687 on two_finely_aligned.mlp): the barycenter PoissonRecon adds to a coplanar
+// polygon was built from a default-constructed vertex whose weight was never initialized, and a NaN
+// or an inf left on the stack survived its `*= 0` (see the filter's UPSTREAM.md). Flat
+// axis-aligned faces make such polygons by the hundred, so a box of oriented points exercises it.
+void FilterTests::poissonDensityIsFinite()
+{
+    Document probe;
+    const QString filterKey = filterKeyForId(probe, QStringLiteral("reconstruct_surface_by_screened_poisson"));
+    QVERIFY(!filterKey.isEmpty());
+
+    VCGMesh box;
+    const int n = 40;
+    for (int axis = 0; axis < 3; ++axis)
+        for (const float side : { -1.0f, 1.0f })
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n; ++j) {
+                    vcg::Point3f p, normal(0, 0, 0);
+                    p[axis] = side;
+                    p[(axis + 1) % 3] = -1.0f + 2.0f * (float(i) + 0.5f) / float(n);
+                    p[(axis + 2) % 3] = -1.0f + 2.0f * (float(j) + 0.5f) / float(n);
+                    normal[axis] = side;
+                    vcg::tri::Allocator<VCGMesh>::AddVertex(box, p, normal);
+                }
+
+    Document doc;
+    doc.addMesh(box, QStringLiteral("box"), vcg::tri::io::Mask::IOM_VERTNORMAL);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("depth"), 7);
+    const MeshFilterRunResult result = doc.runFilter(filterKey, params);
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QCOMPARE(doc.meshCount(), 2);
+    int nonFinite = 0, count = 0;
+    for (const VCGVertex &v : doc.mesh(1).mesh.vert)
+        if (!v.IsD()) {
+            ++count;
+            if (!std::isfinite(v.cQ()))
+                ++nonFinite;
+        }
+    qDebug("box: %d vertices, %d with a non-finite density", count, nonFinite);
+    QVERIFY(count > 1000);
+    QCOMPARE(nonFinite, 0);
 }
 
 void FilterTests::polygonFaceCountCacheTracksFilterChanges()

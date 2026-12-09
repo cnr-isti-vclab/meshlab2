@@ -57,10 +57,11 @@ of radius 0.5 within 0.0023.
 
 ## Vendored files modified locally
 
-At the moment, two files inside `Src` differ from the reference clone:
+At the moment, three files inside `Src` differ from the reference clone:
 
 - `plugins/filter_screened_poisson/Src/MultiThreading.h`
 - `plugins/filter_screened_poisson/Src/FEMTree.h`
+- `plugins/filter_screened_poisson/Src/Geometry.h`
 
 ### Thread-count setter (`MultiThreading.h`)
 
@@ -101,6 +102,31 @@ Rationale:
 - The form matches existing parenthesized conditions elsewhere in the same upstream
   file and keeps MeshLab's normal conforming compiler mode enabled.
 
+### Value-initialized `DirectSum` (`Geometry.h`)
+
+Purpose: stop NaN vertex densities in the extracted level set.
+
+Current local change:
+
+```diff
+- DirectSum( void ){}
++ DirectSum( void ) : _first() , _rest() {}
+```
+
+Rationale:
+
+- `AddIsoPolygons` (`FEMTree.LevelSet.3D.inl`) gives a coplanar polygon a barycenter vertex
+  with `Vertex c; c *= 0;` and then sums the polygon's vertices into it. `Vertex` is a
+  `DirectSum` of two `Point`s, which zero themselves, and a plain `Real`, the density weight,
+  which the empty constructor left uninitialized: whenever the stack held a NaN or an inf,
+  `* 0` kept it, and the barycenter's density came out NaN.
+- Measured 2026-12-09 on `.reference/meshlab/sample/rangemaps/two_finely_aligned.mlp`, Screened
+  Poisson with defaults: 1,261 of 63,687 vertices had a NaN `density` before, none after.
+  `FilterTests::poissonDensityIsFinite` checks it.
+- Upstream master has the same constructor and the same `c *= 0` (checked 2026-12-09), so
+  this is worth reporting there. Fixing the constructor rather than the one call site covers
+  every other default-constructed `DirectSum` too.
+
 ## How to verify current local differences
 
 From the MeshLab repo root:
@@ -116,6 +142,8 @@ diff -u .reference/PoissonRecon/Src/MultiThreading.h \
   plugins/filter_screened_poisson/Src/MultiThreading.h
 diff -u .reference/PoissonRecon/Src/FEMTree.h \
   plugins/filter_screened_poisson/Src/FEMTree.h
+diff -u .reference/PoissonRecon/Src/Geometry.h \
+  plugins/filter_screened_poisson/Src/Geometry.h
 ```
 
 Or use the helper script:
