@@ -127,6 +127,41 @@ it runs offscreen; `render_snapshot()` still needs a GPU and a window server the
 On Windows the console prompt returns before the script finishes, since `MeshLab.exe`
 is a GUI program; `start /wait MeshLab.exe --script ...` waits for it.
 
+## MCP Server
+
+`pymeshlab2` includes an [MCP](https://modelcontextprotocol.io) server, so a model
+client such as Claude Code, Claude Desktop or a client for a local model can drive
+MeshLab's filters:
+
+```bash
+python -m pymeshlab2.mcp
+```
+
+The client starts it and talks to it over stdin/stdout; nothing else is needed. The
+server holds one document for the session and offers seven tools: `list_filters`,
+`search_filters` and `describe_filter` to find a filter and read its parameters,
+`apply_filter` to run one (its result includes the document afterwards),
+`get_document_state`, and `load_mesh` and `save_mesh`, which also take `.mlp`
+projects. Measuring is done by running the measurement filters. Everything runs
+locally: the client sees descriptions, numbers and file paths, not geometry. There is
+no undo and no rendering yet.
+
+With Claude Code:
+
+```bash
+claude mcp add meshlab -- python -m pymeshlab2.mcp
+```
+
+Other clients take the same command in their configuration, typically
+
+```json
+{ "mcpServers": { "meshlab": { "command": "python", "args": ["-m", "pymeshlab2.mcp"] } } }
+```
+
+`python` must be the interpreter `pymeshlab2` is installed in; give its full path if
+the client starts programs with a different `PATH`. Relative paths in `load_mesh` and
+`save_mesh` are relative to the directory the client starts the server in.
+
 ## Available Module Objects
 
 The public `pymeshlab2` facade exposes:
