@@ -325,7 +325,7 @@ MoltenVK and the other backends let it pass. The validation layer reports it as
 `VUID-vkCmdDraw-None-07832`; see [Diagnosing Another Machine](#diagnosing-another-machine)
 for running with it.
 
-Main pass draw order: scene background · opaque fill · solid cut · transparent fill · wire · edges · bbox · points · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (`RasterImage` mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.
+Main pass draw order: scene background · opaque fill · wire, edges, bbox, points of the layers with an opaque fill · solid cut · transparent fill · wire, edges, bbox, points of the layers with a transparent fill · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (`RasterImage` mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.
 
 ## `Scene3D` Pass Details
 
@@ -456,7 +456,8 @@ pixel rather than built as geometry, in two draws after all the fills
    negative without wrapping into the range tested next.
 2. *Cap.* `ClipPlane::capQuad` — the square the plane gizmo spans, which covers every point
    where the plane can meet the scene's box — drawn where the stored value exceeds the bias,
-   depth-tested and depth-writing.
+   depth-tested and depth-writing, blended by the alpha of `clipPlaneSolidCutColor` (half by
+   default, so the inside of the solid shows through the cut).
 
 Seen from the discarded side, a ray through a point of the cut that lies inside a closed
 solid leaves it once more than it enters, so the count is positive exactly on the cross-

@@ -264,6 +264,17 @@ see <a class="reference internal" href="#decisions-taken"><span class="xref myst
 MIT licence. They are not usable through MeshLab’s Open3D plugin, but they are worth
 lifting, and they change the renderer plan and decision 1 — see
 <a class="reference internal" href="#open3d-020-2026-09"><span class="xref myst">Open3D 0.20</span></a>.</p>
+<p>2026-12-09: the plan is revised for what landed since — <a class="reference internal" href="scalar_fields.html"><span class="std std-doc">named scalars</span></a>
+(2026-12-03) and <a class="reference internal" href="load_options.html"><span class="std std-doc">load options</span></a> (2026-11-28) — in decisions 4 to 6. The
+splat fields become <strong>one typed per-vertex attribute</strong>, not 56 named scalars, so they
+never reach the scalar list, the expression variables or Python’s <code class="docutils literal notranslate"><span class="pre">scalar_names()</span></code>
+(decision 4). Measured on the <code class="docutils literal notranslate"><span class="pre">build-claude</span></code> tree with a synthetic 1,000-splat degree-3
+PLY (62 float properties), what the code does today without any splat work: the file
+loads as a point cloud whose 56 splat fields all become stored scalars, it saves back
+bit-identical (an empty <code class="docutils literal notranslate"><span class="pre">face</span></code> element is added), and selecting by
+<code class="docutils literal notranslate"><span class="pre">opacity</span> <span class="pre">&lt;</span> <span class="pre">0</span> <span class="pre">&amp;&amp;</span> <span class="pre">scale_0</span> <span class="pre">&gt;</span> <span class="pre">scale_1</span></code> and deleting keeps every field on the 776 points left.
+That is the representation rejected below: it works, and it floods every list of
+scalars with <code class="docutils literal notranslate"><span class="pre">f_rest_0</span></code> … <code class="docutils literal notranslate"><span class="pre">f_rest_44</span></code>.</p>
 </section>
 <section id="what-a-splat-is-and-why-it-is-awkward">
 <h2>What a splat is, and why it is awkward<a class="headerlink" href="#what-a-splat-is-and-why-it-is-awkward" title="Link to this heading">¶</a></h2>
@@ -401,8 +412,9 @@ is in <code class="docutils literal notranslate"><span class="pre">apps/sample/t
 <p>Two frictions:</p>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">DegreeSH</span></code> is a compile-time template parameter.</strong> The splat type differs
-per degree, so a loader must be instantiated for each of 0–3 and dispatched at
-runtime, or the representation reworked to carry the degree as data.</p></li>
+per degree, so code over it is instantiated for each of 0–3 and dispatched at
+runtime. Decision 4 accepts this: four types, one dispatcher, and the degree chosen
+at load (decision 6) picks which one a layer holds.</p></li>
 <li><p><strong>The branch’s <code class="docutils literal notranslate"><span class="pre">vcg/</span></code> diffs are 2024-era divergence</strong>, not splat work. The
 submodule is pinned much later. Lift the six headers; do not merge the branch.</p></li>
 </ul>
@@ -572,7 +584,7 @@ still blocks everything, and decision 3 stands; Open3D’s attributes (<code cla
 </section>
 <section id="decisions-taken">
 <h2>Decisions taken<a class="headerlink" href="#decisions-taken" title="Link to this heading">¶</a></h2>
-<ol class="arabic simple">
+<ol class="arabic">
 <li><p><strong>A separate render mode, initially exclusive.</strong> When a splat layer is shown,
 ordinary mesh layers are not. This sidesteps the hardest visual problem —
 blending unsorted transparent splats against opaque geometry — and can be
@@ -584,7 +596,66 @@ stepping stone: a CPU sort that is adequate at 500k splats collapses at 5M,
 and the GPU path reshapes the buffer layout, so building the CPU one first
 means building the resource layer twice.</p></li>
 <li><p><strong>Splat parameters live in vcg named per-vertex attributes</strong>, and the undo
-pipeline is taught to carry them. Not <code class="docutils literal notranslate"><span class="pre">LayerData</span></code>.</p></li>
+pipeline is taught to carry them. Not <code class="docutils literal notranslate"><span class="pre">LayerData</span></code>. Made precise by decision 4: one
+attribute of a splat type, not one <code class="docutils literal notranslate"><span class="pre">float</span></code> per field.</p></li>
+<li><p><strong>A splat layer is a point cloud carrying one <code class="docutils literal notranslate"><span class="pre">GaussianSplat&lt;D&gt;</span></code> per-vertex
+attribute</strong> (2026-12-09), not a layer kind and not a set of named scalars.</p>
+<ul class="simple">
+<li><p><strong>The type</strong> lives in vcglib, <code class="docutils literal notranslate"><span class="pre">vcg/space/gaussian_splat.h</span></code>, lifted from the
+student’s <code class="docutils literal notranslate"><span class="pre">gaussian_splat.h</span></code>: the canonical fields as the reference PLY stores them
+(SH DC colour, logit opacity, log scale, quaternion) and the <code class="docutils literal notranslate"><span class="pre">3·((D+1)²</span> <span class="pre">−</span> <span class="pre">1)</span></code> higher
+SH coefficients, <code class="docutils literal notranslate"><span class="pre">D</span></code> from 0 to 3 — 56 to 236 bytes per splat. General geometry, so
+it goes upstream, and the SH rotation of the splat-aware Rotate goes beside it.</p></li>
+<li><p><strong>The attribute</strong> has one reserved name. A layer is a splat cloud when it holds it;
+its type gives the degree. One Core function (<code class="docutils literal notranslate"><span class="pre">splatDegree(mesh)</span></code>, −1 for none)
+answers this for the renderer, the splat filters and the layer panel.</p></li>
+<li><p><strong>Hidden by construction.</strong> A scalar is a <code class="docutils literal notranslate"><span class="pre">float</span></code> attribute (<code class="docutils literal notranslate"><span class="pre">MeshScalars::storedNames</span></code>),
+so the splat attribute is not one. The layer panel, the expression filters (which
+bind every float attribute, <code class="docutils literal notranslate"><span class="pre">expressionfilterplugin.cpp</span></code>), <em>Set Current Scalar</em>,
+rename and remove, and Python’s <code class="docutils literal notranslate"><span class="pre">scalar_names()</span></code> never see the fields, with no
+filtering in any of them. Hiding by a list of names was rejected because each of
+those places would need it, and every new one too.</p></li>
+<li><p><strong>Shown as one thing.</strong> The layer panel gets one row, beside the custom-attribute
+rows: “Gaussian splats · degree 3”. Memory accounting counts it under its own line.</p></li>
+<li><p><strong>What still comes free:</strong> vcg’s <code class="docutils literal notranslate"><span class="pre">Reorder</span></code> keeps a splat with its point through
+deletion, compaction and subsampling, so every point-cloud filter that removes points
+works unchanged; <code class="docutils literal notranslate"><span class="pre">deepCopyMesh()</span></code> carries it through undo, Duplicate Layer and
+<code class="docutils literal notranslate"><span class="pre">addMesh</span></code> once its four types are on its list (the prerequisite).</p></li>
+<li><p><strong>What it costs:</strong> the fields are not readable by expressions. Selection by splat
+properties goes through a filter that computes a readable quantity into a named
+scalar (see <a class="reference internal" href="#filters-wanted"><span class="xref myst">Filters wanted</span></a>) — clearer than the file’s encodings
+anyway. And PLY needs a splat-aware reader and writer, since vcglib’s PLY exporter
+writes only <code class="docutils literal notranslate"><span class="pre">float</span></code> attributes looked up by name (<code class="docutils literal notranslate"><span class="pre">io_ply.h</span></code>, <code class="docutils literal notranslate"><span class="pre">VertAttrNameVec</span></code>):
+the student’s <code class="docutils literal notranslate"><span class="pre">import_ply_GS.h</span></code> / <code class="docutils literal notranslate"><span class="pre">export_ply_GS.h</span></code>, which already work on the
+struct, lifted into <code class="docutils literal notranslate"><span class="pre">wrap/io_trimesh/</span></code>.</p></li>
+</ul>
+<p>A filter that moves points without knowing about splats (<em>Apply Transform</em>,
+smoothing) still leaves the ellipsoids and the SH basis behind: a correctness hazard,
+not a crash. The answer is in the transform path: freezing a layer matrix on a splat
+cloud rotates the quaternions and SH bands, or refuses a matrix that is not a
+similarity (Open3D’s rule).</p>
+</li>
+<li><p><strong>Every common splat format is read, into the same type</strong> (2026-12-09). vcglib holds
+the header-only readers and writers lifted from the student’s branch — PLY, <code class="docutils literal notranslate"><span class="pre">.splat</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.ksplat</span></code> — each filling <code class="docutils literal notranslate"><span class="pre">GaussianSplat&lt;D&gt;</span></code> with the canonical encodings (logit
+opacity, log scale, SH DC rather than an 8-bit colour). <code class="docutils literal notranslate"><span class="pre">io_vcg</span></code> exposes them: it
+already owns <code class="docutils literal notranslate"><span class="pre">.ply</span></code>, so a splat PLY is told apart by its header (<code class="docutils literal notranslate"><span class="pre">f_dc_0</span></code>, <code class="docutils literal notranslate"><span class="pre">opacity</span></code>,
+<code class="docutils literal notranslate"><span class="pre">scale_0</span></code>, <code class="docutils literal notranslate"><span class="pre">rot_0</span></code>) and read by the splat reader instead of the generic one; two
+importers claiming <code class="docutils literal notranslate"><span class="pre">.ply</span></code> would make the choice depend on plugin order. SPZ, which
+needs Niantic’s library (vcpkg <code class="docutils literal notranslate"><span class="pre">spz</span></code>, MIT), goes in a small <code class="docutils literal notranslate"><span class="pre">io_splat</span></code> plugin, as do
+PlayCanvas’s compressed PLY and SOG later. A format that stores less (<code class="docutils literal notranslate"><span class="pre">.splat</span></code> has no
+SH, 8-bit colour and rotation) gives a degree-0 cloud. Writing: PLY always; the others
+only when a reader needs it, since most are lossy.</p></li>
+<li><p><strong>The SH degree is a load option</strong> (2026-12-09). <code class="docutils literal notranslate"><span class="pre">loadParameters(filename)</span></code> reads the
+header, so the option appears only for a splat file, offering 0 up to the file’s own
+degree and defaulting to it. The chosen degree is the <code class="docutils literal notranslate"><span class="pre">D</span></code> the reader instantiates: the
+higher bands are never stored, about 180 of 236 bytes per splat saved at degree 0.
+The <code class="docutils literal notranslate"><span class="pre">f_rest_*</span></code> fields are channel-major (all red coefficients, then green, then blue,
+each run <code class="docutils literal notranslate"><span class="pre">(d+1)²</span> <span class="pre">−</span> <span class="pre">1</span></code> long), so reading at a lower degree takes the head of each run,
+and writing it back gives the layout a standard viewer expects. <em>Reload with Options…</em>
+restores the bands from the file, and the choice is recorded with the layer like every
+load option. A point budget (as <code class="docutils literal notranslate"><span class="pre">io_las</span></code>’s <code class="docutils literal notranslate"><span class="pre">maxPoints</span></code>) is the second option worth
+having for multi-million-splat captures.</p></li>
 </ol>
 <section id="why-not-layerdata">
 <h3>Why not LayerData<a class="headerlink" href="#why-not-layerdata" title="Link to this heading">¶</a></h3>
@@ -605,11 +676,11 @@ named per-vertex, per-face and per-edge attributes of type <code class="docutils
 <code class="docutils literal notranslate"><span class="pre">int</span></code> through undo, Duplicate Layer and <code class="docutils literal notranslate"><span class="pre">addMesh</span></code>, and memory accounting counts them
 (<code class="docutils literal notranslate"><span class="pre">customAttributeBytes</span></code>); <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> states the rule.</p>
 <p>vcglib’s attributes are type-erased, so the copy names the types it carries rather than
-using a registry: a type outside the list is silently left behind. What remains for
-splats is therefore one choice at stage 1 — store each splat field as <code class="docutils literal notranslate"><span class="pre">float</span></code>
-attributes (they survive today; the student’s PLY reader already uses
-<code class="docutils literal notranslate"><span class="pre">AddPerVertexFloatAttribute</span></code>), or add the splat struct to the list in
-<code class="docutils literal notranslate"><span class="pre">document_internal.cpp</span></code>, with its byte count in memory accounting.</p>
+using a registry: a type outside the list is silently left behind. Decision 4 settles the
+remaining choice: <strong>the four <code class="docutils literal notranslate"><span class="pre">GaussianSplat&lt;D&gt;</span></code> types go on that list</strong>, per-vertex only,
+with their byte count in memory accounting. They are trivially copyable, so the existing
+templated copy serves; one helper dispatches the four degrees so neither list grows by
+hand per degree.</p>
 </section>
 <section id="rendering">
 <h2>Rendering<a class="headerlink" href="#rendering" title="Link to this heading">¶</a></h2>
@@ -664,9 +735,9 @@ the buffers for 3.</p></li>
 <td><p>Low</p></td>
 <td><p>Ordinary point-cloud work on the splat centres — vcglib has the kd-tree and the cleaning machinery. The only real requirement is that vertex deletion carries the attributes, which vcg’s <code class="docutils literal notranslate"><span class="pre">Reorder</span></code> already does once the undo prerequisite is in. Worth also offering opacity- and size-based culling, which are cheaper and often more effective on splat data than geometric outlier tests.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>Select by splat characteristics</strong></p></td>
-<td><p>Low–medium</p></td>
-<td><p>Anisotropy (ratio of scale components), planarity, isolation (k-NN distance), opacity, footprint size. The minimal-code route is a filter that writes the chosen statistic into <strong>per-vertex quality</strong> and then reuses the existing quality-based selection, histogram and colorization filters, rather than building a bespoke selection UI. That also makes the statistic visible before it is used as a threshold.</p></td>
+<tr class="row-even"><td><p><strong>Compute splat scalar</strong> (selection by splat characteristics)</p></td>
+<td><p>Low</p></td>
+<td><p>The fields are hidden (decision 4), so one filter writes a chosen quantity into a named scalar, made current: opacity (sigmoid, 0–1), footprint size in world units (from the exp scales), anisotropy (largest over smallest scale), and later isolation (k-NN distance on the centres). Selection, the histogram, the color map and expressions then work on it with no new UI, and the quantity is visible before it is used as a threshold. Decoded values, not the file’s logit and log encodings, so thresholds mean something.</p></td>
 </tr>
 </tbody>
 </table>
@@ -699,19 +770,34 @@ with most of the design and debugging risk gone.</p></li>
 <li><p><strong>Stage 3</strong> takes the Ivanic–Ruedenberg rotation into vcglib for the splat-aware Rotate,
 and adds the degree-3 SH evaluation that Open3D’s shader leaves out.</p></li>
 </ul>
+<p>Revised 2026-12-09, after decisions 4 to 6:</p>
+<ul class="simple">
+<li><p><strong>Stage 0</strong> finishes with the four <code class="docutils literal notranslate"><span class="pre">GaussianSplat&lt;D&gt;</span></code> types added to <code class="docutils literal notranslate"><span class="pre">deepCopyMesh()</span></code>’s
+list and to memory accounting.</p></li>
+<li><p><strong>Stage 1</strong>, about a week: in vcglib, the type and the PLY, <code class="docutils literal notranslate"><span class="pre">.splat</span></code> and <code class="docutils literal notranslate"><span class="pre">.ksplat</span></code>
+readers and writers lifted from the student’s branch, rewritten to the library’s idioms
+(see <code class="docutils literal notranslate"><span class="pre">vcglib/AGENTS.md</span></code>); in MeshLab, <code class="docutils literal notranslate"><span class="pre">splatDegree()</span></code>, the splat PLY path and the
+SH-degree option in <code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>, the layer-panel row, the <em>Compute Splat Scalar</em> filter,
+and <code class="docutils literal notranslate"><span class="pre">io_splat</span></code> with SPZ. The splat-aware freeze of a layer matrix can follow.</p></li>
+<li><p><strong>Stage 2</strong> reads the attribute and packs Open3D’s compact GPU layout from it,
+repacking when the layer’s geometry revision changes.</p></li>
+</ul>
 </section>
 <section id="open-questions">
 <h2>Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
+<p>Settled 2026-12-09: the layer kind and the hiding of the fields (decision 4), the SH
+degree (a load option, decision 6). Still open:</p>
 <ul class="simple">
-<li><p>Is a splat layer a distinct layer kind, or a point cloud that happens to carry
-attributes? The latter is less code and lets existing point-cloud filters work
-unmodified; the former makes it harder to apply a filter that would silently
-invalidate the splats.</p></li>
-<li><p>Transform baking versus shader-side transform (see above).</p></li>
-<li><p>What the PLY writer guarantees on round-trip, and whether MeshLab should
-write the compressed formats at all or only read them.</p></li>
-<li><p>Whether SH degree should be a load-time choice (drop to degree 0 on load to
-save memory) or always preserved.</p></li>
+<li><p>Transform baking versus shader-side transform (see above). Decision 4 leans towards
+the shader carrying the layer matrix while it is a matrix, and the freeze baking it.</p></li>
+<li><p>Which filters a splat cloud should warn about: the ones that move points
+(smoothing, <em>Apply Transform</em> with a non-similarity) silently detach the ellipsoids.
+A warning keyed on <code class="docutils literal notranslate"><span class="pre">splatDegree()</span></code> is cheap; a per-filter flag is not.</p></li>
+<li><p>Python access: whether <code class="docutils literal notranslate"><span class="pre">Mesh</span></code> exposes the splats as one structured array, or only
+through <em>Compute Splat Scalar</em>.</p></li>
+<li><p>Writing the compressed formats, or reading them only.</p></li>
+<li><p>PLY files that store SH or rotation under other names (some trainers’ variants): map
+them in the vcglib splat PLY reader’s header check.</p></li>
 </ul>
 </section>
 <section id="non-goals">

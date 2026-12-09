@@ -544,7 +544,7 @@ highlight masks, the first passes of a frame (2026-11, a capture with two layers
 MoltenVK and the other backends let it pass. The validation layer reports it as
 <code class="docutils literal notranslate"><span class="pre">VUID-vkCmdDraw-None-07832</span></code>; see <a class="reference internal" href="#diagnosing-another-machine"><span class="xref myst">Diagnosing Another Machine</span></a>
 for running with it.</p>
-<p>Main pass draw order: scene background · opaque fill · solid cut · transparent fill · wire · edges · bbox · points · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (<code class="docutils literal notranslate"><span class="pre">RasterImage</span></code> mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.</p>
+<p>Main pass draw order: scene background · opaque fill · wire, edges, bbox, points of the layers with an opaque fill · solid cut · transparent fill · wire, edges, bbox, points of the layers with a transparent fill · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (<code class="docutils literal notranslate"><span class="pre">RasterImage</span></code> mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.</p>
 </section>
 <section id="scene3d-pass-details">
 <h2><code class="docutils literal notranslate"><span class="pre">Scene3D</span></code> Pass Details<a class="headerlink" href="#scene3d-pass-details" title="Link to this heading">¶</a></h2>
@@ -651,7 +651,8 @@ faces. The main pass clears stencil to <code class="docutils literal notranslate
 negative without wrapping into the range tested next.</p></li>
 <li><p><em>Cap.</em> <code class="docutils literal notranslate"><span class="pre">ClipPlane::capQuad</span></code> — the square the plane gizmo spans, which covers every point
 where the plane can meet the scene’s box — drawn where the stored value exceeds the bias,
-depth-tested and depth-writing.</p></li>
+depth-tested and depth-writing, blended by the alpha of <code class="docutils literal notranslate"><span class="pre">clipPlaneSolidCutColor</span></code> (half by
+default, so the inside of the solid shows through the cut).</p></li>
 </ol>
 <p>Seen from the discarded side, a ray through a point of the cut that lies inside a closed
 solid leaves it once more than it enters, so the count is positive exactly on the cross-

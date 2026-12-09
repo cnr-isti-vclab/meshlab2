@@ -357,6 +357,34 @@ it runs offscreen; <code class="docutils literal notranslate"><span class="pre">
 On Windows the console prompt returns before the script finishes, since <code class="docutils literal notranslate"><span class="pre">MeshLab.exe</span></code>
 is a GUI program; <code class="docutils literal notranslate"><span class="pre">start</span> <span class="pre">/wait</span> <span class="pre">MeshLab.exe</span> <span class="pre">--script</span> <span class="pre">...</span></code> waits for it.</p>
 </section>
+<section id="mcp-server">
+<h2>MCP Server<a class="headerlink" href="#mcp-server" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> includes an <a class="reference external" href="https://modelcontextprotocol.io">MCP</a> server, so a model
+client such as Claude Code, Claude Desktop or a client for a local model can drive
+MeshLab’s filters:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pymeshlab2.mcp
+</pre></div>
+</div>
+<p>The client starts it and talks to it over stdin/stdout; nothing else is needed. The
+server holds one document for the session and offers seven tools: <code class="docutils literal notranslate"><span class="pre">list_filters</span></code>,
+<code class="docutils literal notranslate"><span class="pre">search_filters</span></code> and <code class="docutils literal notranslate"><span class="pre">describe_filter</span></code> to find a filter and read its parameters,
+<code class="docutils literal notranslate"><span class="pre">apply_filter</span></code> to run one (its result includes the document afterwards),
+<code class="docutils literal notranslate"><span class="pre">get_document_state</span></code>, and <code class="docutils literal notranslate"><span class="pre">load_mesh</span></code> and <code class="docutils literal notranslate"><span class="pre">save_mesh</span></code>, which also take <code class="docutils literal notranslate"><span class="pre">.mlp</span></code>
+projects. Measuring is done by running the measurement filters. Everything runs
+locally: the client sees descriptions, numbers and file paths, not geometry. There is
+no undo and no rendering yet.</p>
+<p>With Claude Code:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>meshlab<span class="w"> </span>--<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pymeshlab2.mcp
+</pre></div>
+</div>
+<p>Other clients take the same command in their configuration, typically</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="w"> </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"meshlab"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"python"</span><span class="p">,</span><span class="w"> </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-m"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pymeshlab2.mcp"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">python</span></code> must be the interpreter <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> is installed in; give its full path if
+the client starts programs with a different <code class="docutils literal notranslate"><span class="pre">PATH</span></code>. Relative paths in <code class="docutils literal notranslate"><span class="pre">load_mesh</span></code> and
+<code class="docutils literal notranslate"><span class="pre">save_mesh</span></code> are relative to the directory the client starts the server in.</p>
+</section>
 <section id="available-module-objects">
 <h2>Available Module Objects<a class="headerlink" href="#available-module-objects" title="Link to this heading">¶</a></h2>
 <p>The public <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> facade exposes:</p>
@@ -674,6 +702,7 @@ when you need exact parameter names.</p></li>
 </li>
 <li><a class="reference internal" href="#console-and-script-editor">Console and Script Editor</a></li>
 <li><a class="reference internal" href="#running-scripts-from-the-command-line">Running Scripts from the Command Line</a></li>
+<li><a class="reference internal" href="#mcp-server">MCP Server</a></li>
 <li><a class="reference internal" href="#available-module-objects">Available Module Objects</a></li>
 <li><a class="reference internal" href="#meshset-basics">MeshSet Basics</a><ul>
 <li><a class="reference internal" href="#mesh-index-vs-mesh-id">Mesh index vs mesh id</a></li>

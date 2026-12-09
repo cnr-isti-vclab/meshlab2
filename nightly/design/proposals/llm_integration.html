@@ -247,10 +247,12 @@
           <section class="tex2jax_ignore mathjax_ignore" id="llm-integration">
 <h1>LLM Integration<a class="headerlink" href="#llm-integration" title="Link to this heading">¶</a></h1>
 <p>This document maps the option space for driving MeshLab from a large language
-model and says which path we would take. <strong>Nothing described here is
-implemented, and none of it is scheduled.</strong> It exists to make the design choices
-explicit before any code is written, and to name which of MeshLab’s existing
-mechanisms are already load-bearing for this purpose.</p>
+model and says which path we would take. Step 1 of the <a class="reference internal" href="#staging"><span class="xref myst">staging</span></a>, a
+headless MCP server over <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code>, exists as <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pymeshlab2.mcp</span></code>
+(<a class="reference internal" href="../../python_scripting.html#mcp-server"><span class="std std-ref">Python Scripting</span></a> says how to connect a
+client to it); everything after it is a plan. The document makes the design
+choices explicit and names which of MeshLab’s existing mechanisms are load-bearing
+for this purpose.</p>
 <p>See also: <a class="reference internal" href="../architecture.html"><span class="std std-doc">Architecture</span></a> (layers and ownership),
 <a class="reference internal" href="../../python_scripting.html"><span class="std std-doc">Python Scripting</span></a> (the <code class="docutils literal notranslate"><span class="pre">ms</span></code> / <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> surface),
 <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a> (the naming grammar that makes filters machine-legible),
@@ -298,11 +300,11 @@ mechanisms are already load-bearing for this purpose.</p>
 </tr>
 <tr class="row-odd"><td><p><strong>20 measurement / information filters</strong></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Measurement/*</span></code> categories</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">get_info</span></code>, <code class="docutils literal notranslate"><span class="pre">compute_geometric_measures</span></code>, <code class="docutils literal notranslate"><span class="pre">compute_topological_measures</span></code>, vertex/face quality stats and histograms, <code class="docutils literal notranslate"><span class="pre">compute_hausdorff_distance</span></code>, <code class="docutils literal notranslate"><span class="pre">compute_chamfer_distance</span></code>. This is the sensor set: it is what makes <em>self-checking</em> possible rather than open-loop guessing.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">measure_mesh_summary</span></code>, <code class="docutils literal notranslate"><span class="pre">measure_geometric_properties</span></code>, <code class="docutils literal notranslate"><span class="pre">measure_topological_properties</span></code>, vertex/face scalar statistics and histograms, <code class="docutils literal notranslate"><span class="pre">measure_hausdorff_distance</span></code>, <code class="docutils literal notranslate"><span class="pre">measure_chamfer_distance_trueform</span></code>. This is the sensor set: it is what makes <em>self-checking</em> possible rather than open-loop guessing.</p></td>
 </tr>
 <tr class="row-even"><td><p>Offscreen rendering</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">MeshSet::render_snapshot()</span></code>, <code class="docutils literal notranslate"><span class="pre">MlGui::save_snapshot()</span></code>, <code class="docutils literal notranslate"><span class="pre">HeadlessRenderContext</span></code></p></td>
-<td><p>Visual feedback for a multimodal model.</p></td>
+<td><p>Visual feedback for a multimodal model. In the application’s interpreter only: the wheel is built without it.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Scale-relative parameter types</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">absperc</span></code> (97 parameters), <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag</span></code> expressions</p></td>
@@ -331,8 +333,12 @@ mechanisms are already load-bearing for this purpose.</p>
 <em>live</em> document from outside the process requires new plumbing plus thread
 marshalling onto the GUI thread, and has to interact correctly with the
 existing “block UI while filters run” behaviour.</p></li>
-<li><p><strong>The wheel is not on PyPI</strong>, and there are no Linux wheels. An out-of-tree
-server is easy to install only once <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pymeshlab2</span></code> works.</p></li>
+<li><p><strong>The wheel is not on PyPI</strong>, and there are no Linux wheels. The server is easy
+to install only once <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pymeshlab2</span></code> works.</p></li>
+<li><p><strong>The wheel can neither render nor undo.</strong> <code class="docutils literal notranslate"><span class="pre">render_snapshot()</span></code> is compiled out of
+the standalone module (<code class="docutils literal notranslate"><span class="pre">PYMESHLAB_STANDALONE</span></code>), and <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> exposes no undo,
+although the <code class="docutils literal notranslate"><span class="pre">Document</span></code> under it keeps an undo graph. These are what a
+<code class="docutils literal notranslate"><span class="pre">render_view</span></code> and an <code class="docutils literal notranslate"><span class="pre">undo</span></code> tool need.</p></li>
 </ul>
 </section>
 <section id="the-catalogue-comes-from-the-build">
@@ -346,18 +352,20 @@ a build without an optional dependency drops that plugin’s filters.</p>
 </section>
 <section id="feeding-filter-knowledge-to-the-client">
 <h2>Feeding filter knowledge to the client<a class="headerlink" href="#feeding-filter-knowledge-to-the-client" title="Link to this heading">¶</a></h2>
-<p>The client learns about filters only through what the server sends it, and the
-whole catalogue is too large to send at once: the manifests total 1.1 MB, around
-300k tokens, and even a one-line index of names and short descriptions is around
-16k tokens, beyond what a small local model can spend before it starts working. So
-the knowledge goes in layers, each pulled only when needed:</p>
+<p>The client learns about filters only through what the server sends it. The full
+descriptors total about 970 KB of JSON, a quarter of a million tokens: too much to
+send at once even to a model with a 512k context. A one-line index of names and short
+descriptions is about 16k tokens, which a long-context model reads once without
+strain and a small one cannot afford. So the knowledge goes in layers, each pulled
+only when needed, and the index is one of them:</p>
 <ol class="arabic simple">
 <li><p><strong>Orientation, sent once.</strong> The descriptions of the fixed tools, plus the
 server’s <code class="docutils literal notranslate"><span class="pre">instructions</span></code> (MCP sends them when the client connects): what MeshLab
 is, the <code class="docutils literal notranslate"><span class="pre">Verb</span> <span class="pre">Object</span> <span class="pre">[(Backend)]</span></code> naming grammar, the 11 categories, that
 parameters scale with the mesh (<code class="docutils literal notranslate"><span class="pre">absperc</span></code>, the bounding box), and to measure
 before and after changing anything. A few hundred tokens, written by hand.</p></li>
-<li><p><strong>Discovery, per question.</strong> <code class="docutils literal notranslate"><span class="pre">search_filters</span></code> returns a few ranked matches:
+<li><p><strong>Discovery, per question.</strong> <code class="docutils literal notranslate"><span class="pre">list_filters</span></code> returns the index, whole or for one
+category, for a model that can hold it. <code class="docutils literal notranslate"><span class="pre">search_filters</span></code> returns a few ranked matches:
 name, <code class="docutils literal notranslate"><span class="pre">pythonName</span></code>, short description, categories, tags, and whether each can
 run on the current document and if not why. Search runs in the server.
 Lexical matching over names, tags and descriptions comes first, expanded with
@@ -385,9 +393,12 @@ are only as good as the descriptors; layers 1 and 5 are written for the purpose.
 <p>An MCP server is a program the client starts and talks to, usually over
 stdin/stdout. It does not need a new native executable:</p>
 <ul class="simple">
-<li><p><strong>Headless.</strong> A Python module over <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code>, using the official <code class="docutils literal notranslate"><span class="pre">mcp</span></code>
-Python SDK, shipped as an optional extra of the wheel (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pymeshlab2[mcp]</span></code>) and started as <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pymeshlab2.mcp</span></code>. Everything native
-is already in the wheel.</p></li>
+<li><p><strong>Headless.</strong> A module of the wheel, started as <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pymeshlab2.mcp</span></code>.
+MCP over stdio is newline-delimited JSON-RPC, and a server with tools alone
+needs four of its methods, so the protocol is written in the module rather than
+taken from the <code class="docutils literal notranslate"><span class="pre">mcp</span></code> package, which would add an HTTP stack and a validation
+library to the wheel’s dependencies. Filters print to stdout from C++, so the
+server moves that file descriptor onto stderr and keeps the protocol on a copy.</p></li>
 <li><p><strong>Live document.</strong> A mode of the existing executable (<code class="docutils literal notranslate"><span class="pre">MeshLab</span> <span class="pre">--mcp</span></code>), or a
 <code class="docutils literal notranslate"><span class="pre">QLocalServer</span></code> inside the running application with a small stdio shim
 forwarding MCP messages to it, so edits are visible and land in the undo graph.</p></li>
@@ -476,21 +487,27 @@ possible integration, contained to one dialog.</p></li>
 </section>
 <section id="likely-interface-shape">
 <h2>Likely interface shape<a class="headerlink" href="#likely-interface-shape" title="Link to this heading">¶</a></h2>
-<p>If an agentic integration is built, the tool surface should be small and fixed,
-with the filter set reached through discovery rather than enumeration:</p>
+<p>The tool surface is small and fixed, with the filter set reached through discovery
+rather than enumeration. The headless server has the first seven; the last two wait
+for the wheel to render and undo:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>        model
           │
-   ┌──────┴───────────────────────────────────────────┐
-   │  search_filters(query)      → ranked descriptors │  MeshSet::list_filters()
-   │  describe_filter(name)      → full param schema  │  MeshSet::filter_descriptor()
-   │  apply_filter(name, params) → FilterRunResult    │  Document::runFilter
-   │  get_document_state()       → layers, bbox, caps │  Document
-   │  measure(kind)              → outputValues       │  Measurement/* filters
-   │  render_view(state, w, h)   → PNG                │  HeadlessRenderContext
-   │  undo() / redo()                                 │  DocumentUndoManager
-   └──────────────────────────────────────────────────┘
+   ┌──────┴────────────────────────────────────────────────┐
+   │  list_filters(category)        → one-line index        │  MeshSet::list_filters()
+   │  search_filters(query)         → ranked matches        │  MeshSet::filter_descriptor()
+   │  describe_filter(name)         → full param schema     │  MeshSet::filter_descriptor()
+   │  apply_filter(name, params)    → result + document     │  Document::runFilter
+   │  get_document_state()          → layers, counts, bbox  │  MeshSet, Mesh
+   │  load_mesh(path) / save_mesh(path)                     │  MeshSet
+   │  render_view(state, w, h)      → PNG          (later)  │  HeadlessRenderContext
+   │  undo() / redo()                              (later)  │  DocumentUndoManager
+   └────────────────────────────────────────────────────────┘
 </pre></div>
 </div>
+<p>Measuring needs no tool of its own: the measurement filters run through
+<code class="docutils literal notranslate"><span class="pre">apply_filter</span></code>, whose result carries their messages and output values, and every
+<code class="docutils literal notranslate"><span class="pre">apply_filter</span></code> result carries the document’s state after the run, so one call is a
+whole act/observe step.</p>
 <p><code class="docutils literal notranslate"><span class="pre">get_document_state()</span></code> is not optional garnish: it is what supplies scale,
 element counts, and available attributes, without which parameter choices are
 unfounded.</p>
@@ -525,9 +542,10 @@ transcript replays identically.</p></li>
 is the standing prerequisite for all of them: whichever path is taken, its
 quality bounds everything downstream.</p>
 <ol class="arabic simple">
-<li><p><strong>Headless tool server</strong> over <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code>, out of tree. Find out
-empirically where a model goes wrong before designing around assumptions.
-Enumerates filters from the live <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> and reports the wheel’s version.
+<li><p><strong>Headless tool server</strong> over <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> — exists, as <code class="docutils literal notranslate"><span class="pre">pymeshlab2.mcp</span></code>. What
+remains of this step is using it: run real tasks through Claude and through a
+local long-context model, and find out empirically where each goes wrong before
+designing around assumptions; then the task benchmark under Hard parts.
 Publishing the wheel to PyPI makes it installable by anyone.</p></li>
 <li><p><strong>Sensor and vision tools</strong> in the same server, closing the act/observe loop.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">QLocalServer</span></code> bridge</strong> so the same server can attach to a running GUI
