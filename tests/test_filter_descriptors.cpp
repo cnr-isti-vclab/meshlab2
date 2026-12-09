@@ -1272,17 +1272,9 @@ QTEST_MAIN(FilterDescriptorTests)
 void FilterDescriptorTests::searchRanksTheReferenceQueries()
 {
     const auto ranked = [&](const QString &query) {
-        const QStringList terms = FilterPresentation::tokenize(query);
-        std::vector<std::pair<FilterPresentation::SearchRank, QString>> hits;
-        for (const auto &info : m_infos) {
-            if (const auto rank = FilterPresentation::rank(info, terms))
-                hits.emplace_back(*rank, info.descriptor.name);
-        }
-        std::stable_sort(hits.begin(), hits.end(),
-                         [](const auto &a, const auto &b) { return a.first < b.first; });
         QStringList names;
-        for (const auto &hit : hits)
-            names << hit.second;
+        for (size_t i : FilterPresentation::search(m_infos, FilterPresentation::tokenize(query)))
+            names << m_infos[i].descriptor.name;
         return names;
     };
 

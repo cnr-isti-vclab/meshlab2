@@ -233,6 +233,7 @@ add_library(MeshLab2Core STATIC
     src/core/assetfolders.h src/core/assetfolders.cpp
     src/core/camerashot.h src/core/camerashot.cpp
     src/core/document.h src/core/document.cpp
+    src/core/filterpresentation.h src/core/filterpresentation.cpp
     src/core/document_internal.h src/core/document_internal.cpp
     src/core/documentundomanager.h src/core/documentundomanager.cpp
     src/core/document_filters.cpp
@@ -371,7 +372,6 @@ qt_add_executable(MeshLab2
     src/ui/meshfilterpanel.h src/ui/meshfilterpanel.cpp
     src/ui/parameterformbuilder.h src/ui/parameterformbuilder.cpp
     src/ui/preferencesdialog.h src/ui/preferencesdialog.cpp
-    src/ui/filterpresentation.h src/ui/filterpresentation.cpp
     src/ui/filterpluginsinfodialog.h src/ui/filterpluginsinfodialog.cpp
     src/ui/meshsaveoptionsdialog.h src/ui/meshsaveoptionsdialog.cpp
     src/ui/snapshotdialog.h src/ui/snapshotdialog.cpp
@@ -756,7 +756,6 @@ meshlab2_add_test(MeshLab2FilterCreationTests
 
 meshlab2_add_test(MeshLab2FilterDescriptorTests
     SOURCES tests/test_filter_descriptors.cpp
-            src/ui/filterpresentation.h src/ui/filterpresentation.cpp
     LIBS MeshLab2Plugins MeshLab2MathHelp)
 
 # Reads .gitmodules, vcpkg.json and the vendored trees back against the About dialog's

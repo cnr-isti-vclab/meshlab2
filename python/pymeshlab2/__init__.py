@@ -37,9 +37,9 @@ elif os.name == "nt":
 		_geogram_num_dll = ctypes.WinDLL(str(_geogram_num))
 
 try:
-	from ._meshlab import FilterInfo, FilterRunResult, Mesh, MeshSet
+	from ._meshlab import FilterInfo, FilterRunResult, Mesh, MeshSet, filter_categories
 except ModuleNotFoundError:
 	# Local development fallback: import extension directly from build directory.
-	from _meshlab import FilterInfo, FilterRunResult, Mesh, MeshSet
+	from _meshlab import FilterInfo, FilterRunResult, Mesh, MeshSet, filter_categories
 
-__all__ = ["Mesh", "MeshSet", "FilterInfo", "FilterRunResult"]
+__all__ = ["Mesh", "MeshSet", "FilterInfo", "FilterRunResult", "filter_categories"]

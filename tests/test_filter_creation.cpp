@@ -173,6 +173,7 @@ void FilterCreationTests::ontologyIsWellFormed()
 
     for (const QString &root : roots) {
         QVERIFY2(FilterCategories::isValid(root), qPrintable(root));
+        QVERIFY2(!FilterCategories::scope(root).isEmpty(), qPrintable(root + " has no scope"));
         for (const QString &sub : FilterCategories::subcategories(root))
             QVERIFY2(FilterCategories::isValid(root + QLatin1Char('/') + sub),
                      qPrintable(root + QLatin1Char('/') + sub));

@@ -517,13 +517,7 @@ void MeshFilterPanel::rebuildResultsList()
     const QStringList terms = tokenizeSearchTerms(m_searchEdit->text());
     // Best match first (see FilterPresentation::rank); registry order breaks the ties, so
     // the list is stable.
-    std::vector<std::pair<FilterPresentation::SearchRank, int>> ranked;
-    for (int i = 0; i < static_cast<int>(m_filters.size()); ++i) {
-        if (const auto rank = FilterPresentation::rank(m_filters[static_cast<size_t>(i)], terms))
-            ranked.emplace_back(*rank, i);
-    }
-    std::stable_sort(ranked.begin(), ranked.end(),
-                     [](const auto &a, const auto &b) { return a.first < b.first; });
+    const std::vector<size_t> found = FilterPresentation::search(m_filters, terms);
 
     auto appendResultItem = [this](int filterIndex) {
         const Document::FilterInfo &info = m_filters[static_cast<size_t>(filterIndex)];
@@ -544,8 +538,8 @@ void MeshFilterPanel::rebuildResultsList()
             item->setToolTip(tip);
     };
 
-    for (const auto &entry : ranked)
-        appendResultItem(entry.second);
+    for (size_t i : found)
+        appendResultItem(static_cast<int>(i));
 
     if (m_resultsList->count() > 0 && m_resultsList->currentRow() < 0)
         m_resultsList->setCurrentRow(0);

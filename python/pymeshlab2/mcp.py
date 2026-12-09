@@ -15,13 +15,12 @@ reasons behind each tool are in docs/design/proposals/llm_integration.md.
 
 import json
 import os
-import re
 import sys
 import traceback
 
 import numpy
 
-from . import MeshSet
+from . import MeshSet, filter_categories
 
 SERVER_NAME = "meshlab"
 # Newest first; the client's version is echoed when it is one of these.
@@ -53,44 +52,35 @@ take back, and remove_current_mesh_layer to drop trial layers you no longer need
 """
 
 
-def _words(text):
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
 class Server:
     def __init__(self):
         self.ms = MeshSet()
-        # The searchable text of each filter. It does not depend on the mesh, unlike the
-        # defaults and ranges describe_filter resolves, so it is read once.
-        self.catalogue = []
+        # What list_filters and search results show of each filter. It does not depend on
+        # the mesh, unlike the defaults and ranges describe_filter resolves, so it is read once.
+        self.catalogue = {}
         for info in self.ms.list_filters():
             d = self.ms.filter_descriptor(info.key)
-            self.catalogue.append({
-                "key": info.key,
+            self.catalogue[info.key] = {
                 "python_name": d["pythonName"],
                 "name": d["name"],
                 "category": d["categories"][0] if d["categories"] else "",
                 "summary": d["shortDescription"],
-                "fields": (
-                    (3, set(_words(d["name"] + " " + d["pythonName"]))),
-                    (2, set(_words(" ".join(d["tags"] + d["categories"])))),
-                    (1, set(_words(d["shortDescription"]))),
-                    (0.5, set(_words(d["longDescriptionMarkdown"]))),
-                ),
-            })
+            }
         # The display names the instructions and list_filters show, so a model may call a
         # filter by what it read; MeshSet itself takes python names and ids.
-        self.by_name = {f["name"].lower(): f["python_name"] for f in self.catalogue}
+        self.by_name = {f["name"].lower(): f["python_name"] for f in self.catalogue.values()}
+        categories = "; ".join(f"{c['name']}: {c['scope']}" for c in filter_categories())
         self.tools = {
             "list_filters": (self.list_filters, True, "List the filters, one line each "
                 "(python name, name, summary), grouped by category. Pass a category, such "
                 "as Repair or Meshing/Remeshing, to list only that part.",
-                {"category": {"type": "string", "description": "Category or its prefix, "
-                              "one of " + ", ".join(sorted({f["category"].split("/")[0]
-                                                            for f in self.catalogue}))
-                              + "; empty for all."}}, []),
-            "search_filters": (self.search_filters, True, "Find filters by words, ranked. "
-                "Each result says whether the filter can run on the current document.",
+                {"category": {"type": "string", "description": "Category or its prefix; "
+                              "empty for all. The categories: " + categories + "."}}, []),
+            "search_filters": (self.search_filters, True, "Find filters by words, best "
+                "first, as MeshLab's filter panel does: every word must match, at the start "
+                "of a word of the filter or through a synonym (decimate finds Simplify), so "
+                "a few words find more than many. Each result says whether the filter can "
+                "run on the current document.",
                 {"query": {"type": "string"},
                  "limit": {"type": "integer", "default": 10}}, ["query"]),
             "describe_filter": (self.describe_filter, True, "A filter's full description: "
@@ -124,7 +114,7 @@ class Server:
 
     def list_filters(self, category=""):
         lines, heading = [], None
-        for f in sorted(self.catalogue, key=lambda f: (f["category"], f["python_name"])):
+        for f in sorted(self.catalogue.values(), key=lambda f: (f["category"], f["python_name"])):
             if category and not f["category"].lower().startswith(category.lower()):
                 continue
             if f["category"] != heading:
@@ -134,20 +124,9 @@ class Server:
         return "\n".join(lines).strip() or f"No filter in category {category!r}."
 
     def search_filters(self, query, limit=10):
-        terms = _words(query)
-        scored = []
-        for f in self.catalogue:
-            # A term counts once, in the strongest field it starts a word of.
-            score = sum(max((w for w, words in f["fields"]
-                             if any(word.startswith(t) for word in words)), default=0)
-                        for t in terms)
-            if score:
-                scored.append((score, f))
-        scored.sort(key=lambda s: -s[0])
-        applicability = {i.key: i for i in self.ms.list_filters()}
         results = []
-        for score, f in scored[:max(1, int(limit))]:
-            info = applicability[f["key"]]
+        for info in self.ms.search_filters(query)[:max(1, int(limit))]:
+            f = self.catalogue[info.key]
             results.append({
                 "python_name": f["python_name"], "name": f["name"],
                 "category": f["category"], "summary": f["summary"],
@@ -155,7 +134,8 @@ class Server:
                 **({"not_applicable_because": info.applicability_error}
                    if not info.applicable else {}),
             })
-        return results or f"No filter matches {query!r}; try other words or list_filters."
+        return results or (f"No filter matches every word of {query!r}; try fewer or "
+                           "other words, or list_filters.")
 
     def _filter(self, filter):
         return self.by_name.get(filter.strip().lower(), filter)

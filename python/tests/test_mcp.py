@@ -68,6 +68,9 @@ def test_mcp_tools_drive_a_document(client, tmp_path):
 
     found, _ = client.call("search_filters", query="isotropic remeshing")
     assert "remesh_isotropically_vcglib" in [f["python_name"] for f in found[:3]]
+    # The app's search, aliases included: a rejected synonym leads to its verb.
+    found, _ = client.call("search_filters", query="decimate")
+    assert found and all(f["python_name"].startswith("simplify_") for f in found[:3])
 
     catalogue, _ = client.call("list_filters", category="Measurement")
     assert "measure_mesh_summary" in catalogue and "## Measurement" in catalogue

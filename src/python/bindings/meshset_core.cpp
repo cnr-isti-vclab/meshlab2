@@ -3,6 +3,7 @@
 
 #include "document.h"
 #include "filterdescriptorloader.h"
+#include "filterpresentation.h"
 
 #if !defined(PYMESHLAB_STANDALONE)
 #include "headlessrendercontext.h"
@@ -366,23 +367,38 @@ std::vector<std::string> MeshSetCore::filterList() const
     return names;
 }
 
+namespace {
+FilterInfoRecord toRecord(const Document::FilterInfo &info)
+{
+    FilterInfoRecord item;
+    item.key = toStdString(info.key);
+    item.id = toStdString(info.descriptor.id);
+    item.plugin_id = toStdString(info.pluginId);
+    item.plugin_name = toStdString(info.pluginName);
+    item.name = toStdString(info.descriptor.name);
+    item.python_name = toStdString(info.descriptor.effectivePythonName());
+    item.applicable = info.applicable;
+    item.applicability_error = toStdString(info.applicabilityError);
+    return item;
+}
+} // namespace
+
 std::vector<FilterInfoRecord> MeshSetCore::listFilters() const
 {
     const auto filters = m_document->filterInfos();
     std::vector<FilterInfoRecord> out;
     out.reserve(filters.size());
-    for (const auto &info : filters) {
-        FilterInfoRecord item;
-        item.key = toStdString(info.key);
-        item.id = toStdString(info.descriptor.id);
-        item.plugin_id = toStdString(info.pluginId);
-        item.plugin_name = toStdString(info.pluginName);
-        item.name = toStdString(info.descriptor.name);
-        item.python_name = toStdString(info.descriptor.effectivePythonName());
-        item.applicable = info.applicable;
-        item.applicability_error = toStdString(info.applicabilityError);
-        out.push_back(std::move(item));
-    }
+    for (const auto &info : filters)
+        out.push_back(toRecord(info));
+    return out;
+}
+
+std::vector<FilterInfoRecord> MeshSetCore::searchFilters(const std::string &query) const
+{
+    const auto filters = m_document->filterInfos();
+    std::vector<FilterInfoRecord> out;
+    for (size_t i : FilterPresentation::search(filters, FilterPresentation::tokenize(toQString(query))))
+        out.push_back(toRecord(filters[i]));
     return out;
 }
 

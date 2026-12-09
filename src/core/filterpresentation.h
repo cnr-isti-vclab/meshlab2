@@ -8,9 +8,11 @@
 
 #include <optional>
 #include <tuple>
+#include <vector>
 
 // Presentation policy shared by every surface that lists or describes filters —
-// the filter panel and the Filter Plugins Info dialog. Kept in one place so the two
+// the filter panel, the Filter Plugins Info dialog and pymeshlab2's search_filters
+// (which the MCP server uses), so a model searching filters finds what a user would. Kept in one place so the two
 // cannot drift: they previously carried near-identical search predicates, and the
 // panel showed raw `outputModifies` codes while the dialog spelled them out.
 namespace FilterPresentation {
@@ -41,6 +43,11 @@ struct SearchRank
 
 // The rank of a filter for these terms, or nothing if it does not match all of them.
 std::optional<SearchRank> rank(const Document::FilterInfo &info, const QStringList &terms);
+
+// The positions in filters of those matching every term, best first; ties keep the order
+// of filters, so a list built from it is stable.
+std::vector<size_t> search(const std::vector<Document::FilterInfo> &filters,
+                           const QStringList &terms);
 
 // True if the filter matches every term (rank() has a value).
 bool matches(const Document::FilterInfo &info, const QStringList &terms);

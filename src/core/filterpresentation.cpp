@@ -132,6 +132,23 @@ std::optional<SearchRank> rank(const Document::FilterInfo &info, const QStringLi
     return result;
 }
 
+std::vector<size_t> search(const std::vector<Document::FilterInfo> &filters,
+                           const QStringList &terms)
+{
+    std::vector<std::pair<SearchRank, size_t>> ranked;
+    for (size_t i = 0; i < filters.size(); ++i) {
+        if (const auto r = rank(filters[i], terms))
+            ranked.emplace_back(*r, i);
+    }
+    std::stable_sort(ranked.begin(), ranked.end(),
+                     [](const auto &a, const auto &b) { return a.first < b.first; });
+    std::vector<size_t> out;
+    out.reserve(ranked.size());
+    for (const auto &entry : ranked)
+        out.push_back(entry.second);
+    return out;
+}
+
 bool matches(const Document::FilterInfo &info, const QStringList &terms)
 {
     return rank(info, terms).has_value();

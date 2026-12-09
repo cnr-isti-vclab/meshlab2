@@ -108,6 +108,8 @@ public:
 
     std::vector<std::string> filterList() const;
     std::vector<FilterInfoRecord> listFilters() const;
+    // The filters matching a query, best first, ranked as the filter panel ranks them.
+    std::vector<FilterInfoRecord> searchFilters(const std::string &query) const;
     // One filter's full descriptor, keyed as in filters.json, with the parameters the
     // framework injects and every "@token" bound resolved against the current document.
     QVariantMap filterDescriptor(const std::string &filterNameOrKey) const;

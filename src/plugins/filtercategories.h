@@ -18,6 +18,9 @@ namespace FilterCategories {
 // All roots, in ontology order (not alphabetical).
 QStringList roots();
 
+// One line saying what a root covers, as vocabulary.md §1's Scope column; empty if
+// the root is unknown.
+QString scope(const QString &root);
 // Declared subcategories of a root; empty if the root is unknown or has none.
 QStringList subcategories(const QString &root);
 
