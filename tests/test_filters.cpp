@@ -12498,11 +12498,11 @@ void FilterTests::removeTexturesCanTakeOne()
 // face gets about 1: a little less, since the barycenters lie inside the true sphere. Seen from
 // outside nothing limits a face, and every face gets the cap, the bounding-box diagonal. Local
 // looks at fewer barycenters than Global, so it is never below it; more rings can only lower it,
-// and rings that reach every face give Global.
+// and rings that reach every face give Global. A cap below every value replaces them all.
 void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
 {
     const auto run = [](bool inward, const QString &mode, std::vector<float> &values, QString &name, float &diag,
-                        int ring = 6) {
+                        int ring = 6, double maxRadius = 0.0) {
         Document doc;
         VCGMesh sphere;
         vcg::tri::Sphere(sphere, 3);
@@ -12514,6 +12514,8 @@ void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
         MeshFilterParameterValues params;
         params.insert(QStringLiteral("mode"), mode);
         params.insert(QStringLiteral("ring"), ring);
+        if (maxRadius > 0.0)
+            params.insert(QStringLiteral("maxRadius"), maxRadius);
         const MeshFilterRunResult result =
             doc.runFilter(filterKeyForId(doc, QStringLiteral("compute_sphere_accessibility")), params);
         if (!result.success)
@@ -12563,6 +12565,19 @@ void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
             QVERIFY2(global[i] == diag,
                      qPrintable(QStringLiteral("%1, outward face %2: %3, expected the diagonal %4")
                                     .arg(mode).arg(i).arg(global[i]).arg(diag)));
+    }
+
+    // Every inward value is above 0.85 and every outward one is the diagonal, so a cap of 0.5
+    // is what every face gets, in both modes and from both sides.
+    for (const bool inward : { true, false }) {
+        for (const QString &mode : { QStringLiteral("global"), QStringLiteral("local") }) {
+            QVERIFY(run(inward, mode, global, name, diag, 6, 0.5));
+            for (size_t i = 0; i < global.size(); ++i)
+                QVERIFY2(global[i] == 0.5f,
+                         qPrintable(QStringLiteral("%1, %2 face %3: %4 under a cap of 0.5")
+                                        .arg(mode, inward ? QStringLiteral("inward") : QStringLiteral("outward"))
+                                        .arg(i).arg(global[i])));
+        }
     }
 }
 

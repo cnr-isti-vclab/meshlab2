@@ -945,12 +945,13 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
         using SphereAccessibility = vcg::tri::SphereAccessibility<VCGMesh>;
         const bool global =
             params.getEnum(QStringLiteral("mode"), QStringLiteral("global")) == QStringLiteral("global");
+        const float maxRadius = float(params.getDouble(QStringLiteral("maxRadius"), 0.0));   // 0: the diagonal
         ensureFaceQuality(entry);
         if (global) {
-            if (!SphereAccessibility::ComputeGlobal(mesh, cb))
+            if (!SphereAccessibility::ComputeGlobal(mesh, cb, nullptr, maxRadius))
                 return fail(QObject::tr("Operation canceled."));
         } else {
-            SphereAccessibility::ComputeLocal(mesh, params.getInt(QStringLiteral("ring"), 6));
+            SphereAccessibility::ComputeLocal(mesh, params.getInt(QStringLiteral("ring"), 6), maxRadius);
         }
         doc.markMeshScalarChanged(
             meshIndex,
