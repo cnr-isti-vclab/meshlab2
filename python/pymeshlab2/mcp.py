@@ -28,14 +28,14 @@ SERVER_NAME = "meshlab"
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
 INSTRUCTIONS = """\
-MeshLab processes 3D triangle meshes and point clouds. You work on one document, which
+MeshLab processes 3D triangle meshes and point clouds: cleaning, repair, remeshing,
+simplification, reconstruction, measurement, texturing. You work on one document, which
 holds mesh layers; filters act on the current layer unless they take mesh parameters.
 
-Filters are named `Verb Object (Backend)` -- Remove Duplicate Vertices, Simplify by
-Quadric Edge Collapse (vcglib) -- with a snake_case python name used in calls. Several
-filters often do the same job through different libraries; the backend in brackets tells
-them apart. Filters fall into 11 categories: Attribute, Creation, Document, Geometry,
-Measurement, Meshing, Parametrization, Repair, Selection, Texture, Transfer.
+Filters are named `Verb Object (Backend)` -- Remove Duplicate Vertices (vcglib), Orient
+Faces Consistently (vcglib) -- with a snake_case python name used in calls. Several filters often do the
+same job through different libraries; the backend in brackets tells them apart, and
+their results differ, so when one falls short, try the others.
 
 To find a filter, use search_filters, or list_filters for the whole catalogue. Before
 calling one, use describe_filter: it gives every parameter with its type, help, default
@@ -46,7 +46,10 @@ before choosing a size. Parameters you leave out keep their defaults.
 Measure before and after changing a mesh: the Measurement filters (measure_mesh_summary,
 measure_geometric_properties, measure_topological_properties,
 measure_hausdorff_distance, ...) report numbers in their messages and output values.
-There is no undo here: save the mesh before a step you may want to take back.
+Sampled measures such as the Hausdorff distance are estimates at their default
+sampling; to accept a result against a bound, measure both directions with dense
+sampling. There is no undo: run duplicate_current_layer before a step you may want to
+take back, and remove_current_mesh_layer to drop trial layers you no longer need.
 """
 
 
@@ -82,8 +85,10 @@ class Server:
             "list_filters": (self.list_filters, True, "List the filters, one line each "
                 "(python name, name, summary), grouped by category. Pass a category, such "
                 "as Repair or Meshing/Remeshing, to list only that part.",
-                {"category": {"type": "string", "description": "Category or its prefix; "
-                              "empty for all."}}, []),
+                {"category": {"type": "string", "description": "Category or its prefix, "
+                              "one of " + ", ".join(sorted({f["category"].split("/")[0]
+                                                            for f in self.catalogue}))
+                              + "; empty for all."}}, []),
             "search_filters": (self.search_filters, True, "Find filters by words, ranked. "
                 "Each result says whether the filter can run on the current document.",
                 {"query": {"type": "string"},
