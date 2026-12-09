@@ -1013,9 +1013,12 @@ MeshFilterRunResult runScreenedPoissonFilter(
         };
     }
 
-    const bool preserveColor = parameters.contains(QStringLiteral("preserveColor"))
-        ? parameters.value(QStringLiteral("preserveColor")).toBool()
-        : allSelectedMeshesHaveVertexColor(doc, meshIndices);
+    // Color is kept only when every input has it, as the parameter's help says and as
+    // legacy MeshLab did: a layer without vertex color still holds vcg's default white,
+    // and PoissonRecon leaves the output vertices no sample reaches at weight 0, which it
+    // returns as black.
+    const bool preserveColor = boolParameter(parameters, QStringLiteral("preserveColor"), true)
+        && allSelectedMeshesHaveVertexColor(doc, meshIndices);
     const bool confidence = parameters.value(QStringLiteral("confidence"), false).toBool();
     const int requestedThreads = std::max(1, intParameter(parameters, QStringLiteral("threads"), 1));
     const qsizetype inputSampleCount = countInputSamples(doc, meshIndices);
@@ -1152,9 +1155,9 @@ MeshFilterRunResult runSSDReconFilter(
         };
     }
 
-    const bool preserveColor = parameters.contains(QStringLiteral("preserveColor"))
-        ? boolParameter(parameters, QStringLiteral("preserveColor"), true)
-        : allSelectedMeshesHaveVertexColor(doc, meshIndices);
+    // As in Screened Poisson above: only when every input has vertex color.
+    const bool preserveColor = boolParameter(parameters, QStringLiteral("preserveColor"), true)
+        && allSelectedMeshesHaveVertexColor(doc, meshIndices);
     const bool confidence = boolParameter(parameters, QStringLiteral("confidence"), false);
     const bool exactInterpolation = boolParameter(parameters, QStringLiteral("exactInterpolation"), false);
     const bool nonLinearFit = boolParameter(parameters, QStringLiteral("nonLinearFit"), false);
@@ -1391,9 +1394,9 @@ MeshFilterRunResult runSurfaceTrimmerFilter(
     if (meshIndex < 0 || meshIndex >= doc.meshCount())
         return { false, false, QObject::tr("No current mesh selected.") };
 
-    const bool preserveColor = parameters.contains(QStringLiteral("preserveColor"))
-        ? boolParameter(parameters, QStringLiteral("preserveColor"), true)
-        : (doc.mesh(meshIndex).ioMask & Mask::IOM_VERTCOLOR) != 0;
+    // Interpolating vcg's default white would give a layer with no color one.
+    const bool preserveColor = boolParameter(parameters, QStringLiteral("preserveColor"), true)
+        && allSelectedMeshesHaveVertexColor(doc, { meshIndex });
     try {
         if (preserveColor) {
             using Vertex = ValuedPointData<float, 3, Point<float, 3>>;

@@ -479,6 +479,7 @@ private slots:
     void dooSabinHonoursItsIterations();
     void rasterProjectionSkipsTheDepthTestWhenAsked();
     void poissonReadsTheLayerAndLeavesItAlone();
+    void poissonKeepsColorOnlyWhenTheInputHasIt();
     void curvatureDirectionsRemoveUnreferencedVerticesOnlyWhenAsked();
     void polygonFaceCountCacheTracksFilterChanges();
     void triangleSubdivisionDropsThePolygonStructure();
@@ -3404,6 +3405,59 @@ void FilterTests::poissonReadsTheLayerAndLeavesItAlone()
     QVERIFY(!std::get<0>(none));
     QVERIFY(error.contains(QStringLiteral("normal")));
     QVERIFY(std::get<1>(none));
+}
+
+// Preserve vertex colors is on by default, and used to apply to layers that have no vertex color:
+// their vcg default white was fed to the solver, and the output vertices no sample reaches (weight
+// 0 in PoissonRecon's color data) came out black -- a black patch on the range maps of
+// two_finely_aligned.mlp. Color is kept only when every input has it; with it, the output's
+// colors are the input's where the samples are.
+void FilterTests::poissonKeepsColorOnlyWhenTheInputHasIt()
+{
+    Document probe;
+    const QString filterKey = filterKeyForId(probe, QStringLiteral("reconstruct_surface_by_screened_poisson"));
+    QVERIFY(!filterKey.isEmpty());
+
+    // An open cap of oriented points (z > 0.3 of the unit sphere), so the reconstruction's
+    // closed surface has a large part that no sample is near.
+    VCGMesh cloud;
+    const int samples = 1500;
+    for (int i = 0; i < samples; ++i) {
+        const float z = 1.0f - 2.0f * (float(i) + 0.5f) / float(samples);
+        if (z < 0.3f)
+            break;
+        const float r = std::sqrt(1.0f - z * z);
+        const float angle = 2.3999632f * float(i);
+        const vcg::Point3f p(r * std::cos(angle), r * std::sin(angle), z);
+        vcg::tri::Allocator<VCGMesh>::AddVertex(cloud, p, p);
+        cloud.vert.back().C() = vcg::Color4b(200, 40, 40, 255);
+    }
+
+    const auto run = [&](int mask) {
+        Document doc;
+        doc.addMesh(cloud, QStringLiteral("cloud"), mask);
+        MeshFilterParameterValues params;   // Preserve vertex colors left at its default, on
+        params.insert(QStringLiteral("depth"), 5);
+        params.insert(QStringLiteral("fullDepth"), 3);
+        const MeshFilterRunResult result = doc.runFilter(filterKey, params);
+        if (!result.success || doc.meshCount() != 2)
+            return std::make_tuple(false, false, 0);
+        const Document::MeshEntry &out = doc.mesh(1);
+        int black = 0;
+        for (const VCGVertex &v : out.mesh.vert)
+            if (!v.IsD() && v.cC()[0] == 0 && v.cC()[1] == 0 && v.cC()[2] == 0)
+                ++black;
+        return std::make_tuple(true, (out.ioMask & vcg::tri::io::Mask::IOM_VERTCOLOR) != 0, black);
+    };
+
+    const auto bare = run(vcg::tri::io::Mask::IOM_VERTNORMAL);
+    QVERIFY(std::get<0>(bare));
+    QVERIFY(!std::get<1>(bare));   // no color in, no color out
+
+    const auto colored = run(vcg::tri::io::Mask::IOM_VERTNORMAL | vcg::tri::io::Mask::IOM_VERTCOLOR);
+    QVERIFY(std::get<0>(colored));
+    QVERIFY(std::get<1>(colored));
+    qDebug("colored cap: %d black output vertices", std::get<2>(colored));
 }
 
 void FilterTests::polygonFaceCountCacheTracksFilterChanges()
