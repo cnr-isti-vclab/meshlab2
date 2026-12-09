@@ -807,11 +807,26 @@ void RenderWidget::render(QRhiCommandBuffer *cb)
 
     // Each stage runs across every tile before the next one starts, which keeps the draw
     // order of a single tile exactly what it was before the view could be split.
+    // Wire, edges, box and points of the layers in a fill group, drawn right after it.
+    const auto drawLayerOverlays = [&](const std::vector<RenderFramePlan> &plans, bool transparent) {
+        for (const RenderFramePlan &plan : plans)
+            renderSceneBufferItems(cb, plan, plan.wireItems, transparent);
+        for (const RenderFramePlan &plan : plans)
+            renderSceneBufferItems(cb, plan, plan.edgeItems, transparent);
+        for (const RenderFramePlan &plan : plans)
+            renderSceneBufferItems(cb, plan, plan.boundingBoxItems, transparent);
+        for (const RenderFramePlan &plan : plans)
+            renderScenePointItems(cb, plan, transparent);
+    };
     const auto drawLayers = [&](const std::vector<RenderFramePlan> &plans) {
         for (const RenderFramePlan &plan : plans) {
             if (plan.hasFillPass())
                 renderSceneFillPass(cb, plan, false);
         }
+        // Before the cap and the transparent fills, which blend over them: the wire on the
+        // inside of a cut solid shows through a translucent cap, and a layer's wire behind
+        // another's transparent surface is seen through that surface, not drawn over it.
+        drawLayerOverlays(plans, false);
         // After every fill, because the cap is depth-tested against the whole scene.
         for (const RenderFramePlan &plan : plans) {
             if (plan.hasFillPass())
@@ -822,14 +837,8 @@ void RenderWidget::render(QRhiCommandBuffer *cb)
             if (plan.hasFillPass())
                 renderSceneFillPass(cb, plan, true);
         }
-        for (const RenderFramePlan &plan : plans)
-            renderSceneBufferItems(cb, plan, plan.wireItems);
-        for (const RenderFramePlan &plan : plans)
-            renderSceneBufferItems(cb, plan, plan.edgeItems);
-        for (const RenderFramePlan &plan : plans)
-            renderSceneBufferItems(cb, plan, plan.boundingBoxItems);
-        for (const RenderFramePlan &plan : plans)
-            renderScenePointItems(cb, plan);
+        // Over their own transparent surface, which would otherwise tint them.
+        drawLayerOverlays(plans, true);
     };
     const auto drawProjectedAndDecorators = [&](const std::vector<RenderFramePlan> &plans) {
         for (const RenderFramePlan &plan : plans) {

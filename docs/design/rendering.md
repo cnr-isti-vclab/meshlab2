@@ -325,7 +325,7 @@ MoltenVK and the other backends let it pass. The validation layer reports it as
 `VUID-vkCmdDraw-None-07832`; see [Diagnosing Another Machine](#diagnosing-another-machine)
 for running with it.
 
-Main pass draw order: scene background · opaque fill · solid cut · transparent fill · wire · edges · bbox · points · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (`RasterImage` mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.
+Main pass draw order: scene background · opaque fill · wire, edges, bbox, points of the layers with an opaque fill · solid cut · transparent fill · wire, edges, bbox, points of the layers with a transparent fill · reference grid · raster camera frustums · decorators · depth-cued tool guides · raster image (`RasterImage` mode only: an overlay with no depth test, faded by the raster opacity) · trackball gizmo · current-mesh outline/debug composite · selection overlay · tool loupes · 2D informational/tool overlays.
 
 ## `Scene3D` Pass Details
 

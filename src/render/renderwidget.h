@@ -698,14 +698,18 @@ struct SceneRasterProjectedDrawItem {
         QRhiShaderResourceBindings *srb,
         bool points = false,
         bool writeNormals = false);
+    // Only the items of layers whose fill is (or is not) transparent: those are drawn after
+    // the transparent fills, the others before the solid cut, see the main pass draw order.
     void renderSceneBufferItems(
         QRhiCommandBuffer *cb,
         const RenderFramePlan &plan,
-        const std::vector<SceneBufferDrawItem> &items);
+        const std::vector<SceneBufferDrawItem> &items,
+        bool transparentFill);
     // The points of a layer, which radiance scaling reads like its surface.
     void renderScenePointItems(
         QRhiCommandBuffer *cb,
-        const RenderFramePlan &plan);
+        const RenderFramePlan &plan,
+        bool transparentFill);
     void renderSceneDecoratorItems(
         QRhiCommandBuffer *cb,
         const RenderFramePlan &plan);

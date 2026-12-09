@@ -47,25 +47,30 @@ void RenderWidget::drawSceneBufferItem(
 void RenderWidget::renderSceneBufferItems(
     QRhiCommandBuffer *cb,
     const RenderFramePlan &plan,
-    const std::vector<SceneBufferDrawItem> &items)
+    const std::vector<SceneBufferDrawItem> &items,
+    bool transparentFill)
 {
     if (items.empty())
         return;
 
     cb->setViewport(plan.rhiViewport());
     for (const SceneBufferDrawItem &item : items)
-        drawSceneBufferItem(cb, plan, item, item.pipeline, item.meshSettings, m_srb.get());
+        if (fillIsTransparent(item.meshSettings) == transparentFill)
+            drawSceneBufferItem(cb, plan, item, item.pipeline, item.meshSettings, m_srb.get());
 }
 
 void RenderWidget::renderScenePointItems(
     QRhiCommandBuffer *cb,
-    const RenderFramePlan &plan)
+    const RenderFramePlan &plan,
+    bool transparentFill)
 {
     if (plan.pointItems.empty())
         return;
 
     cb->setViewport(plan.rhiViewport());
     for (const SceneBufferDrawItem &item : plan.pointItems) {
+        if (fillIsTransparent(item.meshSettings) != transparentFill)
+            continue;
         PerMeshRenderSettings settings = item.meshSettings;
         QRhiShaderResourceBindings *srb = m_srb.get();
         // With radiance scaling on the shader reads the gradient buffer where the fill shaders

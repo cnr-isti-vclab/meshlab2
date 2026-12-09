@@ -205,6 +205,29 @@ print("  cut centre with the default, half-transparent cap: %.0f" % centre_defau
 check("the default cap lets the inside show through",
       centre_open + 20 < centre_default < centre_solid - 20)
 
+# And the wire on the inside with it: the wire is drawn before the cap, which blends over it,
+# so it is not hidden by the cap's depth. Pure green, which neither surface nor cap is.
+def wired_shot(**rs):
+    modes = [{"mesh_id": str(ms.mesh_id(0)),
+              "settings": {"show_wire": True, "wire_backface_culling": False,
+                           "wire_color": [0, 255, 0, 255]}}]
+    state = {"render_settings": dict(BARE, **rs), "mesh_render_modes": modes}
+    return bytes(ms.render_snapshot(json.dumps(state), W, H))
+
+def greenish_in_centre(buf):
+    n = 0
+    for y in range(H // 2 - 20, H // 2 + 20):
+        for x in range(W // 2 - 20, W // 2 + 20):
+            r, g, b = pixel(buf, x, y)
+            n += g > r + 30 and g > b + 30
+    return n
+wire_open = greenish_in_centre(wired_shot(**facing))
+wire_capped = greenish_in_centre(wired_shot(**dict(facing, clip_plane_solid_cut=True)))
+print("  inside wire pixels at the cut centre: %d open, %d through the default cap"
+      % (wire_open, wire_capped))
+check("the inside wire shows through a translucent cap",
+      wire_open > 50 and wire_capped > wire_open // 2)
+
 # A plane that misses the sphere cuts nothing, so nothing may be capped either.
 missing = clip(clip_plane_axis=AXIS["z"], clip_plane_offset=-0.9)
 check("no cut, no cap",
