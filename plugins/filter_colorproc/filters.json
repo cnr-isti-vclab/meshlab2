@@ -663,7 +663,7 @@
           "help": "The largest radius reported: faces that nothing limits within it get this value. A smaller cap leaves only the concavities narrower than it with their own value, and makes Global mode faster.",
           "group": "main",
           "type": "absperc",
-          "default": "@bboxDiag",
+          "default": "@bboxDiagTenth",
           "min": "@bboxDiag00001",
           "max": "@bboxDiag"
         }
