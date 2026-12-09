@@ -608,6 +608,7 @@ private slots:
     void removeTexturesKeepsTheUvsUnlessAsked();
     void removeTexturesCanTakeOne();
     void faceQualityFiltersAreSplit();
+    void sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere();
     void quasiConformalAndUvScalingTellShapeFromDensity();
     void texelDensityCountsTexelsPerUnit();
     void measureReportsFaceDefectsOrientationAndBoundaryLength();
@@ -12489,6 +12490,64 @@ void FilterTests::removeTexturesCanTakeOne()
         QCOMPARE(doc.mesh(index).materialSet.entries.front().baseColorTexture.assetIndex, 0);
         QCOMPARE(faceTexture(doc, index, 0), 0);
         QCOMPARE(faceTexture(doc, index, 1), 0);
+    }
+}
+
+// Sphere accessibility on a unit sphere. Seen from inside (faces flipped, normals inward) the
+// largest sphere that touches a face without crossing the surface is the sphere itself, so every
+// face gets about 1: a little less, since the barycenters lie inside the true sphere. Seen from
+// outside nothing limits a face, and every face gets the cap, the bounding-box diagonal. Local
+// looks at fewer barycenters than Global, so it is never below it.
+void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
+{
+    const auto run = [](bool inward, const QString &mode, std::vector<float> &values, QString &name, float &diag) {
+        Document doc;
+        VCGMesh sphere;
+        vcg::tri::Sphere(sphere, 3);
+        if (inward)
+            for (VCGFace &face : sphere.face)
+                std::swap(face.V(1), face.V(2));
+        const int index = doc.addMesh(sphere, QStringLiteral("Unit sphere"));
+        doc.setCurrentMeshIndex(index);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("mode"), mode);
+        const MeshFilterRunResult result =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("compute_sphere_accessibility")), params);
+        if (!result.success)
+            return false;
+        const Document::MeshEntry &entry = doc.mesh(index);
+        values.clear();
+        for (const VCGFace &face : entry.mesh.face)
+            values.push_back(face.cQ());
+        name = MeshScalars::currentName(entry, MeshScalars::Element::Face);
+        diag = entry.mesh.bbox.Diag();
+        return true;
+    };
+
+    std::vector<float> global, local;
+    QString name;
+    float diag = 0.0f;
+
+    QVERIFY(run(true, QStringLiteral("global"), global, name, diag));
+    QCOMPARE(name, QStringLiteral("sphere_accessibility"));
+    const auto [globalMin, globalMax] = std::minmax_element(global.begin(), global.end());
+    QVERIFY2(*globalMin > 0.85f && *globalMax <= 1.0f,
+             qPrintable(QStringLiteral("inward global radius in [%1, %2], expected about 1")
+                            .arg(*globalMin).arg(*globalMax)));
+
+    QVERIFY(run(true, QStringLiteral("local"), local, name, diag));
+    QCOMPARE(name, QStringLiteral("local_sphere_accessibility"));
+    QCOMPARE(local.size(), global.size());
+    for (size_t i = 0; i < local.size(); ++i)
+        QVERIFY2(local[i] >= global[i],
+                 qPrintable(QStringLiteral("face %1: local %2 below global %3").arg(i).arg(local[i]).arg(global[i])));
+
+    for (const QString &mode : { QStringLiteral("global"), QStringLiteral("local") }) {
+        QVERIFY(run(false, mode, global, name, diag));
+        for (size_t i = 0; i < global.size(); ++i)
+            QVERIFY2(global[i] == diag,
+                     qPrintable(QStringLiteral("%1, outward face %2: %3, expected the diagonal %4")
+                                    .arg(mode).arg(i).arg(global[i]).arg(diag)));
     }
 }
 

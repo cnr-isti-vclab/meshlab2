@@ -592,6 +592,61 @@
       }
     },
     {
+      "id": "compute_sphere_accessibility",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute Sphere Accessibility",
+      "pythonName": "compute_sphere_accessibility",
+      "shortDescription": "Computes for every face the radius of the largest sphere that touches it from outside without entering the surface.",
+      "longDescriptionMarkdown": "For every face, finds the radius of the largest sphere tangent to the face at its barycenter, on the side its normal points to, that contains no other face barycenter. Small values mark narrow concavities, crevices and the bottom of engraved detail; faces that nothing limits, such as those on convex or open regions, get the diagonal of the bounding box. The value is a length in the layer's coordinates and is stored in **face scalar**; the view switches to show it.\n\nThe radius of the sphere tangent at a face barycenter $x$ with normal $n$ and passing through another barycenter $p$ is $$r = \\frac{\\lVert p - x \\rVert^2}{2\\, n \\cdot (p - x)},$$ and the result is the smallest such radius over the barycenters on the normal side.\n\n- **Local** looks only at the faces within 6 rings of each face. It is fast, but misses surfaces that face each other from farther away, so it is never below the global value.\n- **Global** looks at every face of the layer through a kd-tree, starting from the local value. It is exact, and on a 168k-face scan it takes a few seconds.\n\nThe result depends on the face orientation: on a mesh whose normals point inward, the inside of the object is measured.",
+      "tags": [
+        "quality",
+        "face",
+        "accessibility",
+        "concavity",
+        "cavity"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": ["FF", "FMark", "FNorm", "BBox"],
+      "parameters": [
+        {
+          "id": "mode",
+          "label": "Mode",
+          "help": "Which face barycenters can limit each face's sphere: those nearby, or all of them.",
+          "group": "main",
+          "type": "enum",
+          "default": "global",
+          "enumOptions": [
+            {
+              "id": "local",
+              "label": "Local (6 rings)",
+              "help": "Only the faces within 6 rings: fast, but it can overestimate the radius."
+            },
+            {
+              "id": "global",
+              "label": "Global",
+              "help": "Every face of the layer: exact, and slower."
+            }
+          ]
+        }
+      ],
+      "outputModifies": [
+        "FQ"
+      ],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "mode",
+          "names": {
+            "local": "local_sphere_accessibility",
+            "global": "sphere_accessibility"
+          }
+        }
+      }
+    },
+    {
       "id": "compute_uv_distortion",
       "categories": ["Attribute/Scalar"],
       "name": "Compute UV Distortion",

@@ -17,6 +17,7 @@
 #include <vcg/complex/algorithms/parametrization/tangent_field_operators.h>
 #include <vcg/complex/algorithms/polygon_support.h>
 #include <vcg/complex/algorithms/smooth.h>
+#include <vcg/complex/algorithms/sphere_accessibility.h>
 #include <vcg/complex/algorithms/stat.h>
 #include <vcg/complex/algorithms/update/color.h>
 #include <vcg/complex/algorithms/update/curvature.h>
@@ -61,6 +62,7 @@ constexpr QLatin1StringView kFilterMapFQuality("colorize_faces_by_scalar");
 constexpr QLatin1StringView kFilterMapEQuality("colorize_edges_by_scalar");
 constexpr QLatin1StringView kFilterDiscreteCurvature("compute_curvature_discrete");
 constexpr QLatin1StringView kFilterGeometricQuality("compute_face_scalar_from_geometry");
+constexpr QLatin1StringView kFilterSphereAccessibility("compute_sphere_accessibility");
 constexpr QLatin1StringView kFilterTextureDistortion("compute_uv_distortion");
 constexpr QLatin1StringView kFilterVertexSmooth("smooth_vertex_color");
 constexpr QLatin1StringView kFilterFaceSmooth("smooth_face_color");
@@ -935,6 +937,25 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
             }
         }
         return qualitySuccess(meshIndex, MeshFilterVisualizationAttribute::FaceQuality, info);
+    }
+
+    if (filterId == QString::fromLatin1(kFilterSphereAccessibility)) {
+        // FF adjacency, the face mark, unit face normals and the bounding box come from the
+        // descriptor's inputPrepare; the result is a length, written to face quality.
+        using SphereAccessibility = vcg::tri::SphereAccessibility<VCGMesh>;
+        const bool global =
+            params.getEnum(QStringLiteral("mode"), QStringLiteral("global")) == QStringLiteral("global");
+        ensureFaceQuality(entry);
+        if (global) {
+            if (!SphereAccessibility::ComputeGlobal(mesh, cb))
+                return fail(QObject::tr("Operation canceled."));
+        } else {
+            SphereAccessibility::ComputeLocal(mesh);
+        }
+        doc.markMeshScalarChanged(
+            meshIndex,
+            QObject::tr("Computed sphere accessibility on '%1'").arg(meshLabel(entry, meshIndex)));
+        return qualitySuccess(meshIndex, MeshFilterVisualizationAttribute::FaceQuality);
     }
 
     if (filterId == QString::fromLatin1(kFilterRandomConnected)) {
