@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 454 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 455 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -2189,6 +2189,41 @@ Compare with *Measure Hausdorff Distance*, which reports a single worst-case num
 
 ---
 
+(filter-compute-sphere-accessibility)=
+
+## Compute Sphere Accessibility
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Computes for every face the radius of the largest sphere that touches it from outside without entering the surface.
+
+```{py:function} ms.compute_sphere_accessibility(**params)
+:module: _meshlab
+
+For every face, finds the radius of the largest sphere tangent to the face at its barycenter, on the side its normal points to, that contains no other face barycenter. Small values mark narrow concavities, crevices and the bottom of engraved detail; faces that nothing limits within **Maximum Radius**, such as those on convex or open regions, get that radius. The value is a length in the layer's coordinates and is stored in **face scalar**; the view switches to show it.
+
+The radius of the sphere tangent at a face barycenter $x$ with normal $n$ and passing through another barycenter $p$ is $$r = \frac{\|p - x\|^2}{2\, n \cdot (p - x)},$$ and the result is the smallest such radius over the barycenters on the normal side.
+
+- **Local** looks only at the faces within **Ring** face rings of each face. It is fast, but misses surfaces that face each other from farther away, so it is never below the global value; more rings bring it closer, at a cost that grows with the faces in the rings.
+- **Global** looks at every face of the layer through a kd-tree, starting from the local value. It is exact, and on a 168k-face scan it takes a few seconds.
+
+The result depends on the face orientation: on a mesh whose normals point inward, the inside of the object is measured.
+
+**References:**
+
+- Gavin Miller. **Efficient Algorithms for Local and Global Accessibility Shading**. *Proceedings of the 21st Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '94)* (1994). [DOI](https://doi.org/10.1145/192161.192244)
+
+**Parameters:**
+
+- **mode** (*enum*, default: `global`) — Which face barycenters can limit each face's sphere: those nearby, or all of them.
+- **ring** (*int*, default: `6`) — How far Local mode looks, in rings of adjacent faces around each face. More rings catch surfaces farther away and cost more time.
+- **maxRadius** (*absperc*, default: `@bboxDiagTenth`) — The largest radius reported: faces that nothing limits within it get this value. A smaller cap leaves only the concavities narrower than it with their own value, and makes Global mode faster.
+```
+
+---
+
 (filter-compute-uv-distortion)=
 
 ## Compute UV Distortion
@@ -4333,7 +4368,7 @@ Surface reconstruction algorithm using volumetric distance fields and Marching C
 
 **Parameters:**
 
-- **voxSize** (*double*, default: `0.01`) — The side length of each voxel. A percentage of the bounding box diagonal.
+- **voxSize** (*absperc*, default: `@bboxDiag01`) — The side length of each voxel, as a length or as a percentage of the bounding box diagonal (1% by default). Halving it makes the grid eight times larger.
 - **subdiv** (*int*, default: `1`) — The level of recursive splitting (1 = no split, 3 = 3×3×3 subdivision producing 27 sub-meshes).
 - **geodesic** (*double*, default: `2.0`) — Weight each range map by geodesic distance from borders for smooth blending of overlaps.
 - **smoothNum** (*int*, default: `1`) — Number of volume Laplacian smoothing steps to clean out noisy borders.
@@ -9159,6 +9194,8 @@ Runs the original `MxEdgeQSlim` edge-contraction implementation from Michael Gar
 
 QSlim's placement and weighting policies, boundary constraint weight, compactness threshold, and meshing penalty are exposed using their original meanings. The result is created as a new geometry-only layer and preserves the input layer transform. Vertex and face attributes, materials, textures, selections, and polygonal edge markings are not transferred. The original core has no cancellation or fine-grained progress API, so only phase-level progress is available.
 
+QSlim contracts edges without checking the topology around them, so the result can contain non-manifold edges and duplicate faces even when the input is a clean closed manifold. If the result must stay manifold, use Simplify by Quadric Edge Collapse (vcglib) with *Preserve Topology*, or repair afterwards with Remove Duplicate Faces and Repair Non-Manifold Edges.
+
 **Upstream:** [QSlim 2.1 (original MixKit implementation)](https://github.com/alecjacobson/qslim)
 
 **License:** LGPL-2.0-or-later with MixKit static-linking exception
@@ -9204,7 +9241,7 @@ This filter uses VCGLib and remains distinct from the separately available **Ori
 
 - **TargetFaceNum** (*int*, default: `@selOrFaceCountHalf`) — Desired final number of faces.
 - **TargetPerc** (*double*, default: `0.0`) — Desired final size as percentage of initial size.
-- **QualityThr** (*double*, default: `0.3`) — Quality threshold for penalizing bad shaped faces.
+- **QualityThr** (*double*, default: `0.3`) — Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.
 - **PreserveBoundary** (*bool*, default: `False`) — Try to preserve mesh boundaries.
 - **BoundaryWeight** (*double*, default: `1.0`) — Boundary importance during simplification.
 - **PreserveNormal** (*bool*, default: `False`) — Try to avoid face flipping effects.
@@ -9241,7 +9278,7 @@ Simplifies a textured mesh with VCGLib's attribute-aware quadric edge-collapse i
 
 - **TargetFaceNum** (*int*, default: `@selOrFaceCountHalf`) — Desired final number of faces.
 - **TargetPerc** (*double*, default: `0.0`) — Desired final size as percentage of initial size.
-- **QualityThr** (*double*, default: `0.3`) — Quality threshold for penalizing bad shaped faces.
+- **QualityThr** (*double*, default: `0.3`) — Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.
 - **Extratcoordw** (*double*, default: `1.0`) — Additional weight for extra texture coordinates.
 - **PreserveBoundary** (*bool*, default: `False`) — Try to preserve mesh boundaries.
 - **BoundaryWeight** (*double*, default: `1.0`) — Boundary importance during simplification.

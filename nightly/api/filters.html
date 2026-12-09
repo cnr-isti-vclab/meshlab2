@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 454 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 455 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -1971,6 +1971,35 @@ The saturation is done in a conservative way (quality is always decreased and ne
 
 <hr class="docutils" />
 </section>
+<section id="filter-compute-sphere-accessibility">
+<span id="compute-sphere-accessibility"></span><h2>Compute Sphere Accessibility<a class="headerlink" href="#filter-compute-sphere-accessibility" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.colorproc</p>
+<p>Computes for every face the radius of the largest sphere that touches it from outside without entering the surface.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.compute_sphere_accessibility">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_sphere_accessibility</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_sphere_accessibility" title="Link to this definition">¶</a></dt>
+<dd><p>For every face, finds the radius of the largest sphere tangent to the face at its barycenter, on the side its normal points to, that contains no other face barycenter. Small values mark narrow concavities, crevices and the bottom of engraved detail; faces that nothing limits within <strong>Maximum Radius</strong>, such as those on convex or open regions, get that radius. The value is a length in the layer’s coordinates and is stored in <strong>face scalar</strong>; the view switches to show it.</p>
+<p>The radius of the sphere tangent at a face barycenter <span class="math notranslate nohighlight">\(x\)</span> with normal <span class="math notranslate nohighlight">\(n\)</span> and passing through another barycenter <span class="math notranslate nohighlight">\(p\)</span> is $<span class="math notranslate nohighlight">\(r = \frac{\|p - x\|^2}{2\, n \cdot (p - x)},\)</span>$ and the result is the smallest such radius over the barycenters on the normal side.</p>
+<ul class="simple">
+<li><p><strong>Local</strong> looks only at the faces within <strong>Ring</strong> face rings of each face. It is fast, but misses surfaces that face each other from farther away, so it is never below the global value; more rings bring it closer, at a cost that grows with the faces in the rings.</p></li>
+<li><p><strong>Global</strong> looks at every face of the layer through a kd-tree, starting from the local value. It is exact, and on a 168k-face scan it takes a few seconds.</p></li>
+</ul>
+<p>The result depends on the face orientation: on a mesh whose normals point inward, the inside of the object is measured.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Gavin Miller. <strong>Efficient Algorithms for Local and Global Accessibility Shading</strong>. <em>Proceedings of the 21st Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH ‘94)</em> (1994). <a class="reference external" href="https://doi.org/10.1145/192161.192244">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>mode</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">global</span></code>) — Which face barycenters can limit each face’s sphere: those nearby, or all of them.</p></li>
+<li><p><strong>ring</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">6</span></code>) — How far Local mode looks, in rings of adjacent faces around each face. More rings catch surfaces farther away and cost more time.</p></li>
+<li><p><strong>maxRadius</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagTenth</span></code>) — The largest radius reported: faces that nothing limits within it get this value. A smaller cap leaves only the concavities narrower than it with their own value, and makes Global mode faster.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-compute-uv-distortion">
 <span id="compute-uv-distortion"></span><h2>Compute UV Distortion<a class="headerlink" href="#filter-compute-uv-distortion" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
@@ -3683,7 +3712,7 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 <dd><p>Surface reconstruction algorithm using volumetric distance fields and Marching Cubes. All visible meshes/point clouds are used to build the volumetric field. Supports sub-volume splitting for very high resolution reconstructions, geodesic weighting for smooth blending of overlapping range maps, hole filling via volume dilation, and optional vertex splatting.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
-<li><p><strong>voxSize</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.01</span></code>) — The side length of each voxel. A percentage of the bounding box diagonal.</p></li>
+<li><p><strong>voxSize</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag01</span></code>) — The side length of each voxel, as a length or as a percentage of the bounding box diagonal (1% by default). Halving it makes the grid eight times larger.</p></li>
 <li><p><strong>subdiv</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — The level of recursive splitting (1 = no split, 3 = 3×3×3 subdivision producing 27 sub-meshes).</p></li>
 <li><p><strong>geodesic</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">2.0</span></code>) — Weight each range map by geodesic distance from borders for smooth blending of overlaps.</p></li>
 <li><p><strong>smoothNum</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Number of volume Laplacian smoothing steps to clean out noisy borders.</p></li>
@@ -7507,6 +7536,7 @@ The resampling is done by building a uniform volumetric representation where eac
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">simplify_by_quadric_edge_collapse_qslim</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.simplify_by_quadric_edge_collapse_qslim" title="Link to this definition">¶</a></dt>
 <dd><p>Runs the original <code class="docutils literal notranslate"><span class="pre">MxEdgeQSlim</span></code> edge-contraction implementation from Michael Garland’s MixKit, preserved through the pinned <a class="reference external" href="https://github.com/alecjacobson/qslim">QSlim 2.1 repository</a>. This is a separate implementation from MeshLab’s VCGLib quadric decimator, allowing results and historical behavior to be compared directly.</p>
 <p>QSlim’s placement and weighting policies, boundary constraint weight, compactness threshold, and meshing penalty are exposed using their original meanings. The result is created as a new geometry-only layer and preserves the input layer transform. Vertex and face attributes, materials, textures, selections, and polygonal edge markings are not transferred. The original core has no cancellation or fine-grained progress API, so only phase-level progress is available.</p>
+<p>QSlim contracts edges without checking the topology around them, so the result can contain non-manifold edges and duplicate faces even when the input is a clean closed manifold. If the result must stay manifold, use Simplify by Quadric Edge Collapse (vcglib) with <em>Preserve Topology</em>, or repair afterwards with Remove Duplicate Faces and Repair Non-Manifold Edges.</p>
 <p><strong>Upstream:</strong> <a class="reference external" href="https://github.com/alecjacobson/qslim">QSlim 2.1 (original MixKit implementation)</a></p>
 <p><strong>License:</strong> LGPL-2.0-or-later with MixKit static-linking exception</p>
 <p><strong>References:</strong></p>
@@ -7544,7 +7574,7 @@ The resampling is done by building a uniform volumetric representation where eac
 <ul class="simple">
 <li><p><strong>TargetFaceNum</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;selOrFaceCountHalf</span></code>) — Desired final number of faces.</p></li>
 <li><p><strong>TargetPerc</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Desired final size as percentage of initial size.</p></li>
-<li><p><strong>QualityThr</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.3</span></code>) — Quality threshold for penalizing bad shaped faces.</p></li>
+<li><p><strong>QualityThr</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.3</span></code>) — Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.</p></li>
 <li><p><strong>PreserveBoundary</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Try to preserve mesh boundaries.</p></li>
 <li><p><strong>BoundaryWeight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Boundary importance during simplification.</p></li>
 <li><p><strong>PreserveNormal</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Try to avoid face flipping effects.</p></li>
@@ -7576,7 +7606,7 @@ The resampling is done by building a uniform volumetric representation where eac
 <ul class="simple">
 <li><p><strong>TargetFaceNum</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;selOrFaceCountHalf</span></code>) — Desired final number of faces.</p></li>
 <li><p><strong>TargetPerc</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Desired final size as percentage of initial size.</p></li>
-<li><p><strong>QualityThr</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.3</span></code>) — Quality threshold for penalizing bad shaped faces.</p></li>
+<li><p><strong>QualityThr</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.3</span></code>) — Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.</p></li>
 <li><p><strong>Extratcoordw</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Additional weight for extra texture coordinates.</p></li>
 <li><p><strong>PreserveBoundary</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Try to preserve mesh boundaries.</p></li>
 <li><p><strong>BoundaryWeight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Boundary importance during simplification.</p></li>
@@ -11057,6 +11087,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-compute-signed-distance-to-mesh-trueform">Compute Signed Distance to Mesh (TrueForm)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.compute_signed_distance_to_mesh_trueform"><code class="docutils literal notranslate"><span class="pre">ms.compute_signed_distance_to_mesh_trueform()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-compute-sphere-accessibility">Compute Sphere Accessibility</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.compute_sphere_accessibility"><code class="docutils literal notranslate"><span class="pre">ms.compute_sphere_accessibility()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-compute-uv-distortion">Compute UV Distortion</a><ul>

@@ -552,7 +552,7 @@
         {
           "id": "QualityThr",
           "label": "Quality threshold",
-          "help": "Quality threshold for penalizing bad shaped faces.",
+          "help": "Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.",
           "group": "advanced",
           "type": "double",
           "default": 0.3,
@@ -694,7 +694,7 @@
         {
           "id": "QualityThr",
           "label": "Quality threshold",
-          "help": "Quality threshold for penalizing bad shaped faces.",
+          "help": "Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.",
           "group": "main",
           "type": "double",
           "default": 0.3,

@@ -455,7 +455,8 @@ served for up to a day — the alternative costs the client a second request to 
 itself. Past that, 503, and the client falls back on its own.</p></li>
 </ul>
 <p>Deploying is an upload: <code class="docutils literal notranslate"><span class="pre">latest.php</span></code>, <code class="docutils literal notranslate"><span class="pre">census.php</span></code> and <code class="docutils literal notranslate"><span class="pre">.htaccess</span></code> into <code class="docutils literal notranslate"><span class="pre">update/</span></code> under
-the space’s document root, <code class="docutils literal notranslate"><span class="pre">data/.htaccess</span></code> into a writable <code class="docutils literal notranslate"><span class="pre">update/data/</span></code> beside them.</p>
+the space’s document root, <code class="docutils literal notranslate"><span class="pre">data/.htaccess</span></code> and the generated <code class="docutils literal notranslate"><span class="pre">country.bin</span></code> (see
+<a class="reference internal" href="#country"><span class="xref myst">Country</span></a>) into a writable <code class="docutils literal notranslate"><span class="pre">update/data/</span></code> beside them.</p>
 <p>The website is the rest of that document root, deployed from the
 <a class="reference external" href="https://github.com/cnr-isti-vclab/mlweb"><code class="docutils literal notranslate"><span class="pre">mlweb</span></code></a> repository by its own workflow, which
 uploads and never deletes, and excludes <code class="docutils literal notranslate"><span class="pre">update/</span></code> — so the census inside it is out of
@@ -521,12 +522,37 @@ the requests the count depends on; it sends <code class="docutils literal notran
 hand out a per-client <code class="docutils literal notranslate"><span class="pre">ETag</span></code>, which would be a supercookie — any <code class="docutils literal notranslate"><span class="pre">ETag</span></code> must be
 content-derived and identical for every caller.</p>
 </section>
+<section id="country">
+<h4>Country<a class="headerlink" href="#country" title="Link to this heading">¶</a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">latest.php</span></code> looks the request’s address up in <code class="docutils literal notranslate"><span class="pre">data/country.bin</span></code> and increments
+<code class="docutils literal notranslate"><span class="pre">countries(month,</span> <span class="pre">country,</span> <span class="pre">n)</span></code> — its own table, as <code class="docutils literal notranslate"><span class="pre">usage_statistics.md</span></code> 3.6 requires,
+with no column shared with <code class="docutils literal notranslate"><span class="pre">census</span></code> and so nothing to join on. The address is used for
+that lookup in memory and never written. Over HTTPS it is not <code class="docutils literal notranslate"><span class="pre">REMOTE_ADDR</span></code>, which is the
+front server’s loopback (<code class="docutils literal notranslate"><span class="pre">127.0.0.2</span></code>): that server appends the client’s address as the
+last entry of <code class="docutils literal notranslate"><span class="pre">X-Forwarded-For</span></code>, and only that entry is trusted — measured with a probe,
+since everything before it is the client’s own to write. Two choices keep the table
+harmless:</p>
+<ul class="simple">
+<li><p><strong>By month, not by day.</strong> A daily country count could be lined up against the daily
+census at low volumes — the one Linux install of a day, and the one country that gained
+a count that day. Monthly totals answer the translation question just as well.</p></li>
+<li><p><strong>Crossed with nothing.</strong> Not version, not platform: 3.6’s marginal distribution, and
+no more. Like the census, the count is install-days, not installs.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">country.bin</span></code> is built from DB-IP’s <em>IP to Country Lite</em> (CC BY 4.0 — the privacy notice
+and any published figure credit “IP geolocation by DB-IP”), which needs no account,
+unlike MaxMind’s GeoLite2. Refreshing it is manual, and cheap to forget — a table a few
+months old is still almost entirely right:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>curl<span class="w"> </span>-fO<span class="w"> </span>https://download.db-ip.com/free/dbip-country-lite-<span class="k">$(</span>date<span class="w"> </span>+%Y-%m<span class="k">)</span>.csv.gz
+server/update/country_table.py<span class="w"> </span>dbip-country-lite-<span class="k">$(</span>date<span class="w"> </span>+%Y-%m<span class="k">)</span>.csv.gz<span class="w"> </span>country.bin
+<span class="c1"># upload country.bin into update/data/</span>
+</pre></div>
+</div>
+<p>Without the file every request counts as <code class="docutils literal notranslate"><span class="pre">--</span></code> and nothing else changes; a request whose
+address has no country (private, reserved, unassigned) counts as <code class="docutils literal notranslate"><span class="pre">--</span></code> too.</p>
+</section>
 <section id="what-this-hosting-does-not-give-us">
 <h4>What this hosting does not give us<a class="headerlink" href="#what-this-hosting-does-not-give-us" title="Link to this heading">¶</a></h4>
-<p><strong>Country.</strong> <code class="docutils literal notranslate"><span class="pre">usage_statistics.md</span></code> 3.6 gets it free from a CDN edge; shared PHP has no
-geolocation, so it would need a MaxMind GeoLite2 database and a monthly refresh. Deferred
-rather than designed out — the schema has no country column, and adding one later changes
-nothing already written.</p>
 <p><strong>Access logs are the host’s.</strong> Apache records the client address for every request, on
 Seeweb’s retention, not ours. 3.7’s promise is about what <em>we</em> store, and remains true;
 the privacy notice has to say the hosting provider keeps transient logs like any web
@@ -708,6 +734,7 @@ Qt and the vcpkg tree inside cibuildwheel’s container.</p></li>
 <li><a class="reference internal" href="#what-the-request-carries-and-what-it-must-never-carry">What the request carries, and what it must never carry</a></li>
 <li><a class="reference internal" href="#serving-the-primary">Serving the primary</a><ul>
 <li><a class="reference internal" href="#reading-the-census">Reading the census</a></li>
+<li><a class="reference internal" href="#country">Country</a></li>
 <li><a class="reference internal" href="#what-this-hosting-does-not-give-us">What this hosting does not give us</a></li>
 <li><a class="reference internal" href="#if-this-hosting-ever-has-to-be-left">If this hosting ever has to be left</a></li>
 </ul>

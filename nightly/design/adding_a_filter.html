@@ -508,7 +508,11 @@ for inline formulas or <code class="docutils literal notranslate"><span class="p
 </div>
 <p>Because this is JSON, every LaTeX backslash must be escaped as <code class="docutils literal notranslate"><span class="pre">\\</span></code>. Keep
 formulas to standard LaTeX math commands supported by both JKQTMathText and
-MathJax; links and ordinary formatting should remain Markdown rather than HTML.</p>
+MathJax; links and ordinary formatting should remain Markdown rather than HTML.
+<code class="docutils literal notranslate"><span class="pre">test_filter_descriptors.cpp</span></code> parses every formula of the long description with the help’s
+own parser (<code class="docutils literal notranslate"><span class="pre">MathMarkdownRenderer::unrenderableFormulas</span></code>), because one it rejects is shown
+as raw LaTeX and nothing else notices. Standard is not enough: JKQTMathText has no
+<code class="docutils literal notranslate"><span class="pre">\lVert</span></code>/<code class="docutils literal notranslate"><span class="pre">\rVert</span></code>, so write a norm as <code class="docutils literal notranslate"><span class="pre">\|x\|</span></code>. Parameter help is plain text, not drawn as math.</p>
 <p><strong><code class="docutils literal notranslate"><span class="pre">\n</span></code> is not one of those backslashes.</strong> It is JSON’s own escape for a newline, and
 doubling it writes the two characters <code class="docutils literal notranslate"><span class="pre">\n</span></code> into the text, which the help box then shows
 to the reader:</p>

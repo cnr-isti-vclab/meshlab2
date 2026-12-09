@@ -1083,11 +1083,11 @@ consequence for §3.7 and §3.8 is the good one: every processor is in the EU, t
 no international transfer to explain, and the privacy notice need only say that the
 hosting provider keeps transient access logs as any web server does. The address is
 ours, so this is reversible with a DNS change.</p></li>
-<li><p><strong>Country is deferred.</strong> §3.6 assumed a CDN edge deriving it from the transient IP
-for nothing. Shared PHP has no geolocation, so it needs a MaxMind GeoLite2 database
-and a monthly refresh. Nothing already written changes when it arrives: the census
-table has no country column, and §3.6’s rule — its own table, no join key — is what
-that column must never be.</p></li>
+<li><p><strong>Country is counted, per §3.6.</strong> §3.6 assumed a CDN edge deriving it from the
+transient IP for nothing; on shared PHP it comes from DB-IP’s free country table,
+looked up in memory and refreshed by hand. It has its own table, <code class="docutils literal notranslate"><span class="pre">countries(month,</span> <span class="pre">country,</span> <span class="pre">n)</span></code>, with no join key and crossed with nothing — by month rather than by day,
+so it cannot be lined up against the daily census at low volumes.
+<code class="docutils literal notranslate"><span class="pre">release_process.md</span></code> has the mechanics.</p></li>
 <li><p><strong>Whether country may ever be crossed with behaviour.</strong> Assumed no: the marginal
 distribution in §3.6 is free, but a join needs country inside the envelope, which
 costs ~3 bits even with an 8-region bucket and re-opens the k-anonymity question.</p></li>

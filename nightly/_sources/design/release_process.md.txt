@@ -186,7 +186,8 @@ Three properties the code is built around, each worth keeping through any edit:
   itself. Past that, 503, and the client falls back on its own.
 
 Deploying is an upload: `latest.php`, `census.php` and `.htaccess` into `update/` under
-the space's document root, `data/.htaccess` into a writable `update/data/` beside them.
+the space's document root, `data/.htaccess` and the generated `country.bin` (see
+[Country](#country)) into a writable `update/data/` beside them.
 
 The website is the rest of that document root, deployed from the
 [`mlweb`](https://github.com/cnr-isti-vclab/mlweb) repository by its own workflow, which
@@ -260,12 +261,38 @@ the requests the count depends on; it sends `Cache-Control: no-store`. And it mu
 hand out a per-client `ETag`, which would be a supercookie — any `ETag` must be
 content-derived and identical for every caller.
 
-#### What this hosting does not give us
+#### Country
 
-**Country.** `usage_statistics.md` 3.6 gets it free from a CDN edge; shared PHP has no
-geolocation, so it would need a MaxMind GeoLite2 database and a monthly refresh. Deferred
-rather than designed out — the schema has no country column, and adding one later changes
-nothing already written.
+`latest.php` looks the request's address up in `data/country.bin` and increments
+`countries(month, country, n)` — its own table, as `usage_statistics.md` 3.6 requires,
+with no column shared with `census` and so nothing to join on. The address is used for
+that lookup in memory and never written. Over HTTPS it is not `REMOTE_ADDR`, which is the
+front server's loopback (`127.0.0.2`): that server appends the client's address as the
+last entry of `X-Forwarded-For`, and only that entry is trusted — measured with a probe,
+since everything before it is the client's own to write. Two choices keep the table
+harmless:
+
+- **By month, not by day.** A daily country count could be lined up against the daily
+  census at low volumes — the one Linux install of a day, and the one country that gained
+  a count that day. Monthly totals answer the translation question just as well.
+- **Crossed with nothing.** Not version, not platform: 3.6's marginal distribution, and
+  no more. Like the census, the count is install-days, not installs.
+
+`country.bin` is built from DB-IP's *IP to Country Lite* (CC BY 4.0 — the privacy notice
+and any published figure credit "IP geolocation by DB-IP"), which needs no account,
+unlike MaxMind's GeoLite2. Refreshing it is manual, and cheap to forget — a table a few
+months old is still almost entirely right:
+
+```sh
+curl -fO https://download.db-ip.com/free/dbip-country-lite-$(date +%Y-%m).csv.gz
+server/update/country_table.py dbip-country-lite-$(date +%Y-%m).csv.gz country.bin
+# upload country.bin into update/data/
+```
+
+Without the file every request counts as `--` and nothing else changes; a request whose
+address has no country (private, reserved, unassigned) counts as `--` too.
+
+#### What this hosting does not give us
 
 **Access logs are the host's.** Apache records the client address for every request, on
 Seeweb's retention, not ours. 3.7's promise is about what *we* store, and remains true;
