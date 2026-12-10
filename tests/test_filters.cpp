@@ -12944,6 +12944,7 @@ void FilterTests::measureReportsFaceDefectsOrientationAndBoundaryLength()
 
     MeshFilterRunResult r = topology();
     QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("duplicate_vertices")).toInt(), 0);
     QCOMPARE(r.outputValues.value(QStringLiteral("duplicate_faces")).toInt(), 0);
     QCOMPARE(r.outputValues.value(QStringLiteral("zero_area_faces")).toInt(), 0);
     QCOMPARE(r.outputValues.value(QStringLiteral("degenerate_faces")).toInt(), 0);
@@ -12964,6 +12965,22 @@ void FilterTests::measureReportsFaceDefectsOrientationAndBoundaryLength()
     QVERIFY(std::abs(number(r, "boundary_length") - 24.0) < 1e-3);
     QVERIFY(std::abs(number(r, "normalized_surface_area") - 1.0) < 1e-5);
     QVERIFY(std::abs(number(r, "normalized_boundary_length") - 4.0) < 1e-5);
+
+    // One face cut loose at a vertex, on a copy of it in the same place: the disk looks whole
+    // but has gained a boundary there, and the copy is what tells the two apart.
+    VCGMesh unwelded;
+    makeOpenDiskMesh(unwelded);
+    auto copy = vcg::tri::Allocator<VCGMesh>::AddVertices(unwelded, 1);
+    copy->P() = unwelded.vert[0].P();
+    VCGFace &cut = *std::find_if(unwelded.face.begin(), unwelded.face.end(), [&](const VCGFace &f) {
+        return f.cV(0) == &unwelded.vert[0];
+    });
+    cut.V(0) = &*copy;
+    doc.setCurrentMeshIndex(doc.addMesh(unwelded, QStringLiteral("unwelded")));
+    r = topology();
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("duplicate_vertices")).toInt(), 1);
+    QCOMPARE(r.outputValues.value(QStringLiteral("unreferenced_vertices")).toInt(), 0);
 
     // The same face twice: three faces meet on two edges, so the mesh is non-manifold and has
     // no orientation to speak of, but the duplicate is counted.

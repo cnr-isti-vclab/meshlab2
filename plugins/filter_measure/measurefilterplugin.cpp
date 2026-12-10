@@ -673,6 +673,7 @@ MeshFilterRunResult MeasureFilterPlugin::runFilter(
         restoreSelectionBits(mesh, saved);
 
         const int unrefVertNum = vcg::tri::Clean<VCGMesh>::CountUnreferencedVertex(mesh);
+        const int duplicateVertNum = vcg::tri::Clean<VCGMesh>::CountDuplicateVertex(mesh);
         const int connectedComponentsNum = vcg::tri::Clean<VCGMesh>::CountConnectedComponents(mesh);
         const bool isTwoManifold = edgeNonManifFFNum == 0 && vertManifNum == 0;
         // The Remove* counters only count when told not to delete.
@@ -687,6 +688,7 @@ MeshFilterRunResult MeasureFilterPlugin::runFilter(
         info << QObject::tr("Mesh: %1").arg(meshName);
         info << QObject::tr("V: %1  E: %2  F: %3").arg(mesh.VN()).arg(edgeNum).arg(mesh.FN());
         info << QObject::tr("Unreferenced vertices: %1").arg(unrefVertNum);
+        info << QObject::tr("Duplicate vertices (same position): %1").arg(duplicateVertNum);
         info << QObject::tr("Duplicate faces: %1").arg(duplicateFaceNum);
         info << QObject::tr("Zero-area faces: %1 (of which degenerate, repeating a vertex: %2)")
                     .arg(zeroAreaFaceNum)
@@ -729,6 +731,7 @@ MeshFilterRunResult MeasureFilterPlugin::runFilter(
         result.outputValues["edges_number"] = edgeNum;
         result.outputValues["faces_number"] = mesh.FN();
         result.outputValues["unreferenced_vertices"] = unrefVertNum;
+        result.outputValues["duplicate_vertices"] = duplicateVertNum;
         result.outputValues["duplicate_faces"] = duplicateFaceNum;
         result.outputValues["zero_area_faces"] = zeroAreaFaceNum;
         result.outputValues["degenerate_faces"] = degenerateFaceNum;
