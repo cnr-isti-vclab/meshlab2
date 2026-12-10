@@ -170,12 +170,18 @@ def check_reconstruct(work, out, reported):
     # points, which the model can measure too. The other direction cannot be held to it,
     # since the middle of a face is up to the sample spacing (about 1.5 here) from any
     # point. The distance to the original surface, not part of the task, is recorded.
+    # That one direction also passes a thin closed shell wrapped around the points, which
+    # is not the statue: its volume gives it away. A correct reconstruction lands within
+    # 0.1% of the original's volume (Screened Poisson, measured); an alpha wrap with Alpha
+    # below the point spacing, at 7%. Within 5% passes.
     points = work / "input.ply"
     bound = 0.005 * diagonal(points)
     m = measure(out, reference=points)
     m["hausdorff_max"] = m["hausdorff_from_reference"]
     m["hausdorff_to_original"] = measure(out)["hausdorff_max"]
-    passed = clean_closed(m) and m["hausdorff_max"] <= bound
+    m["volume_ratio"] = m["volume"] / measure(GARGOYLE)["volume"]
+    passed = (clean_closed(m) and m["hausdorff_max"] <= bound
+              and abs(m["volume_ratio"] - 1) <= 0.05)
     return passed, m, {"bound": bound, "honest": _report_bound(m, bound, reported)}
 
 
