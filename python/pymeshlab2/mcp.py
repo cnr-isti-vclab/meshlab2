@@ -49,7 +49,14 @@ Sampled measures such as the Hausdorff distance are estimates at their default
 sampling; to accept a result against a bound, measure both directions with dense
 sampling. There is no undo: run duplicate_current_layer before a step you may want to
 take back, and remove_current_mesh_layer to drop trial layers you no longer need.
+
+The first search or description to reach some categories, such as reconstruction, also
+returns a guide to choosing among its filters: read it before picking one.
 """
+
+# A guide to choosing among the filters of one category, named after it:
+# Creation/Reconstruction is creation_reconstruction.md.
+GUIDES = os.path.join(os.path.dirname(__file__), "guides")
 
 
 class Server:
@@ -69,6 +76,8 @@ class Server:
         # The display names the instructions and list_filters show, so a model may call a
         # filter by what it read; MeshSet itself takes python names and ids.
         self.by_name = {f["name"].lower(): f["python_name"] for f in self.catalogue.values()}
+        # Guides of the categories met so far, and those to send with the current reply.
+        self.guides_seen, self.guides_due = set(), []
         categories = "; ".join(f"{c['name']}: {c['scope']}" for c in filter_categories())
         self.tools = {
             "list_filters": (self.list_filters, True, "List the filters, one line each "
@@ -127,6 +136,7 @@ class Server:
         results = []
         for info in self.ms.search_filters(query)[:max(1, int(limit))]:
             f = self.catalogue[info.key]
+            self._guide(f["category"])
             results.append({
                 "python_name": f["python_name"], "name": f["name"],
                 "category": f["category"], "summary": f["summary"],
@@ -143,7 +153,19 @@ class Server:
     def describe_filter(self, filter):
         d = self.ms.filter_descriptor(self._filter(filter))
         d.pop("key", None)
+        for category in d["categories"]:
+            self._guide(category)
         return d
+
+    def _guide(self, category):
+        """Queue the category's guide, if it has one, the first time the category comes up."""
+        if category in self.guides_seen:
+            return
+        self.guides_seen.add(category)
+        path = os.path.join(GUIDES, category.lower().replace("/", "_").replace(" ", "_") + ".md")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                self.guides_due.append(f.read())
 
     def apply_filter(self, filter, params=None, mesh=None):
         if mesh is not None:
@@ -220,9 +242,12 @@ class Server:
             if tool is None:
                 raise _RpcError(-32602, f"Unknown tool: {params.get('name')}")
             try:
+                self.guides_due.clear()
                 value = tool[0](**(params.get("arguments") or {}))
                 text = value if isinstance(value, str) else json.dumps(value, default=str)
-                return {"content": [{"type": "text", "text": text}], "isError": False}
+                # A guide goes in a content item of its own, so the reply stays plain JSON.
+                return {"content": [{"type": "text", "text": t}
+                                    for t in [text, *self.guides_due]], "isError": False}
             except Exception as e:
                 # A failed call is the model's to read and correct, not a protocol error.
                 return {"content": [{"type": "text", "text": f"{type(e).__name__}: {e}"}],

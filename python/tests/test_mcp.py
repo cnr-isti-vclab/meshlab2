@@ -72,6 +72,15 @@ def test_mcp_tools_drive_a_document(client, tmp_path):
     found, _ = client.call("search_filters", query="decimate")
     assert found and all(f["python_name"].startswith("simplify_") for f in found[:3])
 
+    # The first search to reach Reconstruction brings its guide, once.
+    def contents(query):
+        reply = client.request("tools/call", {"name": "search_filters",
+                                              "arguments": {"query": query}})["result"]
+        return [c["text"] for c in reply["content"]]
+    first = contents("reconstruct surface")
+    assert len(first) == 2 and first[1].startswith("# Choosing a reconstructor")
+    assert len(contents("screened poisson")) == 1
+
     catalogue, _ = client.call("list_filters", category="Measurement")
     assert "measure_mesh_summary" in catalogue and "## Measurement" in catalogue
 
