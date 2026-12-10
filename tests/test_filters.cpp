@@ -12580,6 +12580,13 @@ void FilterTests::removeTexturesCanTakeOne()
     }
 }
 
+namespace {
+// Above every value on the unit sphere (its diagonal is 2 sqrt 3), so nothing is capped but the
+// faces that nothing limits. At namespace scope because MSVC refuses a local variable as the
+// default argument of the lambda that uses it (C2587).
+constexpr double kAboveEveryValue = 10.0;
+} // namespace
+
 // Sphere accessibility on a unit sphere. Seen from inside (faces flipped, normals inward) the
 // largest sphere that touches a face without crossing the surface is the sphere itself, so every
 // face gets about 1: a little less, since the barycenters lie inside the true sphere. Seen from
@@ -12589,9 +12596,7 @@ void FilterTests::removeTexturesCanTakeOne()
 // the bounding-box diagonal.
 void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
 {
-    // Above every value on the unit sphere (its diagonal is 2 sqrt 3), so nothing is capped but
-    // the faces that nothing limits. A cap of 0 leaves the parameter at its default.
-    constexpr double kAboveEveryValue = 10.0;
+    // A cap of 0 leaves the parameter at its default.
     const auto run = [](bool inward, const QString &mode, std::vector<float> &values, QString &name, float &diag,
                         int ring = 6, double maxRadius = kAboveEveryValue) {
         Document doc;

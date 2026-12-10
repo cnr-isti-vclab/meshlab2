@@ -40,6 +40,9 @@ else()
 endif()
 if(UNIX AND NOT APPLE)
     target_link_libraries(MeshLab2ZipperHelper PRIVATE m)
+    # raw.c takes its "no value" sentinel from HUGE, the SVID name for the largest float,
+    # which macOS and MSVC still define and glibc dropped. The value is macOS's (MAXFLOAT).
+    target_compile_definitions(MeshLab2ZipperHelper PRIVATE HUGE=3.40282347e+38F)
 endif()
 
 add_library(MeshLab2PluginFilterZippering STATIC
