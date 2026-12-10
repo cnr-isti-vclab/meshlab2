@@ -1,8 +1,8 @@
 name: Python Wheels
 
-# Builds and tests the pymeshlab2 wheels (one stable-ABI wheel per platform, for CPython 3.12
-# and later; macOS arm64 and Windows
-# x64) with cibuildwheel, whose settings live in pyproject.toml. The Qt and vcpkg
+# Builds and tests the pymeshlab2 wheels: one stable-ABI wheel per platform, for CPython
+# 3.12 and later (macOS arm64 and Windows x64 with cibuildwheel, whose settings live in
+# pyproject.toml; Linux x86_64 in the AppImage's container, see the job). The Qt and vcpkg
 # setup follows macos-dmg.yml and windows-portable.yml, with one difference that
 # matters: the wheel's vcpkg tree is installed without the manifest's default
 # python-console feature, so it is cached under its own key (see pyproject.toml).
@@ -310,22 +310,210 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # The wheels are built and tested on 3.12 by cibuildwheel; being stable-ABI, the same
+  linux:
+    name: Wheel (Linux x86_64)
+    runs-on: ubuntu-24.04
+    # The AppImage's container, and for the same reason: Qt's own Linux binaries need
+    # glibc 2.34, so manylinux_2_34 is as old as this wheel can be. The Qt cache, the
+    # vcpkg archives (keyed by what they were built from, so shared) and the helper
+    # programs are the AppImage job's, which is why this is not a manylinux image run by
+    # cibuildwheel: that would be a second toolchain, a second Qt and a cold cache.
+    container: almalinux:9
+    timeout-minutes: 150
+    env:
+      MESHLAB2_BUILD_IMAGE: almalinux9
+      QT_VERSION: 6.11.2
+      QT_ARCH: linux_gcc_64
+      VCPKG_TARGET_TRIPLET: x64-linux-release
+      QT_QPA_PLATFORM: offscreen
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          dnf -y install dnf-plugins-core epel-release
+          dnf config-manager --set-enabled crb
+          dnf -y install --setopt=install_weak_deps=False \
+            git zip unzip tar gzip zstd file findutils procps-ng \
+            gcc-toolset-13 ninja-build cmake make pkgconf-pkg-config \
+            autoconf autoconf271 autoconf-archive automake libtool perl kernel-headers \
+            bison flex \
+            python3 python3.12 python3.12-devel python3.12-pip \
+            mesa-libGL-devel mesa-libEGL-devel mesa-libGLU-devel mesa-dri-drivers \
+            libxkbcommon-devel fontconfig-devel dbus-devel dejavu-sans-fonts
+          git config --global --add safe.directory '*'
+          echo "VCPKG_ROOT=$GITHUB_WORKSPACE/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_OVERLAY_TRIPLETS=$GITHUB_WORKSPACE/ci/vcpkg-triplets" >> "$GITHUB_ENV"
+          echo "VCPKG_INSTALLED_DIR=$GITHUB_WORKSPACE/build-wheel-vcpkg" >> "$GITHUB_ENV"
+          echo /opt/rh/gcc-toolset-13/root/usr/bin >> "$GITHUB_PATH"
+          echo /opt/rh/autoconf271/bin >> "$GITHUB_PATH"
+          echo "AUTOM4TE=/opt/rh/autoconf271/bin/autom4te" >> "$GITHUB_ENV"
+          echo "CC=/opt/rh/gcc-toolset-13/root/usr/bin/gcc" >> "$GITHUB_ENV"
+          echo "CXX=/opt/rh/gcc-toolset-13/root/usr/bin/g++" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Fetch submodules
+        uses: ./.github/actions/fetch-submodules
+
+      # Shared with linux-appimage.yml: the same container, so the same cache entry.
+      - name: Restore Qt
+        id: qt-cache
+        uses: actions/cache@v6
+        with:
+          path: /opt/qt
+          key: qt-${{ env.MESHLAB2_BUILD_IMAGE }}-${{ env.QT_VERSION }}-${{ env.QT_ARCH }}-shadertools-imageformats
+
+      - name: Install Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/aqt"
+          "$RUNNER_TEMP/aqt/bin/pip" install --no-cache-dir "aqtinstall==3.3.*"
+          "$RUNNER_TEMP/aqt/bin/aqt" install-qt linux desktop "$QT_VERSION" "$QT_ARCH" \
+            --modules qtshadertools qtimageformats --outputdir /opt/qt
+
+      - name: Expose Qt tools
+        run: |
+          QT_ROOT_DIR="/opt/qt/$QT_VERSION/gcc_64"
+          echo "CMAKE_PREFIX_PATH=$QT_ROOT_DIR" >> "$GITHUB_ENV"
+          echo "Qt6_DIR=$QT_ROOT_DIR/lib/cmake/Qt6" >> "$GITHUB_ENV"
+          echo "QT_ROOT_DIR=$QT_ROOT_DIR" >> "$GITHUB_ENV"
+
+      - name: Bootstrap vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
+          baseline="$(python3 -c 'import json; print(json.load(open("vcpkg.json"))["builtin-baseline"])')"
+          git -C "$VCPKG_ROOT" checkout --detach "$baseline"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+
+      # vcpkg's archives are named by a hash of what built them, so the AppImage job's
+      # (whose manifest has more features) serve whatever the two have in common: the
+      # restore keys fall back to its entries.
+      - name: Restore vcpkg archives
+        id: restore-vcpkg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/vcpkg/archives
+          key: wheels-vcpkg-${{ env.MESHLAB2_BUILD_IMAGE }}-${{ runner.arch }}-${{ hashFiles('vcpkg.json', 'ci/vcpkg-triplets/*.cmake') }}-${{ github.run_id }}
+          restore-keys: |
+            wheels-vcpkg-${{ env.MESHLAB2_BUILD_IMAGE }}-${{ runner.arch }}-${{ hashFiles('vcpkg.json', 'ci/vcpkg-triplets/*.cmake') }}-
+            linux-vcpkg-${{ env.MESHLAB2_BUILD_IMAGE }}-${{ runner.arch }}-${{ hashFiles('vcpkg.json', 'ci/vcpkg-triplets/*.cmake') }}-
+            linux-vcpkg-${{ env.MESHLAB2_BUILD_IMAGE }}-${{ runner.arch }}-
+
+      - name: Install vcpkg dependencies
+        id: vcpkg-install
+        run: |
+          set -o pipefail
+          "$VCPKG_ROOT/vcpkg" install \
+            --overlay-ports="$GITHUB_WORKSPACE/ci/vcpkg-ports" \
+            --triplet "$VCPKG_TARGET_TRIPLET" \
+            --overlay-triplets="$VCPKG_OVERLAY_TRIPLETS" \
+            --x-manifest-root="$GITHUB_WORKSPACE" \
+            --x-install-root="$VCPKG_INSTALLED_DIR" \
+            --x-no-default-features \
+            --clean-after-build 2>&1 | tee "$GITHUB_WORKSPACE/vcpkg-install.log"
+          if grep -q '^Building ' "$GITHUB_WORKSPACE/vcpkg-install.log"; then
+            echo "rebuilt=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rebuilt=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save vcpkg archives
+        if: steps.vcpkg-install.outputs.rebuilt == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/vcpkg/archives
+          key: wheels-vcpkg-${{ env.MESHLAB2_BUILD_IMAGE }}-${{ runner.arch }}-${{ hashFiles('vcpkg.json', 'ci/vcpkg-triplets/*.cmake') }}-${{ github.run_id }}
+
+      - name: Upload vcpkg failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pymeshlab2-linux-vcpkg-logs
+          path: |
+            vcpkg-install.log
+            ${{ env.VCPKG_ROOT }}/buildtrees/**/*.log
+            ${{ env.VCPKG_ROOT }}/buildtrees/**/*.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Before building: see .github/actions/helper-cache. The entries are the
+      # AppImage's, which builds the same helpers for the same image.
+      - name: Restore the helper programs
+        uses: ./.github/actions/helper-cache
+        with:
+          mode: restore
+
+      # scikit-build-core configures and builds inside pip; CMAKE_ARGS reaches its
+      # configure, and CMAKE_BUILD_PARALLEL_LEVEL its build (the four heaviest plugins
+      # hold a one-job pool of their own; see CMakeLists.txt).
+      - name: Build the wheel
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/wheelenv"
+          . "$RUNNER_TEMP/wheelenv/bin/activate"
+          pip install --no-cache-dir wheel
+          export CMAKE_ARGS="-DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=$VCPKG_TARGET_TRIPLET -DVCPKG_OVERLAY_TRIPLETS=$VCPKG_OVERLAY_TRIPLETS -DVCPKG_INSTALLED_DIR=$VCPKG_INSTALLED_DIR -DVCPKG_MANIFEST_INSTALL=OFF"
+          export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
+          pip wheel . --no-deps -w "$RUNNER_TEMP/raw" -C build-dir=build-wheel
+
+      - name: Save the helper programs
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/helper-cache
+        with:
+          mode: save
+
+      # Vendors the shared libraries the extension and the helper programs need, and
+      # names the platform tag from the symbols they use: it fails if one is newer than
+      # glibc 2.34, which is the check that the floor holds. Qt and vcpkg are found
+      # through the library path, as the build tree reaches them through rpath.
+      - name: Repair the wheel
+        run: |
+          . "$RUNNER_TEMP/wheelenv/bin/activate"
+          pip install --no-cache-dir auditwheel patchelf
+          export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$VCPKG_INSTALLED_DIR/$VCPKG_TARGET_TRIPLET/lib"
+          auditwheel show "$RUNNER_TEMP"/raw/*.whl
+          auditwheel repair --plat manylinux_2_34_x86_64 -w wheelhouse "$RUNNER_TEMP"/raw/*.whl
+          ls -l wheelhouse
+
+      # In a fresh environment, away from the source tree and the library path, so the
+      # wheel is what is imported and what it carries is all it has. The system's own
+      # libraries are still here; the job below runs it on a plain Ubuntu.
+      - name: Test the wheel
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/testenv"
+          . "$RUNNER_TEMP/testenv/bin/activate"
+          pip install --no-cache-dir pytest wheelhouse/*.whl
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/python/tests/wheel_smoke.py"
+          python -m pytest "$GITHUB_WORKSPACE/python/tests"
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v7
+        with:
+          name: pymeshlab2-wheels-linux-x86_64
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+          retention-days: 14
+
+  # The wheels are built and tested on 3.12 (cibuildwheel, or the job above); being stable-ABI, the same
   # file has to work on the newer interpreters too, which only an install can show.
   newer-pythons:
     name: Wheel on Python ${{ matrix.python }} (${{ matrix.os }})
-    needs: [macos, windows]
+    needs: [macos, windows, linux]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2022]
+        os: [macos-15, windows-2022, ubuntu-24.04]
         python: ['3.13', '3.14']
         include:
           - os: macos-15
             wheels: pymeshlab2-wheels-macos-arm64
           - os: windows-2022
             wheels: pymeshlab2-wheels-windows-x64
+          # A plain runner, not the build container: no Qt, no vcpkg, no dev packages.
+          - os: ubuntu-24.04
+            wheels: pymeshlab2-wheels-linux-x86_64
     steps:
       - name: Checkout
         uses: actions/checkout@v7

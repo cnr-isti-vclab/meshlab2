@@ -80,8 +80,10 @@ its files to the GitHub Release instead.
 
 ## Python wheels
 
-`wheels.yml` builds `pymeshlab2` with cibuildwheel on macOS arm64 and Windows x64, and
-runs `python/tests` against the wheel. The extension is built against the stable ABI
+`wheels.yml` builds `pymeshlab2` on macOS arm64 and Windows x64 with cibuildwheel and on
+Linux x86_64 in the AppImage's `almalinux:9` container (`auditwheel`, tag
+`manylinux_2_34`: Qt's glibc 2.34 is the floor), and runs `python/tests` against the
+wheel. The extension is built against the stable ABI
 (`STABLE_ABI` in `src/python/CMakeLists.txt`, `wheel.py-api` in `pyproject.toml`), so
 one `cp312-abi3` wheel per platform serves every CPython from 3.12 on; 3.11, end of life
 in 2027, is not supported. Its settings are
@@ -406,5 +408,9 @@ objects, so the inner build recompiles everything.
   recommended route is a trusted publisher (PyPI → the project → Publishing, naming
   this repository and `release.yml`) and a `pypa/gh-action-pypi-publish` job after
   `publish`, run from a protected environment so a person approves each upload.
-- Linux wheels: `wheels.yml` builds macOS and Windows only. A manylinux build needs
-  Qt and the vcpkg tree inside cibuildwheel's container.
+- Linux wheels: built since 2026-12 in `wheels.yml`, not yet seen to pass. It reuses the
+  AppImage job's container, Qt, vcpkg archives and helper cache; `auditwheel repair`
+  decides the platform tag and fails if a symbol is newer than glibc 2.34. Unproven:
+  whether the helper executables are repaired too, and whether the wheel imports on a
+  system without Qt's GL libraries (the `newer-pythons` job tries it on a plain Ubuntu).
+  Linux aarch64 is not built.
