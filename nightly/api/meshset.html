@@ -443,6 +443,14 @@ by id (STL: mergeDuplicateVertices=True); an unknown one or a bad value raises.<
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="meshlab.MeshSet.search_filters">
+<span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">search_filters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.search_filters" title="Link to this definition">¶</a></dt>
+<dd><p>search_filters(self, query: str) -&gt; list[_meshlab.FilterInfo]</p>
+<p>The filters matching a query, best first, as the filter panel finds and ranks
+them: every word must match, and search aliases apply (decimate finds Simplify).</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="meshlab.MeshSet.set_current_mesh">
 <span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">set_current_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.set_current_mesh" title="Link to this definition">¶</a></dt>
 <dd><p>set_current_mesh(self, index: int) -&gt; None</p>
@@ -557,6 +565,7 @@ by id (STL: mergeDuplicateVertices=True); an unknown one or a bad value raises.<
 <li><a class="reference internal" href="#meshlab.MeshSet.save_current_mesh"><code class="docutils literal notranslate"><span class="pre">MeshSet.save_current_mesh()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.save_current_mesh_texture"><code class="docutils literal notranslate"><span class="pre">MeshSet.save_current_mesh_texture()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.save_project"><code class="docutils literal notranslate"><span class="pre">MeshSet.save_project()</span></code></a></li>
+<li><a class="reference internal" href="#meshlab.MeshSet.search_filters"><code class="docutils literal notranslate"><span class="pre">MeshSet.search_filters()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.set_current_mesh"><code class="docutils literal notranslate"><span class="pre">MeshSet.set_current_mesh()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.set_current_mesh_visibility"><code class="docutils literal notranslate"><span class="pre">MeshSet.set_current_mesh_visibility()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.set_current_raster"><code class="docutils literal notranslate"><span class="pre">MeshSet.set_current_raster()</span></code></a></li>

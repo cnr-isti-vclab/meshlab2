@@ -7509,6 +7509,8 @@ Compute directional Hausdorff distance statistics between two meshes.
 
 Compute the Measure Hausdorff Distance between two layers, sampling one of the two and finding for each sample the closest point over the other mesh. If sample layers are saved, distances are stored in vertex quality and MeshLab switches those layers to vertex-quality color visualization without baking colors.
 
+The statistics come from the samples, so the maximum is a lower bound on the true Hausdorff distance. The largest distance can lie along an edge or in a small region that vertex and Montecarlo face samples miss: to check a result against a bound, enable vertex, edge and face sampling with many samples, and measure both directions by swapping the two meshes.
+
 **Parameters:**
 
 - **SampledMesh** (*mesh*, default: `@currentMeshIndex`) — The mesh whose surface is sampled.
@@ -9143,7 +9145,7 @@ Competing implementation: see also the quadric edge collapse filters under *Mesh
 
 - **targetProportion** (*double*, default: `0.5`) — Fraction of the original face count to keep. 0.5 halves the mesh.
 - **preserveBoundary** (*bool*, default: `True`) — Hold boundary edges fixed. Turn off only if the border is allowed to move.
-- **featureAngle** (*double*, default: `-1.0`) — Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection.
+- **featureAngle** (*double*, default: `-1.0`) — Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection. On a scanned surface, whose noise makes many edges sharp, a small angle protects much of it and the decimation stops short of its target; the result says so.
 ```
 
 ---

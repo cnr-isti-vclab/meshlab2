@@ -317,7 +317,9 @@ of 2026-07-29 was ~25 each; at about 400 filters it remains small enough that a
 flat list becomes unbrowsable as the archive grows toward several hundred more
 implementations, whereas the second level absorbs that.</p>
 <p>The authoritative copy is <code class="docutils literal notranslate"><span class="pre">src/plugins/filtercategories.h</span></code>/<code class="docutils literal notranslate"><span class="pre">.cpp</span></code>, which the loader
-validates against; this table mirrors it and must be updated together with it.</p>
+validates against; this table mirrors it and must be updated together with it. The code also
+carries the first sentence of each root’s Scope, which pymeshlab2’s <code class="docutils literal notranslate"><span class="pre">filter_categories()</span></code> returns and
+the MCP server shows a model choosing a category.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1194,7 +1196,7 @@ positions. A match through an alias ranks below a direct one.</p>
 </tbody>
 </table>
 </div>
-<p>The table itself is <code class="docutils literal notranslate"><span class="pre">FilterPresentation::searchAliases()</span></code> (<code class="docutils literal notranslate"><span class="pre">src/ui/filterpresentation.cpp</span></code>);
+<p>The table itself is <code class="docutils literal notranslate"><span class="pre">FilterPresentation::searchAliases()</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/filterpresentation.cpp</span></code>);
 how the search uses it is in <a class="reference internal" href="user_interface.html#filter-search"><span class="std std-ref">User Interface</span></a>.</p>
 </section>
 </section>

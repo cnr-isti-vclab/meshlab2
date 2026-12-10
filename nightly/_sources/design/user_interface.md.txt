@@ -19,7 +19,7 @@ Filter browser/runner: search box, parameter form from `MeshFilterDescriptor`, o
 
 ### Filter search
 
-`FilterPresentation` (`src/ui/filterpresentation.{h,cpp}`) holds the matching, so the filter
+`FilterPresentation` (`src/core/filterpresentation.{h,cpp}`) holds the matching, so the filter
 panel and the Filter Plugins Info dialog agree on which filters a query finds; the panel also
 orders them by `rank()`, while the dialog keeps its own grouping by plugin or category.
 The preferences dialog and the parameter search still match by plain substring.

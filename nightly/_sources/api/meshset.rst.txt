@@ -186,6 +186,14 @@ Methods
 
    save_project(self, file_name: str) -> None
 
+.. py:method:: MeshSet.search_filters(...)
+   :module: _meshlab
+
+   search_filters(self, query: str) -> list[_meshlab.FilterInfo]
+   
+   The filters matching a query, best first, as the filter panel finds and ranks
+   them: every word must match, and search aliases apply (decimate finds Simplify).
+
 .. py:method:: MeshSet.set_current_mesh(...)
    :module: _meshlab
 

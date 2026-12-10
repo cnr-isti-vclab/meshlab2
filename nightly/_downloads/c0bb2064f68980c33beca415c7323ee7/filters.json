@@ -1507,7 +1507,7 @@
         {
           "id": "featureAngle",
           "label": "Feature Angle (degrees)",
-          "help": "Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection.",
+          "help": "Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection. On a scanned surface, whose noise makes many edges sharp, a small angle protects much of it and the decimation stops short of its target; the result says so.",
           "group": "advanced",
           "type": "double",
           "default": -1.0,

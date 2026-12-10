@@ -6192,6 +6192,7 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <dt class="sig sig-object py" id="meshlab.ms.measure_hausdorff_distance">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">measure_hausdorff_distance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.measure_hausdorff_distance" title="Link to this definition">¶</a></dt>
 <dd><p>Compute the Measure Hausdorff Distance between two layers, sampling one of the two and finding for each sample the closest point over the other mesh. If sample layers are saved, distances are stored in vertex quality and MeshLab switches those layers to vertex-quality color visualization without baking colors.</p>
+<p>The statistics come from the samples, so the maximum is a lower bound on the true Hausdorff distance. The largest distance can lie along an edge or in a small region that vertex and Montecarlo face samples miss: to check a result against a bound, enable vertex, edge and face sampling with many samples, and measure both directions by swapping the two meshes.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>SampledMesh</strong> (<em>mesh</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>) — The mesh whose surface is sampled.</p></li>
@@ -7498,7 +7499,7 @@ The resampling is done by building a uniform volumetric representation where eac
 <ul class="simple">
 <li><p><strong>targetProportion</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — Fraction of the original face count to keep. 0.5 halves the mesh.</p></li>
 <li><p><strong>preserveBoundary</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Hold boundary edges fixed. Turn off only if the border is allowed to move.</p></li>
-<li><p><strong>featureAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">-1.0</span></code>) — Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection.</p></li>
+<li><p><strong>featureAngle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">-1.0</span></code>) — Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection. On a scanned surface, whose noise makes many edges sharp, a small angle protects much of it and the decimation stops short of its target; the result says so.</p></li>
 </ul>
 </dd></dl>
 

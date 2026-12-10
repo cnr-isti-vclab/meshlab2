@@ -79,7 +79,9 @@ flat list becomes unbrowsable as the archive grows toward several hundred more
 implementations, whereas the second level absorbs that.
 
 The authoritative copy is `src/plugins/filtercategories.h`/`.cpp`, which the loader
-validates against; this table mirrors it and must be updated together with it.
+validates against; this table mirrors it and must be updated together with it. The code also
+carries the first sentence of each root's Scope, which pymeshlab2's `filter_categories()` returns and
+the MCP server shows a model choosing a category.
 
 | Root | Subcategories | Scope |
 |---|---|---|
@@ -512,7 +514,7 @@ positions. A match through an alias ranks below a direct one.
 | stats | measure |
 | upsample, upsampling, densify | refine |
 
-The table itself is `FilterPresentation::searchAliases()` (`src/ui/filterpresentation.cpp`);
+The table itself is `FilterPresentation::searchAliases()` (`src/core/filterpresentation.cpp`);
 how the search uses it is in [User Interface](user_interface.md#filter-search).
 
 ## 5. Spelling and casing
