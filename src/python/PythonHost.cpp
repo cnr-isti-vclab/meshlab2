@@ -226,7 +226,9 @@ pymeshlab2.MeshSet = _qml.MeshSet
 pymeshlab2.FilterInfo = _qml.FilterInfo
 pymeshlab2.FilterRunResult = _qml.FilterRunResult
 pymeshlab2.MlGui = _qml.MlGui
-pymeshlab2.__all__ = ["Mesh", "MeshSet", "FilterInfo", "FilterRunResult", "MlGui"]
+pymeshlab2.filter_categories = _qml.filter_categories
+pymeshlab2.__all__ = ["Mesh", "MeshSet", "FilterInfo", "FilterRunResult", "MlGui",
+                      "filter_categories"]
 sys.modules["pymeshlab2"] = pymeshlab2
 
 def _bind_filter_methods():

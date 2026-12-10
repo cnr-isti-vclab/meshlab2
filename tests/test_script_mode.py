@@ -8,6 +8,8 @@ import pymeshlab2
 mesh_path, mode = sys.argv[1], sys.argv[2]
 
 assert isinstance(ms, pymeshlab2.MeshSet)
+# The wheel's names, so modules written against it (pymeshlab2.mcp) run here too.
+assert {"Creation", "Repair"} <= {c["name"] for c in pymeshlab2.filter_categories()}
 assert len(ms) == 0
 ms.load_new_mesh(mesh_path)
 faces = ms.current_mesh().face_number()

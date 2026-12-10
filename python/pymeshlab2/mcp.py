@@ -13,14 +13,19 @@ add an HTTP stack and a validation library to the wheel's dependencies. The desi
 reasons behind each tool are in docs/design/proposals/llm_integration.md.
 """
 
+import base64
 import json
 import os
+import struct
 import sys
 import traceback
+import zlib
 
 import numpy
 
-from . import MeshSet, filter_categories
+# Absolute, so the module also runs as a script inside the application, whose
+# interpreter provides pymeshlab2 itself (see render_view).
+from pymeshlab2 import MeshSet, filter_categories
 
 SERVER_NAME = "meshlab"
 # Newest first; the client's version is echoed when it is one of these.
@@ -53,6 +58,11 @@ take back, and remove_current_mesh_layer to drop trial layers you no longer need
 The first search or description to reach some categories, such as reconstruction, also
 returns a guide to choosing among its filters: read it before picking one.
 """
+
+# The trackball rotation (x, y, z, w) that shows the scene from each side.
+_H = 0.5 ** 0.5
+VIEWS = {"front": [0, 0, 0, 1], "back": [0, 1, 0, 0], "left": [0, _H, 0, _H],
+         "right": [0, -_H, 0, _H], "top": [_H, 0, 0, _H], "bottom": [-_H, 0, 0, _H]}
 
 # A guide to choosing among the filters of one category, named after it:
 # Creation/Reconstruction is creation_reconstruction.md.
@@ -118,6 +128,18 @@ class Server:
                  "mesh": {"type": "integer", "description": "Make this layer current "
                           "first."}}, ["path"]),
         }
+        # Rendering needs the application: the wheel is built without it, and the server
+        # gets it by running inside MeshLab (MeshLab --script .../pymeshlab2/mcp.py).
+        if hasattr(self.ms, "render_snapshot"):
+            self.tools["render_view"] = (self.render_view, True, "Render the visible "
+                "layers to an image, framed on them and seen from one side.",
+                {"view": {"type": "string", "enum": list(VIEWS), "default": "front"},
+                 "width": {"type": "integer", "default": 768},
+                 "height": {"type": "integer", "default": 768},
+                 "settings": {"type": "object", "description": "Render settings for every "
+                              "visible layer, such as {\"show_wire\": true}; others: "
+                              "show_fill, show_points, show_edges, show_selection, "
+                              "show_bounding_box, fill_lighting."}}, [])
 
     # -- tools ------------------------------------------------------------------------
 
@@ -215,6 +237,28 @@ class Server:
             self.ms.save_current_mesh(path)
         return f"Saved {path}"
 
+    def render_view(self, view="front", width=768, height=768, settings=None):
+        w, h = int(width), int(height)
+        layers = [l for l in self.get_document_state()["layers"]
+                  if l["visible"] and "bbox_min" in l]
+        if not layers:
+            raise ValueError("No visible layer has vertices to render.")
+        lo = numpy.min([l["bbox_min"] for l in layers], axis=0)
+        hi = numpy.max([l["bbox_max"] for l in layers], axis=0)
+        radius = max(float(numpy.linalg.norm(hi - lo)) / 2, 1e-9)
+        state = {
+            "trackball": {"center": ((lo + hi) / 2).tolist(), "radius": radius,
+                          "distance": 2.6 * radius, "rotation_xyzw": VIEWS[view]},
+            "render_settings": {"show_trackball_gizmo": False, "show_axis_gizmo": False,
+                                "show_view_cameras": False},
+            "mesh_render_modes": [{"mesh_id": str(self.ms.mesh_id(l["index"])),
+                                   # Shaded alone unless asked: the application's
+                                   # default shows the wireframe on small meshes.
+                                   "settings": {"show_wire": False, **(settings or {})}}
+                                  for l in layers],
+        }
+        return _png(bytes(self.ms.render_snapshot(json.dumps(state), w, h)), w, h)
+
     # -- protocol ---------------------------------------------------------------------
 
     def handle(self, method, params):
@@ -244,6 +288,10 @@ class Server:
             try:
                 self.guides_due.clear()
                 value = tool[0](**(params.get("arguments") or {}))
+                if isinstance(value, bytes):
+                    return {"content": [{"type": "image", "mimeType": "image/png",
+                                         "data": base64.b64encode(value).decode()}],
+                            "isError": False}
                 text = value if isinstance(value, str) else json.dumps(value, default=str)
                 # A guide goes in a content item of its own, so the reply stays plain JSON.
                 return {"content": [{"type": "text", "text": t}
@@ -259,6 +307,17 @@ class _RpcError(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
+
+
+def _png(rgba, width, height):
+    """Encode top-down RGBA8 pixels as a PNG, with the standard library alone."""
+    rows = b"".join(b"\0" + rgba[y * width * 4:(y + 1) * width * 4] for y in range(height))
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data)))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
 
 
 def _version():
