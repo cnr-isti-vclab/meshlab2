@@ -904,6 +904,23 @@ MeshFilterRunResult success(bool modified = true, const QStringList &info = {}, 
     return r;
 }
 
+// What a target-driven simplification reports: the face count it reached and, when that is
+// above the target, that it stopped short and which of the options that forbid collapses were
+// on. faceCount and target count what was simplified: the selection under selectedOnly.
+QStringList simplificationReport(int faceCount, int target, const QStringList &constraints)
+{
+    QStringList report{ QObject::tr("Output: %1 faces.").arg(faceCount) };
+    if (faceCount > target) {
+        QString line = QObject::tr("Stopped at %1 faces, short of the requested %2: no further "
+                                   "edge collapse was allowed.").arg(faceCount).arg(target);
+        if (!constraints.isEmpty())
+            line += QLatin1Char(' ') + QObject::tr("%1 forbid some collapses.")
+                                           .arg(constraints.join(QObject::tr(" and ")));
+        report << line;
+    }
+    return report;
+}
+
 MeshFilterRunResult qualitySuccess(
     int meshIndex,
     MeshFilterVisualizationAttribute attribute,
@@ -1129,7 +1146,16 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             pp.QualityQuadric = params.getBool(QStringLiteral("PlanarQuadric"));
             pp.QualityQuadricWeight = float(params.getDouble(QStringLiteral("PlanarWeight")));
 
+            // The faces left outside what is simplified, to read the result in the target's terms.
+            const int untouched = mesh.FN() - simplifiedFaces;
             quadricSimplification(mesh, targetFaceNum, selected, pp, doc.progressCallback());
+            QStringList constraints;
+            if (params.getBool(QStringLiteral("PreserveTopology")))
+                constraints << QObject::tr("Preserve Topology");
+            if (params.getBool(QStringLiteral("PreserveBoundary")))
+                constraints << QObject::tr("Preserve Boundary");
+            const QStringList report =
+                simplificationReport(mesh.FN() - untouched, targetFaceNum, constraints);
 
             if (params.getBool(QStringLiteral("AutoClean"))) {
                 vcg::tri::Clean<VCGMesh>::RemoveFaceOutOfRangeArea(mesh, 0);
@@ -1142,7 +1168,7 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             vcg::tri::UpdateNormal<VCGMesh>::PerVertexFromCurrentFaceNormal(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::NormalizePerVertex(mesh);
             markGeometry(ci, QObject::tr("Applied quadric simplification on '%1'").arg(entry.name));
-            return success(true);
+            return success(true, report);
         }
 
         if (filterId == QString::fromLatin1(kIdQuadricTex)) {
@@ -1181,13 +1207,18 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             pp.QualityQuadric = params.getBool(QStringLiteral("PlanarQuadric"));
             pp.NormalCheck = params.getBool(QStringLiteral("PreserveNormal"));
 
+            const int untouched = mesh.FN() - simplifiedFaces;
             quadricTexSimplification(mesh, targetFaceNum, selected, pp, doc.progressCallback());
+            const QStringList report = simplificationReport(
+                mesh.FN() - untouched, targetFaceNum,
+                params.getBool(QStringLiteral("PreserveBoundary"))
+                    ? QStringList{ QObject::tr("Preserve Boundary") } : QStringList{});
             vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::PerFaceNormalized(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::PerVertexFromCurrentFaceNormal(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::NormalizePerVertex(mesh);
             markGeometry(ci, QObject::tr("Applied textured quadric simplification on '%1'").arg(entry.name));
-            return success(true);
+            return success(true, report);
         }
 
         if (filterId == QString::fromLatin1(kIdIsoRemesh)) {

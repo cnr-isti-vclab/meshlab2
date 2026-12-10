@@ -2211,10 +2211,25 @@ MeshFilterRunResult runRemesh(const QString &filterId, const FilterParams &param
         config.feature_angle = featureRad;
         auto [mesh, he] = tf::decimated(source.polygons(), float(proportion), config);
         (void) he;
+        QStringList info{ QObject::tr("Target proportion: %1").arg(proportion) };
+        // A collapse removes two faces, so a decimation that reached its target ends within
+        // two faces of it; more than that above it, the collapses ran out.
+        const qsizetype inputFaces = source.faces().size();
+        const qsizetype target = qRound64(proportion * double(inputFaces));
+        const qsizetype reached = mesh.faces().size();
+        if (reached > target + 2) {
+            QString line = QObject::tr("Stopped at %1 faces, short of the %2 the proportion "
+                                       "asks for: no further edge collapse was allowed.")
+                               .arg(reached).arg(target);
+            if (featureAngle > 0.0)
+                line += QLatin1Char(' ')
+                    + QObject::tr("Edges sharper than %1 degrees are protected as features; a "
+                                  "larger Feature Angle protects fewer, a negative one none.")
+                          .arg(featureAngle);
+            info << line;
+        }
         return replaceLayerGeometry(
-            doc, index, mesh,
-            QObject::tr("Decimated '%1'").arg(doc.mesh(index).name),
-            { QObject::tr("Target proportion: %1").arg(proportion) });
+            doc, index, mesh, QObject::tr("Decimated '%1'").arg(doc.mesh(index).name), info);
     } catch (const std::exception &e) {
         const QString message = QObject::tr("TrueForm remeshing failed: %1")
                                     .arg(QString::fromLocal8Bit(e.what()));

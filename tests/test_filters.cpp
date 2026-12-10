@@ -483,6 +483,7 @@ private slots:
     void poissonDensityIsFinite();
     void volumetricMergingMergesTwoScans();
     void quadricSimplificationReachesItsTargetWithoutQualityPenalty();
+    void simplificationSaysWhenItStopsShort();
     void curvatureDirectionsRemoveUnreferencedVerticesOnlyWhenAsked();
     void polygonFaceCountCacheTracksFilterChanges();
     void triangleSubdivisionDropsThePolygonStructure();
@@ -3597,6 +3598,67 @@ void FilterTests::quadricSimplificationReachesItsTargetWithoutQualityPenalty()
         const MeshFilterRunResult result = run.runFilter(simplifyKey, params);
         QVERIFY2(result.success, qPrintable(result.errorMessage));
         QCOMPARE(run.mesh(0).mesh.FN(), target);
+    }
+}
+
+// A simplification that cannot reach its target must say so, or a user or an agent takes the
+// result for what was asked. Preserve Topology keeps a closed sphere from collapsing below a
+// few faces; TrueForm's feature protection at 30 degrees holds the gargoyle scan near 8,500
+// faces whatever the proportion. Reaching the target reports the count and nothing more.
+void FilterTests::simplificationSaysWhenItStopsShort()
+{
+    const auto stoppedShort = [](const MeshFilterRunResult &result) {
+        return result.infoMessages.join(QLatin1Char('\n')).contains(QStringLiteral("Stopped at"));
+    };
+
+    Document doc;
+    const QString sphereKey = filterKeyForId(doc, QStringLiteral("create_sphere"));
+    const QString quadricKey = filterKeyForId(doc, QStringLiteral("simplify_by_quadric_edge_collapse_vcglib"));
+    QVERIFY(!sphereKey.isEmpty() && !quadricKey.isEmpty());
+    QVERIFY2(doc.runFilter(sphereKey, {}).success, "create_sphere failed");
+
+    for (const int target : { 640, 1 }) {
+        Document run;
+        run.addMesh(doc.mesh(0).mesh, QStringLiteral("sphere"));
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("TargetFaceNum"), target);
+        params.insert(QStringLiteral("PreserveTopology"), true);
+        const MeshFilterRunResult result = run.runFilter(quadricKey, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        const QString messages = result.infoMessages.join(QLatin1Char('\n'));
+        QVERIFY2(messages.contains(QStringLiteral("Output: %1 faces.").arg(run.mesh(0).mesh.FN())),
+                 qPrintable(messages));
+        if (target == 640) {
+            QCOMPARE(run.mesh(0).mesh.FN(), 640);
+            QVERIFY2(!stoppedShort(result), qPrintable(messages));
+        } else {
+            QVERIFY(run.mesh(0).mesh.FN() > 1);
+            QVERIFY2(stoppedShort(result) && messages.contains(QStringLiteral("Preserve Topology")),
+                     qPrintable(messages));
+        }
+    }
+
+    const QString decimateKey = filterKeyForId(doc, QStringLiteral("simplify_by_decimation_trueform"));
+    if (decimateKey.isEmpty())
+        QSKIP("TrueForm filter plugin is not available in this build.");
+    for (const double featureAngle : { -1.0, 30.0 }) {
+        Document run;
+        QCOMPARE(run.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/gargoyle_small/gargoyle.ply")), 0);
+        QCOMPARE(run.mesh(0).mesh.FN(), 20000);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("targetProportion"), 0.25);
+        params.insert(QStringLiteral("featureAngle"), featureAngle);
+        const MeshFilterRunResult result = run.runFilter(decimateKey, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        const QString messages = result.infoMessages.join(QLatin1Char('\n'));
+        if (featureAngle < 0) {
+            QCOMPARE(run.mesh(0).mesh.FN(), 5000);
+            QVERIFY2(!stoppedShort(result), qPrintable(messages));
+        } else {
+            QVERIFY(run.mesh(0).mesh.FN() > 8000);
+            QVERIFY2(stoppedShort(result) && messages.contains(QStringLiteral("protected as features")),
+                     qPrintable(messages));
+        }
     }
 }
 
