@@ -74,6 +74,39 @@ def test_wavy_box_example(tmp_path: Path):
     assert output.stat().st_size > 0
 
 
+def test_sphere_accessibility_example(tmp_path: Path):
+    output = tmp_path / "fixture.mlp"
+    written = _example("sphere_accessibility").main(["--output", str(output)])
+
+    assert written == output
+    meshset = pymeshlab2.MeshSet()
+    meshset.load_project(str(output))
+    assert meshset.mesh_number() == 2
+    assert [meshset.is_mesh_visible(i) for i in range(2)] == [True, False]
+    clean, noisy = meshset.mesh(0), meshset.mesh(1)
+    assert clean.face_number() > 0
+    assert (clean.face_matrix() == noisy.face_matrix()).all()
+    assert (clean.vertex_matrix() != noisy.vertex_matrix()).any()
+
+
+def test_filleted_cubes_example(tmp_path: Path):
+    output = tmp_path / "cubes.mlp"
+    written = _example("filleted_cubes").main(["--output", str(output)])
+
+    assert written == output
+    meshset = pymeshlab2.MeshSet()
+    meshset.load_project(str(output))
+    assert meshset.mesh_number() == 3
+    assert [meshset.is_mesh_visible(i) for i in range(3)] == [False, False, True]
+    assert [meshset.mesh(i).label() for i in range(3)] == [
+        "Boolean union", "Outward offset", "Concave fillets"
+    ]
+    final = meshset.mesh(2)
+    assert final.face_number() > 0
+    colors = final.vertex_color_matrix()
+    assert len({tuple(color) for color in colors}) > 20
+
+
 def test_inventory_example(tmp_path: Path):
     data = Path(__file__).resolve().parents[2] / "tests/data"
     report = tmp_path / "inventory.md"
