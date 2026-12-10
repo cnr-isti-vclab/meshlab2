@@ -221,7 +221,8 @@ if(MESHLAB2_PYTHON_CONSOLE)
     message(STATUS "MeshLab: Python console enabled (Python ${Python_VERSION})")
 elseif(MESHLAB2_PYTHON_WHEEL)
     # An extension module does not link libpython, and wheel build images may not ship one.
-    find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
+    # SABIModule is what the stable-ABI wheel (src/python/CMakeLists.txt) links against.
+    find_package(Python REQUIRED COMPONENTS Interpreter Development.Module Development.SABIModule)
 endif()
 if(MESHLAB2_PYTHON_CONSOLE OR MESHLAB2_PYTHON_WHEEL)
     # The application gets nanobind from vcpkg (the manifest's python-console

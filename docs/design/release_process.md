@@ -80,8 +80,11 @@ its files to the GitHub Release instead.
 
 ## Python wheels
 
-`wheels.yml` builds `pymeshlab2` with cibuildwheel for CPython 3.10–3.14 on macOS
-arm64 and Windows x64, and runs `python/tests` against every wheel. Its settings are
+`wheels.yml` builds `pymeshlab2` with cibuildwheel on macOS arm64 and Windows x64, and
+runs `python/tests` against the wheel. The extension is built against the stable ABI
+(`STABLE_ABI` in `src/python/CMakeLists.txt`, `wheel.py-api` in `pyproject.toml`), so
+one `cp312-abi3` wheel per platform serves every CPython from 3.12 on; 3.11, end of life
+in 2027, is not supported. Its settings are
 in `pyproject.toml` (`[tool.cibuildwheel]`), so a local `cibuildwheel` run builds the
 same thing. The wheel's version is `MESHLAB2_VERSION`, read by scikit-build-core, so a
 tagged release and its wheels always agree.

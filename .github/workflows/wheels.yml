@@ -1,6 +1,7 @@
 name: Python Wheels
 
-# Builds and tests the pymeshlab2 wheels (CPython 3.10-3.14, macOS arm64 and Windows
+# Builds and tests the pymeshlab2 wheels (one stable-ABI wheel per platform, for CPython 3.12
+# and later; macOS arm64 and Windows
 # x64) with cibuildwheel, whose settings live in pyproject.toml. The Qt and vcpkg
 # setup follows macos-dmg.yml and windows-portable.yml, with one difference that
 # matters: the wheel's vcpkg tree is installed without the manifest's default
@@ -308,3 +309,42 @@ jobs:
           path: wheelhouse/*.whl
           if-no-files-found: error
           retention-days: 14
+
+  # The wheels are built and tested on 3.12 by cibuildwheel; being stable-ABI, the same
+  # file has to work on the newer interpreters too, which only an install can show.
+  newer-pythons:
+    name: Wheel on Python ${{ matrix.python }} (${{ matrix.os }})
+    needs: [macos, windows]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+        python: ['3.13', '3.14']
+        include:
+          - os: macos-15
+            wheels: pymeshlab2-wheels-macos-arm64
+          - os: windows-2022
+            wheels: pymeshlab2-wheels-windows-x64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Download the wheel
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ matrix.wheels }}
+          path: wheelhouse
+
+      - name: Install and test
+        shell: bash
+        run: |
+          python -m pip install pytest wheelhouse/*.whl
+          # Away from the source tree, so the installed package is the one imported.
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/python/tests/wheel_smoke.py"
+          python -m pytest "$GITHUB_WORKSPACE/python/tests"

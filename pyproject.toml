@@ -7,7 +7,7 @@ name = "pymeshlab2"
 dynamic = ["version"]
 description = "Python bindings for the MeshLab filter engine"
 readme = "python/README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = ["numpy>=1.23"]
 
 [tool.scikit-build]
@@ -17,6 +17,8 @@ minimum-version = "0.10"
 build.targets = ["_meshlab"]
 install.components = ["pymeshlab2"]
 wheel.packages = ["python/pymeshlab2"]
+# One wheel for every CPython from 3.12 on: the extension is built against the stable ABI.
+wheel.py-api = "cp312"
 
 # The wheel's version is the application's: one number, set in CMakeLists.txt.
 [tool.scikit-build.metadata.version]
@@ -39,7 +41,7 @@ MESHLAB2_MATH_HELP = "OFF"
 
 # Read by cibuildwheel, in CI (.github/workflows/wheels.yml) and locally alike.
 [tool.cibuildwheel]
-build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
+build = "cp312-*"
 # One build directory for every interpreter. The plugins, nearly all of the build, do
 # not depend on the Python version, so after the first wheel only the extension module
 # and the nanobind runtime are rebuilt; a fresh directory per wheel compiled

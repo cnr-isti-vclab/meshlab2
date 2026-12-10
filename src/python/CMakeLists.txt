@@ -10,7 +10,10 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/bindings/sources.cmake)
 # component, so nothing in this block reaches an application build.
 # ---------------------------------------------------------------------------
 if(MESHLAB2_PYTHON_WHEEL)
-    nanobind_add_module(_meshlab NB_STATIC ${MESHLAB2_PYTHON_BINDING_SOURCES})
+    # STABLE_ABI: one cp312-abi3 wheel per platform serves every CPython from 3.12 on
+    # (pyproject.toml, wheel.py-api). The bindings use only the limited C API. nanobind
+    # ignores the keyword on an older interpreter, which then gets an ordinary build.
+    nanobind_add_module(_meshlab NB_STATIC STABLE_ABI ${MESHLAB2_PYTHON_BINDING_SOURCES})
     target_compile_definitions(_meshlab PRIVATE PYMESHLAB_STANDALONE=1)
     target_include_directories(_meshlab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bindings)
     target_link_libraries(_meshlab PRIVATE MeshLab2Plugins)
