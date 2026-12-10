@@ -250,9 +250,8 @@
 <ul class="simple">
 <li><p><strong>Reference</strong> (this directory) — how MeshLab works <em>today</em>. Read these to
 understand or change the code; correct them when the code changes.</p></li>
-<li><p><strong><a class="reference internal" href="#proposals/"><span class="xref myst">Proposals</span></a></strong> — design settled before the code exists. Every one
-says “not implemented” in its opening paragraph. When one ships, its content
-moves into a reference document and the proposal is deleted, not left to rot.</p></li>
+<li><p><strong><a class="reference internal" href="#proposals/"><span class="xref myst">Proposals</span></a></strong> — proposed and in-progress work. The opening status
+identifies what is implemented and what remains.</p></li>
 <li><p><strong><a class="reference internal" href="#history/"><span class="xref myst">History</span></a></strong> — dated records of work that is finished. They are
 evidence of how something came to be, not statements about the present.
 <strong>Records are never edited after the fact</strong>; if one turns out to be wrong,
@@ -260,6 +259,24 @@ that is itself a fact about the record. Where a record’s conclusions are still
 in force, the rule lives in a reference document and the record only shows the
 reasoning.</p></li>
 </ul>
+<section id="from-proposal-to-history">
+<h2>From proposal to history<a class="headerlink" href="#from-proposal-to-history" title="Link to this heading">¶</a></h2>
+<p>For a library, package, or feature that needs design work, start a document in
+<a class="reference internal" href="#proposals/"><span class="xref myst">proposals</span></a> before implementation. Record the goal, alternatives,
+dependencies, license where relevant, decisions, and the intended implementation
+and verification. Link it from the proposals table below. Small routine changes
+can go straight to implementation.</p>
+<p>Keep the proposal current while the work proceeds. Record decisions, changes of
+direction, implementation stages and measurements, and distinguish completed
+work from what remains. Update the table below as the status changes.</p>
+<p>When the work is complete, document how the shipped behavior works in the
+appropriate reference documents, and move the completed proposal to
+<a class="reference internal" href="#history/"><span class="xref myst">history</span></a> as a dated record. Update its status and links, replace its
+proposal-table entry with a history entry, and fix links to its former path.
+The history record preserves the decisions and evidence; the reference documents
+are maintained as the code evolves. Partially completed work remains a proposal
+while its remaining scope is active.</p>
+</section>
 <section id="reference">
 <h2>Reference<a class="headerlink" href="#reference" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -547,6 +564,7 @@ the intent.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Design Documents</a><ul>
+<li><a class="reference internal" href="#from-proposal-to-history">From proposal to history</a></li>
 <li><a class="reference internal" href="#reference">Reference</a></li>
 <li><a class="reference internal" href="#proposals">Proposals</a></li>
 <li><a class="reference internal" href="#history">History</a></li>

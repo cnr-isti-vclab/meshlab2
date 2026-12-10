@@ -342,8 +342,11 @@ its files to the GitHub Release instead.</p>
 </section>
 <section id="python-wheels">
 <h2>Python wheels<a class="headerlink" href="#python-wheels" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">wheels.yml</span></code> builds <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> with cibuildwheel for CPython 3.10–3.14 on macOS
-arm64 and Windows x64, and runs <code class="docutils literal notranslate"><span class="pre">python/tests</span></code> against every wheel. Its settings are
+<p><code class="docutils literal notranslate"><span class="pre">wheels.yml</span></code> builds <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> with cibuildwheel on macOS arm64 and Windows x64, and
+runs <code class="docutils literal notranslate"><span class="pre">python/tests</span></code> against the wheel. The extension is built against the stable ABI
+(<code class="docutils literal notranslate"><span class="pre">STABLE_ABI</span></code> in <code class="docutils literal notranslate"><span class="pre">src/python/CMakeLists.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">wheel.py-api</span></code> in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>), so
+one <code class="docutils literal notranslate"><span class="pre">cp312-abi3</span></code> wheel per platform serves every CPython from 3.12 on; 3.11, end of life
+in 2027, is not supported. Its settings are
 in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> (<code class="docutils literal notranslate"><span class="pre">[tool.cibuildwheel]</span></code>), so a local <code class="docutils literal notranslate"><span class="pre">cibuildwheel</span></code> run builds the
 same thing. The wheel’s version is <code class="docutils literal notranslate"><span class="pre">MESHLAB2_VERSION</span></code>, read by scikit-build-core, so a
 tagged release and its wheels always agree.</p>

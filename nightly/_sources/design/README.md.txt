@@ -4,15 +4,34 @@ Three kinds of document live here, and the distinction is worth keeping:
 
 - **Reference** (this directory) — how MeshLab works *today*. Read these to
   understand or change the code; correct them when the code changes.
-- **[Proposals](proposals/)** — design settled before the code exists. Every one
-  says "not implemented" in its opening paragraph. When one ships, its content
-  moves into a reference document and the proposal is deleted, not left to rot.
+- **[Proposals](proposals/)** — proposed and in-progress work. The opening status
+  identifies what is implemented and what remains.
 - **[History](history/)** — dated records of work that is finished. They are
   evidence of how something came to be, not statements about the present.
   **Records are never edited after the fact**; if one turns out to be wrong,
   that is itself a fact about the record. Where a record's conclusions are still
   in force, the rule lives in a reference document and the record only shows the
   reasoning.
+
+## From proposal to history
+
+For a library, package, or feature that needs design work, start a document in
+[proposals](proposals/) before implementation. Record the goal, alternatives,
+dependencies, license where relevant, decisions, and the intended implementation
+and verification. Link it from the proposals table below. Small routine changes
+can go straight to implementation.
+
+Keep the proposal current while the work proceeds. Record decisions, changes of
+direction, implementation stages and measurements, and distinguish completed
+work from what remains. Update the table below as the status changes.
+
+When the work is complete, document how the shipped behavior works in the
+appropriate reference documents, and move the completed proposal to
+[history](history/) as a dated record. Update its status and links, replace its
+proposal-table entry with a history entry, and fix links to its former path.
+The history record preserves the decisions and evidence; the reference documents
+are maintained as the code evolves. Partially completed work remains a proposal
+while its remaining scope is active.
 
 ## Reference
 
