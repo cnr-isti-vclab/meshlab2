@@ -357,7 +357,14 @@ touch the bindings or the packaging (<code class="docutils literal notranslate">
 <code class="docutils literal notranslate"><span class="pre">vcpkg.json</span></code>, the macOS repair script). Plugin changes do not trigger it: the
 application workflows already build every plugin on every push.</p>
 <p>The wheels are attached to the draft release; they do not reach PyPI on their own.
-Publishing is a separate, deliberate step, not yet automated — see Open items.</p>
+Uploading is a separate, deliberate step: run <code class="docutils literal notranslate"><span class="pre">pypi.yml</span></code> by hand (Actions → Publish to
+PyPI), choosing the index and the run whose artifacts hold the wheels — a Python Wheels
+run for a trial on <code class="docutils literal notranslate"><span class="pre">testpypi</span></code>, the release run for <code class="docutils literal notranslate"><span class="pre">pypi</span></code>. It uses trusted publishing, so
+no token is stored: each index has a publisher registered for <code class="docutils literal notranslate"><span class="pre">cnr-isti-vclab/meshlab2</span></code>,
+workflow <code class="docutils literal notranslate"><span class="pre">pypi.yml</span></code>, and a GitHub environment of the index’s name (<code class="docutils literal notranslate"><span class="pre">testpypi</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>)
+whose required reviewers approve each upload. A version number is used up by the first
+upload even if the files are deleted, so try <code class="docutils literal notranslate"><span class="pre">testpypi</span></code> first; the wheels’ artifacts
+expire after 14 days.</p>
 </section>
 <section id="hotfixes">
 <h2>Hotfixes<a class="headerlink" href="#hotfixes" title="Link to this heading">¶</a></h2>
@@ -678,10 +685,10 @@ artifacts need a GitHub login, so testers cannot use them.</p></li>
 repository’s cache budget is shared. Revisit if tests should gate pull requests.</p></li>
 <li><p>Move the signing secrets into a protected <code class="docutils literal notranslate"><span class="pre">release</span></code> environment with required
 reviewers.</p></li>
-<li><p>Publish the wheels to PyPI. <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> is not registered there yet. The
-recommended route is a trusted publisher (PyPI → the project → Publishing, naming
-this repository and <code class="docutils literal notranslate"><span class="pre">release.yml</span></code>) and a <code class="docutils literal notranslate"><span class="pre">pypa/gh-action-pypi-publish</span></code> job after
-<code class="docutils literal notranslate"><span class="pre">publish</span></code>, run from a protected environment so a person approves each upload.</p></li>
+<li><p>Publish the wheels to PyPI: <code class="docutils literal notranslate"><span class="pre">pypi.yml</span></code> is written, not yet run. Needs the pending
+publishers on test.pypi.org and pypi.org (separate accounts) and the <code class="docutils literal notranslate"><span class="pre">testpypi</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pypi</span></code> environments with required reviewers. Then a first trial upload, and a test
+install with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">--index-url</span> <span class="pre">https://test.pypi.org/simple/</span> <span class="pre">--extra-index-url</span> <span class="pre">https://pypi.org/simple/</span> <span class="pre">pymeshlab2</span></code>.</p></li>
 <li><p>Linux wheels: built since 2026-12 in <code class="docutils literal notranslate"><span class="pre">wheels.yml</span></code>, not yet seen to pass. It reuses the
 AppImage job’s container, Qt, vcpkg archives and helper cache; <code class="docutils literal notranslate"><span class="pre">auditwheel</span> <span class="pre">repair</span></code>
 decides the platform tag and fails if a symbol is newer than glibc 2.34. Unproven:

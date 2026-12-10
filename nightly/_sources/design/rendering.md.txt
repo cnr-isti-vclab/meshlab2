@@ -28,7 +28,7 @@ Schema (`kind = "MeshLab.RenderState"`, `version = 1`) includes:
 - `trackball`: same trackball payload used by camera JSON (`center`, `rotation_xyzw`, `distance`, `radius`, `fov_y_degrees`, near-clip and gizmo fields, and `projection`: `"orthographic"`, omitted for the default `"perspective"`; see [Orthographic projection](#orthographic-projection))
 - `render_settings`: sparse `GlobalRenderSettings` payload (background, histogram settings, UV options, current-mesh highlight settings, etc.; default-valued fields are omitted)
 - `mesh_visibility`: per-view visibility bool array, emitted only when at least one mesh is hidden in the view
-- `mesh_render_modes`: array of `{ mesh_id, settings }`, where `settings` is a sparse `PerMeshRenderSettings` payload
+- `mesh_render_modes`: array of `{ mesh_id, settings }`, where `settings` is a sparse `PerMeshRenderSettings` payload against the mode the mesh gets on load (`RenderWidget::defaultRenderModeForMesh`: points for a point cloud, edges for a polyline, the wireframe on a small mesh). A mesh left out, or the keys an entry leaves out, keep that mode, so a partial state such as `{"show_wire": false}` changes only what it names. `tests/render_probes/default_render_modes` checks this.
 - `current_mesh_index`, `current_raster_index`, `current_layer_kind`
 - `viewport_px`: informational viewport size metadata
 

@@ -7460,7 +7460,7 @@ The measure is **not symmetric**: the mean distance from A to B differs from B t
 
 **Outlier Proportion** discards that fraction of the worst correspondences before averaging, for partial overlaps.
 
-This measures vertex to vertex, so it is sensitive to how densely each layer is sampled.
+This measures vertex to vertex, so it is sensitive to how densely each layer is sampled, and it says nothing about the faces between the vertices. A mesh built on the points themselves (an interpolating reconstruction such as ball pivoting or advancing front) scores zero against them in both directions, however its faces span the gaps: to judge how a surface fits a point cloud, use *Measure Hausdorff Distance* from the points to the surface.
 
 **Parameters:**
 
@@ -7510,6 +7510,8 @@ Compute directional Hausdorff distance statistics between two meshes.
 Compute the Measure Hausdorff Distance between two layers, sampling one of the two and finding for each sample the closest point over the other mesh. If sample layers are saved, distances are stored in vertex quality and MeshLab switches those layers to vertex-quality color visualization without baking colors.
 
 The statistics come from the samples, so the maximum is a lower bound on the true Hausdorff distance. The largest distance can lie along an edge or in a small region that vertex and Montecarlo face samples miss: to check a result against a bound, enable vertex, edge and face sampling with many samples, and measure both directions by swapping the two meshes.
+
+Against a **point cloud** only one direction tells how well a surface fits it: the points as *Sampled mesh*, the surface as *Target mesh*. The other direction also measures the gaps between the points, so its maximum stays near the spacing of the points, whatever the surface.
 
 **Parameters:**
 
