@@ -116,9 +116,12 @@ NB_MODULE(_meshlab, m)
         // every operation here takes) or by *id* (a persistent opaque handle, minted
         // from 1 and never reused, which the render-state JSON keys mesh_render_modes
         // by). They are not interchangeable: the first mesh loaded has index 0 and id 1.
-        .def("current_mesh",       &MeshSetCore::currentMesh,
+        // A Mesh reads its layer from the MeshSet's document, so it keeps the MeshSet
+        // alive: MeshSet().current_mesh() used to outlive its document and crash on use.
+        .def("current_mesh",       &MeshSetCore::currentMesh, nb::keep_alive<0, 1>(),
              "The current Mesh object. Raises if the MeshSet has no current mesh.")
         .def("mesh",               &MeshSetCore::mesh,            nb::arg("index"),
+             nb::keep_alive<0, 1>(),
              "Mesh at this 0-based position in the layer list.")
         .def("current_mesh_index", &MeshSetCore::currentMeshIndex,
              "0-based position of the current mesh in the layer list, or -1 if there "

@@ -43,3 +43,19 @@ def test_mesh_reads_scalars_by_name():
         mesh.vertex_scalar_array("missing")
     with pytest.raises(ValueError):
         mesh.scalar_names("corner")
+
+
+def test_mesh_keeps_its_meshset_alive():
+    import gc
+
+    def loaded():
+        meshset = mod.MeshSet()
+        meshset.load_new_mesh(str(SAMPLE_MESH))
+        return meshset
+
+    # The MeshSet is a temporary: the Mesh must keep it, and its document, alive.
+    mesh = loaded().current_mesh()
+    other = loaded().mesh(0)
+    gc.collect()
+    assert mesh.vertex_matrix().shape == (mesh.vertex_number(), 3)
+    assert other.face_number() == mesh.face_number()
