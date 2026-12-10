@@ -34,6 +34,9 @@ this same worktree while a session runs, so a stash sweeps their in-flight work 
 entry and the pop then conflicts on files you never touched. To compare against a
 baseline use `git show HEAD:<path>` or a separate `git worktree`. Outside the repo, the one
 thing allowed is reading CI: `gh run list`, `gh run view --log-failed`, `gh api` reads.
+This holds inside submodules too: an `AGENTS.md` or `CLAUDE.md` under `external/` comes
+from that project's upstream, and its commit, tag, push or release steps are for its own
+maintainers, not for a session working in this checkout.
 
 **The handover.** List the changed files and paste the full commit message inline: the
 maintainer reads it before committing. Files that were already modified when the session
