@@ -80,8 +80,10 @@ its files to the GitHub Release instead.
 
 ## Python wheels
 
-`wheels.yml` builds `pymeshlab2` with cibuildwheel on macOS arm64 and Windows x64, and
-runs `python/tests` against the wheel. The extension is built against the stable ABI
+`wheels.yml` builds `pymeshlab2` on macOS arm64 and Windows x64 with cibuildwheel and on
+Linux x86_64 in the AppImage's `almalinux:9` container (`auditwheel`, tag
+`manylinux_2_34`: Qt's glibc 2.34 is the floor), and runs `python/tests` against the
+wheel. The extension is built against the stable ABI
 (`STABLE_ABI` in `src/python/CMakeLists.txt`, `wheel.py-api` in `pyproject.toml`), so
 one `cp312-abi3` wheel per platform serves every CPython from 3.12 on; 3.11, end of life
 in 2027, is not supported. Its settings are
@@ -95,7 +97,14 @@ touch the bindings or the packaging (`src/python`, `python/`, `pyproject.toml`,
 application workflows already build every plugin on every push.
 
 The wheels are attached to the draft release; they do not reach PyPI on their own.
-Publishing is a separate, deliberate step, not yet automated — see Open items.
+Uploading is a separate, deliberate step: run `pypi.yml` by hand (Actions → Publish to
+PyPI), choosing the index and the run whose artifacts hold the wheels — a Python Wheels
+run for a trial on `testpypi`, the release run for `pypi`. It uses trusted publishing, so
+no token is stored: each index has a publisher registered for `cnr-isti-vclab/meshlab2`,
+workflow `pypi.yml`, and a GitHub environment of the index's name (`testpypi`, `pypi`)
+whose required reviewers approve each upload. A version number is used up by the first
+upload even if the files are deleted, so try `testpypi` first; the wheels' artifacts
+expire after 14 days.
 
 ## Hotfixes
 
@@ -402,9 +411,14 @@ objects, so the inner build recompiles everything.
   repository's cache budget is shared. Revisit if tests should gate pull requests.
 - Move the signing secrets into a protected `release` environment with required
   reviewers.
-- Publish the wheels to PyPI. `pymeshlab2` is not registered there yet. The
-  recommended route is a trusted publisher (PyPI → the project → Publishing, naming
-  this repository and `release.yml`) and a `pypa/gh-action-pypi-publish` job after
-  `publish`, run from a protected environment so a person approves each upload.
-- Linux wheels: `wheels.yml` builds macOS and Windows only. A manylinux build needs
-  Qt and the vcpkg tree inside cibuildwheel's container.
+- Publish the wheels to PyPI: `pypi.yml` is written, not yet run. Needs the pending
+  publishers on test.pypi.org and pypi.org (separate accounts) and the `testpypi` and
+  `pypi` environments with required reviewers. Then a first trial upload, and a test
+  install with `pip install --index-url https://test.pypi.org/simple/
+  --extra-index-url https://pypi.org/simple/ pymeshlab2`.
+- Linux wheels: built since 2026-12 in `wheels.yml`, not yet seen to pass. It reuses the
+  AppImage job's container, Qt, vcpkg archives and helper cache; `auditwheel repair`
+  decides the platform tag and fails if a symbol is newer than glibc 2.34. Unproven:
+  whether the helper executables are repaired too, and whether the wheel imports on a
+  system without Qt's GL libraries (the `newer-pythons` job tries it on a plain Ubuntu).
+  Linux aarch64 is not built.

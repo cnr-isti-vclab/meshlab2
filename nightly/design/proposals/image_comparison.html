@@ -1,0 +1,565 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Image comparison in MeshLab - MeshLab 0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/proposals/image_comparison.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="image-comparison-in-meshlab">
+<h1>Image comparison in MeshLab<a class="headerlink" href="#image-comparison-in-meshlab" title="Link to this heading">¶</a></h1>
+<p><strong>Status, 2026-12-10: proposal. No image-comparison tool described here is implemented.</strong> The stages, names, estimates and defaults below are recommendations for review. The first implementation decision is how image inputs and results participate in the document and filter framework.</p>
+<section id="goal">
+<h2>Goal<a class="headerlink" href="#goal" title="Link to this heading">¶</a></h2>
+<p>Compare two corresponding images in MeshLab, inspect where they differ, and report reproducible numerical summaries. The motivating cases are two snapshots of the same view, a rendered image against a photograph with known pixel correspondence, and texture images before and after processing. Depth and view-space normal snapshots are also useful inputs.</p>
+<p>The basic result is a scalar difference map with an independently controlled visualization, a mask describing which pixels were evaluated, and a report that records the metric and its settings. The input images stay available for visual inspection.</p>
+</section>
+<section id="existing-facilities-and-integration-boundary">
+<h2>Existing facilities and integration boundary<a class="headerlink" href="#existing-facilities-and-integration-boundary" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>A document raster has a camera, one or more planes, and a current plane. Its plane image is a <code class="docutils literal notranslate"><span class="pre">QImage</span></code> and is decoded through the document’s raster machinery. <code class="docutils literal notranslate"><span class="pre">Document::addRasterImage</span></code> can add a displayed image. See <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> and <a class="reference download internal" download="" href="../../_downloads/04919e2f76f4155178e7ee06c05e6476/document.h"><span class="xref download myst">document.h</span></a>.</p></li>
+<li><p>Snapshot already exports a color PNG, a foreground mask PNG, floating-point linear depth PFM and optionally view-space normal PFM with the same fitted camera and dimensions. Its PFM writer is the file-local <code class="docutils literal notranslate"><span class="pre">writePfm</span></code> in <a class="reference download internal" download="" href="../../_downloads/acb055d3b7dbfd1b7fbad383a9afc3ac/snapshotdialog.cpp"><span class="xref download myst">snapshotdialog.cpp</span></a>. Color and mask carry camera metadata. See <a class="reference internal" href="../rendering.html#snapshot-capture"><span class="std std-ref">Rendering</span></a>.</p></li>
+<li><p>Filter descriptors currently define <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">SingleMesh</span></code>, and <code class="docutils literal notranslate"><span class="pre">WholeDocument</span></code> input domains, and information, mesh modification, and new-mesh output domains. Parameters include file paths and meshes, but no raster selector. <code class="docutils literal notranslate"><span class="pre">outputValues</span></code> can return numerical results. See <a class="reference download internal" download="" href="../../_downloads/c7559444e406a0a83e870270ab54d1e6/meshfilterplugin.h"><span class="xref download myst">meshfilterplugin.h</span></a> and <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>.</p></li>
+<li><p>A focused search for SSIM, PSNR, CIEDE2000 and image comparison in <code class="docutils literal notranslate"><span class="pre">src/</span></code>, <code class="docutils literal notranslate"><span class="pre">plugins/</span></code>, <code class="docutils literal notranslate"><span class="pre">vcglib/vcg/</span></code> and <code class="docutils literal notranslate"><span class="pre">vcglib/wrap/</span></code> found no reusable comparison implementation. Recheck before implementation.</p></li>
+</ul>
+<p>A file-based information filter could deliver numbers with little framework work. A raster-only tool could display a colorized map using <code class="docutils literal notranslate"><span class="pre">QImage</span></code>. Both inputs, the float map, mask, summaries, undo, project save and Python access need a coherent design. Stage 0 must establish the smallest shared extension by tracing existing raster creation, undo and save paths. A dedicated comparison dialog backed by the same computational service is an alternative if raster parameters and outputs would otherwise distort filter semantics. Do not select either route until the audit and a small end-to-end prototype settle it.</p>
+</section>
+<section id="image-i-o">
+<h2>Image I/O<a class="headerlink" href="#image-i-o" title="Link to this heading">¶</a></h2>
+<p>Use MeshLab’s existing Qt image facilities for camera-associated images, texture assets, external color images, masks and PNG previews. Reuse the document and texture loading paths for live in-memory images, and <code class="docutils literal notranslate"><span class="pre">QImageReader</span></code> and <code class="docutils literal notranslate"><span class="pre">QImageWriter</span></code> for files where appropriate. The supported formats are those provided by the deployed Qt build and image plugins. Preserve image color-space metadata and avoid conversions that quantize values before metric evaluation.</p>
+<p>Extract Snapshot’s existing <code class="docutils literal notranslate"><span class="pre">writePfm</span></code> into a shared image-I/O utility and use it for floating-point difference maps as well as Snapshot depth and normal exports. Preserve the existing one- and three-channel float32 PFM format, little-endian data, bottom-first row order, original units, error handling and atomic save behavior. Test byte-level compatibility with existing Snapshot exports. Add a corresponding PFM reader for the depth and normal comparison stage, including validation of dimensions, channel count, scale, byte order, truncation and non-finite values. Float maps need a suitable in-memory representation independent of an 8-bit preview.</p>
+<p>Qt’s deployed format support and precision should be measured before HDR input is specified. Evaluate an additional codec or image-I/O library only for an identified format or precision requirement that Qt’s deployed plugins cannot satisfy. Ordinary LDR image comparison and PFM output do not require such a dependency.</p>
+</section>
+<section id="inputs-and-correspondence">
+<h2>Inputs and correspondence<a class="headerlink" href="#inputs-and-correspondence" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>Select reference and test independently from camera-associated raster planes, mesh texture assets, or image files. Support all pairings, including two textures from different mesh layers, a texture against a file, and two raster planes. Support snapshot PNGs in the first stage. Select explicit depth or normal PFM files for the corresponding later stage.</p></li>
+<li><p>Require identical width and height and matching pixel coordinates. Report a size mismatch with both sizes. Never silently resize, align, change camera, crop, or register. Camera metadata, when available, can be compared and reported; missing metadata must be visible to the user. Equal metadata alone does not establish scene correspondence.</p></li>
+<li><p>Keep each image’s profile and transfer function with the calculation. Define and report the behavior for an untagged image. The proposed default for ordinary untagged PNG/JPEG is sRGB with D65; tagged images are converted through their profiles. Offer encoded-sRGB and linear-sRGB numerical comparison as explicit choices. Report the chosen domain, range, conversion and reference white. Perceptual metrics receive the domain specified by their implementation.</p></li>
+<li><p>Define alpha explicitly. By default compare pixels selected by the mask and require both inputs to have nonzero alpha. An explicit alpha option can compare alpha as a separate scalar channel; do not silently composite over a background. Record the choice.</p></li>
+<li><p>Reject incompatible formats, non-finite floating values in included pixels, and an empty evaluation mask with an actionable message. Inputs and outputs are not modified on failure or cancellation.</p></li>
+</ol>
+</section>
+<section id="texture-images-and-uv-coverage">
+<h2>Texture images and UV coverage<a class="headerlink" href="#texture-images-and-uv-coverage" title="Link to this heading">¶</a></h2>
+<p>Texture assets are first-class sources in the same comparison tool as camera-associated raster planes. A source specifies a mesh layer and a texture slot, with the layer and slot name recorded in the report. MeshLab already keeps texture assets in <code class="docutils literal notranslate"><span class="pre">Document::MeshEntry::textureAssets</span></code>, offers <code class="docutils literal notranslate"><span class="pre">textureref</span></code> parameters tied to a source mesh, and loads associated images through <code class="docutils literal notranslate"><span class="pre">TextureAssociationUtils::loadAssociatedTextureImage</span></code>. Audit these paths and their material-slot mapping for multiple textures, packed images and unsaved in-memory edits. Read the live document image, including edits that have not yet been saved. Follow the existing texture output and undo conventions if the user chooses to add a preview to a mesh. <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a> documents <code class="docutils literal notranslate"><span class="pre">textureref</span></code> and texture outputs.</p>
+<p>The default texture comparison works in image coordinates. It is meaningful when the two images use the same atlas layout and resolution, including comparing a texture before and after a filter. Different UV layouts, repacked atlases, or a texture compared against a camera image need a correspondence established by the user or a separate surface-based reprojection. Neither equal image dimensions nor similar mesh geometry establishes that correspondence.</p>
+<p>Offer full-image comparison and an optional UV coverage mask for each selected mesh and texture slot. Propose intersection and union policies with separate uncovered counts. Use the existing texel-coverage rasterization where it supports the required coordinate, slot and pixel-center conventions. Audit overlaps, per-wedge coordinates, multiple materials, tiled UVs and out-of-range coordinates before specifying behavior. Report the coverage source and handle gutter/dilation pixels explicitly. A user-supplied mask remains available. Neighborhood metrics apply the mask rules below, including chart boundaries and padding.</p>
+<p>A texture may encode base color, normals, roughness or another material quantity. Record its selected role, profile and transfer function. Apply color metrics only when the chosen interpretation is color. A normal texture needs its own tangent-space decoding and frame convention, distinct from Snapshot’s view-space normals. Add that mode only when the texture semantic and tangent-frame assumptions are made explicit. Compare raw channels under a declared numerical domain for other data textures.</p>
+</section>
+<section id="masks-and-borders">
+<h2>Masks and borders<a class="headerlink" href="#masks-and-borders" title="Link to this heading">¶</a></h2>
+<p>Allow no mask, a user-supplied binary mask, or one foreground mask per input. A selected mask must match the image dimensions. For a mask PNG, zero means excluded and nonzero included. For two foreground masks provide <strong>intersection</strong>, <strong>union</strong>, <strong>reference</strong>, and <strong>test</strong> policies. Report reference-only, test-only and common foreground pixel counts so silhouette changes remain measurable. Intersection is the proposed default for surface color/depth/normal comparisons. Union is useful for silhouette inspection; color or geometry scores in one-sided pixels require an explicit background/fill policy and must not silently treat missing depth or normals as zero.</p>
+<p>Neighborhood metrics need an additional rule. Compute their local statistics from valid pixels only using normalized weights. Require a configurable minimum valid support, proposed initially as 50% of the full kernel weight, and mark insufficient-support centers invalid. Apply the same rule to the image boundary, record the threshold and kernel, and test the behavior on mask holes and a foreground edge. For FLIP, whose spatial filtering is defined by the reference implementation, audit the dependency and select a mask/boundary policy against its API before claiming masked results. An initially supported alternative is to compute FLIP on full images and pool only explicitly valid centers, with a stated influence radius and no claim that excluded neighbors cannot affect the map.</p>
+</section>
+<section id="metrics-and-outputs">
+<h2>Metrics and outputs<a class="headerlink" href="#metrics-and-outputs" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Metric</p></th>
+<th class="head"><p>Map and summary</p></th>
+<th class="head"><p>Proposed calculation and implementation</p></th>
+<th class="head"><p>Main decisions</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Absolute RGB difference, MAE, MSE and RMSE</p></td>
+<td><p>Per-channel absolute map and scalar channel-mean map; per-channel and aggregate MAE/MSE/RMSE</p></td>
+<td><p>Straightforward native CPU implementation. Aggregate over the same included pixels and equally weighted selected channels.</p></td>
+<td><p>Report domain and range. Retain the float scalar map.</p></td>
+</tr>
+<tr class="row-odd"><td><p>PSNR</p></td>
+<td><p>Global scalar derived from aggregate MSE</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10</span> <span class="pre">log10(peak²/MSE)</span></code>, with user-visible peak in the selected domain. Identical images yield positive infinity.</p></td>
+<td><p>No independent PSNR map. Serialize infinity explicitly in JSON/Python rather than as an invalid JSON number.</p></td>
+</tr>
+<tr class="row-even"><td><p>SSIM</p></td>
+<td><p>Local similarity map and mean SSIM</p></td>
+<td><p>Evaluate rmgr::ssim as the optimized LDR implementation. Verify its formulation against the 2004 SSIM 11×11 Gaussian window, sigma 1.5, K1 0.01 and K2 0.03. Compare luminance initially and record the dynamic range.</p></td>
+<td><p>Preserve signed local values and record the scale, kernel and masking policy. Compare against a known implementation.</p></td>
+</tr>
+<tr class="row-odd"><td><p>MS-SSIM</p></td>
+<td><p>Per-scale scores and global score; optional per-scale maps</p></td>
+<td><p>A separate stage using a documented reference implementation and its downsampling and pooling rules.</p></td>
+<td><p>Specify the image-size minimum and mask propagation at each scale. Avoid presenting a fabricated single-resolution map.</p></td>
+</tr>
+<tr class="row-even"><td><p>ΔE2000</p></td>
+<td><p>Per-pixel ΔE map and distribution</p></td>
+<td><p>Convert color-managed inputs to CIELAB with an explicit reference white and chromatic adaptation, then apply CIEDE2000. Evaluate the <a class="reference external" href="https://github.com/gfiumara/CIEDE2000">MIT C++ implementation</a> and its test vectors.</p></td>
+<td><p>Document the adopted white point, adaptation and treatment of out-of-gamut inputs.</p></td>
+</tr>
+<tr class="row-odd"><td><p>LDR-FLIP</p></td>
+<td><p>Error map and distribution</p></td>
+<td><p>Evaluate <a class="reference external" href="https://github.com/NVlabs/flip">NVIDIA FLIP</a>, BSD-3-Clause, C++ code. Record upstream version, view parameters and color input.</p></td>
+<td><p>Confirm API, dependencies, mask behavior and license for every file actually used before pinning.</p></td>
+</tr>
+<tr class="row-even"><td><p>HDR-FLIP</p></td>
+<td><p>Error and exposure maps plus distribution</p></td>
+<td><p>Evaluate the same upstream HDR implementation using linear HDR inputs and recorded exposure and tone-mapping settings.</p></td>
+<td><p>Requires an actual HDR float-image reader and storage path; define supported ranges and NaN handling.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Depth difference</p></td>
+<td><p>Signed test-minus-reference and absolute maps in model units</p></td>
+<td><p>Read Snapshot’s float PFM and foreground masks. Summarize signed bias, MAE, RMSE and percentiles.</p></td>
+<td><p>Both captures need the same camera coordinates and scale. Missing pixels are reported separately.</p></td>
+</tr>
+<tr class="row-even"><td><p>Normal difference</p></td>
+<td><p>Angular map in degrees</p></td>
+<td><p>Normalize valid nonzero view-space vectors, clamp the dot product, and use <code class="docutils literal notranslate"><span class="pre">acos</span></code>. Report mean, median, high percentile and maximum.</p></td>
+<td><p>Both snapshots must use the same camera axes and normal orientation. Zero normals are invalid.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All scalar difference maps, including SSIM, are stored and exported with their metric and units. A heat map is a view of those values, with a reported color scale and an explicit invalid-pixel color. The viewer offers fixed user bounds and an automatic percentile scale. A difference map saved only as an 8-bit heat map cannot support later numerical analysis, so keep float output independently, such as PFM plus a PNG preview and a JSON report. Use the shared Snapshot PFM writer for scalar float maps and Qt for the PNG preview. The corresponding PFM reader and any document-level float raster storage remain to be designed.</p>
+<p><strong>LPIPS</strong> is a useful learned metric for a later backend. Its <a class="reference external" href="https://github.com/richzhang/PerceptualSimilarity">reference code</a> uses PyTorch and network weights. Evaluate packaging, weight licenses, model selection, inference runtime, preprocessing and platform support before estimating a native integration. A separate optional backend is a candidate. No global LPIPS score or upsampled feature map should be described as a calibrated pixel error.</p>
+</section>
+<section id="numerical-report">
+<h2>Numerical report<a class="headerlink" href="#numerical-report" title="Link to this heading">¶</a></h2>
+<p>For every scalar map report valid and excluded pixel counts, mean, median, standard deviation, minimum, maximum, 95th and 99th percentiles, and the count and fraction above a user-specified threshold. For SSIM use the valid similarity distribution and optionally report a separately named dissimilarity. MSE, RMSE and PSNR are global reductions as defined above. Per-channel RGB numbers accompany the aggregate. Report both foreground overlap counts and the chosen pooling mask.</p>
+<p>Keep numeric map values and summary settings independent of the heat-map color scale. The report records input identities, dimensions, selected planes, camera metadata status, masks, pixel count, metric version and parameters, color conversion, units, and any resampling or preprocessing. Machine-readable output is available to scripts and can be saved beside the maps. Filename collisions and partial output failures must be handled through the existing export conventions.</p>
+</section>
+<section id="reuse-and-dependency-choices">
+<h2>Reuse and dependency choices<a class="headerlink" href="#reuse-and-dependency-choices" title="Link to this heading">¶</a></h2>
+<p>Use the existing Qt image-loading and writing, color-management and texture-association paths, and share one metric engine between raster, texture and file sources. Reuse an existing library when it supplies the needed map, parameters, license and cross-platform behavior. The following candidates require an actual build, license and output comparison in stage 0 before a dependency decision.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Candidate</p></th>
+<th class="head"><p>What it offers</p></th>
+<th class="head"><p>Assessment to perform</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/NVlabs/flip">NVIDIA FLIP</a></p></td>
+<td><p>BSD-3-Clause C++ LDR/HDR perceptual error maps</p></td>
+<td><p>Strong first candidate for a pinned implementation. Audit its included third-party files and actual input, mask and build requirements.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/gfiumara/CIEDE2000">CIEDE2000</a></p></td>
+<td><p>MIT C++ ΔE2000 calculation</p></td>
+<td><p>Candidate for a small vendored implementation and test vectors. RGB profile conversion and Lab adaptation remain separate responsibilities.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/AcademySoftwareFoundation/OpenImageIO">OpenImageIO</a></p></td>
+<td><p>General image I/O and processing, with FLIP support in its image algorithms</p></td>
+<td><p>Optional HDR or unsupported-format candidate only if the deployed Qt image plugins cannot meet a specific requirement. Check the pinned vcpkg port, license, binary size, dependencies, API and color-management options.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/romigrou/ssim">rmgr::ssim</a></p></td>
+<td><p>zlib-licensed C++ SSIM with optional per-pixel map, x86 SSE/AVX/FMA and ARM NEON/ASIMD paths, optional OpenMP and no external runtime dependencies</p></td>
+<td><p>Candidate for the optimized LDR SSIM backend, to compare with OpenCV. The upstream README describes an 8-bit grayscale API and does not document weighted masked windows. Audit the API, luminance conversion, boundary and mask semantics, precision, build options and supported CPUs before integration.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/opencv/opencv_contrib/tree/4.x/modules/quality">OpenCV quality module</a></p></td>
+<td><p>Established image-quality implementations including SSIM and MSE</p></td>
+<td><p>Check the matching OpenCV/contrib package, transitive dependencies, deployment cost and whether map, mask, window and color semantics match this proposal.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/richzhang/PerceptualSimilarity">LPIPS reference</a></p></td>
+<td><p>Learned perceptual distance with pretrained networks</p></td>
+<td><p>Separate optional backend. Verify weight licenses, PyTorch or another inference runtime, portability and packaging.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The initial source scan found no existing OpenCV or OpenImageIO dependency declared in the top-level <code class="docutils literal notranslate"><span class="pre">vcpkg.json</span></code> or CMake files. Verify transitive and configured dependencies before deciding. MAE, MSE, RMSE and PSNR need only simple reductions and are reasonable to implement locally if the chosen image library does not already provide the required mask and channel semantics. SSIM and MS-SSIM should preferentially reuse a suitable tested implementation. A custom implementation remains an option when a candidate’s masking, boundary behavior or dependencies do not fit, and must be checked against a pinned reference. ΔE2000 and FLIP should use the existing candidates when their audits succeed. Record exact revisions, files, local changes and licenses following <a class="reference internal" href="../third_party.html"><span class="std std-doc">Third-Party Code</span></a>.</p>
+<section id="opencv-as-an-image-processing-backend">
+<h3>OpenCV as an image-processing backend<a class="headerlink" href="#opencv-as-an-image-processing-backend" title="Link to this heading">¶</a></h3>
+<p>OpenCV merits evaluation for direct operations on both camera-associated raster images and mesh texture assets, as well as comparison. Candidate operations include Gaussian and bilateral filtering, edge detection, morphology and image resizing, plus camera-related tools such as feature detection and image registration. Select concrete operations and document their parameters and output semantics before implementation. These operations need the same live image selection, result ownership, undo, color/alpha and Python support as comparison. MeshLab already has texture-domain operations in <code class="docutils literal notranslate"><span class="pre">filter_texture_signal_processing</span></code>, and camera mutual information in <code class="docutils literal notranslate"><span class="pre">filter_camera</span></code>. Compare each proposed OpenCV operation’s behavior and intended use with what is already available.</p>
+<p>The checked-out vcpkg repository is at the project’s pinned baseline <code class="docutils literal notranslate"><span class="pre">37bb045</span></code>. Its <code class="docutils literal notranslate"><span class="pre">opencv4</span></code> port offers a <code class="docutils literal notranslate"><span class="pre">quality</span></code> feature, which requests <code class="docutils literal notranslate"><span class="pre">contrib</span></code>, which requests <code class="docutils literal notranslate"><span class="pre">calib3d</span></code>. Its default features enable additional modules. Inspect the port’s actual CMake options and resulting package rather than assuming either a minimal set of libraries or that all contrib modules are built. Test with default features disabled and the required features explicitly selected. OpenCV 4.5 and later uses Apache-2.0 for the main project; audit the selected modules, third-party notices and enabled components. <a class="reference external" href="https://github.com/microsoft/vcpkg/blob/37bb045f3c7a747d3e5d1c13b6fe6a0aec4b5d00/ports/opencv4/vcpkg.json">vcpkg port</a> · <a class="reference external" href="https://github.com/opencv/opencv/blob/4.x/LICENSE">OpenCV license</a></p>
+<p>Run a small vcpkg prototype on the existing supported macOS, Linux and Windows configurations. Measure clean dependency build time, installed and shipped binary sizes, runtime memory, and incremental CI cost, and check application and Python-wheel packaging. Qt remains responsible for the image I/O described above. Audit <code class="docutils literal notranslate"><span class="pre">QImage</span></code> and <code class="docutils literal notranslate"><span class="pre">cv::Mat</span></code> conversion for channel order, alpha, color profile, row stride, buffer lifetime and 8/16-bit and float precision. Avoid a silent color or precision conversion.</p>
+<p>Compare OpenCV’s SSIM map and score against rmgr::ssim using the same inputs, luminance convention, kernel, borders and pooling, with and without map output. Verify the selected <code class="docutils literal notranslate"><span class="pre">quality</span></code> API and the actual mask support before deciding how to meet the normalized masked-window contract. Benchmark both on Apple Silicon and x86 at 1024², 2048² and 4096². The result can justify OpenCV on its broader capabilities while allowing the faster or more suitable SSIM backend to be chosen independently. The earlier 15–27 day estimate does not include delivering a general image-processing suite. Stage 0 must measure and estimate the added dependency and a separately agreed first set of operations.</p>
+</section>
+<section id="ssim-implementation-evaluation">
+<h3>SSIM implementation evaluation<a class="headerlink" href="#ssim-implementation-evaluation" title="Link to this heading">¶</a></h3>
+<p><a class="reference external" href="https://github.com/romigrou/ssim">rmgr::ssim</a> is a candidate SSIM implementation to evaluate alongside OpenCV. Its optional full-resolution map and SIMD and OpenMP paths match the intended interactive and batch workflows. Upstream publishes its own throughput figures on an older x86 laptop and an ARM Cortex-A53; those numbers establish neither performance on MeshLab’s supported machines nor a comparison with a modern build. Its documentation describes an 8-bit grayscale API, so quantify any luminance quantization against a floating-point reference and do not silently reduce high-bit-depth images. The README does not document support for weighted masked windows. Check the actual API and source before choosing an adaptation.</p>
+<p>Keep the mask requirement explicit. Pooling a full-image SSIM map only at valid centers can still let excluded neighbors affect each window. Either use a compatible optimized weighted implementation, extend the library with documented masked normalized convolution and tests, or expose a distinct full-window mode and a correct masked mode. Establish an unmasked fast path and a weighted masked path without forcing 8-bit conversion of float inputs. Do not equate center-only masking with normalized masked SSIM.</p>
+<p>Prototype and benchmark in Release on Apple Silicon and x86 with the map enabled, at 1024², 2048² and 4096². Report wall time, peak memory, thread count, runtime SIMD path, and error against a double-precision reference for unmasked and masked cases. Include flat images, extreme contrast, small neighborhoods and mask edges. Compare an optimized CPU reference and the selected OpenMP/threading setup before promising a speedup. The candidate’s zlib notice and any source patches belong in the repository’s third-party records if adopted.</p>
+</section>
+</section>
+<section id="user-workflow">
+<h2>User workflow<a class="headerlink" href="#user-workflow" title="Link to this heading">¶</a></h2>
+<p>The initial workflow should let the user choose two sources, a metric, masks and the relevant settings, then preview reference, test and difference at the same zoom. The result view exposes the numerical report and supports synchronized zoom and pan, split view and toggling. The map can be saved as float data, a colorized image and a report. A raster result can be added to the document where that integrates cleanly with undo and project saving. Metrics run without a GUI through the same calculation path.</p>
+<p>A mesh filter is not assumed to be the final UI. If this becomes a filter, propose a name and category through <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a>, and specify raster input/output and result lifetime in the descriptor and undo framework. Do not attach the result to an arbitrary mesh solely to fit an existing domain.</p>
+</section>
+<section id="implementation-stages-and-estimates">
+<h2>Implementation stages and estimates<a class="headerlink" href="#implementation-stages-and-estimates" title="Link to this heading">¶</a></h2>
+<p>Estimates are engineering days for one developer familiar with MeshLab, including integration and targeted tests. They are planning judgments, with no prototype or benchmark yet. Ranges include ordinary debugging and review, not extended cross-platform packaging delays.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Deliverable</p></th>
+<th class="head text-right"><p>Estimate</p></th>
+<th class="head"><p>Main uncertainty</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>Audit Qt image, raster, texture, undo and Python paths and metric libraries, choose an input/output design, prototype one image pair and shared PFM export</p></td>
+<td class="text-right"><p>2–4 days</p></td>
+<td><p>Whether current raster storage and filter contracts can carry the result cleanly</p></td>
+</tr>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p>Raster and texture selection, CPU absolute difference, MAE, MSE, RMSE and PSNR, mask policies, reports, shared Snapshot PFM writer and Qt preview export, synchronized inspection and script entry point</p></td>
+<td class="text-right"><p>6–10 days</p></td>
+<td><p>Cross-layer texture selection, UV masks, UI, result ownership, persistence and cancellation</p></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>Integrate and benchmark optimized SSIM with correct mask semantics, ΔE2000, reference cross-checks and maps</p></td>
+<td class="text-right"><p>4–7 days</p></td>
+<td><p>Color management and neighborhood boundaries</p></td>
+</tr>
+<tr class="row-odd"><td><p>3</p></td>
+<td><p>LDR-FLIP backend and visual/report integration</p></td>
+<td class="text-right"><p>3–6 days</p></td>
+<td><p>Upstream API, mask semantics and build integration</p></td>
+</tr>
+<tr class="row-even"><td><p>4</p></td>
+<td><p>MS-SSIM, PFM reader and float depth/normal comparison</p></td>
+<td class="text-right"><p>4–8 days</p></td>
+<td><p>Multiscale masks and reusable PFM input</p></td>
+</tr>
+<tr class="row-odd"><td><p>5</p></td>
+<td><p>HDR-FLIP with HDR float inputs and exposure map</p></td>
+<td class="text-right"><p>4–8 days</p></td>
+<td><p>Deployed Qt HDR format support, float storage and HDR color conventions</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Stages 0–3 total <strong>15–27 days</strong>. Stages 4–5 add <strong>8–16 days</strong>. Reusing an existing image-selection or result UI may shorten stage 1. Supporting arbitrary float raster planes, full project persistence, or a new raster-aware filter domain could enlarge stage 0–1 once audited. LPIPS is excluded from the estimate until an inference backend is chosen. Parallelize CPU calculations only after profiling, and test large images for memory use before choosing a storage strategy.</p>
+</section>
+<section id="verification">
+<h2>Verification<a class="headerlink" href="#verification" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Exact synthetic cases for identical images, a one-pixel error, constant offset, known MSE/PSNR, channel order, alpha and a single masked pixel. Check infinity and JSON serialization.</p></li>
+<li><p>Published CIEDE2000 test vectors and a separate color conversion reference. Compare SSIM maps and pooled scores against a pinned reference with the same range, window and border policy.</p></li>
+<li><p>FLIP reference vectors and generated maps, including recorded pixels-per-degree settings. Exercise each explicitly supported mask policy.</p></li>
+<li><p>Masks with unequal silhouettes, holes, image edges and insufficient neighborhood support. Ensure excluded pixels do not enter reported reductions under the stated policy.</p></li>
+<li><p>Compare unsaved in-memory textures on one and two mesh layers, different slots and texture/file and texture/raster pairs. Exercise shared and changed UV layouts, per-wedge coordinates, coverage masks, seams and gutter pixels.</p></li>
+<li><p>Compare the shared PFM writer byte-for-byte with existing Snapshot output. Exercise PFM input for grayscale and RGB, row order, endian and scale, malformed headers, truncation and non-finite values.</p></li>
+<li><p>Snapshot color, depth, normals and mask at the same fitted camera, including invalid/background values, size mismatch and unequal camera metadata.</p></li>
+<li><p>GUI and script paths agree on numerical outputs; cancellation and errors leave no partial document result. Exercise undo, save/reload and output export according to the chosen integration.</p></li>
+<li><p>Measure runtime and peak memory at 1024², 2048² and 4096² on a named Release build, reporting metric, mask and hardware. Compare original and decoded inputs to catch unintended quantization.</p></li>
+</ul>
+</section>
+<section id="decisions-for-review">
+<h2>Decisions for review<a class="headerlink" href="#decisions-for-review" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>Should results be owned by a comparison view, a document raster, or a mesh texture asset? Which combinations should be available for export and project persistence?</p></li>
+<li><p>Which mask policy should be selected initially, and should union include an explicit silhouette-only result?</p></li>
+<li><p>Which direct image operations should be included with OpenCV, and should they be available for both raster and texture inputs?</p></li>
+<li><p>Is the proposed CPU-first sequence appropriate, with HDR and LPIPS following the initial LDR tools?</p></li>
+<li><p>Which benchmarks and representative texture, photo and snapshot pairs should set acceptance criteria?</p></li>
+</ol>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Image comparison in MeshLab</a><ul>
+<li><a class="reference internal" href="#goal">Goal</a></li>
+<li><a class="reference internal" href="#existing-facilities-and-integration-boundary">Existing facilities and integration boundary</a></li>
+<li><a class="reference internal" href="#image-i-o">Image I/O</a></li>
+<li><a class="reference internal" href="#inputs-and-correspondence">Inputs and correspondence</a></li>
+<li><a class="reference internal" href="#texture-images-and-uv-coverage">Texture images and UV coverage</a></li>
+<li><a class="reference internal" href="#masks-and-borders">Masks and borders</a></li>
+<li><a class="reference internal" href="#metrics-and-outputs">Metrics and outputs</a></li>
+<li><a class="reference internal" href="#numerical-report">Numerical report</a></li>
+<li><a class="reference internal" href="#reuse-and-dependency-choices">Reuse and dependency choices</a><ul>
+<li><a class="reference internal" href="#opencv-as-an-image-processing-backend">OpenCV as an image-processing backend</a></li>
+<li><a class="reference internal" href="#ssim-implementation-evaluation">SSIM implementation evaluation</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#user-workflow">User workflow</a></li>
+<li><a class="reference internal" href="#implementation-stages-and-estimates">Implementation stages and estimates</a></li>
+<li><a class="reference internal" href="#verification">Verification</a></li>
+<li><a class="reference internal" href="#decisions-for-review">Decisions for review</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=2709fde1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

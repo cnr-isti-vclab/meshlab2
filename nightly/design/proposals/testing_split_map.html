@@ -3390,6 +3390,228 @@ passes, and rebuild build-release. GPU/native UI checks are separate; this
 mapping does not claim new coverage of either.</p></li>
 </ol>
 </section>
+<section id="additions">
+<h2>2026-12-10 additions<a class="headerlink" href="#additions" title="Link to this heading">¶</a></h2>
+<p>The table below supplements the 2026-11-30 map; <strong>old source line links and
+helper counts above are historical</strong> and need refreshing before any move. The
+current working tree includes uncommitted changes to <code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code>; it is
+not an approved or stable baseline. Methods retained from the original map: 419;
+new definitions: <strong>38 = 27 filter + 11 document</strong>; none of the original 419
+are missing by name. Current total: <strong>457 = 317 + 140</strong>. This counts two
+<code class="docutils literal notranslate"><span class="pre">_data</span></code> factories and one benchmark as definitions, not independent test runs.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Current method</p></th>
+<th class="head"><p>Proposed target under tests/</p></th>
+<th class="head"><p>Measured evidence</p></th>
+<th class="head"><p>Verdict</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">zipperingMergesAlignedScansAndRefinesTheirGeometry</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_zippering/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reconstruct_surface_by_zippering</span></code> (filter_zippering)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">basReliefCreatesAClosedPlate</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_bas_relief/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">create_bas_relief_cignoni</span></code> (filter_bas_relief)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">basReliefFitsTheCurrentMeshFromTheCameraEye</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_bas_relief/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">create_bas_relief_cignoni</span></code> (filter_bas_relief)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">filterCallbacksHandleCancelAtFixedProgress</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">filters/test_execution_contracts.cpp</span></code></p></td>
+<td><p>Document progress callback and cancellation</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">poissonKeepsColorOnlyWhenTheInputHasIt</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_screened_poisson/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reconstruct_surface_by_screened_poisson</span></code> (filter_screened_poisson)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">poissonDensityIsFinite</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_screened_poisson/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reconstruct_surface_by_screened_poisson</span></code> (filter_screened_poisson)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">volumetricMergingMergesTwoScans</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_plymc/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reconstruct_surface_by_volumetric_merging</span></code> (filter_plymc)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">quadricSimplificationReachesItsTargetWithoutQualityPenalty</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_meshing/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">create_sphere</span></code> (filter_create), <code class="docutils literal notranslate"><span class="pre">simplify_by_quadric_edge_collapse_vcglib</span></code> (filter_meshing)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">simplificationSaysWhenItStopsShort</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration/test_filter_workflows.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">create_sphere</span></code> (filter_create), <code class="docutils literal notranslate"><span class="pre">simplify_by_quadric_edge_collapse_vcglib</span></code> (filter_meshing), <code class="docutils literal notranslate"><span class="pre">simplify_by_decimation_trueform</span></code> (filter_trueform)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">geogramAtlasPacksChartsIntoUnitSquare_data</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_geogram/test_filters.cpp</span></code></p></td>
+<td><p>data factory for geogramAtlasPacksChartsIntoUnitSquare</p></td>
+<td><p>Move with consumer; preserve data rows</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">cgalPointSetProcessingStage1</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_cgal/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">smooth_point_cloud_by_jet_fitting_cgal</span></code> (filter_cgal), <code class="docutils literal notranslate"><span class="pre">smooth_point_cloud_by_bilateral_projection_cgal</span></code> (filter_cgal), <code class="docutils literal notranslate"><span class="pre">compute_point_cloud_normals_by_jet_fitting_cgal</span></code> (filter_cgal)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">cgalPointSetProcessingStage2</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_cgal/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">simplify_point_cloud_by_hierarchy_clustering_cgal</span></code> (filter_cgal), <code class="docutils literal notranslate"><span class="pre">simplify_point_cloud_by_grid_cgal</span></code> (filter_cgal), <code class="docutils literal notranslate"><span class="pre">sample_point_cloud_by_poisson_elimination_cgal</span></code> (filter_cgal)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">cgalPointSetProcessingStage3</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_cgal/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">compute_point_cloud_planes_by_efficient_ransac_cgal</span></code> (filter_cgal), <code class="docutils literal notranslate"><span class="pre">sample_point_cloud_by_plane_structuring_cgal</span></code> (filter_cgal)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">openGRAlignsRangeMaps</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_opengr/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">align_layer_to_reference_by_congruent_point_sets_opengr</span></code> (filter_opengr), <code class="docutils literal notranslate"><span class="pre">align_sets_by_congruent_point_sets_opengr</span></code> (filter_opengr)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">normalizeVertexScalarMapsTheRangeOntoZeroToOne</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_colorproc/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normalize_vertex_scalar</span></code> (filter_colorproc)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">normalizeFaceScalarMapsTheRangeOntoZeroToOne</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_colorproc/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normalize_face_scalar</span></code> (filter_colorproc)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">selectFacesByScalarAcceptsThresholdsPastTheMeshRange</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_select/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">select_faces_by_scalar</span></code> (filter_select)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_colorproc/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">compute_sphere_accessibility</span></code> (filter_colorproc)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">ambientOcclusionWeighsRaysByTheEnvironment</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_embree/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">compute_point_cloud_ambient_occlusion</span></code> (filter_embree)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">visibleOnlyTouchingCountsAFaceSeenByACorner</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_select/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">select_by_screen_polygon</span></code> (filter_select), <code class="docutils literal notranslate"><span class="pre">select_by_screen_rectangle</span></code> (filter_select)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">namedScalarsAreKeptSwappedAndUndone</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration/test_filter_workflows.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">normalize_vertex_scalar</span></code> (filter_colorproc), <code class="docutils literal notranslate"><span class="pre">compute_curvature_discrete</span></code> (filter_colorproc), <code class="docutils literal notranslate"><span class="pre">transfer_scalar_from_vertex_to_face</span></code> (filter_colorproc)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">scalarNameFollowsABooleanOrIsLeftAlone</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration/test_filter_workflows.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">set_current_scalar</span></code> (filter_colorproc), <code class="docutils literal notranslate"><span class="pre">remove_scalar</span></code> (filter_colorproc), <code class="docutils literal notranslate"><span class="pre">compute_harmonic_scalar_field</span></code> (filter_unsharp)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">scratchScalarIsPutBack</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration/test_filter_workflows.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rename_scalar</span></code> (filter_colorproc), <code class="docutils literal notranslate"><span class="pre">remove_scalar</span></code> (filter_colorproc), <code class="docutils literal notranslate"><span class="pre">flip_edges_by_curvature</span></code> (filter_trioptimize)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">expressionScalarIsNamedByItsParameter</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_expression/test_filters.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">compute_vertex_scalar_by_expression</span></code> (filter_expression)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">expressionsReadScalarsByName</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration/test_filter_workflows.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rename_scalar</span></code> (filter_colorproc), <code class="docutils literal notranslate"><span class="pre">select_vertices_by_expression</span></code> (filter_expression), <code class="docutils literal notranslate"><span class="pre">compute_edge_scalar_by_expression</span></code> (filter_expression)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">createdLayersNameTheirScalars</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration/test_filter_workflows.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">split_into_connected_components</span></code> (filter_layer), <code class="docutils literal notranslate"><span class="pre">merge_visible_layers</span></code> (filter_layer), <code class="docutils literal notranslate"><span class="pre">transfer_vertex_scalar_by_smooth_interpolation</span></code> (filter_screened_poisson)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/42e712cfae04f606caca3961ea0aca14/test_filters.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">selectionKeepsPolygonsWhole</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">integration/test_filter_workflows.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">select_faces_by_expression</span></code> (filter_expression), <code class="docutils literal notranslate"><span class="pre">erode_selection</span></code> (filter_select), <code class="docutils literal notranslate"><span class="pre">dilate_selection</span></code> (filter_select)</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">plyListLongerThanItsDestinationIsRefused</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_vcg/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">objEdgeOutsideTheVerticesIsRefused</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_vcg/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">ptxScansOpenMergedOrAsLayers</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_vcg/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">plyScalarsRoundTrip</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_vcg/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">plyReadsOtherToolsProperties</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_vcg/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">usdWritesEachVertexScalarByName</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_usd/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">lasScalarsKeepTheirFields</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_las/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">fbxImportsLayersAndMaterials</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_fbx/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">misnamedTexturesAreFound</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">core/test_textures.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">gltfNodeMatricesAndMirroring</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_gltf/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference download internal" download="" href="../../_downloads/d475cc99d2dc601c3b81a97688e62ed5/test_document.cpp"><span class="xref download myst"><code class="docutils literal notranslate"><span class="pre">gltfAccessorsRespectBufferViews</span></code></span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/io_gltf/test_io.cpp</span></code></p></td>
+<td><p>format/API assertions in linked method body</p></td>
+<td><p>Move intact; ownership proposed</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>New intact suites in root CMake: <code class="docutils literal notranslate"><span class="pre">test_renderoverlaypanel.cpp</span></code> → <code class="docutils literal notranslate"><span class="pre">ui/</span></code>,
+<code class="docutils literal notranslate"><span class="pre">test_updatecheck.cpp</span></code> → <code class="docutils literal notranslate"><span class="pre">ui/</span></code>, <code class="docutils literal notranslate"><span class="pre">test_environmentmap.cpp</span></code> → <code class="docutils literal notranslate"><span class="pre">render/</span></code>
+(3 suites). Existing 23 + 3 = 26; the 21 previously proposed intact files
+become 24, plus 2 suites to split. Including 2 support files and 1 app script,
+the intact mechanical move would affect 27 files, not the historical 24.
+These proposals also await approval. Reconcile all helpers, source line links,
+fixtures, class hooks and target counts against the final source before moving.</p>
+<p>The additional <code class="docutils literal notranslate"><span class="pre">python/tests/test_mcp.py</span></code> remains with Python tests and the
+13th GPU probe remains under <code class="docutils literal notranslate"><span class="pre">render_probes/</span></code>; neither is a C++ suite move.</p>
+</section>
 </section>
 
         </article>
@@ -3441,6 +3663,7 @@ mapping does not claim new coverage of either.</p></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#approval-and-implementation-checks">Approval and implementation checks</a></li>
+<li><a class="reference internal" href="#additions">2026-12-10 additions</a></li>
 </ul>
 </li>
 </ul>

@@ -251,11 +251,12 @@ with hybrid per-plugin ownership and a <a class="reference internal" href="testi
 The maps await approval before any test or build definition moves. The refreshed
 baseline is commit <code class="docutils literal notranslate"><span class="pre">a40b2a88e3acebb691cc812890c523187b132a50</span></code>, with a clean worktree
 at the beginning of the follow-up audit.</p>
-<p>Since then (2026-12-09) the one piece below that needed no map has landed: the
-“small helper for repetitive target/CTest setup” is <code class="docutils literal notranslate"><span class="pre">meshlab2_add_test()</span></code> in the
-root <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code>, whose test block now spans lines 710–890 and registers 26
-executables and two script-mode runs. The counts and line numbers below are the
-2026-11-30 snapshot.</p>
+<p>Refresh 2026-12-10: the root CMake helper and smoke timeout have landed,
+and new tests and plugins have been added. The original mapping is retained as
+an auditable snapshot; its <a class="reference internal" href="testing_split_map.html#2026-12-10-additions"><span class="std std-ref">current additions and reconciliation</span></a>
+are required reading before any move. The worktree contained unrelated in-flight
+changes when this refresh began, including <code class="docutils literal notranslate"><span class="pre">tests/test_filters.cpp</span></code>; counts
+below describe that worktree, not a clean commit.</p>
 <section id="recommendation">
 <h2>Recommendation<a class="headerlink" href="#recommendation" title="Link to this heading">¶</a></h2>
 <p>Keep Qt Test, CTest, pytest, and the application’s GPU probes. Organize tests by
@@ -281,8 +282,27 @@ shared support and build orchestration stay together. Directories do not dictate
 executable boundaries. Document constructs the static plugin registry, so merely
 moving a source into a plugin folder does not make it independently linkable.</p>
 </section>
-<section id="measured-inventory">
-<h2>Measured inventory<a class="headerlink" href="#measured-inventory" title="Link to this heading">¶</a></h2>
+<section id="current-inventory-2026-12-10">
+<h2>Current inventory (2026-12-10)<a class="headerlink" href="#current-inventory-2026-12-10" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Root CMake defines <code class="docutils literal notranslate"><span class="pre">meshlab2_add_test()</span></code> and 26 C++ suites. This Release
+build registers 28 CTest entries, including two script-mode cases; no labels
+are set. The smoke entry has a 2,400 s CTest timeout and a
+<code class="docutils literal notranslate"><span class="pre">QTEST_FUNCTION_TIMEOUT=1800000</span></code> environment value. These are configuration
+facts, not newly measured execution times.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code> has 22,898 lines and 317 out-of-class definitions;
+<code class="docutils literal notranslate"><span class="pre">test_document.cpp</span></code> has 7,229 lines and 140. Together, 457 = 419 previously
+mapped + 38 additions. Current line numbers and new ownership proposals are
+in the split map. The original helper map needs a fresh audit before moving.</p></li>
+<li><p>The 26 C++ suites include the new <code class="docutils literal notranslate"><span class="pre">test_renderoverlaypanel.cpp</span></code>,
+<code class="docutils literal notranslate"><span class="pre">test_updatecheck.cpp</span></code>, and <code class="docutils literal notranslate"><span class="pre">test_environmentmap.cpp</span></code>. Five pytest modules
+and 13 GPU probes now exist. No fixtures or files have moved under this plan.</p></li>
+</ul>
+</section>
+<section id="historical-inventory-2026-11-30">
+<h2>Historical inventory (2026-11-30)<a class="headerlink" href="#historical-inventory-2026-11-30" title="Link to this heading">¶</a></h2>
+<p>The counts, line numbers and CMake observations in this section and the initial
+file map below are the original snapshot, superseded by the refresh above.</p>
 <ul class="simple">
 <li><p>Root <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt:647–1100</span></code> contains the test setup; there is no
 <code class="docutils literal notranslate"><span class="pre">tests/CMakeLists.txt</span></code>. Tests and Qt Test discovery are not gated by
@@ -362,9 +382,11 @@ build/artifact directory; the committed creation HTML report should be reviewed
 for retirement, not regenerated in source by routine verification.</p>
 </section>
 </section>
-<section id="organization-map-intact-suites-and-deferred-splits">
-<h2>Organization map: intact suites and deferred splits<a class="headerlink" href="#organization-map-intact-suites-and-deferred-splits" title="Link to this heading">¶</a></h2>
-<p>Each name below is relative to <code class="docutils literal notranslate"><span class="pre">tests/</span></code> unless stated otherwise. For intact
+<section id="historical-organization-map-intact-suites-and-deferred-splits">
+<h2>Historical organization map: intact suites and deferred splits<a class="headerlink" href="#historical-organization-map-intact-suites-and-deferred-splits" title="Link to this heading">¶</a></h2>
+<p>This is the 2026-11-30 file map; the current reconciliation and three new suites
+are in <a class="reference internal" href="testing_split_map.html#2026-12-10-additions"><span class="std std-ref">the additions</span></a>.
+Each name below is relative to <code class="docutils literal notranslate"><span class="pre">tests/</span></code> unless stated otherwise. For intact
 suites, filenames and CTest names stay the same. Group membership comes from the linked
 sources and assertions, not from the filename alone. Directory membership says
 what a test protects; labels separately say how it runs.</p>
@@ -445,19 +467,19 @@ what a test protects; labels separately say how it runs.</p>
 accounted for as <strong>1 + 3 + 7 + 9 + 1</strong>; <strong>2 support files</strong>;
 <strong>18 Python entry files = 1 app + 5 wheel/API + 12 GPU</strong>. Moving only the intact
 suites/support/app script changes paths for <strong>24 files = 21 + 2 + 1</strong>, plus one
-CMake block, and preserves the current 25 CTest registrations. The subsequent
+CMake block, and preserves the then-current 25 CTest registrations. The subsequent
 split changes source composition; executable grouping is a separate decision.
 No fixtures are moved.</p>
 <p>The implementation must update references in CMake, AGENTS.md, design docs and
 scripts. Moving CMake must preserve absolute fixture paths, the root <code class="docutils literal notranslate"><span class="pre">.qsb</span></code>
-location, report destinations, and settings isolation. Keep one small helper
-for repetitive target/CTest setup, with explicit libraries and dependencies per
-suite; do not make every test link MeshLab2Plugins.</p>
+location, report destinations, and settings isolation. Reuse the existing <code class="docutils literal notranslate"><span class="pre">meshlab2_add_test</span></code> helper and keep explicit libraries and
+dependencies per suite; do not make every test link MeshLab2Plugins.</p>
 </section>
 <section id="detailed-split-by-ownership">
 <h2>Detailed split by ownership<a class="headerlink" href="#detailed-split-by-ownership" title="Link to this heading">¶</a></h2>
-<p>The <a class="reference internal" href="testing_split_map.html"><span class="std std-doc">detailed mapping</span></a> assigns every method in the two large
-suites, with source links, target paths, evidence and a disposition. Its totals
+<p>The <a class="reference internal" href="testing_split_map.html"><span class="std std-doc">historical detailed mapping</span></a> assigns every method in
+the two large suites at its baseline, with source links, target paths, evidence
+and a disposition. Its historical totals
 are <strong>417 ordinary test methods + 1 benchmark + 1 data factory = 419 definitions</strong>,
 plus <strong>2 inline lifecycle hooks</strong>. It also maps <strong>79 free helper functions</strong>:
 78 retained and one unused helper proposed for removal after approval.</p>
@@ -477,7 +499,7 @@ compiler, build type, threads, input size, and machine. Do not infer
 performance from a tiny fixture or enforce machine-specific timing thresholds
 as ordinary correctness assertions.</p></li>
 </ul>
-<p>These are proposed destinations, not an approved migration. The map has 61
+<p>These are proposed destinations, not an approved migration. The historical map has 61
 destination source paths, including the existing descriptor suite; it does not
 propose 61 new executables. Keep the existing aggregate linkage where needed,
 then measure before choosing per-plugin processes. Preserve assertions and
@@ -513,6 +535,100 @@ repeating every geometry algorithm in Python; keep packaged-helper execution.</p
 algorithm fixes belong in vcglib under its own rules. Do not turn its samples
 into a second MeshLab testing framework.</p></li>
 </ol>
+</section>
+<section id="choosing-tests-during-development">
+<h2>Choosing tests during development<a class="headerlink" href="#choosing-tests-during-development" title="Link to this heading">¶</a></h2>
+<p>Choose checks by <strong>changed behavior and dependencies</strong>, not by a fixed rule
+that every edit runs every test. Record the change scope, selected checks,
+configuration, skips, and what was not run. When a change crosses boundaries,
+run the union of the relevant rows. A local targeted pass is evidence for its
+scope; the full matrix on a known revision remains a separate integration gate.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Change</p></th>
+<th class="head"><p>Development checks</p></th>
+<th class="head"><p>Widen when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Isolated filter plugin implementation</p></td>
+<td><p>Its affected behavioral tests, a targeted smoke ladder and degenerate row for each changed SingleMesh filter; descriptor suite if manifests/registration change. Test default and relevant non-default parameters, error/cancel and undo for changes that affect them.</p></td>
+<td><p>Shared helpers, Document contracts, output domains, registration, libraries or other plugins change; use the corresponding rows below.</p></td>
+</tr>
+<tr class="row-odd"><td><p>New filter plugin</p></td>
+<td><p>Descriptor suite; changed filters’ smoke rows (or creation suite for None → NewMeshes); plugin behavior tests and build/registration checks. For other input domains run representative behavior/refusal tests; the SingleMesh sweep does not cover them.</p></td>
+<td><p>Dependencies or configuration change: test enabled and disabled builds and third-party metadata as appropriate.</p></td>
+</tr>
+<tr class="row-even"><td><p>I/O plugin</p></td>
+<td><p>Plugin’s format regressions and affected load/save/project integration; include independent inputs and round trips for changed capabilities.</p></td>
+<td><p>Shared dispatch, masks, origin, material or project behavior changes: run affected Document and cross-format tests.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Document, filter dispatch, undo, shared mesh or plugin interface</p></td>
+<td><p>Affected core and integration contracts, relevant plugin tests; for broadly used filter execution or snapshot changes run descriptor, creation and full smoke sweeps plus behavior suites.</p></td>
+<td><p>GPU invalidation, Python, persistence or UI signals are affected: add those checks.</p></td>
+</tr>
+<tr class="row-even"><td><p>Widget or per-view interaction</p></td>
+<td><p>Affected offscreen Qt widget/layout tests and document/view integration tests.</p></td>
+<td><p>A shader, GPU resource or screen-only behavior changes: add relevant real-GPU probes or documented manual interaction.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Render state, shader, QRhi cache or backend</p></td>
+<td><p>CPU render-state/interface tests and relevant GPU probes on affected backends; record device/API.</p></td>
+<td><p>Cross-view resource lifetime or platform-specific paths change: exercise multiple views and relevant platforms.</p></td>
+</tr>
+<tr class="row-even"><td><p>Python binding or facade</p></td>
+<td><p>Relevant pytest cases and script-mode checks; compare owned vs borrowed document behavior where applicable.</p></td>
+<td><p>Packaging, plugin inventory or helpers change: test the repaired wheel and packaged helpers on affected platforms.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Test harness, fixtures, registration, CMake, dependencies, vcglib shared primitive</p></td>
+<td><p>The affected tests and configuration(s), plus all consumers of the changed contract or fixture. Registration/build changes require registry/descriptor/third-party checks and enabled/disabled configuration coverage as applicable.</p></td>
+<td><p>Consumer set cannot be bounded confidently: run the full appropriate suite.</p></td>
+</tr>
+<tr class="row-even"><td><p>Documentation only</p></td>
+<td><p>Check links, examples and generated artifacts that depend on the edited material. For the normative vocabulary, run descriptor checks because they parse it at runtime.</p></td>
+<td><p>Executable examples, generated documentation, or runtime-read files changed: run their consumers.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Commands available today.</strong> CTest selects whole registered executables; it
+cannot select individual Qt Test functions with <code class="docutils literal notranslate"><span class="pre">ctest</span> <span class="pre">-R</span></code>. In the configured
+build, use the test executable directly for a function or data row, for example:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">QT_QPA_PLATFORM</span><span class="o">=</span>offscreen<span class="w"> </span>build-release/MeshLab2FilterDescriptorTests
+<span class="nv">QT_QPA_PLATFORM</span><span class="o">=</span>offscreen<span class="w"> </span>build-release/MeshLab2FilterTests<span class="w"> </span>functionName
+<span class="nv">QT_QPA_PLATFORM</span><span class="o">=</span>offscreen<span class="w"> </span>build-release/MeshLab2FilterSmokeTests<span class="w"> </span><span class="s1">'runsOrRefuses:filter_id'</span><span class="w"> </span><span class="s1">'survivesDegenerateInput:filter_id'</span>
+<span class="nv">QT_QPA_PLATFORM</span><span class="o">=</span>offscreen<span class="w"> </span>ctest<span class="w"> </span>--test-dir<span class="w"> </span>build-release<span class="w"> </span>--output-on-failure<span class="w"> </span>--no-tests<span class="o">=</span>error<span class="w"> </span>-R<span class="w"> </span><span class="s1">'^MeshLab2ParameterFormTests$'</span>
+</pre></div>
+</div>
+<p>Replace <code class="docutils literal notranslate"><span class="pre">filter_id</span></code> and <code class="docutils literal notranslate"><span class="pre">functionName</span></code> with actual tags/functions from the built
+binary (<code class="docutils literal notranslate"><span class="pre">-datatags</span></code> / <code class="docutils literal notranslate"><span class="pre">-functions</span></code>); check both smoke data functions list the
+row first. Use the executable path/layout of the selected build on each platform.
+For targeted smoke, retain the CTest environment by setting
+<code class="docutils literal notranslate"><span class="pre">QTEST_FUNCTION_TIMEOUT=1800000</span></code> when needed. A row failing or skipped is not a
+pass; selecting an absent plugin/filter is not evidence that it works. Keep
+Qt Test settings isolation and scratch-directory behavior. For creation rows,
+inspect <code class="docutils literal notranslate"><span class="pre">-datatags</span></code> and invoke <code class="docutils literal notranslate"><span class="pre">runWithDefaults:filter_id</span></code>; direct execution uses
+the current working directory for its report, so run from a scratch/build
+location rather than overwriting the tracked report.</p>
+<p><strong>Proposed selection after the split.</strong> Add orthogonal CTest labels for component
+(e.g. <code class="docutils literal notranslate"><span class="pre">plugin.filter_meshing</span></code>), contract (<code class="docutils literal notranslate"><span class="pre">descriptor</span></code>, <code class="docutils literal notranslate"><span class="pre">smoke</span></code>, <code class="docutils literal notranslate"><span class="pre">behavior</span></code>),
+and requirements (<code class="docutils literal notranslate"><span class="pre">gpu</span></code>, <code class="docutils literal notranslate"><span class="pre">dataset</span></code>, <code class="docutils literal notranslate"><span class="pre">wheel</span></code>, <code class="docutils literal notranslate"><span class="pre">slow</span></code>). A plugin selection must
+include its behavior and applicable shared contract rows, not just its folder.
+Discover filter IDs from the built registry and verify membership against
+manifests; fail an empty selection. Avoid a manually maintained second filter
+inventory. Select rows at runtime or create CTest entries per row only if startup,
+link cost, parallel resource use and platform limits justify it. Never select
+both aggregate and constituent rows in the same lane. CTest labels select CTest
+entries, so grouping several plugins into one executable by itself cannot give
+per-plugin selection; register filtered invocations or use Qt Test selectors.</p>
+<p><strong>Integration cadence.</strong> Before handover, run the tests justified by the change;
+run the full headless CTest suite for broad/uncertain shared changes and at a
+chosen integration point or CI gate, rather than after every isolated edit.
+Full-data, repaired-wheel and real-GPU runs are separate lanes because their
+requirements differ. A green run with optional skips is not proof of those
+lanes. CI must report which revision, enabled plugins, datasets and backends ran.
+The existing Linux packaging workflow runs CTest, while the separate macOS
+workflow is manual; do not assume macOS/Windows or GPU coverage from Linux green.</p>
 </section>
 <section id="execution-and-rollout">
 <h2>Execution and rollout<a class="headerlink" href="#execution-and-rollout" title="Link to this heading">¶</a></h2>
@@ -605,7 +721,15 @@ interactions, or algorithm benchmarks. No application/test implementation,
 CMake file or fixture was changed. The maps need approval before implementation.
 Built-binary <code class="docutils literal notranslate"><span class="pre">-functions</span></code> discovery matched all 289 executable FilterTests
 functions and 129 DocumentTests functions against the map. CTest still registers
-25 entries, and the final <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">build-release</span> <span class="pre">-j</span> <span class="pre">4</span></code> succeeded.</p>
+25 entries at that time, and the final <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">build-release</span> <span class="pre">-j</span> <span class="pre">4</span></code> succeeded.</p>
+<p>On 2026-12-10 the existing Release binary’s descriptor suite reported 472 passed,
+and the two targeted <code class="docutils literal notranslate"><span class="pre">measure_mesh_summary</span></code> smoke rows passed (4 Qt Test passes
+including setup/cleanup, 0 failures, 0 skips). These binaries were not rebuilt
+for this refresh, so these checks validate the selection mechanism, not the
+current uncommitted source. Full tests and performance timings were not rerun.
+The final release rebuild could not be started: the required <code class="docutils literal notranslate"><span class="pre">pgrep</span> <span class="pre">-fl</span> <span class="pre">ninja</span></code>
+check returned <code class="docutils literal notranslate"><span class="pre">sysmond</span> <span class="pre">service</span> <span class="pre">not</span> <span class="pre">found</span></code> / <code class="docutils literal notranslate"><span class="pre">Cannot</span> <span class="pre">get</span> <span class="pre">process</span> <span class="pre">list</span></code>, so there
+was no evidence that the shared build tree was idle.</p>
 </section>
 </section>
 
@@ -648,16 +772,18 @@ functions and 129 DocumentTests functions against the map. CTest still registers
             <ul>
 <li><a class="reference internal" href="#">Testing Framework</a><ul>
 <li><a class="reference internal" href="#recommendation">Recommendation</a></li>
-<li><a class="reference internal" href="#measured-inventory">Measured inventory</a></li>
+<li><a class="reference internal" href="#current-inventory-2026-12-10">Current inventory (2026-12-10)</a></li>
+<li><a class="reference internal" href="#historical-inventory-2026-11-30">Historical inventory (2026-11-30)</a></li>
 <li><a class="reference internal" href="#improve-reliability-before-moving-files">Improve reliability before moving files</a><ul>
 <li><a class="reference internal" href="#make-gpu-checks-fail-the-process">Make GPU checks fail the process</a></li>
 <li><a class="reference internal" href="#give-expensive-algorithms-a-process-boundary">Give expensive algorithms a process boundary</a></li>
 <li><a class="reference internal" href="#make-coverage-and-omissions-visible">Make coverage and omissions visible</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#organization-map-intact-suites-and-deferred-splits">Organization map: intact suites and deferred splits</a></li>
+<li><a class="reference internal" href="#historical-organization-map-intact-suites-and-deferred-splits">Historical organization map: intact suites and deferred splits</a></li>
 <li><a class="reference internal" href="#detailed-split-by-ownership">Detailed split by ownership</a></li>
 <li><a class="reference internal" href="#coverage-priorities-from-the-application-design">Coverage priorities from the application design</a></li>
+<li><a class="reference internal" href="#choosing-tests-during-development">Choosing tests during development</a></li>
 <li><a class="reference internal" href="#execution-and-rollout">Execution and rollout</a></li>
 <li><a class="reference internal" href="#smoke-timing-on-2026-11-30">Smoke timing on 2026-11-30</a></li>
 <li><a class="reference internal" href="#audit-limits">Audit limits</a></li>
