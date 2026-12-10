@@ -1,0 +1,66 @@
+name: Publish to PyPI
+
+# Uploads the pymeshlab2 wheels that an earlier run built. Started by hand, never by a
+# push or a tag: an upload cannot be undone (a version number, once used, is gone for good
+# even if the files are deleted), so it is a decision, and each index's environment makes a
+# person approve it. See docs/design/release_process.md.
+#
+# Trusted publishing: PyPI is told, once, that this workflow in this repository, running
+# in that environment, may upload the project (PyPI > Your account > Publishing, a
+# pending publisher until the project exists). Nothing secret is stored here.
+on:
+  workflow_dispatch:
+    inputs:
+      index:
+        description: Where to upload
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+      run_id:
+        description: >
+          The run that built the wheels: a Python Wheels run for a trial, the release run
+          (Release workflow) for the real upload. Its artifacts expire after 14 days.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Upload to ${{ inputs.index }}
+    runs-on: ubuntu-latest
+    # Named after the index, to match the publisher registered there; required
+    # reviewers on it are what asks a person before each upload.
+    environment: ${{ inputs.index }}
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the wheels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.run_id }}" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'pymeshlab2-wheels-*' --dir artifacts
+          mkdir dist
+          find artifacts -name '*.whl' -exec mv {} dist/ \;
+          ls -l dist
+          test -n "$(ls dist)" || { echo "no wheels in that run" >&2; exit 1; }
+
+      # Metadata PyPI would refuse, or render badly, found before the upload.
+      - name: Check the wheels
+        run: pipx run twine check --strict dist/*
+
+      - name: Upload to TestPyPI
+        if: inputs.index == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # A trial may be repeated against the same version; the real index cannot.
+          skip-existing: true
+
+      - name: Upload to PyPI
+        if: inputs.index == 'pypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
