@@ -32,9 +32,18 @@ void ImageComparisonTest::identicalAndKnownError()
     QVERIFY(std::abs(result.summary.value("mse").toDouble()-1./1024)<1e-10);
     QVERIFY(std::abs(result.summary.value("rmse").toDouble()-1./32)<1e-10);
     QVERIFY(std::abs(result.summary.value("psnr").toDouble()-10*std::log10(1024.))<1e-7);
+    // An error counts the pixels above the threshold: here only the white one.
+    QCOMPARE(result.summary.value("worseThanThreshold").toULongLong(),qulonglong(1));
     QVERIFY2(ImageComparison::compare(a,a,{},ImageComparison::Metric::Ssim,result,&error),qPrintable(error));
     QVERIFY(std::abs(result.summary.value("mean").toDouble()-1.)<1e-5);
     QVERIFY(std::isinf(result.summary.value("psnr").toDouble()));
+    // A similarity counts the pixels below it: identical images have none, even at 0.99,
+    // and the white pixel lowers the similarity only within its window.
+    QVERIFY2(ImageComparison::compare(a,a,{},ImageComparison::Metric::Ssim,result,&error,0.99),qPrintable(error));
+    QCOMPARE(result.summary.value("worseThanThreshold").toULongLong(),qulonglong(0));
+    QVERIFY2(ImageComparison::compare(a,b,{},ImageComparison::Metric::Ssim,result,&error,0.99),qPrintable(error));
+    const qulonglong dissimilar=result.summary.value("worseThanThreshold").toULongLong();
+    QVERIFY(dissimilar>0 && dissimilar<=qulonglong(11*11));
 }
 
 void ImageComparisonTest::maskedNeighborsAndAlpha()

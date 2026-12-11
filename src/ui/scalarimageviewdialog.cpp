@@ -73,13 +73,15 @@ protected:
         QPainter p(this);
         p.fillRect(rect(),palette().color(QPalette::Window));
         if (m_image->reference.isNull() || m_heatmap.isNull()) return;
-        const QString labels[]={m_image->referenceName,m_image->testName,m_image->valueName};
+        const QString labels[]={tr("Reference: %1").arg(m_image->referenceName),
+                                tr("Test: %1").arg(m_image->testName),m_image->valueName};
         const QImage *images[]={&m_image->reference,&m_image->test,&m_heatmap};
         for (int i=0;i<3;++i) {
             const QRectF pane=paneRect(i);
             p.save(); p.setClipRect(pane);
             p.fillRect(pane,QColor(35,35,35));
-            p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+            // Keep map pixels and excluded colors distinct when inspecting a zoomed image.
+            p.setRenderHint(QPainter::SmoothPixmapTransform, i!=2);
             p.drawImage(imageRect(i),*images[i]);
             p.restore();
             p.setPen(palette().color(QPalette::WindowText));
@@ -90,7 +92,8 @@ protected:
 
     void wheelEvent(QWheelEvent *event) override
     {
-        const double factor=std::pow(1.0015,event->angleDelta().y());
+        const int delta=event->angleDelta().y() ? event->angleDelta().y() : 3*event->pixelDelta().y();
+        const double factor=std::pow(1.0015,delta);
         m_zoom=std::clamp(m_zoom*factor,0.25,32.);
         update(); event->accept();
     }
@@ -167,7 +170,7 @@ ScalarImageViewDialog::ScalarImageViewDialog(std::shared_ptr<const MeshFilterSca
     };
     controls->addWidget(new QLabel(tr("Minimum"),this)); m_minimum=makeBound(QStringLiteral("minimum")); controls->addWidget(m_minimum);
     controls->addWidget(new QLabel(tr("Maximum"),this)); m_maximum=makeBound(QStringLiteral("maximum")); controls->addWidget(m_maximum);
-    auto *automatic=new QPushButton(tr("Auto range"),this); automatic->setObjectName(QStringLiteral("autoRange")); controls->addWidget(automatic);
+    auto *automatic=new QPushButton(tr("Auto range"),this); automatic->setObjectName(QStringLiteral("autoRange")); automatic->setToolTip(tr("Use the minimum and 99th percentile of valid map values.")); controls->addWidget(automatic);
     auto *fit=new QPushButton(tr("Fit"),this); fit->setObjectName(QStringLiteral("fit")); controls->addWidget(fit);
     auto *save=new QPushButton(tr("Save color map…"),this); controls->addWidget(save);
     controls->addStretch(); layout->addLayout(controls);
@@ -178,7 +181,7 @@ ScalarImageViewDialog::ScalarImageViewDialog(std::shared_ptr<const MeshFilterSca
     m_scale=new QLabel(this); m_scale->setObjectName(QStringLiteral("scaleLabel"));
     legendRow->addWidget(m_legend); legendRow->addWidget(m_scale,1); layout->addLayout(legendRow);
     const auto &s=m_image->summary;
-    auto *summary=new QLabel(tr("Valid %1 · excluded %2 · MAE %3 · RMSE %4 · PSNR %5 dB")
+    auto *summary=new QLabel(tr("Map: %1 valid, %2 excluded · RGB over input mask: MAE %3, RMSE %4, PSNR %5 dB")
         .arg(s.value("validPixels").toULongLong()).arg(s.value("excludedPixels").toULongLong())
         .arg(s.value("mae").toDouble(),0,'g',6).arg(s.value("rmse").toDouble(),0,'g',6)
         .arg(s.value("psnr").toDouble(),0,'g',6),this);

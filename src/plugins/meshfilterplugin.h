@@ -444,6 +444,7 @@ struct MeshFilterVisibilitySet
 
 // An ephemeral, image-space scalar result for visual inspection. It travels with the
 // filter result, not the document or Python output, and keeps full float precision.
+// The two images and 8-bit validity mask have the same size; values are row-major.
 struct MeshFilterScalarImagePreview
 {
     QImage reference;
