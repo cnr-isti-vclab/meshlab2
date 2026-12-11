@@ -44,6 +44,9 @@
 #if MESHLAB2_PLUGIN_FILTER_OPENGR_ENABLED
 #include "plugins/filter_opengr/openGRfilterplugin.h"
 #endif
+#if MESHLAB2_PLUGIN_FILTER_REMATCHING_ENABLED
+#include "plugins/filter_rematching/rematchingfilterplugin.h"
+#endif
 #if MESHLAB2_PLUGIN_FILTER_GEOGRAM_ENABLED
 #include "plugins/filter_geogram/geogramfilterplugin.h"
 #endif
@@ -175,6 +178,9 @@ void registerBuiltinMeshFilterPlugins(MeshFilterPluginManager &pluginManager)
 #endif
 #if MESHLAB2_PLUGIN_FILTER_OPENGR_ENABLED
     registerOpenGRFilterPlugin(pluginManager);
+#endif
+#if MESHLAB2_PLUGIN_FILTER_REMATCHING_ENABLED
+    registerReMatchingFilterPlugin(pluginManager);
 #endif
 #if MESHLAB2_PLUGIN_FILTER_GEOGRAM_ENABLED
     registerGeogramFilterPlugin(pluginManager);

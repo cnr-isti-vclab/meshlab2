@@ -20,7 +20,7 @@ silently. Add or remove an entry whenever any of these changes:
 | --- | --- |
 | A geometry dependency added to or dropped from `vcpkg.json` | CGAL, libigl, Geogram, Embree today |
 | A submodule added to or dropped from `.gitmodules` | VCGLib, TrueForm, MeshFix, QSlim, QuadWild-BiMDF, JKQtPlotter, TextureConsolidation, TextureSignalProcessing, LightUSD, OpenGR today |
-| A tree vendored under `plugins/*/upstream/` or similar | PoissonRecon, Texture Defragmentation, xatlas, BPA, Instant Meshes, Isoparametrization, Open3D today |
+| A tree vendored under `plugins/*/upstream/` or similar | PoissonRecon, Texture Defragmentation, xatlas, BPA, Instant Meshes, Isoparametrization, Open3D, ReMatching today |
 
 Not every dependency belongs there: the lists are about *geometry processing*, so the
 file-format, UI and numerics libraries are deliberately absent and the tab says so. A new
@@ -66,6 +66,7 @@ appears. Measured 2026-10-16:
 | **PoissonRecon** | **2026-04, active** | 2 files: a thread-count setter, an MSVC parser workaround |
 | **Open3D** | **2026-09, active** | 1 file, plus being a 116-file subset of the library |
 | ufbx (FBX import, added 2026-12-01) | 2026-10, active | none; 2 source files and the license, verbatim from tag v0.23.1 |
+| ReMatching (remeshing, added 2026-12-11) | 2026-12, new | none; 2 source files and the license, verbatim from commit `7d84d4d` |
 
 The four dormant or quiet upstreams (BPA, xatlas, Instant Meshes, Texture Defragmentation) cost nothing to vendor. The two active ones are vendored
 *because* we patch them, and are the ones to watch: PoissonRecon is held at version 18.75

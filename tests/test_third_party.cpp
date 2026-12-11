@@ -63,6 +63,7 @@ const QHash<QString, QString> &aboutName()
                                                           QStringLiteral("Texture Defragmentation") },
         { QStringLiteral("filter_xatlas"),                QStringLiteral("xatlas") },
         { QStringLiteral("filter_open3d"),                QStringLiteral("Open3D") },
+        { QStringLiteral("filter_rematching"),            QStringLiteral("ReMatching") },
     };
     return table;
 }

@@ -1,0 +1,166 @@
+{
+  "pluginId": "meshlab2.filter.rematching",
+  "references": [
+    {
+      "id": "maggioli2024rematching",
+      "type": "paper-conference",
+      "title": "ReMatching: Low-Resolution Representations for Scalable Shape Correspondence",
+      "author": [
+        {
+          "family": "Maggioli",
+          "given": "Filippo"
+        },
+        {
+          "family": "Baieri",
+          "given": "Daniele"
+        },
+        {
+          "family": "Rodolà",
+          "given": "Emanuele"
+        },
+        {
+          "family": "Melzi",
+          "given": "Simone"
+        }
+      ],
+      "container-title": "Computer Vision – ECCV 2024",
+      "publisher": "Springer",
+      "page": "183-200",
+      "issued": {
+        "date-parts": [
+          [
+            2024,
+            12,
+            2
+          ]
+        ]
+      },
+      "DOI": "10.1007/978-3-031-72913-3_11"
+    }
+  ],
+  "filters": [
+    {
+      "id": "remesh_by_intrinsic_delaunay_sampling_rematching",
+      "categories": [
+        "Meshing/Remeshing"
+      ],
+      "name": "Remesh by Intrinsic Delaunay Sampling (ReMatching)",
+      "pythonName": "remesh_by_intrinsic_delaunay_sampling_rematching",
+      "referenceIds": [
+        "maggioli2024rematching"
+      ],
+      "shortDescription": "Remesh to a target vertex count by geodesic farthest-point sampling, keeping the topology; fast on scans of millions of vertices.",
+      "longDescriptionMarkdown": "Rebuilds the current mesh with about the requested number of vertices, chosen among its own vertices by a geodesic farthest-point sampling, and connected as the dual of their geodesic Voronoi diagram. It is the remeshing step of ReMatching (Maggioli, Baieri, Rodolà and Melzi, ECCV 2024), designed to bring scans of millions of vertices down to a few thousand while keeping their topology and their intrinsic shape, so that spectral methods such as functional maps can run on them.\n\n**The method.** A first vertex is drawn at random (the only use of the random seed). Each further sample is the vertex farthest from all samples so far, the distance being the shortest path along the mesh edges; one heap tracks every vertex's distance to its nearest sample, so a sample costs a front propagation and the whole sampling is about $O(n \\log n \\log s)$ for $n$ vertices and $s$ samples. The samples partition the surface into Voronoi cells. The cells are then refined until every cell, and every union of two or three adjacent cells, is a topological disk (the *flat union property*, checked through the Euler characteristic $\\chi = V - E + F = 1$): that makes the dual of the diagram a proper intrinsic Delaunay triangulation, with the genus and the boundaries of the input. Each refinement pass adds samples where the property fails, so the result has more vertices than the target: a few percent on a large closed surface, more when the target is too small for the topology (a genus-15 statue asked for 300 vertices got 703), and twice the target or more on scans made of many separate pieces with non-manifold spots, since every piece needs its own cells. Finally each input triangle whose three corners lie in three different cells becomes one output triangle, and a clean-up merges coincident vertices, repairs non-manifold edges and vertices, and drops small parts.\n\n**What it needs.** A triangle mesh. Non-manifold edges and vertices are repaired first; degenerate faces and unreferenced vertices are ignored. Distances are measured on the mesh as it is, so a very uneven triangulation biases the sampling toward its dense areas: *Uniform Resampling* splits long edges first to counter that. A mesh with fewer vertices than the target comes back almost unchanged.\n\n**Choosing the parameters.** *Target Vertex Count* is the main control: a few thousand is the range the paper uses before functional maps; tens of thousands give a lighter but still faithful copy of a scan. *Isophotic Weight* moves vertices from flat areas toward curved ones. The time grows with the input size and barely with the target: measured on an optimized build, about 1.3 s for a scan of 1 million faces and 2.7 s for one of 2.2 million, at 3000 or 30000 vertices alike; *Uniform Resampling* about doubles it.\n\n**What changes in the document.** The current layer is replaced. Without resampling every output vertex is one of the input's vertices, at its exact position; with resampling it may be a point on an input edge. Per-vertex colors and scalars, the current one and the stored ones, are carried over (exactly, or interpolated along the edge) under their names; per-face colors and scalars come from the input face each triangle was made from; normals are recomputed. Texture coordinates and curvature directions are removed, because a corner's coordinates belong to an input face that the new vertex does not in general lie on; the texture images stay on the layer. To texture the result, remesh a copy, give it a new parametrization (for example with *Parametrize by Atlas (xatlas)*), and bring the color over from the original with *Transfer Texture from Another Layer*. Selections are cleared. The step can be undone.\n\n**Output values.** `vertexCount` and `faceCount` of the result; `sampleCount`, the number of Voronoi samples (equal to `vertexCount` unless the clean-up merged or dropped some); `refinementIterations`, the passes the flat-union refinement took; `seconds`, the time spent.\n\n**How it differs from the other remeshers.** *Remesh by Centroidal Voronoi Tessellation (geogram)* also targets a vertex count, but relaxes the sites with Lloyd and Newton iterations, giving more regular triangles at a higher cost and with no topological guarantee. *Remesh Isotropically (vcglib)* and *(TrueForm)* target an edge length and iterate splits, collapses, flips and smoothing. This filter does a single sampling pass, keeps vertices on the input, guarantees the topology, and is the fastest on dense scans; its triangles are less regular than a CVT's.\n\n**Limitations.** Distances follow mesh edges, not exact geodesics. The refinement is capped by *Maximum Refinement Passes*; if the cap is reached the log says so and the topology is no longer guaranteed. Faces made of slivers, or parts smaller than the small-part threshold, may disappear.",
+      "tags": [
+        "remesh",
+        "simplify",
+        "decimate",
+        "resample",
+        "voronoi",
+        "delaunay",
+        "intrinsic",
+        "farthest point sampling",
+        "geodesic",
+        "functional maps",
+        "correspondence",
+        "low resolution",
+        "rematching"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "targetVertexCount",
+          "label": "Target Vertex Count",
+          "group": "main",
+          "type": "int",
+          "default": 10000,
+          "min": 3,
+          "max": 100000000,
+          "help": "How many vertices the result should have. It is a target, not an exact count: the refinement that keeps the topology adds samples where cells are not disks (a few percent on a large closed surface, much more on a small target for a complex shape or on a scan of many pieces), and the clean-up can remove a few. A value at or above the input's vertex count returns the mesh almost unchanged."
+        },
+        {
+          "id": "uniformResampling",
+          "label": "Uniform Resampling",
+          "group": "main",
+          "type": "bool",
+          "default": false,
+          "help": "Before sampling, split every edge longer than the side of an equilateral triangle as large as an average output triangle (the surface area over twice the target vertex count). Use it on meshes with very uneven triangle sizes, such as CAD exports or scans with large flat triangles: distances along edges are then closer to geodesic, and the samples more evenly spread. Output vertices may then lie on input edges instead of on input vertices."
+        },
+        {
+          "id": "isophoticWeight",
+          "label": "Isophotic Weight",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3,
+          "help": "How much the distance used for sampling measures bending instead of length, from 0 to 1. Each edge weighs (1 - t) times its length over the mean edge length plus t times the angle between the normals at its ends. At 0 (the paper's setting) it is the plain edge length and the vertices are spread evenly; higher values put more vertices where the surface curves and fewer on flat areas; at 1 length only breaks ties on flat areas."
+        },
+        {
+          "id": "removeSmallParts",
+          "label": "Remove Small Parts",
+          "group": "main",
+          "type": "bool",
+          "default": true,
+          "help": "After remeshing, remove connected parts whose area is at most Small Part Area of the total, and parts of 3 triangles or fewer. The largest part is always kept. The paper removes them because tiny disconnected pieces disturb the Laplacian spectrum; turn it off to keep every part of a scan."
+        },
+        {
+          "id": "smallPartArea",
+          "label": "Small Part Area",
+          "group": "main",
+          "type": "double",
+          "default": 0.01,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 4,
+          "enabledWhen": "removeSmallParts",
+          "help": "The area below which a connected part is removed, as a fraction of the total area: 0.01 removes parts of 1 % or less. At 0 nothing is removed by area. Ignored unless Remove Small Parts is set."
+        },
+        {
+          "id": "maxRefinementIterations",
+          "label": "Maximum Refinement Passes",
+          "group": "advanced",
+          "type": "int",
+          "default": 200,
+          "min": 0,
+          "max": 100000,
+          "help": "The most passes of the flat-union refinement, each adding samples where a Voronoi cell, or a union of two or three adjacent cells, is not a disk. It normally converges in a few passes; the log warns when the limit is reached, since the topology is then not guaranteed. At 0 there is no refinement: exactly the target number of samples, but holes, handles and non-manifold spots may appear."
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random Seed",
+          "group": "advanced",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647,
+          "help": "Seed for the choice of the first sample, the only random step: every later sample follows from it. Zero draws a fresh seed each run and reports it, so a result can be reproduced by pinning that value. Different seeds give different but equally good meshes."
+        }
+      ],
+      "scalarOutputs": {
+        "vertex": "@current",
+        "face": "@current"
+      },
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN",
+        "FN",
+        "VC",
+        "VQ",
+        "FC",
+        "FQ",
+        "VS",
+        "FS",
+        "VT",
+        "WT"
+      ]
+    }
+  ]
+}
