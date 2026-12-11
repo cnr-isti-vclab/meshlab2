@@ -1,6 +1,12 @@
 # Image comparison in MeshLab
 
-**Status, 2026-12-10: proposal. No image-comparison tool described here is implemented.** The stages, names, estimates and defaults below are recommendations for review. The first implementation decision is how image inputs and results participate in the document and filter framework.
+**Status, 2026-12-11: implementation in progress.** The initial filters and their limitations are described below. The remaining stages, names, estimates and defaults are recommendations for review.
+
+## Initial implementation in progress
+
+The first document information filters compare current planes of two raster layers, or two live texture assets selected on mesh layers. They produce numerical summaries, open a modeless comparison viewer, and optionally export a scalar float PFM and a PNG validity mask. The viewer shows reference, test and map side by side with synchronized pan and zoom, pixel-value inspection, a selectable color map, an adjustable range and a color legend; its colorized PNG export does not alter the float map. Inputs are required to share pixel coordinates and dimensions. They compare encoded sRGB, interpreting untagged images as sRGB and converting tagged inputs through Qt; nonzero input alpha and an optional external mask select pixels. Absolute difference averages three channel differences. SSIM uses luminance, an 11×11 Gaussian of sigma 1.5, normalized valid weights and at least 50% full-kernel support, including at the image boundary. Invalid map pixels are NaN. Means, quantiles, standard deviation, threshold counts, RGB per-channel MAE/MSE, aggregate MAE/MSE/RMSE and PSNR are returned. The OpenCV dependency uses its core and image-processing modules; mask-normalized SSIM uses OpenCV Gaussian and arithmetic operations. Snapshot and map exports share the original PFM writer.
+
+Raster inputs currently use one-based layer positions and their current planes, not a raster-picker control. The initial filters do not yet support mixed source types, two foreground masks or UV coverage, linear-light or float inputs, color-difference metrics, FLIP or MS-SSIM, project-persisted result layers, cancellation, or JSON report export. SSIM summary statistics use valid local windows; aggregate color errors use valid input pixels. The rest of this document remains the proposed scope, not a claim that those stages are complete.
 
 ## Goal
 
@@ -98,6 +104,36 @@ Run a small vcpkg prototype on the existing supported macOS, Linux and Windows c
 
 Compare OpenCV's SSIM map and score against rmgr::ssim using the same inputs, luminance convention, kernel, borders and pooling, with and without map output. Verify the selected `quality` API and the actual mask support before deciding how to meet the normalized masked-window contract. Benchmark both on Apple Silicon and x86 at 1024², 2048² and 4096². The result can justify OpenCV on its broader capabilities while allowing the faster or more suitable SSIM backend to be chosen independently. The earlier 15–27 day estimate does not include delivering a general image-processing suite. Stage 0 must measure and estimate the added dependency and a separately agreed first set of operations.
 
+### Prototype measurements (2026-12-11)
+
+The standalone [SSIM prototype](../../../tools/ssim_prototype/README.md) passes Qt grayscale image data directly to OpenCV and rmgr::ssim. It uses OpenCV 5.1.0 from Homebrew, not the project's pinned vcpkg OpenCV 4 port; rmgr::ssim revision `2ef5a2344ff0c7069d5c532ececd51997cdf4175`; and a Release (`-O3`) build on macOS ARM64. Each call is single-threaded, requests a full float map, and runs in a fresh process. Times are medians of three calls, and memory is median peak process RSS, including the loaded libraries, image data and output map. This measures a prototype, not a MeshLab filter or package-size impact. The fixture is `tests/sample_mesh/gargoyle_small/DSC_0039.JPG`, scaled to a square with Qt and given deterministic ±10-level noise in 8-bit grayscale.
+
+| Image | OpenCV time | rmgr time | OpenCV peak RSS | rmgr peak RSS |
+|---|---:|---:|---:|---:|
+| 1024² | 22.0 ms | 26.0 ms | 96 MiB | 34 MiB |
+| 2048² | 55.3 ms | 104.7 ms | 298 MiB | 52 MiB |
+| 4096² | 215.5 ms | 415.7 ms | 1102 MiB | 124 MiB |
+
+**Important dispatch limitation:** the tested rmgr version detects ARM NEON under Linux only, and falls back to its generic implementation on macOS ARM64. Therefore this is not a comparison of both libraries' best optimized implementations. OpenCV's build and dispatch are those of the installed Homebrew binary. Those runs do not establish parallel speed, other CPUs, warm-run behavior, or masked performance.
+
+For the 1024² noisy pair, scores were 0.673437462 (OpenCV) and 0.673477948 (rmgr); full-map mean absolute difference was 0.000212, with maximum 0.1378. Excluding a five-pixel border, mean absolute difference fell to 0.00000284 and maximum to 0.000200. Both gave exactly 1 for the identical pair; for a one-pixel shift their scores were 0.961945526 and 0.961943507. The border effect matters: rmgr duplicates edge samples while OpenCV uses its Gaussian blur default border. Similarity here means agreement between implementations, not independent proof of accuracy or perceptual quality. Neither implementation was tested with weighted masks, high-bit-depth input, or color. Compare against an independent reference and specify border and mask semantics before selecting a backend.
+
+### Pinned vcpkg OpenCV 4.12 measurements (2026-12-11)
+
+Repeated the experiment above with the project's pinned vcpkg baseline `37bb045` and `opencv4[core,quality]:arm64-osx@4.12.0#9` in an isolated installation. The port also enables `contrib` and `calib3d`; default features were disabled. OpenCV is statically linked, built Release with `-O3`, as is the prototype. Both implementations ran in the same executable, on the same machine and fixtures, with a single thread and full map. Each figure is the median of three fresh processes. Peak RSS includes the process, Qt, both linked implementations and image buffers; it is not incremental algorithm allocation.
+
+| Image | OpenCV 4.12 time | rmgr time | OpenCV 4.12 peak RSS | rmgr peak RSS |
+|---|---:|---:|---:|---:|
+| 1024² | 17.4 ms | 26.5 ms | 91 MiB | 31 MiB |
+| 2048² | 68.7 ms | 103.8 ms | 293 MiB | 49 MiB |
+| 4096² | 315.2 ms | 423.8 ms | 1098 MiB | 121 MiB |
+
+For the 1024² noisy pair, both versions of OpenCV produced the same scores and reported map-difference statistics at the prototype's printed precision: OpenCV 0.673437462, rmgr 0.673477948; whole-map mean absolute difference 0.000211871 and maximum 0.137807; five-pixel-border-excluded mean 0.000002843 and maximum 0.000200. Both score 1 for identical images; the shifted pair scores 0.961945526 and 0.961943507. These observations do not constitute a byte-for-byte map comparison or an independent accuracy validation. The generic rmgr macOS ARM dispatch caveat, edge handling differences and absent mask, float-input and multithread checks still apply. OpenCV 4.12 and 5.1 were different builds (static vcpkg versus dynamic Homebrew), so their timings do not isolate the effect of version.
+
+The isolated installation took 3.3 minutes to build Debug and Release with six build jobs on this machine, and occupied approximately 420 MiB for all installed packages. This is not a measurement of added deployed app size or CI time. The executable used the installed static libraries; no OpenCV dependency was added to the MeshLab build. See the [prototype instructions](../../../tools/ssim_prototype/README.md).
+
+OpenCV's `quality` module does not include LPIPS among its metrics. OpenCV has a separate DNN inference module, but supporting LPIPS would still require an appropriate network, pretrained weights, preprocessing, feature comparison and validation against a reference implementation. The [original LPIPS implementation](https://github.com/richzhang/PerceptualSimilarity) uses PyTorch; its model and weights, deployment, license, memory and runtime would need separate evaluation. See the [OpenCV quality module](https://github.com/opencv/opencv_contrib/tree/4.x/modules/quality).
+
 ### SSIM implementation evaluation
 
 [rmgr::ssim](https://github.com/romigrou/ssim) is a candidate SSIM implementation to evaluate alongside OpenCV. Its optional full-resolution map and SIMD and OpenMP paths match the intended interactive and batch workflows. Upstream publishes its own throughput figures on an older x86 laptop and an ARM Cortex-A53; those numbers establish neither performance on MeshLab's supported machines nor a comparison with a modern build. Its documentation describes an 8-bit grayscale API, so quantify any luminance quantization against a floating-point reference and do not silently reduce high-bit-depth images. The README does not document support for weighted masked windows. Check the actual API and source before choosing an adaptation.
@@ -114,7 +150,7 @@ A mesh filter is not assumed to be the final UI. If this becomes a filter, propo
 
 ## Implementation stages and estimates
 
-Estimates are engineering days for one developer familiar with MeshLab, including integration and targeted tests. They are planning judgments, with no prototype or benchmark yet. Ranges include ordinary debugging and review, not extended cross-platform packaging delays.
+Estimates are engineering days for one developer familiar with MeshLab, including integration and targeted tests. They are planning judgments made before the prototype measurements and initial implementation above. Ranges include ordinary debugging and review, not extended cross-platform packaging delays.
 
 | Stage | Deliverable | Estimate | Main uncertainty |
 | --- | --- | ---: | --- |

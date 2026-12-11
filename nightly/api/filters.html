@@ -246,7 +246,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 455 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 457 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -6293,6 +6293,54 @@ You can change x,y,z for every vertex according to the function specified.</p>
 
 <hr class="docutils" />
 </section>
+<section id="filter-measure-raster-image-difference">
+<span id="measure-raster-image-difference"></span><h2>Measure Raster Image Difference<a class="headerlink" href="#filter-measure-raster-image-difference" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Measurement/Statistics</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.image_comparison</p>
+<p>Compare two images and report numerical differences.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.measure_raster_image_difference">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">measure_raster_image_difference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.measure_raster_image_difference" title="Link to this definition">¶</a></dt>
+<dd><p>Compares encoded sRGB colors with no registration or resizing. Untagged images are treated as sRGB; tagged images are converted to sRGB. Nonzero alpha and the optional mask select pixels. Absolute difference is the mean of the three channel differences. SSIM uses luminance, normalized 11×11 Gaussian windows (sigma 1.5) and a minimum 50% valid support, including at the image boundary. Saves the scalar map as PFM when a path is supplied; excluded pixels are NaN. Image correspondence is the user’s responsibility.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>referenceRaster</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — One-based position in the raster layer list; uses its current image plane.</p></li>
+<li><p><strong>testRaster</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — One-based position in the raster layer list; uses its current image plane.</p></li>
+<li><p><strong>metric</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">absolute_difference</span></code>) — Choose the scalar map and its mean. Absolute difference compares RGB channels; SSIM compares luminance.</p></li>
+<li><p><strong>mask</strong> (<em>fileopen</em>, default: ``) — Optional image: black pixels are excluded. Both image alphas must also be nonzero.</p></li>
+<li><p><strong>mapFile</strong> (<em>filesave</em>, default: ``) — Optional PFM output. Excluded pixels are NaN; SSIM values are similarity, not error.</p></li>
+<li><p><strong>threshold</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.1</span></code>) — Count valid map values above this value. For SSIM the map contains similarity.</p></li>
+<li><p><strong>maskFile</strong> (<em>filesave</em>, default: ``) — Optional PNG identifying valid map pixels in white.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
+<section id="filter-measure-texture-difference">
+<span id="measure-texture-difference"></span><h2>Measure Texture Difference<a class="headerlink" href="#filter-measure-texture-difference" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Measurement/Statistics</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.image_comparison</p>
+<p>Compare two images and report numerical differences.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.measure_texture_difference">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">measure_texture_difference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.measure_texture_difference" title="Link to this definition">¶</a></dt>
+<dd><p>Compares encoded sRGB colors with no registration or resizing. Untagged images are treated as sRGB; tagged images are converted to sRGB. Nonzero alpha and the optional mask select pixels. Absolute difference is the mean of the three channel differences. SSIM uses luminance, normalized 11×11 Gaussian windows (sigma 1.5) and a minimum 50% valid support, including at the image boundary. Saves the scalar map as PFM when a path is supplied; excluded pixels are NaN. Image correspondence is the user’s responsibility.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>referenceMesh</strong> (<em>mesh</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>) — Mesh layer containing the reference texture.</p></li>
+<li><p><strong>referenceTexture</strong> (<em>textureref</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Reference image from the selected mesh layer.</p></li>
+<li><p><strong>testMesh</strong> (<em>mesh</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>) — Mesh layer containing the texture to compare.</p></li>
+<li><p><strong>testTexture</strong> (<em>textureref</em>, default: <code class="docutils literal notranslate"><span class="pre">1</span></code>) — Image to compare from the selected mesh layer.</p></li>
+<li><p><strong>metric</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">absolute_difference</span></code>) — Choose the scalar map and its mean. Absolute difference compares RGB channels; SSIM compares luminance.</p></li>
+<li><p><strong>mask</strong> (<em>fileopen</em>, default: ``) — Optional image: black pixels are excluded. Both image alphas must also be nonzero.</p></li>
+<li><p><strong>mapFile</strong> (<em>filesave</em>, default: ``) — Optional PFM output. Excluded pixels are NaN; SSIM values are similarity, not error.</p></li>
+<li><p><strong>threshold</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.1</span></code>) — Count valid map values above this value. For SSIM the map contains similarity.</p></li>
+<li><p><strong>maskFile</strong> (<em>filesave</em>, default: ``) — Optional PNG identifying valid map pixels in white.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-measure-vertex-scalar-histogram">
 <span id="measure-vertex-scalar-histogram"></span><h2>Measure Vertex Scalar Histogram<a class="headerlink" href="#filter-measure-vertex-scalar-histogram" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Measurement/Statistics</span></code></p>
@@ -11809,6 +11857,14 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-measure-face-scalar-statistics">Measure Face Scalar Statistics</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.measure_face_scalar_statistics"><code class="docutils literal notranslate"><span class="pre">ms.measure_face_scalar_statistics()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-measure-raster-image-difference">Measure Raster Image Difference</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.measure_raster_image_difference"><code class="docutils literal notranslate"><span class="pre">ms.measure_raster_image_difference()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-measure-texture-difference">Measure Texture Difference</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.measure_texture_difference"><code class="docutils literal notranslate"><span class="pre">ms.measure_texture_difference()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-measure-vertex-scalar-histogram">Measure Vertex Scalar Histogram</a><ul>
