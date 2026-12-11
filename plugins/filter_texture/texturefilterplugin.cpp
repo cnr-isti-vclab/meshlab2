@@ -1303,7 +1303,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         // Same faces: the current layer has the source's faces with other texture coordinates (a
         // copy re-parametrized). Each texel takes, exactly, what its face had in the source's
         // coordinates, through the shared resampler, every map of every material
-        // (docs/design/proposals/texture_resampling.md, F8); the source's materials replace the
+        // (docs/design/data_model.md#parametrization-and-resampling); the source's materials replace the
         // current layer's.
         if (filterId == QString::fromLatin1(kFilterTextureToTexture)
             && params.getEnum(QStringLiteral("correspondence")) == QStringLiteral("same_faces")) {

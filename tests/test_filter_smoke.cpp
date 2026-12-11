@@ -32,7 +32,7 @@
 // ladder of fixtures, poorest first, and the first that works is the answer. The
 // ladder is ordered so that the level a filter needs *is* its real input
 // requirement, which makes this suite's own output the evidence for declaring
-// those requirements in the manifests (see docs/design/history/filter_classification.md).
+// those requirements in the manifests (see docs/design/adding_a_filter.md#1-filtersjson-the-declaration).
 //
 // A filter that fails on every rung must be listed in kExpectedRefusals with a
 // reason. That table is the to-do list, not a suppression file: a listed filter

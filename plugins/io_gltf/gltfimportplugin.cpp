@@ -1392,7 +1392,7 @@ private:
         // time a target's primitive uses the material, so that a layer keeps only its own; a
         // face's texture index is its material's slot. A material with no base color texture has
         // no slot: its faces take its base color factor as their color, and their slot is -1
-        // (docs/design/proposals/usd_support.md §6). Each base color asset sits at its slot's
+        // (docs/design/data_model.md#materials-and-usd). Each base color asset sits at its slot's
         // index, as Document::loadMesh pairs mesh.textures[i] with textureAssets[i]; the other
         // channels' embedded images are appended after, once each (Target::finish).
         const auto finite = [](double v, double lo) { return std::isfinite(v) && v >= lo; };

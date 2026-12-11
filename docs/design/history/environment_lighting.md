@@ -6,12 +6,13 @@ metallic-roughness model. It also adds a per-user asset folder and a download ca
 which other proposals that need downloaded files can share. **Stages 1 and 2 implemented
 (2026-11-30)**: the asset folders, the registry, the five shipped maps, the environment
 background, and the PBR material lit by the map, as described in [Rendering](../rendering.md);
-the departures from this plan are listed in §7. Stage 3 (downloads) is not implemented.
-When this was written MeshLab had no network code; `Qt6::Network` has since been linked
-for the update check (`src/ui/updatecheck.cpp`), and stage 1 added the per-user asset
-folder (`AppDataLocation`).
+the departures from this plan are listed in §7. Stages 1 and 2 completed; moved to history on
+2026-12-11. Stage 3 (downloads) is not implemented and is now the proposal
+[Asset Downloads](../proposals/asset_downloads.md), with the two verification items stages 1 and
+2 left: the white-furnace and rotation results of §8 were measured once (see Rendering), not
+committed as render probes, and the AppImage and Windows packaging of the maps had not been run.
 
-See also: [Rendering](../rendering.md) · [USD Support §6](usd_support.md) (the material
+See also: [Rendering](../rendering.md) · [USD Support §6](../history/usd_support.md) (the material
 model this shading reads) · [Preferences](../preferences.md)
 
 ## 1. Decisions taken (2026-11-30)
@@ -73,23 +74,7 @@ part of stage 1.
 
 ### 3.2 The Debevec light probes: downloaded, not shipped
 
-The Light Probe Image Gallery (pauldebevec.com/Probes, page dated 2004) carries no
-licence, only *"Images Copyright © 1998, 1999 Paul Debevec. If you'd like to use them,
-let us know!"*. That is not permission to redistribute them in a GPL repository or
-package. So:
-
-- **Download on demand.** The catalogue lists the probes with URL, checksum and that
-  copyright line. The user picks one, sees the line and confirms, and MeshLab fetches it
-  from Debevec's site into the user folder. MeshLab never redistributes the files.
-- **Ask him for permission.** A written yes moves them into §3.1, with
-  the permission recorded in the catalogue entry.
-
-Only the probes made from two mirrored-ball images are offered: Uffizi Gallery (1500², the
-gallery gives 500:1 dynamic range), Grace Cathedral (1000², 200,000:1), St. Peter's Basilica
-(1500², 200,000:1), Galileo's Tomb (1000², 7000:1), Eucalyptus Grove (900², 5000:1). The
-single-image probes (Kitchen, Breezeway, Campus, Beach) show the photographer and sample
-the back poorly. A latitude-longitude `.hdr` exists at least for Uffizi
-(`new/uffizi_probe_latlong.hdr`); the others are read from their angular maps (§2).
+Not implemented; moved on 2026-12-11 to [Asset Downloads](../proposals/asset_downloads.md).
 
 ### 3.3 The user folder
 
@@ -117,33 +102,9 @@ Dropping a file into the folder by hand works too; it is listed from the next st
 
 ### 3.4 The asset catalogue
 
-A JSON file per kind of asset, shipped with the application beside the files it lists (`environments/environments.json`),
-listing what MeshLab knows about. Both the shipped and the downloadable maps are in it:
-
-```json
-{ "id": "uffizi", "name": "Uffizi Gallery, Florence",
-  "url": "https://www.pauldebevec.com/Probes/new/uffizi_probe_latlong.hdr",
-  "sha256": "…", "bytes": …,
-  "mapping": "equirectangular",
-  "licence": "© 1998 Paul Debevec, used on request (not redistributed)",
-  "attribution": "Paul Debevec, Light Probe Image Gallery",
-  "shipped": false }
-```
-
-One small download module, outside the rendering code, uses it: fetch with
-`QNetworkAccessManager`, verify the checksum, write to a temporary name and rename into the
-asset folder. **The download starts only on the user's click**, after the licence is
-shown. Offline, the panel lists only what is present. Another proposal that needs
-downloads adds a catalogue file and reuses the module unchanged.
-
-Downloading is new to MeshLab:
-- `Qt6::Network` becomes a dependency of the application, not of `MeshLab2Core`, so the
-  Python wheel does not take it.
-- Each package needs Qt's TLS backend: SecureTransport on macOS, Schannel on Windows,
-  OpenSSL on Linux, which the AppImage has to bundle or find.
-
-The [Usage Statistics](usage_statistics.md) proposal would add network code too; whichever
-lands first sets the TLS packaging the other reuses.
+The catalogue file shipped with stage 1 (`environments/environments.json`, beside the maps it
+lists), naming and crediting the shipped maps. The downloads it was designed for (stage 3) are
+not implemented; their design moved on 2026-12-11 to [Asset Downloads](../proposals/asset_downloads.md).
 
 ## 4. Settings
 
@@ -302,7 +263,4 @@ a scan and a metallic sphere, from a montage.
 
 ## 9. Open questions
 
-- Radiance scaling on the new PBR model (§6).
-- Whether *Add environment…* should also accept a downloaded `.zip` from Poly Haven, or
-  only the `.hdr` inside it.
-- Debevec's answer (§3.2).
+Moved with stage 3 to [Asset Downloads](../proposals/asset_downloads.md) on 2026-12-11.

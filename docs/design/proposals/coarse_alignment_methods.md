@@ -4,7 +4,7 @@
 (Super4PCS, 4PCS, 3PCS, `plugins/filter_opengr`) to the aligners that place many scans at once, which
 today can only start from Open3D's FPFH descriptors.
 
-See also: [CGAL Point Set Processing](cgal_point_set_processing.md) (where the OpenGR aligners were
+See also: [CGAL Point Set Processing](../history/cgal_point_set_processing.md) (where the OpenGR aligners were
 added), [Open3D scan processing](../history/open3d_scan_processing.md), [Adding a Filter](../adding_a_filter.md).
 
 ## Where a coarse pose is found today

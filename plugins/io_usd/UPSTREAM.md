@@ -16,6 +16,6 @@ git -C external/lightusd checkout <reviewed-tag>
 
 then rebuild and run the USD tests in `tests/test_document.cpp` (`usd*`, and
 `textFormatsIgnoreTheNumericLocale`), and check written files with OpenUSD as
-`docs/design/proposals/usd_support.md` §4.4 describes. The writer relies on two LightUSD
+`docs/design/history/usd_support.md` §4.4 describes. The writer relies on two LightUSD
 details its comments name: shader outputs declared with `add_property_slot`, and
 `PropMeta::kInterpolation` for primvar interpolation.

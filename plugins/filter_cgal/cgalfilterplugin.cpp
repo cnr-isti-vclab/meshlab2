@@ -1391,7 +1391,7 @@ MeshFilterRunResult runKinetic(const FilterParams &params, Document &doc)
         info);
 }
 
-// ---- Point Set Processing (docs/design/proposals/cgal_point_set_processing.md) ----
+// ---- Point Set Processing (its design and measurements: docs/design/history/cgal_point_set_processing.md) ----
 
 using Concurrency = CGAL::Parallel_if_available_tag;
 

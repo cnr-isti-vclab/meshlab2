@@ -11,7 +11,7 @@
 #include <vector>
 
 // Carrying a layer's materials from one parametrization to another
-// (docs/design/proposals/texture_resampling.md): the MeshLab side of
+// (docs/design/data_model.md#parametrization-and-resampling): the MeshLab side of
 // vcg::tri::TextureResampling, which finds for every texel of the new images where its content
 // was; this reads and writes the images, for every map of every material.
 namespace TextureResampling {

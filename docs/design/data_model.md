@@ -29,6 +29,43 @@ A face's texture is the index of its first wedge, `WT(0).N()`, and a negative on
 
 A **polygon mesh** is stored as triangles whose internal diagonals are faux edges (`IsF`), with `IOM_BITPOLYGONAL` in the mask and `polygonFaceCount` the number of polygons (`Clean::CountBitLargePolygons`, which also counts a polygon stored as a fan around a hidden vertex). Its face selection is kept to **whole polygons**, so it always names faces of the polygon mesh and is counted in polygons (`CountBitLargePolygons(mesh, true)`), by the layer panel and in the line a selection filter logs. Most selections are computed per triangle, so after every filter run the framework settles each polygon left partly selected (`keepPolygonsWhole` in `meshfilterpluginmanager.cpp`, through vcglib's `UpdateSelection::FacePolygonExpand`): a filter that replaces the selection -- one declaring `incrementalSelection` -- takes it whole, before the incremental OR-back; any other takes whole a polygon it added a triangle to and drops one it took a triangle from, so dilating, eroding and subtracting work per polygon. *Select by Screen Rectangle* and *Polygon* replace, add or subtract by their own `mode`, which the framework cannot see, so they take what the region hit to whole polygons themselves before combining it, as they grow it to components. That rule is decided per triangle, by center or by touch: a quad is hit when the center of either of its triangles is in the region.
 
+### Texture numbering
+
+A face's texture index names a material slot ([Materials and
+USD](#materials-and-usd)), and a layer's images are numbered by one rule: slot *i*'s base color is
+image *i*, and the images past the slots are the materials' other maps (normal, occlusion,
+roughness, metallic, emissive). `enforceTextureNumbering` puts every import in that order,
+reordering the images and the references to them when an importer listed them otherwise. So
+`Document::meshImageCount` -- the images: what a texture picker, the UV view or *Save Texture*
+offers -- and `Document::meshMaterialSlotCount` -- the slots: what a face's index names, and what
+a filter that walks faces counts -- differ as soon as a material has more than a base color; a
+layer with no materials has one slot per image. A filter that keeps the coordinates and makes new
+base color images calls `replaceBaseColorTextures` (each slot keeps its other maps, factors and
+name); one after which the old materials cannot follow calls `resetTextureAssociations`, and logs
+the maps it dropped. The filters that project or bake into one texture -- *Transfer Color from
+Visible Rasters to Texture* and its Texture Consolidation variant -- refuse a layer with more
+than one (`moreThanOneTextureError`).
+
+### Parametrization and resampling
+
+A filter that gives a layer new texture coordinates carries
+its textures across (`src/core/textureresampling.h`, the MeshLab side of vcglib's
+`TextureResampling`): `beginParametrizationChange` records where every face was, and
+`finishParametrizationChange`, once the faces hold their new coordinates, resamples every map of
+every material onto them or, when the filter's *Resample textures* option (`resampleTextures`,
+on by default) is off, removes the textures, since they no longer fit, and says so in the log.
+There is one new slot per texture index the faces use, with the name and factors of the old
+material most of its faces came from and every kind of map any of them had; a map one of them
+lacked is filled with its neutral value, and a metallic-roughness image the old slot shared
+stays shared. A texel that moved by a quarter turn and a whole number of texels is copied
+exactly, any other is sampled bilinearly, and a tangent-space normal map is re-expressed in the
+new tangent frame. Texels no face covers take the value of the chart next to them, four texels
+deep, and push-pull fills the rest. The xatlas, per-triangle, patch, defragmentation and packing
+filters resample this way; *Transfer Texture from Another Layer* does the same between two
+layers with the same faces (correspondence *Same faces*), carrying every map, where its other
+correspondences carry the base color only. The libigl and geogram parametrizations do not yet
+([Texture Resampling Coverage](proposals/texture_resampling_coverage.md)).
+
 ## Named Scalars
 
 A layer holds any number of named float scalars per element kind -- vertex, face, polyline
@@ -45,9 +82,9 @@ lists the variables and the parser's two constants; the descriptor tests hold it
 one, as before; files and Python reach the others by name (below). `MeshScalars` (`src/core/meshscalars.h`) is the one place that lists,
 swaps (`makeCurrent`), renames and removes them; an attribute counts as a scalar by the type
 VCGLib recorded at its creation, since VCGLib's own lookup matches an int or a color by size.
-Integer attributes are not scalars yet (decision 2 of the
-[proposal](proposals/scalar_fields.md#8-decisions-2026-12-02)), and the layer panel lists them as
-`I[...]`.
+Integer attributes are not scalars yet (decision 2 of
+[Named Scalars](history/scalar_fields.md#8-decisions-2026-12-02), now the proposal
+[Integer Labels](proposals/integer_labels.md)), and the layer panel lists them as `I[...]`.
 
 Naming is the framework's. A filter declares what its `VQ`, `FQ` and `EQ` are called in
 `scalarOutputs` ([Adding a Filter](adding_a_filter.md)); `MeshFilterPluginManager::runFilter`
@@ -61,7 +98,11 @@ scalar change, so undo captures it. A failed run, or one that changed nothing, f
 The name can follow an enum or bool parameter, so *Compute Curvature (TrueForm)* leaves
 `mean_curvature` by default and `gaussian_curvature` when asked for that. `@current` -- edits
 in place, the scalar filters themselves, and an option that writes nothing to that element --
-leaves the names as the run left them. A name can also come from a string parameter
+leaves the names as the run left them. Keeping the replaced scalar rather than dropping it costs four bytes per element
+per scalar -- 400 MB on a 100-million-point LAS file -- where dropping it would lose work
+silently; *Remove Scalar* and the panel make the cost visible. A quantity has one name
+whichever backend computes it, so to compare two backends the user renames the first result
+before running the second; there is no *Store As* parameter. A name can also come from a string parameter
 (`@parameter:name`, the expression filters) or from the run (`@result`,
 `MeshFilterRunResult::scalarNames`: the transfers, which take the source layer's name). A layer
 a filter creates is named by the filter, since there is no scalar to keep there:
@@ -70,6 +111,16 @@ a filter creates is named by the filter, since there is no scalar to keep there:
 *Rename Scalar* and *Remove Scalar* (`filter_colorproc`) change the set, as filters so that each
 change is an undo step and a line in a script; removing the current scalar leaves the element
 without one.
+
+What the framework does not name: a scalar a filter reads only under an option cannot be
+declared, since `requireVertexQuality` would refuse a mesh without one when the option is off
+(*Sample Surface by Voronoi Relaxation* under `quality_weighted`, which refuses a layer
+without one in its own code; the quadric simplification under `QualityWeight`, which does not
+check and reads whatever `Q()` holds);
+`sample_volume`'s Poisson-filtered seed layer, whose scalar is VCGLib's working sum, stays
+unnamed; and the sampling filters' `NearestFaceIndex` and `NearestVertexIndex` attributes are
+float, so they list as scalars though they are indices
+([Integer Labels](proposals/integer_labels.md)).
 
 In undo the scalar attribute layer holds the current values and every named scalar
 (`MeshAttributeLayer::namedScalars`), each relative to the geometry copy like the rest of the
@@ -102,12 +153,47 @@ element has, and otherwise logs it and keeps `quality`. One rule in every format
   (`MeshScalars::vertexField`); intensity, without a scalar of that name, is the current one
   unless that is `scan_angle` or `gps_time`. **E57** and **PTX** read intensity as `intensity`
   too, and E57 writes the scalar of that name, else the current one.
+
 - **USD** writes every vertex scalar as `primvars:<name>`, the current one first, and
   `scalar_<name>` for `displayColor`, `displayOpacity`, `st` and the names that start that
   way. It reads none back.
 - **Python**: `Mesh.vertex_scalar_array(name="")`, `face_scalar_array`, `edge_scalar_array`
   (the current scalar for an empty name), `scalar_names(element)`, current first, and
   `current_scalar_name(element)`.
+
+### LAS and LAZ
+
+**LAS and LAZ** (`plugins/io_las`, through LASzip) read LAS 1.0 to 1.4, compressed or not,
+every point not marked withheld. Each per-point field is read under a load option of its own,
+all on by default but *Keep GPS time*, and every option is declared for every file whatever its
+point format, so a script passing one set of options to a batch of tiles is not refused:
+
+| Field | Becomes | Option |
+| --- | --- | --- |
+| intensity | the current scalar `intensity` | *Keep intensity* |
+| RGB | the vertex color | *Keep color* |
+| classification | int attribute `classification` | *Keep classification* |
+| return number, number of returns | int attributes `return_number`, `number_of_returns` | *Keep returns* |
+| scan angle | stored scalar `scan_angle`, degrees | *Keep scan angle* |
+| user data | int attribute `user_data` | *Keep user data* |
+| point source ID | int attribute `point_source_id` | *Keep point source ID* |
+| near-infrared (formats 8, 10) | int attribute `near_infrared` | *Keep near-infrared* |
+| synthetic, key-point, overlap bits | int attribute `flags` (1, 2, 8) | *Keep flags* |
+| scan direction flag | int attribute `scan_direction`, 0 or 1 | *Keep scan direction* |
+| GPS time | stored scalar `gps_time`, seconds after the file's first point | *Keep GPS time* (off) |
+
+A field that is zero on every point read is not kept. The scan direction flips at the end of
+every scanline, so with the points in file order it marks the scanlines, which *Orient Point
+Cloud Normals by Scanlines (CGAL)* reads; a filter that reorders the vertices first breaks it.
+A *Point budget* (default 30 million, 0 for none) reads a larger file at an even stride, which
+keeps the scan pattern, and the log says how many points were skipped. The coordinate system is
+read for its length unit only (GeoTIFF `ProjLinearUnitsGeoKey` or the WKT's last `UNIT`).
+Saving writes LAS 1.2 (point formats 0 to 3) unless a value needs 1.4 (formats 6 to 8: a
+classification above 31, more than 7 returns, a scan angle beyond ±90°, near-infrared, more
+than 4 billion points); true coordinates (the document origin added back, in double) at 0.001
+file units; intensity from the scalar of that name, else the current one, clamped to 0..65535;
+color at 16 bits; and every attribute above back to its field. GPS time is written relative to
+the earliest point, since its offset has nowhere to live on the layer.
 
 ## Raster Data Type
 
@@ -194,7 +280,7 @@ stored state, rather than provenance: a generated layer becomes Saved when writt
 
 ## I/O Model
 
-`Document::loadMesh()`: resolves import plugin, runs plugin load, resolves the format's load options and hands them to the importer ([Load Options](proposals/load_options.md): `MeshIOPlugin::loadParameters`, kept in `MeshEntry::loadOptions`; `io_vcg`'s STL reader merges duplicate vertices unless its `mergeDuplicateVertices` option is off), compacts imported mesh storage, updates the bbox, computes the normals the file lacks (`computeMissingNormals`: imported vertex normals are kept as given, smooth ones generated only when absent, and face normals always computed unless the file brings them together with vertex normals, so every mesh enters the document with valid face normals), initializes transform and material set, resolves texture paths/assets (`findTextureFile` in `meshioplugin.h`, shared with the importers that check their textures themselves -- glTF, USD, FBX: a name not found where the file says is guessed from the tails of its path, the file name in the mesh's folder, its parent and their subfolders ignoring case, then another image extension, and each guess is a log warning), logs stats, records the stored state and the document folder, appends entry, emits signals. `reloadMesh(index)` follows the same path while preserving mesh identity and the layer's name; it adopts no unit, but reads a georeferenced file relative to the document origin. `importLayers(filename)` reads a scene file (`MeshIOPlugin::holdsScenes`: USD, glTF, FBX, and PTX, whose scans `loadMesh` merges into one layer) as several layers, each with its matrix and label and no file of its own, and `exportVisibleLayers(filename)` writes the visible layers into one (`savesScenes`: USD only) ([USD Support §5](proposals/usd_support.md#5-stage-2-scenes)). All three share `prepareImportedMesh` and `logImportedMesh` for what follows the importer, and `CallbackScope` for the progress callback. The VCG PLY path recognizes edge endpoint indices plus `red`/`green`/`blue` and optional `alpha` properties (including `diffuse_*` aliases), sets `IOM_EDGECOLOR`, and defaults missing edge alpha to 255. A `quality` property on the edge element, `float` or `double`, is read as the edge scalar and sets `IOM_EDGEQUALITY`.
+`Document::loadMesh()`: resolves import plugin, runs plugin load, resolves the format's load options and hands them to the importer ([Load Options](proposals/load_options.md): `MeshIOPlugin::loadParameters`, kept in `MeshEntry::loadOptions`; `io_vcg`'s STL reader merges duplicate vertices unless its `mergeDuplicateVertices` option is off), compacts imported mesh storage, updates the bbox, computes the normals the file lacks (`computeMissingNormals`: imported vertex normals are kept as given, smooth ones generated only when absent, and face normals always computed unless the file brings them together with vertex normals, so every mesh enters the document with valid face normals), initializes transform and material set, resolves texture paths/assets (`findTextureFile` in `meshioplugin.h`, shared with the importers that check their textures themselves -- glTF, USD, FBX: a name not found where the file says is guessed from the tails of its path, the file name in the mesh's folder, its parent and their subfolders ignoring case, then another image extension, and each guess is a log warning), logs stats, records the stored state and the document folder, appends entry, emits signals. `reloadMesh(index)` follows the same path while preserving mesh identity and the layer's name; it adopts no unit, but reads a georeferenced file relative to the document origin. `importLayers(filename)` reads a scene file (`MeshIOPlugin::holdsScenes`: USD, glTF, FBX, and PTX, whose scans `loadMesh` merges into one layer) as several layers, each with its matrix and label and no file of its own, and `exportVisibleLayers(filename)` writes the visible layers into one (`savesScenes`: USD only) ([Materials and USD](#materials-and-usd); the design in [USD Support §5](history/usd_support.md#5-stage-2-scenes)). All three share `prepareImportedMesh` and `logImportedMesh` for what follows the importer, and `CallbackScope` for the progress callback. The VCG PLY path recognizes edge endpoint indices plus `red`/`green`/`blue` and optional `alpha` properties (including `diffuse_*` aliases), sets `IOM_EDGECOLOR`, and defaults missing edge alpha to 255. A `quality` property on the edge element, `float` or `double`, is read as the edge scalar and sets `IOM_EDGEQUALITY`.
 
 glTF and GLB geometry readers validate each accessor against its declared buffer view and
 the backing buffer before reading. The last element must fit in the view, with no trailing
@@ -291,13 +377,75 @@ origin, as a file in true coordinates is, or a far file whose origin the documen
 `originChanged()` tells the interface (the status bar shows it). In the project it is
 `<Origin x= y= z=/>` after `<LengthUnit>`, applied before the layers and only into an empty document.
 The measure tool's printed and saved points include it; Python reads it with `ms.document_origin()`.
-Why per document and not per layer: [LAS Support §2](proposals/las_support.md#2-the-real-problem-precision).
+It is per document, not per layer: a per-layer origin would serve layers far apart (tiles 50 km
+apart, two sites in one document) better, but it breaks the invariant every multi-layer algorithm,
+the renderer and the trackball rely on, that a layer's world position is its matrix times its
+vertex, and folding the difference of two origins into the float layer matrix only works when it is
+small, which is when one origin suffices. Layers far from the document origin are refused instead,
+which keeps the common case working: 100 tiles of 1 km over 10 km, around the first one's origin,
+all load. The measurements behind it are in [LAS Support §2](history/las_support.md#2-the-real-problem-precision).
 
 **Visibility sets** (`Document::visibilitySets()`): a name and the persistent `meshId`s of the layers that show together, kept in the document, in the `.mlp` and in the undo state (`UndoState::visibilitySets`, captured and restored with the layers, so their ids stay valid): adding, redefining, renaming and deleting one are undo steps, each with the usual guard so that one made inside an open step -- a project load -- belongs to it. Showing one is not a step, as the layer panel's eye is not. A filter can leave one (`MeshFilterRunResult::visibilitySets`, by layer index): the framework stores it with `addVisibilitySet` inside the filter's own undo step, from the indices as they stand when the filter returns, under `uniqueVisibilitySetName` (a taken name gets " 2", " 3" ..., as a layer's does), so each run leaves a set of its own. A filter can take a set as a parameter (`visibilityset`, whose value is the set's name; `indexOfVisibilitySet`, `visibilitySetMeshIndices`). `moveVisibilitySet` reorders them (an undo step; the Alt+number keys follow the order). `addToVisibilitySet` and `removeFromVisibilitySet` edit a set a layer at a time (each an undo step unless it changes nothing). `showVisibilitySet(i, addToVisible)` goes through `setMeshVisible`, so it acts on the current view, as the layer panel's eye does; `visibilitySetIsShown(i)` is whether the visible layers are exactly the set's; a layer that is gone is not in the set any more, and `clearAllLayers()` (File > New) drops the sets. In the file they follow `RasterGroup` as `<VisibilitySets><VisibilitySet name="..." meshes="0 2"/></VisibilitySets>`, each number the position of an `MLMesh` among those written, so that a layer left out of the file (`onlyVisibleMeshes`, an empty path) does not shift the others; a set left with no layer is not written, and a loaded one maps the positions to the ids the layers got. Old versions skip the element. Rasters have no sets.
 
 The file records each mesh layer's `label` (the name), `filename` and transform (six decimals). Hidden mesh layers carry `visible="0"` on their `MLMesh` entry. An entry without that attribute opens visible. Saving records the document's mesh visibility, which follows the active view in the GUI. Opening applies it to the loaded meshes in every view. A raster layer records its `label`, camera (`VCGCamera`) and planes, each with its own file; a plane without a file (a snapshot) is written to `images/<name>.png`, or `images/<name>_<plane>.png` after the first. A loaded raster makes its last plane current, as MeshLab always has, so that a plane added to a raster is current again after a reload; which plane was current is not stored. Relative paths are resolved as text (`QDir::cleanPath`), the inverse of how they are written, so that a project in a symlinked folder (`/tmp`, `/var` on macOS) still finds the files outside it.
 
 Also exposes: `openDialogFilter()`, `saveDialogFilter()`, `saveMaskCapability()`, `importSupportedExtensions()`, `exportSupportedExtensions()`, `importPluginInfos()`, `exportPluginInfos()`.
+
+### Materials and USD
+
+A layer's material set (`MeshIOMaterialSet`, `src/plugins/meshioplugin.h`) is a list of
+**slots**, one per material: the metallic-roughness model glTF 2.0 and USD's
+`UsdPreviewSurface` share. A slot (`MeshIOMaterialSlot`) holds six texture references -- base
+color, normal, occlusion, roughness, metallic, emissive -- each a file or an in-memory asset
+with the channel it is read from (`MeshIOTextureChannel`: RGB, or one of R, G, B, A, since glTF
+packs roughness in green and metallic in blue of one image and USD names the output it
+connects), and the factors: `normalScale`, `occlusionStrength`, `roughnessFactor` (all 1),
+`baseColorFactor` (RGBA, its alpha the opacity), `metallicFactor` (0, a dielectric, unless a
+file says otherwise; glTF's importer applies glTF's own default, 1), `emissiveFactor` (0),
+`alphaMode` (opaque, mask, blend) and `alphaCutoff` (0.5). `forEachTextureRef` is the one walk
+over a slot's references, so a reference added to the slot is seen everywhere. glTF and USD
+read every input into the slot and write every input back, so neither loses material data on a
+round trip; what the view draws of it is in [Rendering](rendering.md). A material whose base
+color is a constant rather than a texture gives its faces a face color and no slot (texture
+index -1), because a slot is a texture group to the renderer; its metallic, emissive and
+alpha are not kept.
+
+glTF writes roughness and metallic as one image, green and blue: the slot's own image when it
+already names both channels that way (or there is no metallic map and the factor is 0), else
+one packed from the two. USD connects each input to its own `UsdUVTexture`, the factor as the
+texture's `scale`; a normal map is read raw and remapped from [0, 1] to [-1, 1], the normal
+scale *s* as scale (2*s*, 2*s*, 2) and bias (-*s*, -*s*, -1); opacity is the base color factor's
+alpha, read through the base texture's alpha unless the material is opaque, and a mask's cutoff
+is `opacityThreshold`. USD has no occlusion strength, so a slot whose strength is not 1 writes
+its map at full strength; `ior` and `displacement` are dropped with a log line.
+
+**USD** (`plugins/io_usd`, through LightUSD's `next` core and Tydra Next, a pinned submodule
+in `external/lightusd`; OpenUSD's vcpkg port is shared-only) reads `.usda`, `.usdc` and `.usdz`.
+*Open* flattens the stage into one layer: every `Mesh` under the default prim (or the root),
+references resolved and instances expanded, each at its world transform; `Points` prims become
+vertices and `BasisCurves` polylines. Polygons are triangulated by Tydra, the diagonals becoming
+faux edges (`IOM_BITPOLYGONAL`); `leftHanded` and a mirroring world transform reverse the
+winding; invisible prims are skipped (prim `purpose` is not looked at: proxy and guide prims are
+read like the others). faceVarying normals are averaged per vertex, since a face has no
+per-corner normal; texture coordinates are always per wedge. A stage that does not author
+`metersPerUnit` is in centimeters, by the specification, and the log says so; `upAxis` is kept
+as the file has it, and the `rotateYUpToZUp` load option turns it (see "Frames are kept"
+above). Textures inside a `.usdz` are decoded from the package into in-memory assets.
+*Save* writes one layer: `upAxis` Y and the document's unit, a material bound on the mesh when
+every face has the same slot, else through GeomSubsets whose family is a `partition`
+(`nonOverlapping` when some faces have none), edges as linear `BasisCurves` (one curve per
+chain of `Clean::EdgeMeshChains`, so shared vertices stay shared), every vertex scalar as a
+primvar (above), and texture paths relative to the file unless they are copied; a `.usdz`
+stores its entries uncompressed with `root.usdc` first. *Import Layers* makes a layer of each
+`Mesh`, `Points` and `BasisCurves` prim, in the prim's own coordinates with its world transform
+as the layer matrix and its `displayName` (or name) as the label, an invisible prim a hidden
+layer, in one undo step recorded as `import_layers`; *Export Visible Layers* writes each
+visible layer as a prim under `/World`, named from its label, the matrix as
+`xformOp:transform` (not baked), materials under `/World/Looks`, a texture used by several
+layers once. An export changes no layer and no layer's file. A save with no mask (a project
+save, Python's `save_current_mesh`) writes what the layer holds:
+`Document::saveMesh` fills the mask with `Document::defaultSaveMask`, the default the Save
+dialog proposes.
 
 ## Filter Model
 

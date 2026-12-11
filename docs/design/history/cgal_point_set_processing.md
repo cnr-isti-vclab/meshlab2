@@ -4,7 +4,13 @@ Which algorithms of CGAL's [Point Set Processing](https://doc.cgal.org/latest/Po
 package become MeshLab filters, in what order, under which names, and the framework support
 they share. **Proposed 2026-12-03; plan and order approved the same day. Stage 1 and the `@pointSpacing`
 token implemented 2026-12-03, stage 2 on 2026-12-04, stage 3's planes and structuring on 2026-12-05
-(below); the OpenGR aligners on 2026-12-06.**
+(below); the OpenGR aligners on 2026-12-06.** Completed; moved to history on 2026-12-11. How the
+shipped filters work is in their help; `@pointSpacing` and the other bound tokens are in
+[Adding a Filter](../adding_a_filter.md#bound-tokens), the shared alignment policy beside it,
+and the LAS fields, `scan_direction` among them, in [Data Model](../data_model.md#named-scalars).
+Left open: how integer labels such as `cluster` and `plane` are represented, in
+[Integer Labels](../proposals/integer_labels.md); a filter splitting a layer by a vertex scalar,
+not built.
 
 See also: [Vocabulary](../vocabulary.md), [Adding a Filter](../adding_a_filter.md),
 [LAS/LAZ Support](las_support.md), [Named Scalars](scalar_fields.md).
@@ -179,7 +185,11 @@ What changed from the plan:
   other LAS fields.
 - **Derived layers keep the source's matrix.** WLOP (stage 1) did not: fixed with the others.
 - **Refinement's new points** take every component but position and normal from the nearest input
-  point, so a colored cloud stays colored.
+  point, so a colored cloud stays colored. Their number is a size factor of the input
+  (`sizeFactor`, 2 doubles it), not the planned target count.
+- **Poisson elimination has no progressive option**: only the percentage to keep (`percentage`).
+- **Scanline orientation does not refuse a layer with neither attribute**: CGAL then works from
+  the point order alone, and the log says which inputs it used.
 - **`io_las` keeps the scan direction flag** as the int attribute `scan_direction` (load option
   *Keep scan direction*, on by default), read and written back; the LAS test round-trips it.
 - **Vocabulary:** `Refine` widened to point clouds, with `upsample`, `upsampling` and `densify` as
@@ -280,8 +290,8 @@ spacing, cell 2 x spacing). As a fraction of the diagonal, a default fits only c
 average density; tied to the spacing, it fits any. **Approved 2026-12-03.**
 
 `@pointSpacing` resolves to the average distance from a point to its 6 nearest neighbors
-(`compute_average_spacing`'s "one ring"), estimated from 10,000 points drawn at random and
-queried against a vcglib `KdTree` of all of them. Measured on this Mac (Apple clang -O2,
+(`compute_average_spacing`'s "one ring"), estimated from 10,000 points taken at a fixed stride (as built; the plan said drawn at random)
+and queried against a vcglib `KdTree` of all of them. Measured on this Mac (Apple clang -O2,
 single thread, points spread over a sphere):
 
 | Points | Build the tree | 10,000 queries | Spacing from the sample against all | All queries |
@@ -319,5 +329,7 @@ computes it: the descriptor loader is in Core, which does not link CGAL.
 ## Open questions
 
 1. Whether stage 3's plane detection belongs with this package or with a CGAL Shape Detection
-   proposal of its own (it also detects spheres, cylinders, cones and tori).
-2. Whether the background spacing worker (2) is needed at all; decided on measurement.
+   proposal of its own (it also detects spheres, cylinders, cones and tori). Settled by the
+   code: it shipped here.
+2. Whether the background spacing worker (2) is needed at all; decided on measurement. Not
+   built: on 10M points the on-demand cost is 1.4 s once per geometry change.

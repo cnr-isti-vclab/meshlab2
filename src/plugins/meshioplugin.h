@@ -53,9 +53,9 @@ struct MeshIOMaterialTextureRef
 enum class MeshIOAlphaMode { Opaque, Mask, Blend };
 
 // A material: the metallic-roughness model that glTF 2.0 and USD's UsdPreviewSurface share
-// (docs/design/proposals/usd_support.md §6). The view draws the base color, normal, occlusion
-// and roughness; the base color factor, metallic, emissive and alpha are kept and written back,
-// and not drawn yet.
+// (docs/design/data_model.md, "Materials and USD"). The view draws the base color, normal,
+// occlusion, roughness and metallic; the base color factor, emissive and alpha are kept and
+// written back, and not drawn yet.
 struct MeshIOMaterialSlot
 {
     QString name;
@@ -395,7 +395,7 @@ public:
     }
 
     // Whether the format holds a scene: several layers, each with its matrix and label, which
-    // loadScene reads as layers (docs/design/proposals/usd_support.md §5). load() still reads
+    // loadScene reads as layers (docs/design/data_model.md#io-model). load() still reads
     // one mesh, the scene flattened.
     virtual bool holdsScenes(const QString &filename) const
     {

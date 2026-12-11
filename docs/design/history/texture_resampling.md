@@ -4,7 +4,17 @@ This document proposes separating **parametrization** -- giving a layer new text
 from **resampling** -- bringing its images from the old coordinates to the new ones -- with one
 resampler, shared by every filter that changes texture coordinates, that carries every map of
 every material: base color, normal, occlusion, roughness, metallic, emissive. **Stages 1 to 3
-are implemented** (2026-11-28 to 29; §8, §9).
+are implemented** (2026-11-28 to 29; §8, §9). Completed; moved to history on 2026-12-11. How it
+works now is in [Data Model](../data_model.md) ([Texture numbering](../data_model.md#texture-numbering),
+[Parametrization and resampling](../data_model.md#parametrization-and-resampling)) and, for the normal-map convention, [Rendering](../rendering.md). What the rule of
+§2 does not cover yet -- eleven parametrizers that leave stale textures, and three untested
+paths -- is in [Texture Resampling Coverage](../proposals/texture_resampling_coverage.md).
+
+Read with the dates in mind: the filters are named as they were then. *Triangle Mapping* is now
+*Parametrize by Trivial Per-Triangle Layout*, *Color to Texture* is *Transfer Color from Vertex to
+Texture*, *Project Rasters to Texture* is *Transfer Color from Visible Rasters to Texture*, and
+*Consolidate Texture* its Texture Consolidation variant. The vcglib class planned as
+`TextureResampler` (R1) shipped as `vcg::tri::TextureResampling`.
 
 See also: [USD Support §6](usd_support.md#6-stage-3-the-material-model-data-only) (the material
 model this keeps whole), [Data Model](../data_model.md), [Vocabulary](../vocabulary.md)
@@ -169,7 +179,8 @@ and *Pack Texture Images* the most), and the tests (200). Stage 3 removes code.
 2. **Defragmentation's output changes** at chart edges only: inside its charts the exact path
    copies what its renderer copied (or, where it sampled bilinearly at aligned centres, what that
    gave), but the shared resampler also fills the rasterizer's one-texel border band, which the
-   vendored renderer leaves to push-pull. Acceptable as the price of one resampler?
+   vendored renderer leaves to push-pull. Acceptable as the price of one resampler? Accepted in
+   practice: the defragmentation filter resamples through the shared resampler since 2026-11-29.
 3. ~~**Sizes.**~~ Settled 2026-11-28: each map keeps its resolution relative to its base color.
 4. ~~**The normal-map conversion's convention.**~~ Settled 2026-11-29: normal maps follow the
    formats MeshLab's material model mirrors -- glTF and USD's UsdPreviewSurface, green along

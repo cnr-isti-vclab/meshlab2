@@ -1,5 +1,5 @@
 {
-  "_comment": "The environment maps that ship with MeshLab (and, from stage 3 of docs/design/proposals/environment_lighting.md, those it can download). Read by EnvironmentRegistry for display names and credits. Poly Haven's 1k .hdr files, 1024 x 512, unmodified.",
+  "_comment": "The environment maps that ship with MeshLab (and, once docs/design/proposals/asset_downloads.md is implemented, those it can download). Read by EnvironmentRegistry for display names and credits. Poly Haven's 1k .hdr files, 1024 x 512, unmodified.",
   "environments": [
     {
       "id": "studio_small_09",

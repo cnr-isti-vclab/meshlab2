@@ -749,7 +749,7 @@ MeshFilterRunResult TextureDefragFilterPlugin::runFilter(
     }
 
     // The textures follow the new coordinates through the shared resampler
-    // (docs/design/proposals/texture_resampling.md), every map of every material: where each
+    // (docs/design/data_model.md#parametrization-and-resampling), every map of every material: where each
     // face's texels were is the cleaned copy's own parametrization, kept before the optimized
     // one is copied back. Charts the optimization only rotated by quarter turns and shifted by
     // whole texels (IntegerShift above) are copied exactly; the others are sampled bilinearly.

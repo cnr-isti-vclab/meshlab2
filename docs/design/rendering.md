@@ -622,7 +622,7 @@ These filters use `CameraShot::project(...)`/`depth(...)` and the mesh transform
 
 ## Texture Normal-Map Workflow
 
-PBR rendering can consume normal maps directly as either tangent-space or object-space textures through the render overlay's `Normal space` control. The Texture filter `convert_object_space_normal_map_to_tangent_space` converts an associated object-space normal map into a tangent-space image for the selected UV/material slot. It samples only faces using that slot, supports axis inversion and output-to-existing-or-new texture targets, and can bind the generated image as the selected material slot's PBR normal texture.
+PBR rendering can consume normal maps directly as either tangent-space or object-space textures, by the space combo of the render overlay's *Normal map* row. A tangent-space map's green points up the texture, towards increasing v, as glTF and USD define a normal map (the OpenGL convention); a DirectX-convention map needs its green inverted. The Texture filter `convert_object_space_normal_map_to_tangent_space` converts an associated object-space normal map into a tangent-space image for the selected UV/material slot. It samples only faces using that slot, supports axis inversion (*Invert Y* writes the DirectX convention) and output-to-existing-or-new texture targets, and can bind the generated image as the selected material slot's PBR normal texture.
 
 ## Quality Histogram Overlay
 

@@ -23,7 +23,7 @@
 #include <laszip/laszip_api.h>
 
 // ASPRS LAS 1.0-1.4 and its LASzip-compressed form LAZ, read and written through the LASzip
-// C API (docs/design/proposals/las_support.md §4, §5).
+// C API (docs/design/data_model.md#las-and-laz).
 namespace {
 
 using Mask = vcg::tri::io::Mask;

@@ -3,10 +3,13 @@
 This document proposes reading and writing ASPRS LAS point clouds and their compressed form,
 LAZ, in MeshLab. It also proposes the piece any georeferenced format needs and MeshLab lacked:
 a **document origin**, so that coordinates in the millions keep their precision. The document
-origin (§2) and the LAS plugin (`plugins/io_las`, stages 2 and 3) are implemented; what stage 2
-left out is listed in [§10](#10-not-done-yet).
+origin (§2) and the LAS plugin (`plugins/io_las`, stages 2 and 3) are implemented. Completed;
+moved to history on 2026-12-11. How they work now is in [Data Model](../data_model.md) (the
+origin, and the LAS fields under "Named Scalars"); what stage 2 left out and stage 4, COPC,
+are in [LAS Extensions](../proposals/las_extensions.md). Read with the dates in mind: §2's
+"E57 now, LAS next" was written before stage 2, and LAS is georeferenced too.
 
-See also: [Load Options](load_options.md) (how the user chooses what to read),
+See also: [Load Options](../proposals/load_options.md) (how the user chooses what to read),
 [Data Model](../data_model.md) (layers, units, provenance),
 [Memory Accounting](../memory_accounting.md), [Third-Party Code](../third_party.md),
 `plugins/io_e57` (the other point-cloud format, and the one that measured the problem).
@@ -17,7 +20,7 @@ See also: [Load Options](load_options.md) (how the user chooses what to read),
 |---|---|---|
 | 1 | Document origin: offset subtracted in double precision on load, added back on save; E57 first | done for E57, 2026-11-28 |
 | 2 | `io_las`: LAS and LAZ through LASzip, read and write, fields as in §4 and §5 | done, 2026-11-29, less §10 |
-| 3 | Load options for LAS: point budget, Keep GPS time, one option per field ([Load Options](load_options.md)) | done, 2026-11-29 |
+| 3 | Load options for LAS: point budget, Keep GPS time, one option per field ([Load Options](../proposals/load_options.md)) | done, 2026-11-29 |
 | 4 | COPC: load a chosen level of detail or region of a cloud-optimized file | not started; optional |
 
 ## 1. What LAS is
@@ -161,7 +164,7 @@ all on by default, and *Keep GPS time*, off. A named attribute costs 4 bytes a p
 out what a task does not need is worth a reload; the scalar and the color are in every vertex
 anyway, and their options only leave them unset. Every option is declared for every file, whether or not its
 point format has the field: a script passing one set of options to a batch of tiles in
-different formats is then not refused (§2 of [Load Options](load_options.md) refuses unknown
+different formats is then not refused (§2 of [Load Options](../proposals/load_options.md) refuses unknown
 names). Expression filters read named
 per-vertex `int`, `float` and `Point3f` attributes
 (`plugins/filter_expression/expressionfilterplugin.cpp`), and those three types survive undo,
@@ -173,7 +176,7 @@ about 4 GB. The default load is therefore not "everything" but **at most a point
 30 million points (the load option *Point budget*, `maxPoints`; 0 reads all), by an even
 stride. The stride keeps the scan pattern and needs no second pass. Above the budget the log
 says how many points were read; *Reload with Options...* on the layer loads them all
-([Load Options](load_options.md)). A spatially even subset is a filter's job once the points are
+([Load Options](../proposals/load_options.md)). A spatially even subset is a filter's job once the points are
 in. The budget is fixed rather than following the memory preferences (question 4).
 
 ## 5. Export
@@ -197,11 +200,7 @@ extent would overflow the 32-bit integers.
 
 ## 6. COPC (stage 4)
 
-A COPC file stores its points in octree order, and its hierarchy VLR gives the point range of
-each node. Reading a level of detail, or the nodes inside a box, is then a seek and a read per
-node, through LASzip's seek. That turns the point budget of §4 from a stride into a spatially
-even subset, and lets a region of a national survey be opened without reading the rest. It is
-a few hundred lines of hierarchy parsing, worth doing once stage 2 is in use.
+Not started; moved on 2026-12-11 to [LAS Extensions](../proposals/las_extensions.md).
 
 ## 7. Validation
 
@@ -225,7 +224,7 @@ a few hundred lines of hierarchy parsing, worth doing once stage 2 is in use.
 |---|---|
 | Document origin, project element, Python, E57 adoption | 150–250 lines |
 | `io_las` read and write | 500–700 lines |
-| Load options for LAS (with [Load Options](load_options.md) in place) | under 100 lines |
+| Load options for LAS (with [Load Options](../proposals/load_options.md) in place) | under 100 lines |
 | COPC level of detail | 300 lines |
 
 One new vcpkg dependency, LASzip, with no further dependencies.
@@ -240,14 +239,5 @@ One new vcpkg dependency, LASzip, with no further dependencies.
 
 ## 10. Not done yet
 
-- **Extra bytes** (LAS 1.4): neither read nor written, so normals and other named attributes
-  do not round-trip through LAS; `NormalX/Y/Z` read as vertex normals belongs here.
-- **The coordinate system** is read for its unit only. Keeping the WKT or GeoTIFF keys as layer
-  metadata and writing them back needs a place for per-layer format metadata, which the data
-  model does not have yet.
-- **GPS time** is written back relative to the earliest point, since the offset has nowhere to
-  live on the layer either; the load's log has it.
-- **Edge of flight line, scanner channel** are not read. (Scan direction is, since
-  2026-12-04: *Keep scan direction*.)
-- **Intensity vs. scalar**: any scalar is written as intensity, clamped; a scalar that did not
-  come from intensity would rather be an extra field.
+Moved on 2026-12-11, with COPC and the validation still wanted, to
+[LAS Extensions](../proposals/las_extensions.md).

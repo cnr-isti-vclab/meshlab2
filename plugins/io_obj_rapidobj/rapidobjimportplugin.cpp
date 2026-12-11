@@ -240,8 +240,8 @@ public:
 
         // One material slot per material with a diffuse texture, each face's texture index its
         // material's slot, -1 for a face whose material has none (it keeps the Kd face color);
-        // slot i's base color is texture i, the other maps follow (docs/design/proposals/
-        // texture_resampling.md, R0).
+        // slot i's base color is texture i, the other maps follow
+        // (docs/design/data_model.md#texture-numbering).
         std::vector<int> materialSlot(result.materials.size(), -1);
         std::unordered_set<std::string> seenTextures;
         for (size_t m = 0; m < result.materials.size(); ++m) {

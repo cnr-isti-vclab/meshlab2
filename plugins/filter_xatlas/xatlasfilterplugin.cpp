@@ -244,7 +244,8 @@ MeshFilterRunResult XAtlasFilterPlugin::runFilter(
         return fail(message);
     }
 
-    // The layer's textures follow the new coordinates (docs/design/proposals/texture_resampling.md):
+    // The layer's textures follow the new coordinates
+    // (docs/design/data_model.md#parametrization-and-resampling):
     // where every face was is kept before they change.
     const TextureResampling::ParametrizationChange textures =
         TextureResampling::beginParametrizationChange(entry, params.getBool(QStringLiteral("resampleTextures"), true));

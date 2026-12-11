@@ -3,8 +3,21 @@
 This document proposes reading and writing Pixar's Universal Scene Description (`.usda`,
 `.usdc`, `.usdz`) in MeshLab, with its materials, and exporting a set of layers to one USD
 file. Stage 1, the flattened import and the one-layer export, is implemented (`plugins/io_usd`),
-and so are stages 2 and 3 (2026-11-28); what is not done is listed at the end of §5 and in §9. Decided 2026-11-23 (Paolo): the library is LightUSD, and import starts
-flattened, as glTF's does.
+and so are stages 2 and 3 (2026-11-28). Decided 2026-11-23 (Paolo): the library is LightUSD, and import starts
+flattened, as glTF's does. Completed; moved to history on 2026-12-11. How it works now is in
+[Data Model](../data_model.md#materials-and-usd). What was not done and is still wanted -- the
+provenance and frame of an imported layer, scene export beyond USD, E57 and 3MF as layers, and
+the USD checks below -- is in [Scene I/O](../proposals/scene_io.md).
+
+Read with the dates in mind. §6 describes the renderer of 2026-11-28; environment lighting
+(2026-11-30) replaced its Blinn-Phong PBR mode with metallic-roughness GGX that draws metallic,
+and the roughness flag is now mode + 8 × channel, not 4 ×. The line counts are of their day
+(`usdplugin.cpp` is about 1,550 lines on 2026-12-11, glTF's about 2,400). Two things the plan
+promised were not built: skipping prims whose `purpose` is `proxy` or `guide` (4.1; they are
+read like the others), and a test that runs `usdchecker` when it is present (§7). "All 30
+validators report nothing" was measured once, by hand, with `usd-core` outside the tree. The
+"separate fix" at the end of §6.1 (texture filters dropping a layer's channel maps) landed with
+[Texture Resampling](texture_resampling.md) on 2026-11-29.
 
 See also: [Data Model](../data_model.md) (layers, materials, units),
 [Project persistence](../history/project_persistence.md) (how saving works, and why a save is
@@ -479,8 +492,9 @@ whose size its mapping table will tell.
 3. ~~**Scene interface** (5.1).~~ Approved 2026-11-28: `holdsScenes`, `loadScene`, `saveScene`.
    Cameras are left to the annotations framework, and imported layers have no file of their
    own for now (5.3).
-4. **Stage 3 timing**: right after stage 1, or after stage 2?
+4. **Stage 3 timing**: right after stage 1, or after stage 2? Moot: it followed stage 2 on the
+   same day.
 5. **Untextured materials** (stage 3, row 4). Kept as today -- face or vertex colors, so that the
    renderer's grouping by texture is unchanged, and their metallic, emissive and alpha are lost
    on a round trip -- or slots of their own carrying only factors, which keeps the material but
-   makes every material a draw group?
+   makes every material a draw group? Decided 2026-11-28: kept as colors (§6).

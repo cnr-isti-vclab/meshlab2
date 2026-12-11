@@ -8347,7 +8347,7 @@ void FilterTests::adaptiveUnsharpMaskAmplifiesItsBand()
     QVERIFY(byDefault.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("Warning: the Feature Size")));
 }
 
-// CGAL Point Set Processing, stage 1 (docs/design/proposals/cgal_point_set_processing.md), on two
+// CGAL point set processing (@pointSpacing: docs/design/adding_a_filter.md#bound-tokens), on two
 // clouds whose answers are known: the unit sphere sampled at 5000 points with Gaussian noise of
 // 0.01 along the radius, and the cube [-1, 1]³ sampled at 6000 points on its faces.
 // - @pointSpacing resolves to the average distance to six neighbors, and is kept on the layer.
@@ -13166,7 +13166,7 @@ void FilterTests::measureUvMappingCountsIslandsEdgesAndDistortionInTexels()
 // the vertices, since a seam is held differently by each. Then the same square with the second
 // face mirrored in its own island, which is not a fold at all.
 // A texture filter makes a texture and writes no file: saving the mesh does
-// (docs/design/history/project_persistence.md). They used to write theirs while running, under a default name
+// (docs/design/adding_a_filter.md, "A filter that makes a texture writes no file"). They used to write theirs while running, under a default name
 // next to the layer's file, so a scan whose texture was called texture.png lost it to Transfer
 // Color from Vertex to Texture run with defaults, and undo left the file changed. Now the new
 // texture is named after the layer, nothing in the folder changes, and overwriting a texture
@@ -21536,7 +21536,7 @@ QRgb colorAt(const QImage &image, const vcg::Point2f &uv)
 }
 
 // Triangle Mapping and xatlas give a layer new coordinates; its textures follow them, every map
-// of its material (docs/design/proposals/texture_resampling.md): at each face's centroid the new
+// of its material (docs/design/data_model.md#parametrization-and-resampling): at each face's centroid the new
 // base color is what the old one was there, the normal map and the factors are kept. With
 // Resample textures off, the textures, which no longer fit, are removed, and the log says so.
 void FilterTests::parametrizationFiltersCarryTheirTextures()

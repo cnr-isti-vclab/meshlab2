@@ -563,7 +563,7 @@ void FilterDescriptorTests::checkParameters(const MeshFilterDescriptor &d,
         }
     }
 
-    // See docs/design/history/filter_names.md: a randomized filter offers a seed, and 0 means
+    // See docs/design/filter_organization.md#randomseed: a randomized filter offers a seed, and 0 means
     // "fresh every run". Which filters must have one is asserted elsewhere; this pins
     // the shape wherever the parameter appears.
     for (const auto &p : d.parameters) {
@@ -848,7 +848,7 @@ void FilterDescriptorTests::selectionFiltersDeclareWhatTheySelect()
 }
 
 // A filter that writes a scalar (VQ, FQ, EQ) says what it is called, so that the framework does
-// not fall back on the filter's id (docs/design/proposals/scalar_fields.md, section 4).
+// not fall back on the filter's id (docs/design/data_model.md#named-scalars).
 void FilterDescriptorTests::scalarWritersNameWhatTheyWrite()
 {
     static const std::array<std::pair<const char *, const char *>, 3> kCodes { {
@@ -1048,7 +1048,7 @@ void FilterDescriptorTests::transformResultIsDeclaredNotHandWritten()
 // reads two layers changes the current one"). Two mesh parameters, or one defaulting to the
 // current layer, are how a filter names the layer it changes as a parameter -- which is how
 // five filters came to change the other layer while declaring the current one, until
-// 2026-11-01 (docs/design/history/two_layer_filters.md). The exception table fails the run
+// 2026-11-01 (docs/design/filter_organization.md#a-filter-that-reads-two-layers-changes-the-current-one). The exception table fails the run
 // in both directions, so it cannot rot.
 void FilterDescriptorTests::twoLayerFiltersChangeTheCurrentLayer()
 {

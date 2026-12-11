@@ -7,7 +7,7 @@ perceptual metric (first client), texture super-resolution, and possibly learned
 user has seen what they are and under which licence.
 
 See also: [Image Comparison](image_comparison.md) (LPIPS as a later backend),
-[Environment Lighting §3.3–3.4](environment_lighting.md#33-the-user-folder) (the asset folder and
+[Environment Lighting §3.3](../history/environment_lighting.md#33-the-user-folder) and [Asset Downloads](asset_downloads.md) (the asset folder and
 the download catalogue this reuses), [Third-Party Code](../third_party.md).
 
 ## 1. The clients
