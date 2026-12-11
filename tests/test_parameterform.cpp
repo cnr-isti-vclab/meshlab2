@@ -3,6 +3,7 @@
 // which linked against the whole app and so was never covered; extracted, it needs
 // only Document + Qt Widgets and can be exercised directly.
 #include "parameterformbuilder.h"
+#include "meshfilterpanel.h"
 
 #include "document.h"
 #include "vcgmesh.h"
@@ -91,6 +92,7 @@ private slots:
     void optionalMeshReferenceOffersNone();
     void textureReferenceNamesItsZeroChoice();
     void visibilitySetParametersOfferTheSetsByName();
+    void filterPanelWidthDoesNotFollowItsTexts();
 };
 
 void ParameterFormTests::buildsEditorsFromDefaults()
@@ -757,6 +759,27 @@ void ParameterFormTests::anAbsolutePercentageNamesTheDocumentsUnit()
     bareBuilder.build({ radius });
     QCOMPARE(bareBuilder.bindingById(QStringLiteral("radius"))->editor->findChildren<QLabel *>()[0]->text(),
              QStringLiteral("abs"));
+}
+
+// The panel's texts wrap: the filter that modifies the most kinds of data, whose "Modifies:" line
+// is the longest, must not make the panel wider than its parameters need. Unwrapped, that one
+// line once widened the whole dock to most of the window.
+void ParameterFormTests::filterPanelWidthDoesNotFollowItsTexts()
+{
+    Document doc;
+    const Document::FilterInfo *widest = nullptr;
+    for (const Document::FilterInfo &info : doc.filterInfos())
+        if (!widest || info.descriptor.outputModifies.size() > widest->descriptor.outputModifies.size())
+            widest = &info;
+    QVERIFY(widest && widest->descriptor.outputModifies.size() >= 8);
+    MeshFilterPanel panel(&doc);
+    panel.reloadFilters();
+    panel.selectFilterByKey(widest->key);
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+    const int width = panel.minimumSizeHint().width();
+    QVERIFY2(width < 500, qPrintable(QStringLiteral("%1 makes the panel at least %2 px wide")
+                                         .arg(widest->descriptor.id).arg(width)));
 }
 
 QTEST_MAIN(ParameterFormTests)

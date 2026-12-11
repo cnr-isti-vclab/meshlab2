@@ -238,6 +238,9 @@ void MeshFilterPanel::buildUi()
 
     m_filterModifiesLabel = new QLabel(m_parametersPage);
     m_filterModifiesLabel->setVisible(false);
+    // Wrapped like the description: unwrapped, a filter that modifies a dozen kinds of data
+    // made the label's one line the panel's minimum width, and widened the whole dock.
+    m_filterModifiesLabel->setWordWrap(true);
     {
         QFont f = m_filterModifiesLabel->font();
         f.setFamily(QStringLiteral("Courier New, Courier, monospace"));

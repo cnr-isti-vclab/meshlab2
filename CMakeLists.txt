@@ -787,11 +787,13 @@ set_tests_properties(MeshLab2FilterSmokeTests PROPERTIES
 # so it can be compiled straight into the test rather than dragging in the app.
 # The document-coupled editors (the layer pickers) can only be exercised against a
 # real Document, whose constructor registers the built-in plugins -- so this widgets
-# test has to link them even though it never runs a filter.
+# test has to link them even though it never runs a filter. The filter panel built on the form
+# is compiled in too, with the help renderer it uses, to check how it lays a filter out.
 meshlab2_add_test(MeshLab2ParameterFormTests
     SOURCES tests/test_parameterform.cpp
             src/ui/parameterformbuilder.h src/ui/parameterformbuilder.cpp
-    LIBS MeshLab2Plugins MeshLab2Core Qt6::Widgets
+            src/ui/meshfilterpanel.h src/ui/meshfilterpanel.cpp
+    LIBS MeshLab2Plugins MeshLab2Core MeshLab2MathHelp Qt6::Widgets
     INCLUDES src/ui)
 
 # The layer panel only needs Document and Qt Widgets, so it is compiled into its test, which
