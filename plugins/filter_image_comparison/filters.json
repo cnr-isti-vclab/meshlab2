@@ -1,5 +1,43 @@
 {
   "pluginId": "meshlab2.filter.image_comparison",
+  "references": [
+    {
+      "id": "wang2004image",
+      "type": "article-journal",
+      "title": "Image quality assessment: from error visibility to structural similarity",
+      "author": [
+        {
+          "family": "Wang",
+          "given": "Zhou"
+        },
+        {
+          "family": "Bovik",
+          "given": "A.C."
+        },
+        {
+          "family": "Sheikh",
+          "given": "H.R."
+        },
+        {
+          "family": "Simoncelli",
+          "given": "E.P."
+        }
+      ],
+      "container-title": "IEEE Transactions on Image Processing",
+      "volume": "13",
+      "issue": "4",
+      "page": "600-612",
+      "issued": {
+        "date-parts": [
+          [
+            2004,
+            4
+          ]
+        ]
+      },
+      "DOI": "10.1109/TIP.2003.819861"
+    }
+  ],
   "filters": [
     {
       "categories": [
@@ -11,10 +49,15 @@
         "image",
         "comparison",
         "ssim",
-        "difference"
+        "difference",
+        "psnr",
+        "rmse",
+        "mse",
+        "error",
+        "similarity"
       ],
-      "shortDescription": "Compare two images and report numerical differences.",
-      "longDescriptionMarkdown": "Compares encoded sRGB colors with no registration or resizing. Untagged images are treated as sRGB; tagged images are converted to sRGB. Nonzero alpha and the optional mask select pixels. Absolute difference is the mean of the three channel differences. SSIM uses luminance, normalized 11\u00d711 Gaussian windows (sigma 1.5) and a minimum 50% valid support, including at the image boundary. Saves the scalar map as PFM when a path is supplied; excluded pixels are NaN. Image correspondence is the user\u2019s responsibility.",
+      "shortDescription": "Compare the current images of two raster layers pixel by pixel, with absolute difference or SSIM.",
+      "longDescriptionMarkdown": "Compares the current image planes of two raster layers pixel by pixel and reports how much they differ, with a per-pixel map you can save and inspect.\n\n**What is compared.** The two images must have the same width and height, and pixel $(x, y)$ of one is compared with pixel $(x, y)$ of the other: nothing is registered, cropped or resized, so making the two images correspond (same camera, same view, same resolution) is up to you. Colors are compared as encoded sRGB values in the range 0 to 1, not as linear light. An image with no color profile is taken as sRGB; one with a profile is converted to sRGB first. 8-bit and 16-bit images are accepted; floating-point images (HDR) are refused.\n\n**Which pixels count.** A pixel is valid when its alpha is nonzero in both images and, if a *Mask image* is given, the mask is not black there. Everything else is excluded from every number and is NaN in the saved map. A fully transparent background therefore drops out on its own.\n\n**The two metrics.**\n\n- *Absolute color difference*: for each pixel, the mean of the absolute differences of red, green and blue, $d = (|\\Delta R| + |\\Delta G| + |\\Delta B|)/3$, from 0 (identical) to 1 (black against white). It is an error: higher is worse.\n- *Structural similarity (SSIM)*, Wang et al. 2004: computed on luma, $Y' = 0.2126R + 0.7152G + 0.0722B$ applied to the encoded values, in an 11×11 Gaussian window of standard deviation 1.5 pixels, with the usual constants $C_1 = 0.01^2$ and $C_2 = 0.03^2$. It compares local mean, contrast and structure, so it reacts to blur, noise and shifted detail more than to a uniform change of brightness. It is a similarity, from 1 (identical) down to −1: lower is worse. Excluded neighbours are left out of each window and the remaining weights renormalized, also at the image border; a pixel whose window keeps less than half of its weight is excluded from the SSIM map.\n\n**What is reported.** Whichever metric is chosen, the global color errors over all valid pixels are always reported: MAE, MSE and RMSE of the three channels together and per channel, and PSNR $= -10 \\log_{10}(\\mathrm{MSE})$ in dB for a peak of 1 (infinite for identical images). The chosen map is summarized by its valid and excluded pixel counts, mean, standard deviation, minimum, median, 95th and 99th percentiles and maximum, and by how many pixels are worse than *Map threshold*: above it for the absolute difference, below it for SSIM. The mean of the SSIM map is the usual single SSIM score.\n\n**Output values** (returned to Python and to MCP clients): `metric` (`absolute_difference` or `ssim`), `domain` (`encoded_srgb`), `reference`, `test`, `width`, `height`, `validPixels`, `excludedPixels`, `mean`, `standardDeviation`, `minimum`, `median`, `percentile95`, `percentile99`, `maximum`, `threshold`, `worseThanThreshold`, `worseThanThresholdFraction`, `mae`, `mse`, `rmse`, `psnr`, `redMae`, `greenMae`, `blueMae`, `redMse`, `greenMse`, `blueMse`, and the paths `inputMask`, `mapFile` and `maskFile` (empty when not used).\n\n**Files and viewer.** With a *Float map file*, the per-pixel map is saved as a one-channel PFM at full float precision, excluded pixels NaN; with an *Output mask file*, the valid pixels are saved as a white-on-black PNG. In the application a comparison window also opens, showing reference, test and map side by side with synchronized pan and zoom, pixel values and an adjustable color scale; it is not opened from Python. Nothing in the document is changed, and the filter adds no undo step.\n\n**Typical uses**: checking a render against a reference photograph or an earlier render, measuring what a texture resampling, compression or reparametrization did to a texture, and comparing two reconstructions seen from the same camera.",
       "id": "measure_raster_image_difference",
       "name": "Measure Raster Image Difference",
       "pythonName": "measure_raster_image_difference",
@@ -22,7 +65,7 @@
         {
           "id": "referenceRaster",
           "label": "Reference raster number",
-          "help": "One-based position in the raster layer list; uses its current image plane.",
+          "help": "Position of the reference raster in the raster layer list, counting from 1 at the top. Its current image plane is used, the one shown in the raster panel. Both metrics are symmetric: which image is the reference only decides the labels in the report and the viewer.",
           "group": "main",
           "type": "int",
           "default": 1,
@@ -32,7 +75,7 @@
         {
           "id": "testRaster",
           "label": "Test raster number",
-          "help": "One-based position in the raster layer list; uses its current image plane.",
+          "help": "Position of the raster to compare, counting from 1 at the top of the raster layer list; its current image plane is used. It must have the same pixel size as the reference.",
           "group": "main",
           "type": "int",
           "default": 2,
@@ -48,19 +91,21 @@
           "enumOptions": [
             {
               "id": "absolute_difference",
-              "label": "Absolute color difference"
+              "label": "Absolute color difference",
+              "help": "Mean absolute difference of red, green and blue per pixel, from 0 (equal) to 1 (black against white). Sensitive to any change of value, including a uniform shift of brightness."
             },
             {
               "id": "ssim",
-              "label": "Structural similarity (SSIM)"
+              "label": "Structural similarity (SSIM)",
+              "help": "Structural similarity on luma in an 11×11 Gaussian window: 1 where the images agree, lower where local contrast or structure differs. Less sensitive to uniform brightness changes than to blur, noise and misplaced detail."
             }
           ],
-          "help": "Choose the scalar map and its mean. Absolute difference compares RGB channels; SSIM compares luminance."
+          "help": "Which per-pixel map to compute, summarize and save. The global color errors (MAE, MSE, RMSE, PSNR) are reported with either choice."
         },
         {
           "id": "mask",
           "label": "Mask image",
-          "help": "Optional image: black pixels are excluded. Both image alphas must also be nonzero.",
+          "help": "Optional image of the same size as the inputs selecting the pixels to compare: black pixels are excluded, any other value includes them. Pixels transparent in either input are excluded anyway. Use it to leave out a background, a frame or a region known to differ.",
           "group": "main",
           "type": "fileopen",
           "default": "",
@@ -71,7 +116,7 @@
         {
           "id": "mapFile",
           "label": "Float map file",
-          "help": "Optional PFM output. Excluded pixels are NaN; SSIM values are similarity, not error.",
+          "help": "Optional path of a PFM (Portable Float Map) to save the per-pixel map to, one float per pixel at full precision, excluded pixels as NaN. It holds the absolute difference (0 to 1, higher is worse) or the SSIM similarity (up to 1, lower is worse). Leave empty to save nothing.",
           "group": "main",
           "type": "filesave",
           "default": "",
@@ -83,7 +128,7 @@
         {
           "id": "threshold",
           "label": "Map threshold",
-          "help": "Count valid map values above this value. For SSIM the map contains similarity.",
+          "help": "Map value beyond which a pixel counts as bad, reported as worseThanThreshold and its fraction. For the absolute difference, pixels above it are counted: 0.1 is a difference of about 26 levels in 255, 0.02 about 5. For SSIM, pixels below it are counted: values from 0.5 to 0.9 are typical, while the default 0.1 counts only pixels that have nearly nothing in common.",
           "group": "advanced",
           "type": "double",
           "default": 0.1,
@@ -94,7 +139,7 @@
         {
           "id": "maskFile",
           "label": "Output mask file",
-          "help": "Optional PNG identifying valid map pixels in white.",
+          "help": "Optional path of a PNG saved with the valid pixels of the map in white and the excluded ones in black: transparent or masked pixels and, for SSIM, those without enough valid neighbours. Must differ from the map path.",
           "group": "advanced",
           "type": "filesave",
           "default": "",
@@ -103,6 +148,9 @@
           ],
           "fileDefaultSuffix": "png"
         }
+      ],
+      "referenceIds": [
+        "wang2004image"
       ]
     },
     {
@@ -115,10 +163,15 @@
         "image",
         "comparison",
         "ssim",
-        "difference"
+        "difference",
+        "psnr",
+        "rmse",
+        "mse",
+        "error",
+        "similarity"
       ],
-      "shortDescription": "Compare two images and report numerical differences.",
-      "longDescriptionMarkdown": "Compares encoded sRGB colors with no registration or resizing. Untagged images are treated as sRGB; tagged images are converted to sRGB. Nonzero alpha and the optional mask select pixels. Absolute difference is the mean of the three channel differences. SSIM uses luminance, normalized 11\u00d711 Gaussian windows (sigma 1.5) and a minimum 50% valid support, including at the image boundary. Saves the scalar map as PFM when a path is supplied; excluded pixels are NaN. Image correspondence is the user\u2019s responsibility.",
+      "shortDescription": "Compare two texture images pixel by pixel, with absolute difference or SSIM.",
+      "longDescriptionMarkdown": "Compares two texture images pixel by pixel and reports how much they differ, with a per-pixel map you can save and inspect. The textures may belong to the same mesh layer or to two different ones; by default both selectors point at the first texture of the current layer, so choose a different *Test texture* or *Test mesh* before running.\n\n**What is compared.** The two images must have the same width and height, and pixel $(x, y)$ of one is compared with pixel $(x, y)$ of the other: nothing is registered, cropped or resized, so making the two images correspond (same camera, same view, same resolution) is up to you. Colors are compared as encoded sRGB values in the range 0 to 1, not as linear light. An image with no color profile is taken as sRGB; one with a profile is converted to sRGB first. 8-bit and 16-bit images are accepted; floating-point images (HDR) are refused.\n\n**Which pixels count.** A pixel is valid when its alpha is nonzero in both images and, if a *Mask image* is given, the mask is not black there. Everything else is excluded from every number and is NaN in the saved map. A fully transparent background therefore drops out on its own.\n\n**The two metrics.**\n\n- *Absolute color difference*: for each pixel, the mean of the absolute differences of red, green and blue, $d = (|\\Delta R| + |\\Delta G| + |\\Delta B|)/3$, from 0 (identical) to 1 (black against white). It is an error: higher is worse.\n- *Structural similarity (SSIM)*, Wang et al. 2004: computed on luma, $Y' = 0.2126R + 0.7152G + 0.0722B$ applied to the encoded values, in an 11×11 Gaussian window of standard deviation 1.5 pixels, with the usual constants $C_1 = 0.01^2$ and $C_2 = 0.03^2$. It compares local mean, contrast and structure, so it reacts to blur, noise and shifted detail more than to a uniform change of brightness. It is a similarity, from 1 (identical) down to −1: lower is worse. Excluded neighbours are left out of each window and the remaining weights renormalized, also at the image border; a pixel whose window keeps less than half of its weight is excluded from the SSIM map.\n\n**What is reported.** Whichever metric is chosen, the global color errors over all valid pixels are always reported: MAE, MSE and RMSE of the three channels together and per channel, and PSNR $= -10 \\log_{10}(\\mathrm{MSE})$ in dB for a peak of 1 (infinite for identical images). The chosen map is summarized by its valid and excluded pixel counts, mean, standard deviation, minimum, median, 95th and 99th percentiles and maximum, and by how many pixels are worse than *Map threshold*: above it for the absolute difference, below it for SSIM. The mean of the SSIM map is the usual single SSIM score.\n\n**Output values** (returned to Python and to MCP clients): `metric` (`absolute_difference` or `ssim`), `domain` (`encoded_srgb`), `reference`, `test`, `width`, `height`, `validPixels`, `excludedPixels`, `mean`, `standardDeviation`, `minimum`, `median`, `percentile95`, `percentile99`, `maximum`, `threshold`, `worseThanThreshold`, `worseThanThresholdFraction`, `mae`, `mse`, `rmse`, `psnr`, `redMae`, `greenMae`, `blueMae`, `redMse`, `greenMse`, `blueMse`, and the paths `inputMask`, `mapFile` and `maskFile` (empty when not used).\n\n**Files and viewer.** With a *Float map file*, the per-pixel map is saved as a one-channel PFM at full float precision, excluded pixels NaN; with an *Output mask file*, the valid pixels are saved as a white-on-black PNG. In the application a comparison window also opens, showing reference, test and map side by side with synchronized pan and zoom, pixel values and an adjustable color scale; it is not opened from Python. Nothing in the document is changed, and the filter adds no undo step.\n\n**Typical uses**: checking a render against a reference photograph or an earlier render, measuring what a texture resampling, compression or reparametrization did to a texture, and comparing two reconstructions seen from the same camera.",
       "id": "measure_texture_difference",
       "name": "Measure Texture Difference",
       "pythonName": "measure_texture_difference",
@@ -129,7 +182,7 @@
           "group": "main",
           "type": "mesh",
           "default": "@currentMeshIndex",
-          "help": "Mesh layer containing the reference texture."
+          "help": "Mesh layer that holds the reference texture."
         },
         {
           "id": "referenceTexture",
@@ -139,7 +192,7 @@
           "default": 1,
           "allowAutomatic": false,
           "sourceMeshParameter": "referenceMesh",
-          "help": "Reference image from the selected mesh layer."
+          "help": "The reference texture: one of the images used by the materials of the reference mesh layer, numbered from 1. The live image in memory is used, including edits not yet saved."
         },
         {
           "id": "testMesh",
@@ -147,7 +200,7 @@
           "group": "main",
           "type": "mesh",
           "default": "@currentMeshIndex",
-          "help": "Mesh layer containing the texture to compare."
+          "help": "Mesh layer that holds the texture to compare. It can be the same layer as the reference."
         },
         {
           "id": "testTexture",
@@ -157,7 +210,7 @@
           "default": 1,
           "allowAutomatic": false,
           "sourceMeshParameter": "testMesh",
-          "help": "Image to compare from the selected mesh layer."
+          "help": "The texture to compare, from the test mesh layer, numbered from 1. It must have the same pixel size as the reference texture."
         },
         {
           "id": "metric",
@@ -168,19 +221,21 @@
           "enumOptions": [
             {
               "id": "absolute_difference",
-              "label": "Absolute color difference"
+              "label": "Absolute color difference",
+              "help": "Mean absolute difference of red, green and blue per pixel, from 0 (equal) to 1 (black against white). Sensitive to any change of value, including a uniform shift of brightness."
             },
             {
               "id": "ssim",
-              "label": "Structural similarity (SSIM)"
+              "label": "Structural similarity (SSIM)",
+              "help": "Structural similarity on luma in an 11×11 Gaussian window: 1 where the images agree, lower where local contrast or structure differs. Less sensitive to uniform brightness changes than to blur, noise and misplaced detail."
             }
           ],
-          "help": "Choose the scalar map and its mean. Absolute difference compares RGB channels; SSIM compares luminance."
+          "help": "Which per-pixel map to compute, summarize and save. The global color errors (MAE, MSE, RMSE, PSNR) are reported with either choice."
         },
         {
           "id": "mask",
           "label": "Mask image",
-          "help": "Optional image: black pixels are excluded. Both image alphas must also be nonzero.",
+          "help": "Optional image of the same size as the inputs selecting the pixels to compare: black pixels are excluded, any other value includes them. Pixels transparent in either input are excluded anyway. Use it to leave out a background, a frame or a region known to differ.",
           "group": "main",
           "type": "fileopen",
           "default": "",
@@ -191,7 +246,7 @@
         {
           "id": "mapFile",
           "label": "Float map file",
-          "help": "Optional PFM output. Excluded pixels are NaN; SSIM values are similarity, not error.",
+          "help": "Optional path of a PFM (Portable Float Map) to save the per-pixel map to, one float per pixel at full precision, excluded pixels as NaN. It holds the absolute difference (0 to 1, higher is worse) or the SSIM similarity (up to 1, lower is worse). Leave empty to save nothing.",
           "group": "main",
           "type": "filesave",
           "default": "",
@@ -203,7 +258,7 @@
         {
           "id": "threshold",
           "label": "Map threshold",
-          "help": "Count valid map values above this value. For SSIM the map contains similarity.",
+          "help": "Map value beyond which a pixel counts as bad, reported as worseThanThreshold and its fraction. For the absolute difference, pixels above it are counted: 0.1 is a difference of about 26 levels in 255, 0.02 about 5. For SSIM, pixels below it are counted: values from 0.5 to 0.9 are typical, while the default 0.1 counts only pixels that have nearly nothing in common.",
           "group": "advanced",
           "type": "double",
           "default": 0.1,
@@ -214,7 +269,7 @@
         {
           "id": "maskFile",
           "label": "Output mask file",
-          "help": "Optional PNG identifying valid map pixels in white.",
+          "help": "Optional path of a PNG saved with the valid pixels of the map in white and the excluded ones in black: transparent or masked pixels and, for SSIM, those without enough valid neighbours. Must differ from the map path.",
           "group": "advanced",
           "type": "filesave",
           "default": "",
@@ -223,6 +278,9 @@
           ],
           "fileDefaultSuffix": "png"
         }
+      ],
+      "referenceIds": [
+        "wang2004image"
       ]
     }
   ]

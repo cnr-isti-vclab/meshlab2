@@ -103,14 +103,16 @@ bool compare(const QImage &reference, const QImage &test, const QImage &mask,
         result.mask=QImage(w,h,QImage::Format_Grayscale8);
         if (result.mask.isNull()) return fail(QStringLiteral("Cannot allocate the output mask."));
         std::vector<float> samples; samples.reserve(inputCount);
-        double sum=0, sumsq=0; size_t aboveThreshold=0;
+        // Worse means a larger error, or a smaller similarity.
+        const bool similarity = metric == Metric::Ssim;
+        double sum=0, sumsq=0; size_t worseThanThreshold=0;
         for (int y=0; y<h; ++y) for(int x=0; x<w; ++x) {
             const bool valid=weight.at<float>(y,x)>0 && (metric != Metric::Ssim || support.at<float>(y,x)>=0.5f);
             result.mask.scanLine(y)[x]=valid ? 255 : 0;
             if (!valid) continue;
             const float v=values.at<float>(y,x);
             if (!std::isfinite(v)) return fail(QStringLiteral("The comparison produced a non-finite value."));
-            result.map[size_t(y)*w+x]=v; samples.push_back(v); sum+=v; sumsq+=double(v)*v; if (v>threshold) ++aboveThreshold;
+            result.map[size_t(y)*w+x]=v; samples.push_back(v); sum+=v; sumsq+=double(v)*v; if (similarity ? v<threshold : v>threshold) ++worseThanThreshold;
         }
         if (samples.empty()) return fail(QStringLiteral("No pixels have enough valid neighborhood support."));
         std::sort(samples.begin(),samples.end());
@@ -125,8 +127,8 @@ bool compare(const QImage &reference, const QImage &test, const QImage &mask,
         result.summary.insert(QStringLiteral("percentile95"),quantile(samples,0.95));
         result.summary.insert(QStringLiteral("percentile99"),quantile(samples,0.99));
         result.summary.insert(QStringLiteral("threshold"),threshold);
-        result.summary.insert(QStringLiteral("aboveThreshold"),qulonglong(aboveThreshold));
-        result.summary.insert(QStringLiteral("aboveThresholdFraction"),double(aboveThreshold)/samples.size());
+        result.summary.insert(QStringLiteral("worseThanThreshold"),qulonglong(worseThanThreshold));
+        result.summary.insert(QStringLiteral("worseThanThresholdFraction"),double(worseThanThreshold)/samples.size());
         const char *names[]={"red","green","blue"};
         for (int c=0;c<3;++c) {
             result.summary.insert(QString::fromLatin1(names[c])+QStringLiteral("Mae"),channelAbs[c]/inputCount);

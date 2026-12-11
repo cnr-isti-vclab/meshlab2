@@ -6,6 +6,7 @@
 #include <QPushButton>
 #include <QTest>
 #include <QWheelEvent>
+#include <cmath>
 
 class ScalarImageViewTests : public QObject
 {
@@ -48,17 +49,29 @@ void ScalarImageViewTests::displaysMapMaskAndControls()
     const double top=25+(canvas->height()-25-imageSide)/2.;
     const QPoint excluded(qRound(left+imageSide/8),qRound(top+imageSide/8));
     const QImage initial=canvas->grab().toImage();
-    QCOMPARE(initial.pixelColor(excluded),QColor(216,37,178));
+    const QColor invalid=initial.pixelColor(qRound(excluded.x()*initial.devicePixelRatio()),
+                                           qRound(excluded.y()*initial.devicePixelRatio()));
+    QVERIFY(std::abs(invalid.red()-216)<=4 && std::abs(invalid.green()-37)<=4 && std::abs(invalid.blue()-178)<=4);
     QTest::mouseMove(canvas,excluded); QCoreApplication::processEvents();
     QVERIFY(pixel->text().contains("excluded"));
     const QPoint valid(qRound(left+imageSide*3/8),qRound(top+imageSide*3/8));
     QTest::mouseMove(canvas,valid); QCoreApplication::processEvents();
     QVERIFY(pixel->text().contains("0.5"));
     upper->setValue(0.75); QVERIFY(scale->text().contains("0.75"));
+    const QImage rescaled=canvas->grab().toImage();
+    QVERIFY(rescaled.pixelColor(qRound(valid.x()*rescaled.devicePixelRatio()),qRound(valid.y()*rescaled.devicePixelRatio()))
+            != initial.pixelColor(qRound(valid.x()*initial.devicePixelRatio()),qRound(valid.y()*initial.devicePixelRatio())));
     QTest::mouseClick(automatic,Qt::LeftButton); QCOMPARE(upper->value(),1.);
+    QCOMPARE(data->values[15],1.f);
     QWheelEvent wheel(QPointF(valid),QPointF(canvas->mapToGlobal(valid)),QPoint(),QPoint(0,120),
                       Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
     QCoreApplication::sendEvent(canvas,&wheel);
+    QVERIFY(canvas->grab().toImage()!=initial);
+    QTest::mouseClick(fit,Qt::LeftButton);
+    QCOMPARE(canvas->grab().toImage(),initial);
+    QTest::mousePress(canvas,Qt::LeftButton,Qt::NoModifier,valid);
+    QTest::mouseMove(canvas,valid+QPoint(24,16));
+    QTest::mouseRelease(canvas,Qt::LeftButton,Qt::NoModifier,valid+QPoint(24,16));
     QVERIFY(canvas->grab().toImage()!=initial);
     QTest::mouseClick(fit,Qt::LeftButton);
     QCOMPARE(canvas->grab().toImage(),initial);

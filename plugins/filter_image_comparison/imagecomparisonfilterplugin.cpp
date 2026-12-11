@@ -106,12 +106,13 @@ MeshFilterRunResult ImageComparisonFilterPlugin::runFilter(const QString &id, co
         .arg(comparison.summary.value("median").toDouble(),0,'g',8)
         .arg(comparison.summary.value("percentile95").toDouble(),0,'g',8)
         .arg(comparison.summary.value("maximum").toDouble(),0,'g',8);
-    result.infoMessages << QObject::tr("Map standard deviation %1, 99th percentile %2; %3 pixels above %4 (%5).")
+    result.infoMessages << QObject::tr("Map standard deviation %1, 99th percentile %2; %3 pixels %4 %5 (a fraction of %6).")
         .arg(comparison.summary.value("standardDeviation").toDouble(),0,'g',8)
         .arg(comparison.summary.value("percentile99").toDouble(),0,'g',8)
-        .arg(comparison.summary.value("aboveThreshold").toULongLong())
+        .arg(comparison.summary.value("worseThanThreshold").toULongLong())
+        .arg(isSsim ? QObject::tr("below") : QObject::tr("above"))
         .arg(comparison.summary.value("threshold").toDouble(),0,'g',6)
-        .arg(comparison.summary.value("aboveThresholdFraction").toDouble(),0,'g',6);
+        .arg(comparison.summary.value("worseThanThresholdFraction").toDouble(),0,'g',6);
     result.infoMessages << QObject::tr("Channel MAE (red, green, blue): %1, %2, %3.")
         .arg(comparison.summary.value("redMae").toDouble(),0,'g',8)
         .arg(comparison.summary.value("greenMae").toDouble(),0,'g',8)
