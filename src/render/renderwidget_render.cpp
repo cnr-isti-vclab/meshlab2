@@ -658,7 +658,8 @@ void RenderWidget::render(QRhiCommandBuffer *cb)
         }
         frameRequest.view = view;
         frameRequest.lightDir = frameLightDir;
-        frameRequest.rasterOpacity = rasterMode ? m_rasterOpacity : 1.0f;
+        frameRequest.rasterOpacity =
+            rasterMode ? layerOpacity(CurrentLayerKind::Raster, m_doc->currentRasterIndex()) : 1.0f;
         frameRequest.rasterZoom = rasterMode ? m_rasterZoom : 1.0f;
         frameRequest.rasterPan = rasterMode ? m_rasterPan : QVector2D(0.5f, 0.5f);
         frameRequest.passes = collectRenderFramePassRequests(tile.meshIndex);

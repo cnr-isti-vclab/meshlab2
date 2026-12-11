@@ -1133,13 +1133,14 @@ void RenderWidget::resetToDefaults()
     m_uvPan = QVector2D(0.5f, 0.5f);
     m_uvFitRequested = true;
     resetRasterView();
-    m_rasterOpacity = kDefaultRasterOpacity;
+    m_rasterOpacities.clear();
 
     setRenderSettings(preferenceRenderSettings());
     syncPerMeshRenderModesWithDocument();
     syncOverlaySettingsToCurrentMesh();
     updateBoundingBoxCornersOverlay();
     update();
+    emit layerOpacityChanged();
 }
 
 void RenderWidget::resetCameraToScene()
@@ -1202,10 +1203,20 @@ QString RenderWidget::renderStateJson() const
     if (m_viewMode != ViewMode::Scene3D)
         root.insert(QStringLiteral("view_mode"), viewModeToJson(m_viewMode));
 
-    const float rasterOpacity = std::clamp(m_rasterOpacity, 0.0f, 1.0f);
-    // Always written: an absent value keeps the importing view's own, so leaving out any
-    // one value would stop that value from coming back.
-    root.insert(QStringLiteral("raster_opacity"), rasterOpacity);
+    // Always written, even empty: an absent key keeps the importing view's own opacities, so
+    // leaving it out would stop them from coming back.
+    QJsonArray rasterOpacities;
+    for (int i = 0; m_doc && i < m_doc->rasterCount(); ++i) {
+        const std::uint64_t rasterId = m_doc->raster(i).rasterId;
+        const auto it = m_rasterOpacities.find(rasterId);
+        if (it == m_rasterOpacities.end())
+            continue;
+        QJsonObject entry;
+        entry.insert(QStringLiteral("raster_id"), QString::number(qulonglong(rasterId)));
+        entry.insert(QStringLiteral("opacity"), std::clamp(it->second, 0.0f, 1.0f));
+        rasterOpacities.push_back(entry);
+    }
+    root.insert(QStringLiteral("raster_opacities"), rasterOpacities);
 
     const QJsonObject trackball = ViewTrackball::stateToJson(m_trackball.state(), &defaultTrackball);
     if (!trackball.isEmpty())
@@ -1378,11 +1389,32 @@ bool RenderWidget::applyRenderStateJson(const QString &jsonText, QString *errorM
         }
     }
 
-    float parsedRasterOpacity = m_rasterOpacity;
-    if (root.contains(QStringLiteral("raster_opacity"))) {
-        if (!parseFloatValue(root.value(QStringLiteral("raster_opacity")), parsedRasterOpacity))
+    std::unordered_map<std::uint64_t, float> parsedRasterOpacities = m_rasterOpacities;
+    const bool hasRasterOpacities = root.contains(QStringLiteral("raster_opacities"));
+    if (hasRasterOpacities) {
+        const QJsonValue value = root.value(QStringLiteral("raster_opacities"));
+        if (!value.isArray())
+            return fail(tr("Invalid render-state JSON: 'raster_opacities' must be an array."));
+        parsedRasterOpacities.clear();
+        for (const QJsonValue &entryVal : value.toArray()) {
+            const QJsonObject entry = entryVal.toObject();
+            bool ok = false;
+            const std::uint64_t rasterId = entry.value(QStringLiteral("raster_id")).toString().toULongLong(&ok);
+            float opacity = 1.0f;
+            if (!entryVal.isObject() || !ok || rasterId == 0
+                || !parseFloatValue(entry.value(QStringLiteral("opacity")), opacity))
+                return fail(tr("Invalid render-state JSON: each raster_opacities entry needs a string "
+                               "'raster_id' and a number 'opacity'."));
+            parsedRasterOpacities[rasterId] = std::clamp(opacity, 0.0f, 1.0f);
+        }
+    }
+    // Before raster_opacities, a state held one opacity for whichever raster the view showed:
+    // it goes to the state's current raster.
+    float legacyRasterOpacity = -1.0f;
+    if (!hasRasterOpacities && root.contains(QStringLiteral("raster_opacity"))) {
+        if (!parseFloatValue(root.value(QStringLiteral("raster_opacity")), legacyRasterOpacity))
             return fail(tr("Invalid render-state JSON: 'raster_opacity' must be a number."));
-        parsedRasterOpacity = std::clamp(parsedRasterOpacity, 0.0f, 1.0f);
+        legacyRasterOpacity = std::clamp(legacyRasterOpacity, 0.0f, 1.0f);
     }
 
     ViewMode parsedViewMode = m_viewMode;
@@ -1422,9 +1454,12 @@ bool RenderWidget::applyRenderStateJson(const QString &jsonText, QString *errorM
 
     m_meshRenderModes = std::move(parsedMeshModes);
     setMeshVisibilityState(parsedVisibility);
-    m_rasterOpacity = parsedRasterOpacity;
+    if (legacyRasterOpacity >= 0.0f && m_doc && m_doc->currentRasterIndex() >= 0)
+        parsedRasterOpacities[m_doc->raster(m_doc->currentRasterIndex()).rasterId] = legacyRasterOpacity;
+    m_rasterOpacities = std::move(parsedRasterOpacities);
     setRenderSettings(parsedRenderSettings);
     syncOverlaySettingsToCurrentMesh();
+    emit layerOpacityChanged();
 
     QString modeError;
     if (!setViewMode(parsedViewMode, &modeError))
@@ -1685,7 +1720,6 @@ bool RenderWidget::setViewMode(ViewMode mode, QString *errorMessage)
         Document::ensureRasterPlaneImage(rasterEntry, *plane);
         m_depthPickPending = false;
         resetRasterView();
-        m_rasterOpacity = kDefaultRasterOpacity;
     }
 
     m_viewMode = mode;
@@ -2197,6 +2231,7 @@ void RenderWidget::createOverlayButtons()
                 });
             }
             m_meshRenderModes[entry.meshId] = applied;
+            emit layerOpacityChanged();
         }
         updateBoundingBoxCornersOverlay();
         // A decorator toggle changes whether the info panel should be shown.
@@ -2292,6 +2327,8 @@ void RenderWidget::createOverlayButtons()
         // box off everywhere at once has to take them down here as well.
         updateBoundingBoxCornersOverlay();
         update();
+        if (pass == RenderPass::Fill)
+            emit layerOpacityChanged();
     });
 
     updateBoundingBoxCornersOverlay();
@@ -3943,7 +3980,7 @@ void RenderWidget::mousePressEvent(QMouseEvent *e)
     cancelCameraAnimation();
     // Alt+Left → tip the clipping plane. Alt rather than Ctrl because macOS turns a
     // Ctrl+click into a right-click before Qt ever sees it, so Ctrl+drag is not a chord
-    // this application can rely on; Ctrl+wheel, which macOS leaves alone, keeps the
+    // this application can rely on; Ctrl+Shift+wheel, which macOS leaves alone, keeps the
     // plane's other gesture.
     if (e
         && e->button() == Qt::LeftButton
@@ -4258,10 +4295,7 @@ void RenderWidget::wheelEvent(QWheelEvent *e)
             const float steps = float(numDegrees.y()) / 120.0f;
             if (std::abs(steps) >= 1e-4f) {
                 if (e->modifiers() & Qt::ControlModifier) {
-                    m_rasterOpacity = std::clamp(m_rasterOpacity + steps * 0.05f, 0.0f, 1.0f);
-                    showInteractionStatusOverlay(
-                        tr("Raster opacity: %1%").arg(std::lround(m_rasterOpacity * 100.0f)));
-                    update();
+                    stepCurrentLayerOpacity(CurrentLayerKind::Raster, steps);
                 } else {
                     const QSize sz(qMax(1, width()), qMax(1, height()));
                     const QPointF p = e->position();
@@ -4283,16 +4317,24 @@ void RenderWidget::wheelEvent(QWheelEvent *e)
     }
     cancelCenterAnimation();
     const Qt::KeyboardModifiers mods = e ? e->modifiers() : Qt::NoModifier;
-    const bool fovMode = (mods & Qt::ShiftModifier);
-    // Ctrl+wheel slides the clipping plane. It used to scale nearClipRatio, which cut into
-    // the object as a side effect of ruining the depth buffer on the way back out -- at the
-    // bottom of its range the depth resolution at the object is two percent of its radius,
+    const bool ctrl = (mods & Qt::ControlModifier);
+    const bool fovMode = (mods & Qt::ShiftModifier) && !ctrl;
+    // Ctrl+wheel sets the current layer's opacity, as it does a raster's in the raster view.
+    // Ctrl+Shift+wheel slides the clipping plane. It used to scale nearClipRatio, which cut
+    // into the object as a side effect of ruining the depth buffer on the way back out -- at
+    // the bottom of its range the depth resolution at the object is two percent of its radius,
     // which is what made a wireframe shimmer while scrubbing. The plane does the same job
     // without touching the frustum.
-    if ((mods & Qt::ControlModifier) && !fovMode) {
+    if (ctrl) {
         const float steps = e ? float(e->angleDelta().y()) / 120.0f : 0.0f;
-        if (std::abs(steps) >= 1e-4f && slideClipPlane(steps))
-            showInteractionStatusOverlay(clipPlaneStatusText());
+        if (std::abs(steps) >= 1e-4f) {
+            if (mods & Qt::ShiftModifier) {
+                if (slideClipPlane(steps))
+                    showInteractionStatusOverlay(clipPlaneStatusText());
+            } else {
+                stepCurrentLayerOpacity(CurrentLayerKind::Mesh, steps);
+            }
+        }
         if (e)
             e->accept();
         return;
@@ -4308,6 +4350,23 @@ void RenderWidget::wheelEvent(QWheelEvent *e)
     }
     if (changed)
         update();
+}
+
+void RenderWidget::stepCurrentLayerOpacity(CurrentLayerKind kind, float steps)
+{
+    if (!m_doc)
+        return;
+    const bool mesh = kind == CurrentLayerKind::Mesh;
+    const int index = mesh ? m_doc->currentMeshIndex() : m_doc->currentRasterIndex();
+    const int count = mesh ? m_doc->meshCount() : m_doc->rasterCount();
+    if (index < 0 || index >= count)
+        return;
+    // Five percent a notch, on the hundredths a slider shows, so the wheel lands on round values.
+    const float opacity = std::round((layerOpacity(kind, index) + steps * 0.05f) * 100.0f) / 100.0f;
+    setLayerOpacity(kind, index, opacity);
+    const QString name = mesh ? m_doc->mesh(index).name : m_doc->raster(index).name;
+    showInteractionStatusOverlay(
+        tr("%1 opacity: %2%").arg(name).arg(std::lround(layerOpacity(kind, index) * 100.0f)));
 }
 
 void RenderWidget::showStatePreview(const QPixmap &snapshot, const QString &label)

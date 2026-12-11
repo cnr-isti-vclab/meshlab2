@@ -8,6 +8,7 @@
 #include "viewgrid.h"
 #include "viewtrackball.h"
 #include "viewstate.h"
+#include "document_undo_types.h"
 #include <QRhiWidget>
 #include <rhi/qrhi.h>
 #include <QElapsedTimer>
@@ -218,6 +219,12 @@ public:
     // the 3D scene, those that opt in in the UV and raster views, none in a grid of tiles.
     bool toolAllowedInCurrentMode() const;
 
+    // How opaque a layer is drawn in this view, 0 to 1: a mesh's fill opacity (its plain or PBR
+    // fill, as the Opacity of the render panel), or a raster's opacity over the scene in the
+    // raster view. Ctrl+wheel and the layer panel's sliders set it; any other kind reads 1.
+    float layerOpacity(CurrentLayerKind kind, int index) const;
+    void setLayerOpacity(CurrentLayerKind kind, int index, float opacity);
+
 signals:
     void frameRendered(float cpuMs, float gpuMs, bool gpuTimingSupported, bool gpuSampleValid);
     void trackballCenterPicked(const QVector3D &worldPos);
@@ -226,6 +233,9 @@ signals:
     // Emitted when the user presses Esc while a tool is active; MainWindow
     // unchecks the toolbar/menu action and clears the active tool.
     void toolExitRequested();
+    // A layer's opacity in this view changed, by any route (layer panel, render panel,
+    // Ctrl+wheel, a render state): the layer panel's sliders follow it.
+    void layerOpacityChanged();
 
 protected:
     void initialize(QRhiCommandBuffer *cb) override;
@@ -464,6 +474,8 @@ struct SceneRasterProjectedDrawItem {
     void updateGizmoOrbit(const QPointF &pos);
     void endGizmoOrbit();
     void showInteractionStatusOverlay(const QString &text, bool persistent = false);
+    // Ctrl+wheel: the current mesh's or raster's opacity, five percent a notch, with a readout.
+    void stepCurrentLayerOpacity(CurrentLayerKind kind, float steps);
     // A projection or view-projection matrix, written for OpenGL, as the backend wants it:
     // QRhi::clipSpaceCorrMatrix() maps clip depth [-1, 1] to [0, 1] on Metal and Direct3D and
     // flips Y on Vulkan. Every matrix that goes to a GPU buffer passes through here; the
@@ -629,7 +641,7 @@ struct SceneRasterProjectedDrawItem {
     // scene -- so it rides the line-gizmo pipeline the peer cameras already use.
     void planClipPlanePass(RenderFramePlan &plan);
     void renderSceneSolidCut(QRhiCommandBuffer *cb, const RenderFramePlan &plan);
-    // Ctrl+wheel slides the plane along its normal and Alt+drag tips it. Both turn
+    // Ctrl+Shift+wheel slides the plane along its normal and Alt+drag tips it. Both turn
     // clipping on if it is off, because that is how anyone finds the feature.
     bool slideClipPlane(float steps);
     bool tipClipPlane(const QPointF &delta);
@@ -1297,9 +1309,10 @@ struct SceneRasterProjectedDrawItem {
     QPoint m_rasterLastMousePos;
     float m_rasterZoom = 1.0f;
     QVector2D m_rasterPan = QVector2D(0.5f, 0.5f);
-    // The opacity a raster view starts at.
+    // A raster's opacity over the scene in the raster view, by raster id; a raster not in
+    // the map is at kDefaultRasterOpacity.
     static constexpr float kDefaultRasterOpacity = 0.75f;
-    float m_rasterOpacity = kDefaultRasterOpacity;
+    std::unordered_map<std::uint64_t, float> m_rasterOpacities;
     std::vector<bool> m_meshVisibility;
     std::unordered_map<std::uint64_t, MeshRenderMode> m_meshRenderModes;
     std::unordered_map<std::uint64_t, std::pair<std::uint64_t, std::uint64_t>> m_meshRenderModeRevisions;

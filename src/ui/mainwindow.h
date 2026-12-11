@@ -169,7 +169,7 @@ private:
     // Disabling a widget clears its focus and re-enabling does not give it back, so the
     // render view would lose the keyboard after every interactive-tool commit.
     QPointer<QWidget> m_focusBeforeBlock;
-    LayerWidget *m_layerWidget;
+    LayerWidget *m_layerWidget = nullptr;
     MeshFilterPanel *m_filterPanel = nullptr;
     QDockWidget *m_layerDock = nullptr;
     QDockWidget *m_filterDock = nullptr;

@@ -627,6 +627,16 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_layerWidget, &LayerWidget::saveMeshRequested, this, &MainWindow::saveCurrentMesh);
     connect(m_layerWidget, &LayerWidget::reloadMeshRequested, this, &MainWindow::reloadCurrentMesh);
     connect(m_layerWidget, &LayerWidget::reloadMeshWithOptionsRequested, this, &MainWindow::reloadCurrentMeshWithOptions);
+    // The rows' opacity sliders are the active view's, as the render panel is.
+    m_layerWidget->setOpacityAccess(
+        [this](CurrentLayerKind kind, int index) {
+            const RenderWidget *view = currentRenderWidget();
+            return view ? view->layerOpacity(kind, index) : 1.0f;
+        },
+        [this](CurrentLayerKind kind, int index, float opacity) {
+            if (RenderWidget *view = currentRenderWidget())
+                view->setLayerOpacity(kind, index, opacity);
+        });
     m_layerDock = new QDockWidget(tr("Layers"), this);
     m_layerDock->setWidget(m_layerWidget);
 
@@ -1758,6 +1768,10 @@ RenderWidget *MainWindow::createRenderWidget(QSplitter *parentSplitter)
         setCurrentRenderWidget(activatedView);
     });
     connect(view, &RenderWidget::toolExitRequested, this, &MainWindow::exitActiveTool);
+    connect(view, &RenderWidget::layerOpacityChanged, this, [this, view] {
+        if (view == currentRenderWidget() && m_layerWidget)
+            m_layerWidget->refreshOpacities();
+    });
     connect(view, &RenderWidget::cameraStateChanged, this, [this](RenderWidget *sourceView) {
         for (RenderWidget *peer : m_renderWidgets) {
             if (peer != sourceView && peer->showViewFrustumsEnabled())
@@ -1870,6 +1884,8 @@ void MainWindow::setCurrentRenderWidget(RenderWidget *view)
     m_currentRenderWidget = view;
     updateCurrentViewBorder();
     syncDocumentVisibilityFromCurrentView();
+    if (m_layerWidget)
+        m_layerWidget->refreshOpacities();
     // The tool stays pinned to its owner view; it's only live while that view is
     // the current one, so other views remain plain trackball inspectors.
     if (m_toolOwnerView)

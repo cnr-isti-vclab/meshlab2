@@ -3,12 +3,14 @@
 #include <QHash>
 #include <QPair>
 #include <cstdint>
+#include <functional>
 #include <utility>
 #include <vector>
 #include <QVariantMap>
 #include <QWidget>
 #include <QTreeWidget>
 #include <QTableWidget>
+#include "document_undo_types.h"
 
 class Document;
 class QStackedWidget;
@@ -50,6 +52,16 @@ public:
     int disclosureArrowCenter() const;
     int visibilityCheckCenter() const;
 
+    // Each layer row of the tree has an opacity slider, beside the stored-state label: it shows
+    // and sets the layer's opacity in the active view, which the main window reads and writes
+    // through these (opacity 0 to 1; kind Mesh or Raster, index in the document). Without them
+    // the rows have no slider.
+    void setOpacityAccess(std::function<float(CurrentLayerKind, int)> read,
+                          std::function<void(CurrentLayerKind, int, float)> write);
+    // Moves the sliders to the values read now, when the active view or an opacity in it
+    // changed.
+    void refreshOpacities();
+
 signals:
     // Run a filter now, with these parameters, rather than opening its panel: what a layer
     // rename typed into the table has to be, so that it is undoable, shows in the action
@@ -85,6 +97,9 @@ private:
     void refreshSelectionCounts(int meshIndex);
     void rebuildTree();
     void rebuildTable();
+    // Puts the opacity slider on a layer row of a tree, `rightMargin` from its right edge.
+    void addOpacitySlider(QTreeWidget *tree, QTreeWidgetItem *item, CurrentLayerKind kind, int index,
+                          int rightMargin);
     // Columns track their contents until the user drags one, after which they are the
     // user's and nothing moves them again.
     void makeColumnsResizable(QTableWidget *table, int firstResizable);
@@ -162,6 +177,8 @@ private slots:
 private:
     Document *m_doc;
     bool m_rebuilding = false;
+    std::function<float(CurrentLayerKind, int)> m_opacityRead;
+    std::function<void(CurrentLayerKind, int, float)> m_opacityWrite;
     // Set once the user drags a column handle, which stops the automatic fitting; the
     // guard tells our own resizes apart from theirs, since the signal does not.
     bool m_columnsUserSized = false;

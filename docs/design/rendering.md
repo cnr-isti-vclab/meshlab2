@@ -24,7 +24,7 @@ Undo/redo integration: undo-tree nodes include one `ViewState` snapshot (active 
 Schema (`kind = "MeshLab.RenderState"`, `version = 1`) includes:
 
 - `view_mode`: `Scene3D` | `ParametrizationUV` | `RasterImage`
-- `raster_opacity`: float in `[0, 1]`
+- `raster_opacities`: array of `{raster_id, opacity}`, one per raster whose opacity in this view is not the default (`0.75`); `raster_id` is the decimal string of `RasterEntry::rasterId`, `opacity` a float in `[0, 1]`. A state written before it has one `raster_opacity` float instead, which import gives to the state's current raster.
 - `trackball`: same trackball payload used by camera JSON (`center`, `rotation_xyzw`, `distance`, `radius`, `fov_y_degrees`, near-clip and gizmo fields, and `projection`: `"orthographic"`, omitted for the default `"perspective"`; see [Orthographic projection](#orthographic-projection))
 - `render_settings`: sparse `GlobalRenderSettings` payload (background, histogram settings, UV options, current-mesh highlight settings, etc.; default-valued fields are omitted)
 - `mesh_visibility`: per-view visibility bool array, emitted only when at least one mesh is hidden in the view
@@ -36,7 +36,7 @@ Design notes:
 
 - Mesh render modes are keyed by persistent `mesh_id`, not by row index.
 - The JSON is intentionally request-level and compact; GPU resources and concrete draw plans remain internal.
-- Export omits default-valued settings. During import, omitted settings/mode maps start from defaults, while omitted `view_mode` and `raster_opacity` keep the current view values; for that reason `raster_opacity` is always written.
+- Export omits default-valued settings. During import, omitted settings/mode maps start from defaults, while omitted `view_mode` and `raster_opacities` keep the current view values; for that reason `raster_opacities` is always written, empty when every raster is at the default.
 - This contract is forward-versioned (`version`) and can be extended without changing filter call sites.
 
 Filter integration:
@@ -604,7 +604,7 @@ UV fill: color source comes from `fillPlain.colorSource`. Scalars are drawn as i
 
 Current status: raster mode reuses the Scene3D request/plan/pass executors for mesh rendering. The active raster image is drawn over the meshes as a reference, without a depth test, fitted to the widget while preserving its image aspect ratio. If the raster has a valid `CameraShot`, `CameraShot::viewMatrix()` and `CameraShot::projectionMatrix(...)` provide the frame matrices and visible meshes are rendered through that camera. The same raster pan/zoom transform is applied to both the background image and the raster-camera projection, so image navigation keeps the mesh aligned with the raster. If no camera is available, raster mode behaves as an image-only view.
 
-Raster mode interaction mirrors UV mode: left or middle drag pans the raster, wheel zooms around the cursor, and double click zooms in around the clicked image position. Raster mode starts with `75%` opacity. `Ctrl+Wheel` adjusts raster opacity. Trackball motion, current-mesh outline, and camera synchronization remain disabled so the raster camera stays locked; depth picking runs only for a tool that supports the raster view (see [Depth Picking](#depth-picking)). `widgetToRasterImage` and `rasterImageToWidget` map between widget positions and the image, from (0, 0) at its top-left corner to (1, 1), as panned and zoomed.
+Raster mode interaction mirrors UV mode: left or middle drag pans the raster, wheel zooms around the cursor, and double click zooms in around the clicked image position. Each raster has its own opacity in each view (`m_rasterOpacities`, by raster id), `75%` until set; `Ctrl+Wheel` adjusts the current raster's, and the layer panel's slider any raster's. Trackball motion, current-mesh outline, and camera synchronization remain disabled so the raster camera stays locked; depth picking runs only for a tool that supports the raster view (see [Depth Picking](#depth-picking)). `widgetToRasterImage` and `rasterImageToWidget` map between widget positions and the image, from (0, 0) at its top-left corner to (1, 1), as panned and zoomed.
 
 A tool's loupes (`InteractiveTool::loupes`, placed by `toolLoupeRects`) are more frame plans, built like the view's own with the raster's projection panned to the loupe's point and zoomed `view.loupeMagnification` times the view, and with the layers' passes alone or the backplate alone. They are drawn after the whole view, each over its own backdrop: the backdrop pipeline writes depth with `Always` under a `[1, 1]` viewport depth range, so it resets the depth of the square as well as painting it. The backplate's uniforms take a dynamic-offset slot per draw for the same reason the main uniforms do: the view and a loupe draw the photo with different framing in one frame. Captures draw no loupes.
 

@@ -93,7 +93,7 @@ cases = {
     "disabled":           dict(clip_plane_enabled=False, clip_plane_axis=AXIS["x"]),
     "X, plane shown":     clip(clip_plane_axis=AXIS["x"], clip_plane_show_plane=True),
     "X, offset +0.2":     clip(clip_plane_axis=AXIS["x"], clip_plane_offset=0.2),
-    # Brackets where Ctrl+wheel starts from: offsetClearOfScene puts the plane on the
+    # Brackets where Ctrl+Shift+wheel starts from: offsetClearOfScene puts the plane on the
     # nearest bounding-box corner, which for a unit-ish sphere is about -0.29 diagonals.
     "view, offset -0.32":  clip(clip_plane_axis=AXIS["view"], clip_plane_offset=-0.32),
     "view, offset -0.24":  clip(clip_plane_axis=AXIS["view"], clip_plane_offset=-0.24),
@@ -151,7 +151,7 @@ check("the plane gizmo draws",
 check("flipping at an offset keeps the cut in place",
       abs((coverage(shots["X, offset +0.2"]) + coverage(shots["X flipped, off +0.2"])) - b)
       < 0.35 * b)
-# Ctrl+wheel enables clipping at the offset where the plane touches the scene, so a notch
+# Ctrl+Shift+wheel enables clipping at the offset where the plane touches the scene, so a notch
 # either side of it must straddle "nothing cut" and "something cut". If it did not, the
 # gesture would spend its first several notches doing nothing.
 check("just behind the touch point nothing is cut",

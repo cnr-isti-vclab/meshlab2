@@ -99,7 +99,7 @@ QString passButtonToolTip(RenderPass pass)
         what = QObject::tr("show the scalar distribution of the current layer beside the view");
         break;
     case RenderPass::ClipPlane:
-        what = QObject::tr("cut the whole view\nCtrl+wheel to slide it, Alt+drag to tip it");
+        what = QObject::tr("cut the whole view\nCtrl+Shift+wheel to slide it, Alt+drag to tip it");
         break;
     default:
         what = QObject::tr("show on the current layer");
@@ -1034,7 +1034,8 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     m_fillOpacitySpin->setDecimals(2);
     m_fillOpacitySpin->setValue(m_meshSettings.fillOpacity);
     m_fillOpacitySpin->setToolTip(
-        tr("Below 1 the surface shows what is behind it: other layers, and its own hidden parts."));
+        tr("Below 1 the surface shows what is behind it: other layers, and its own hidden parts. "
+           "Ctrl+wheel in the view and the slider of the layer's row set it too."));
     m_fillTransparencyCombo = new QComboBox(fillPage);
     m_fillTransparencyCombo->addItem(tr("Blend"), static_cast<int>(FillTransparency::Blend));
     m_fillTransparencyCombo->addItem(tr("Additive"), static_cast<int>(FillTransparency::Additive));

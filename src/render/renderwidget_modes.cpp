@@ -299,6 +299,38 @@ RenderWidget::MeshRenderMode *RenderWidget::mutableRenderModeForMesh(int meshInd
     return &it->second;
 }
 
+float RenderWidget::layerOpacity(CurrentLayerKind kind, int index) const
+{
+    if (kind == CurrentLayerKind::Mesh)
+        return renderModeForMesh(index).fillOpacity;
+    if (kind == CurrentLayerKind::Raster && m_doc && index >= 0 && index < m_doc->rasterCount()) {
+        const auto it = m_rasterOpacities.find(m_doc->raster(index).rasterId);
+        return it != m_rasterOpacities.end() ? it->second : kDefaultRasterOpacity;
+    }
+    return 1.0f;
+}
+
+void RenderWidget::setLayerOpacity(CurrentLayerKind kind, int index, float opacity)
+{
+    opacity = std::clamp(opacity, 0.0f, 1.0f);
+    if (opacity == layerOpacity(kind, index))
+        return;
+    if (kind == CurrentLayerKind::Mesh) {
+        MeshRenderMode *mode = mutableRenderModeForMesh(index);
+        if (!mode)
+            return;
+        mode->fillOpacity = opacity;
+        if (index == m_doc->currentMeshIndex())
+            syncOverlaySettingsToCurrentMesh();
+    } else if (kind == CurrentLayerKind::Raster && m_doc && index >= 0 && index < m_doc->rasterCount()) {
+        m_rasterOpacities[m_doc->raster(index).rasterId] = opacity;
+    } else {
+        return;
+    }
+    update();
+    emit layerOpacityChanged();
+}
+
 void RenderWidget::setCurrentMeshSettings(const PerMeshRenderSettings &next)
 {
     const int meshIndex = m_doc ? m_doc->currentMeshIndex() : -1;

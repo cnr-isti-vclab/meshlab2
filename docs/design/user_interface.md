@@ -13,6 +13,15 @@ column shows the same words and keeps the previous source column's position and 
 preferences. Texture and raster-plane metadata begin with the same explicit labels;
 hover text retains the save path. Stored-state rules are in [Layer Provenance](data_model.md#layer-provenance).
 
+Left of that area each layer row of the tree, mesh or raster, has a small **opacity slider**
+(`LayerWidget::addOpacitySlider`): an item widget over the whole row that paints nothing and
+lets every press but the slider's through to the tree, so selection, the check mark and dragging
+a row work as before. It shows and sets the layer's opacity in the active view, as the render
+panel's settings are the active view's: `MainWindow` hands the panel a read and a write on
+`currentRenderWidget()` (`RenderWidget::layerOpacity` / `setLayerOpacity`) and calls
+`refreshOpacities()` when the active view changes or that view emits `layerOpacityChanged`
+(Ctrl+wheel, the fill panel, a loaded render state). The table view has none.
+
 ## `MeshFilterPanel`
 
 Filter browser/runner: search box, parameter form from `MeshFilterDescriptor`, optional markdown description, advanced-parameter toggle, reset-to-defaults button, per-filter parameter-value cache, a "?" *details* button that opens the filter's long description and puts each parameter's help under its row (hidden, the help is the row's tooltip: rich text so that it wraps, markdown spans rendered, with the range and default added; the button's state is remembered per filter in QSettings under `filterPanel/details/<filter key>`, kept only while on, default off), current-view providers for camera/render-state JSON parameters, and, when Python support is compiled in, compact/full Python call formatting shared with action-history export.
@@ -70,7 +79,8 @@ The `ViewTrackball` gestures:
 - **Recenter**: double click depth-picks the point under the cursor and animates the orbit centre to it.
 - **Headlight**: `Ctrl+Shift+Left` rotates the view-space headlight, the light following the cursor as the model does under the trackball. While dragging, `LightGizmo` shows the light in the bottom-left corner: a ball lit as the current layer's fill is, under its back-lighting mode (Dimmed, Same or Fancy, with the fill shader's ambient, sided diffuse and tints), the light as a small ball 1.5 radii out with the ray it comes along from the big ball's surface (both drawn fainter where the big ball occludes them, and the ray and the small ball occluding each other, as 3D objects would, so a light behind the model does not read as its mirror in front), and its azimuth and elevation. It is a `QPainter` child widget like `ViewAxisGizmo`, held for a moment after release and then faded; the `view.lightGizmoSize` and `view.lightGizmoLinger` preferences set its size and how long it stays, read each time it is shown.
 - **Environment**: when the current layer is drawn with the PBR material, the same `Ctrl+Shift+Left` drag turns the environment instead, by the same mapping (`lightDragRotation`): a view-space turn, conjugated by the view's rotation into the scene's frame, where the `environmentOrientation` render setting keeps it, since the environment is fixed to the scene. `Ctrl+Shift+Alt+Left` swaps the two: the headlight under PBR, the environment otherwise. `LightGizmo` then paints the environment on its ball, the point of normal n showing the light coming from n (sampled on the CPU from level 0 of the PBR lighting's cube map, `cubeRadiance`, and tone mapped as the view is), so the ball turns under the cursor as a small trackball and its bright side is where the material is lit from; the readout is the azimuth and elevation of the environment's dominant light, from the irradiance's linear band. The panel's Orientation row only resets it.
-- **Clipping plane**: `Ctrl+Wheel` slides it and `Alt+Left` tips it (see [Clipping plane controls](#clipping-plane-controls)).
+- **Layer opacity**: `Ctrl+Wheel` changes the current layer's opacity in this view (the fill's `fillOpacity`, 5% a notch, said over the view); in the raster view it changes the current raster's. The layer panel's sliders set the same values.
+- **Clipping plane**: `Ctrl+Shift+Wheel` slides it and `Alt+Left` tips it (see [Clipping plane controls](#clipping-plane-controls)).
 - **Axis snaps**: a click on an axis of the corner `ViewAxisGizmo` (sized by the `view.axisGizmoSize` preference) snaps the camera orientation to it.
 
 Gizmos are depth-aware and scale-stable across dolly/FOV changes. `MainWindow` can synchronize the camera across 3D views, and offers *Center on Selection* and *Frame Scene from Here*.
@@ -83,7 +93,7 @@ Orthographic projection with a pan and zoom of its own (`m_uvPan`, `m_uvZoom`), 
 
 ## Clipping plane controls
 
-**Interaction.** `Ctrl`+wheel slides the plane along its normal at 0.02 diagonals a notch;
+**Interaction.** `Ctrl+Shift`+wheel slides the plane along its normal at 0.02 diagonals a notch;
 `Alt`+drag tips it, switching the axis to `Custom`. Both enable clipping if it is off, and
 the wheel starts it at `ClipPlane::offsetClearOfScene()` — the offset where the plane just
 touches the scene — so the next notch cuts. The near-plane ratio, `view.nearClipRatio`, is a depth-precision

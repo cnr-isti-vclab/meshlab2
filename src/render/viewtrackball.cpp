@@ -666,8 +666,8 @@ bool ViewTrackball::wheel(const QWheelEvent *e)
     if (qFuzzyIsNull(steps))
         return false;
 
-    // Ctrl+wheel does not arrive here: the view keeps that chord for the clipping plane and
-    // returns before calling this. It used to scale m_nearClipRatio, which cut into the
+    // Ctrl+wheel does not arrive here: the view keeps that chord, for a layer's opacity and,
+    // with Shift, the clipping plane, and returns before calling this. It used to scale m_nearClipRatio, which cut into the
     // object by moving the near plane -- and wrecked the depth buffer whenever it was
     // scrubbed back out. The ratio is now a depth-precision setting and nothing else, set
     // from the preferences.
