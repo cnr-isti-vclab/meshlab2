@@ -3025,17 +3025,36 @@ void MainWindow::saveProjectAs()
     }
 }
 
+// The snapshot dialog's first proposal: "<mesh>_snapshot_NNN.png" in the remembered snapshot
+// folder, named after the current mesh's file (its layer name for a mesh never saved), with
+// the lowest three-digit number that does not overwrite a file already there.
+static QString proposedSnapshotPath(const Document *doc)
+{
+    QString stem;
+    const int index = doc ? doc->currentMeshIndex() : -1;
+    if (index >= 0) {
+        const Document::MeshEntry &mesh = doc->mesh(index);
+        stem = QFileInfo(mesh.sourcePath.isEmpty() ? mesh.name : mesh.sourcePath).completeBaseName();
+    }
+    if (stem.isEmpty())
+        stem = QStringLiteral("snapshot");
+
+    const QDir directory(FileDialogDirectory::startingDirectory(QStringLiteral("snapshot")));
+    for (int n = 0;; ++n) {
+        const QString path = directory.filePath(
+            QStringLiteral("%1_snapshot_%2.png").arg(stem).arg(n, 3, 10, QLatin1Char('0')));
+        if (!QFileInfo::exists(path))
+            return path;
+    }
+}
+
 void MainWindow::saveSnapshotPng()
 {
     RenderWidget *view = currentRenderWidget();
     if (!view)
         return;
 
-    SnapshotDialog dialog(
-        view,
-        FileDialogDirectory::startingPath(QStringLiteral("snapshot"),
-                                          QStringLiteral("snapshot.png")),
-        this);
+    SnapshotDialog dialog(view, proposedSnapshotPath(m_doc), this);
     if (dialog.exec() != QDialog::Accepted)
         return;
 
