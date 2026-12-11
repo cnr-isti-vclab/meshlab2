@@ -66,8 +66,10 @@ Two preferences control automatic history release:
 
 - `document.undoMemoryLimitMiB`: tracked undo-memory ceiling. `0` disables the byte
   budget, which is the default. Crossing a non-zero ceiling prunes toward 80% of it.
-- `document.purgeUndoOnMemoryPressure`: opts into OS pressure handling. Warning pressure
-  prunes only relative to the configured budget; critical pressure may clear all history.
+- `document.purgeUndoOnMemoryPressure`: opts into OS pressure handling, which
+  `MemoryPressureMonitor` receives on macOS only (elsewhere the preference has no effect).
+  Warning pressure prunes only when a budget is configured, and then harder than the
+  ceiling does: above 75% of the budget, down to 50%. Critical pressure clears all history.
 
 Pruning first removes alternate branches, then advances the root through the oldest
 states while preserving at least one transition when possible. If the newest

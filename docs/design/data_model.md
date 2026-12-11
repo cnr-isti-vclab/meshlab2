@@ -19,7 +19,7 @@ MeshLab is **single-document, multi-view**: one `Document` owns canonical meshes
 - `pluginData`: immutable, shared intermediates a plugin keeps on the layer (`setLayerData`; see [Adding a Filter](adding_a_filter.md))
 - mesh state: `visible`, `VCGMesh mesh`
 
-`Document` also owns: remembered current mesh/raster indices, explicit active layer kind, document log (application / VCG / error sources), I/O and filter plugin managers, shared GPU cache, `DocumentUndoManager`, operation cancel flag, and memory accounting APIs (`cpuMeshMemoryStats`, `cpuImageMemoryStats`, `undoMemoryStats`; GPU figures come from `gpuCache().gpuMemoryStats()`). Optional Python bindings borrow or own a `Document` through `MeshSetCore`; the embedded console borrows the live `MainWindow` document and does not take ownership.
+`Document` also owns: remembered current mesh/raster indices, explicit active layer kind, document log (entries carry a `LogSource`, application or VCG, and a `LogLevel`: error, warning, info, debug), I/O and filter plugin managers, shared GPU cache, `DocumentUndoManager`, operation cancel flag, and memory accounting APIs (`cpuMeshMemoryStats`, `cpuImageMemoryStats`, `undoMemoryStats`; GPU figures come from `gpuCache().gpuMemoryStats()`). Optional Python bindings borrow or own a `Document` through `MeshSetCore`; the embedded console borrows the live `MainWindow` document and does not take ownership.
 
 ## Mesh Data Type
 
@@ -320,7 +320,7 @@ History is a tree, not a flat stack:
 - `m_undoNodes` — flat arena of `UndoNode` objects; node id is the vector index, so compacting the arena — `makeUndoRoot`, `purgeUndoBranch`, `linearizeUndoHistory`, and the pruning that enforces the undo limit — renumbers the nodes it keeps
 - node `0` — root state before the first recorded action
 - `m_undoCurrentNode` — node id representing the current live state
-- each `UndoNode` — incoming action label, parent id, child ids, preferred redo child, optional script-action record, and an `UndoState` snapshot
+- each `UndoNode` — incoming action label, parent id, child ids, preferred redo child, the optional `actionRecord` (an `UndoActionRecord`) of the action that produced the state with the informational calls before and after it (`prefixActionRecords`, `trailingActionRecords`), and an `UndoState` snapshot
 - `UndoNode::serial` — the node's identity: unique, never reused, taken when the node is made (`nextUndoNodeSerial()`), and kept through compaction, which moves nodes whole. `undoTreeInfo()` reports it beside the id; anything held per state across calls is keyed by it rather than by id
 
 Committing an action appends a child to the current node, preserving alternate timelines instead of truncating siblings. `redo()` follows `preferredChild` when present, otherwise the first child. `jumpToUndoNode(nodeId, restoreCamera)` restores one state, the target's, not every state on the way. The preferred children along the walk point back the way it came, as single undos and redos would leave them, and the camera is restored only when requested. `undoTreeInfo()` exposes nodes, depths, current-node state, and current-path flags; the Action History panel lays them out itself, as described in [User Interface](user_interface.md#the-action-history-view). The panel keeps its images (the row thumbnail and the hover snapshot) and its expanded rows by node `serial`, so they follow their states through a renumbering; `MainWindow` maps the panel's node ids to serials at each refresh.

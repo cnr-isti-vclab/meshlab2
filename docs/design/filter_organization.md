@@ -2,9 +2,9 @@
 
 This document covers making MeshLab filters easier to browse, name, document,
 script, and maintain. The **principles in "Agreed Decisions" below are settled**.
-The category ontology is implemented and validated; the large plugin-fold tables
-later in this document are retained as historical design notes, not as a live
-description of the current source tree.
+The category ontology is implemented and validated. The plugin-fold tables that
+once followed moved to [Plugin Reorganization](history/plugin_reorganization.md)
+(2026-11-15); that fold was never carried out.
 
 See also: **[Vocabulary](vocabulary.md)** — the normative category ontology, verb and
 noun lexicons this document applies; **[Filter Name Proposal](history/filter_names.md)** —
@@ -14,7 +14,7 @@ per-filter display/Python name proposals derived from that grammar; [Adding a Fi
 
 ## Current Implementation Snapshot
 
-MeshLab ships about 400 filters across about 40 filter plugins; which of them a build
+MeshLab ships about 460 filters across 43 filter plugins; which of them a build
 has depends on its optional dependencies, and `plugins/filterpluginregistry.cpp` is the
 list. Each in-tree descriptor uses the ordered
 `categories` array, the loader validates entries against [Vocabulary](vocabulary.md),
@@ -23,9 +23,10 @@ matches categories and `provenance.project`, so backend/library provenance remai
 discoverable without appearing in menu categories.
 
 The current plugin tree is intentionally still a dependency/build layout rather
-than the proposed post-fold family layout below. Recent current plugins that were
+than the post-fold family layout that history record proposed. Recent plugins that were
 not part of the original 272-filter baseline include `filter_instant_meshes`,
-`filter_quadwild`, and `filter_trueform`.
+`filter_quadwild`, `filter_trueform`, `filter_open3d`, `filter_opengr`,
+`filter_texture_consolidation` and `filter_image_comparison`.
 
 ## Agreed Decisions
 
@@ -42,16 +43,17 @@ Plugin naming can be decided purely on engineering merit.
 
 ### 1. Plugin boundaries follow the user-facing family, split only for dependencies
 
-Name a plugin after the family it serves (`filter_select`, `filter_texture`,
-`filter_remesh`). Keep a **separate** plugin only when there is a hard reason:
+Name a plugin after the family it serves (`filter_select`, `filter_texture`).
+Keep a **separate** plugin only when there is a hard reason:
 
 - an optional external dependency that must be build-gated (embree, cgal), or
 - vendored third-party code carrying its own license/provenance (xatlas, qslim,
   plymc, meshfix).
 
 Provenance-named plugins that meet neither test should be folded into their
-family. This is what retires vague units such as `filter_basic`, `filter_func`,
-and the confusing `filter_sample` / `filter_sampling` pair.
+family. This is the principle; the fold it implied ([Plugin
+Reorganization](history/plugin_reorganization.md)) was not carried out, and vague units
+such as `filter_basic` still exist.
 
 ### 2. Filter categories are a closed, validated ontology
 
@@ -119,7 +121,7 @@ only the selection, `Select`.
 A filter that computes a per-element scalar **must not** map it to vertex or face
 color. The render pass already maps scalar to color, and the filter signals that it
 wants that mapping through `visualizationHints` (see
-[Filter Visualization Hints](../../README.md) and `MeshFilterRunResult`). Baking is
+[Adding a Filter](adding_a_filter.md#best-practices--whats-expected) and `MeshFilterRunResult`). Baking is
 both redundant and **destructive** — it silently overwrites any colour the user had.
 
 Consequences, and the current state of each:
@@ -226,8 +228,8 @@ of *Compute Point Cloud Ambient Occlusion*, the surface of *Compute Generalized 
 Number (libigl)* and the target of *Displace Vertices Toward Target Mesh* (both refuse the
 current layer), the projection reference of *Remesh Isotropically*, the samples to refine of
 *Sample Surface by Poisson Disk*, the fixed base of *Align Meshes Globally*, and the optional
-fit layer of *Create Grid*. That was all 17 filters with a single mesh parameter on that date; today 33 filters
-have one mesh parameter and 15 take two.
+fit layer of *Create Grid*. That was all 17 filters with a single mesh parameter on that date; on 2026-12-11, 36 filters
+have one mesh parameter and 16 take two.
 
 **Open3D pairwise aligners, 2026-10-15.** The five pairwise registrations dropped
 `sourceMesh` and take only `referenceMesh`: the first filters migrated to the general rule
@@ -371,12 +373,12 @@ Open question:
 
 ## Open Questions
 
-- ~~Should `Registration` be a top-level family?~~ Settled by the plugin table:
+- ~~Should `Registration` be a top-level family?~~ Settled by the plugin table (now in [Plugin Reorganization](history/plugin_reorganization.md)):
   the filters live in `filter_icp`, a family of their own (the three ICP/global-align filters were
   mis-filed under Remeshing + Measure).
 - ~~Should `Sampling` remain top-level?~~ Settled: `filter_sampling` is kept as a
   family (14 filters).
-- ~~Should `Reconstruction` be top-level?~~ Settled by ruling 6: kept as its own
+- ~~Should `Reconstruction` be top-level?~~ Settled by ruling 6 of [Plugin Reorganization](history/plugin_reorganization.md): kept as its own
   family rather than folded into `Create`.
 - Should view-only actions be filters, commands, or both?
 - Are there any old names that must remain as temporary hidden aliases for a

@@ -44,7 +44,7 @@ Filter integration:
 - `MainWindow` wires `Document::setRenderStateSnapshotFunction(...)` to the active view. `Document::renderSnapshotFromStateJson(...)` applies JSON to that view, renders an offscreen image at the requested size, returns both the `QImage` and resulting `CameraShot`, then restores the previous render state. This keeps filter code document-centric while all GPU and per-view state stays inside `RenderWidget`.
 - Layer menu filter `Render from Render-State JSON` (`id: render_from_render_state_json`) consumes typed `camera_state` (`MeshLab.CameraState`) and `render_state` (`MeshLab.RenderState`) payloads and runs an offscreen render.
 - Both parameters support the same UI source modes: inline text, JSON file, or capture from current view -- the current 3D view, the one a filter's camera result goes back to.
-- The MeshLab.CameraState document is written and read in one place, `ViewTrackball::cameraStateJson` and `stateFromCameraStateJson` (the view, the snapshot metadata, the camera filters and `select_by_rectangle` share them). Besides the trackball it records `viewport_px`, the size of the image the camera is for: the trackball fixes the height it sees and only this says how wide the image is. A snapshot records its own image's size; the view, its scene tile's.
+- The MeshLab.CameraState document is written and read in one place, `ViewTrackball::cameraStateJson` and `stateFromCameraStateJson` (the view, the snapshot metadata, the camera filters and `select_by_screen_rectangle` share them). Besides the trackball it records `viewport_px`, the size of the image the camera is for: the trackball fixes the height it sees and only this says how wide the image is. A snapshot records its own image's size; the view, its scene tile's.
 - The `Document/Camera` framing filters return a camera that the GUI moves the current view to (`MeshFilterRunResult::cameraState`, animated through `RenderWidget::animateCameraTo`) and, as `cameraState` in `outputValues`, to a script. *Set Camera to Frame from Viewpoint* is Frame Scene from Here as a filter: it keeps the viewpoint of a camera-state parameter (the current view by default) and fits the visible layers, the current layer or its selection, for the camera's own `viewport_px` or for an image of the target's own shape, whose aspect it returns. *Set Camera to View Selection* stands in front of the selection, facing it; it and *Set Camera from Direction* frame a sphere around their target by its outline (`radius / sin(fov / 2)`), and give the current raster the camera for that raster's own image size, through `setRasterShot`.
 - The filter can write a PNG snapshot and/or inject the snapshot as a raster layer, enabling reproducible scriptable rendering workflows.
 
@@ -106,7 +106,7 @@ One instance per mesh id in `RenderWidget::m_meshRenderModes`. Holds:
 
 - pass toggles: `showFill`, `showWire`, `showEdges`, `showPoints`, `showBoundingBox`, `showSelection`, `showSelectionFaces`, `showSelectionVertices`
 - decorator toggles: `decoratorVertexNormals`, `decoratorFaceNormals`, `decoratorBoundaryEdges`, `decoratorTextureSeams`, `decoratorNonManifoldEdges`, `decoratorNonManifoldVertices`, `decoratorCurvatureDir`
-- fill-pass options, shared by both materials and shown above their pages in the panel: `fillLighting`, `fillBackLighting`, `fillBackfaceCulling`, `fillTextureNearestSampling`, `fillOpacity`/`fillTransparency` (see [Fill](#scene3d-pass-details))
+- fill-pass options, shown below the material pages in the panel and shared by both materials except `fillBackLighting`, which is the plain material's only: `fillLighting`, `fillBackLighting`, `fillBackfaceCulling`, `fillTextureNearestSampling`, `fillOpacity`/`fillTransparency` (see [Fill](#scene3d-pass-details))
 - lighting/culling flags of the other passes: `wireLighting`, `wireBackfaceCulling`, `wireRespectFaux`, `pointLighting`
 - fill material: `fillMaterial` (`Plain` / `Pbr`) + sub-structs `fillPlain` (`PlainFillParams`, including the radiance-scaling option: `radianceScaling`, `rsEnhancement`, `rsResolutionBias`) and `fillPbr` (`PbrFillParams`, including PBR texture sources, normal-map space, normal scale, AO strength, roughness factor)
 - colors and sizes: `fillColor`, `wireColor`/`wireSize`, `edgeColor`/`edgeSize`, `pointColor`/`pointSize`, `bboxWireColor`, decorator colors, `decoratorBoundaryWidth`
@@ -139,7 +139,7 @@ Default mode for a new mesh, read from the preferences as each mesh arrives:
 
 Point size, edge width and wireframe width start from `render.pointSize`, `render.edgeSize` and `render.wireSize`.
 
-Default fill color source preference: texture → per-vertex → per-face → per-vertex-quality → per-face-quality → constant, clamped to mesh `ioMask` + texture availability. Texture availability is based on `Document::meshTextureAssociationCount(...)`.
+Default fill color source preference: texture → per-vertex → per-face → per-vertex-quality → per-face-quality → constant, clamped to mesh `ioMask` + texture availability. Texture availability is based on `Document::meshImageCount(...)`.
 
 Default explicit-edge color source preference: per-edge color → per-vertex color → per-edge scalar → per-vertex scalar → constant, a scalar counting only when it varies. Availability is clamped to `IOM_EDGECOLOR`, `IOM_VERTCOLOR`, `IOM_EDGEQUALITY` and `IOM_VERTQUALITY`; unavailable choices are disabled in the overlay panel. A per-vertex scalar hint on a layer with edges and no faces shows it on the edges. Edge-only PLY layers carrying edge colors therefore open with `PerEdge` selected automatically.
 
@@ -471,8 +471,10 @@ object through a hole. On by default, since the failure is a missing face and ne
 wrong one.
 
 The cap is planar and the light directional, so its diffuse shading is one value per frame;
-the CPU computes it with the fill shaders' own model (ambient 0.18 plus Lambert) against the
-cap's normal, which faces the discarded side. It is drawn through the raster-projected
+the CPU computes it as ambient 0.18 plus a one-sided Lambert term against the cap's normal,
+which faces the discarded side (`renderwidget_scene_passes.cpp`). That is the fill shaders'
+model before back lighting: a cap facing away from the light gets the ambient term only,
+whatever the fill's *Back lighting* mode. It is drawn through the raster-projected
 shaders, which carry no clip distance: the cap lies exactly on the plane that would cut it.
 Depth picking does not see it — a click on the cap picks the wall behind.
 
@@ -555,7 +557,7 @@ plane), which the arcball hit tests use, and `CameraShot::viewRayThrough(pixel)`
 camera, color projection and image-patch filters use wherever they once wrote
 `viewPoint() - p`. `ViewpointOccluder::isOccludedAlong(sample, towardViewer)` is the occlusion
 query with the segment's far end a bounding-box diagonal (plus 10%) beyond the sample;
-*Select by Rectangle* with visible only picks it for an orthographic camera, with the view
+*Select by Screen Rectangle* with visible only picks it for an orthographic camera, with the view
 direction carried into layer space. The depth pick, the rectangle test and the transform and
 measure tools go through matrices and needed nothing.
 
@@ -612,9 +614,9 @@ A tool's loupes (`InteractiveTool::loupes`, placed by `toolLoupeRects`) are more
 
 `filter_color_projection` performs CPU-side projection from calibrated raster layers into mesh color/texture data:
 
-- `compute_color_from_current_raster_projection`: projects the current raster onto current mesh vertex colors, optionally restricted by a software depth buffer and/or vertex selection.
-- `compute_color_from_active_rasters_projection`: blends all visible rasters with valid `CameraShot`s into vertex colors using optional angle, distance, image-border, depth-discontinuity, and alpha weights.
-- `compute_color_and_texture_from_active_rasters_projection`: projects visible rasters into a generated texture image over existing wedge UVs, with optional pull-push gap filling to reduce mipmapping seams.
+- `transfer_color_from_current_raster_to_vertex`: projects the current raster onto current mesh vertex colors, optionally restricted by a software depth buffer and/or vertex selection.
+- `transfer_color_from_visible_rasters_to_vertex`: blends all visible rasters with valid `CameraShot`s into vertex colors using optional angle, distance, image-border, depth-discontinuity, and alpha weights.
+- `transfer_color_from_visible_rasters_to_texture`: projects visible rasters into a generated texture image over existing wedge UVs, with optional pull-push gap filling to reduce mipmapping seams.
 
 These filters use `CameraShot::project(...)`/`depth(...)` and the mesh transform, not the live GPU scene pass. Their outputs are ordinary mesh data changes: vertex-color filters mark `VC`, while the texture bake marks wedge texture output and updates material/texture metadata through the normal filter/document path.
 
@@ -636,7 +638,7 @@ The backdrop is drawn across the whole target when there is a single tile, rathe
 
 ## Snapshot Capture
 
-`MainWindow::saveSnapshotPng()`: set fixed color-buffer size → request update → wait for `frameRendered` → `grabFramebuffer` → restore previous size. Saved PNG embeds camera JSON in `MeshLab.CameraTrackballState` metadata.
+`MainWindow::saveSnapshotPng()` opens `SnapshotDialog`, proposing `<mesh>_snapshot_NNN.png` in the remembered snapshot folder (the current mesh's file name, or its layer name if it was never saved, and the lowest free three-digit number), and takes the image from `SnapshotDialog::capture()`. The capture itself is `RenderWidget::renderOffscreenToImage()`: set fixed color-buffer size → request update → wait for `frameRendered` → `grabFramebuffer` → restore previous size. Saved PNG embeds camera JSON in `MeshLab.CameraTrackballState` metadata.
 
 *Fit the image to the scene* in the snapshot dialog is Frame Scene from Here for the image alone, with the aspect chosen too (`RenderWidget::fitSceneFromEye(..., fitAspect)`): the camera turns about the eye and zooms so that the visible layers touch all four sides, the aspect is locked to theirs, and the size already entered (or a preset) becomes the box the image fits in, its height rounded down so that rounding never cuts into the scene. The fit is worked out the first time the box is ticked, since it reads every visible vertex; a fit that cannot be made unticks and disables it with the reason. `SnapshotDialog::capture()` lends the fitted camera to the view through `applySynchronizedTrackballState`, which does not broadcast it to the views following this one, and returns the `CameraShot` and camera JSON of the capture with the image, so the PNG metadata and a snapshot raster describe the camera that took it rather than the view's.
 
@@ -692,7 +694,7 @@ with a render-state JSON, and asserts on the returned raw RGBA8888.
 
 `tests/render_probes/` holds these -- `clip_plane` for the clipping plane and solid cut,
 `clip_space` for the backend correction of clip space, `radiance_scaling` for the radiance-scaling option, `reference_grid` for the reference grid, `orthographic` for the orthographic camera through snapshots and projection filters, `boundary_decorators` for what the boundary decorator marks and in which colors,
-`quality_histogram_layout` for captures staying full-frame while the histogram is open, `current_layer_outline` for the current-layer outline landing round the current layer (not mirrored top to bottom), `point_quads` for points drawn as quads matching points drawn as points. Each is a
+`quality_histogram_layout` for captures staying full-frame while the histogram is open, `current_layer_outline` for the current-layer outline landing round the current layer (not mirrored top to bottom), `point_quads` for points drawn as quads matching points drawn as points, `back_lighting` for the Same, Dimmed and Fancy back-lighting modes, `default_render_modes` for meshes a render state leaves out starting from their load-time mode, `normal_map_orientation` for tangent-space normal maps on every graphics API, `scalar_color_map` for the scalar range uniform of fill, points and edges, `uv_view` for the UV view, `raster_opacity` for per-raster opacity in the raster view. Each is a
 directory with a `generate_api.py`, because that is the filename the hook runs:
 
 ```

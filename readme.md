@@ -6,8 +6,9 @@ MeshLab is a single-document, multi-view Qt 6 application built on QRhi (Metal, 
 Direct3D 12), vcglib, and a plugin architecture for I/O and filters, with optional
 embedded Python bindings through nanobind.
 
-**Status:** in active development, before the first tagged release. The user interface and
-the Python API are still moving. Signed macOS and portable Windows builds are produced by
+**Status:** in active development; releases are tagged `YYYY.MM` (see
+[Branches and Releases](docs/design/release_process.md)). The user interface and the Python
+API are still moving. Signed macOS and portable Windows builds are produced by
 CI — see [GitHub Actions: macOS DMG](#github-actions-macos-dmg) below.
 
 ## Documentation Index
@@ -28,7 +29,7 @@ CI — see [GitHub Actions: macOS DMG](#github-actions-macos-dmg) below.
   - Proposals: [LLM Integration](docs/design/proposals/llm_integration.md) ·
     [Usage Statistics](docs/design/proposals/usage_statistics.md) ·
     [Gaussian Splatting](docs/design/proposals/gaussian_splatting.md) ·
-    [Edge Support](docs/design/proposals/edge_support.md)
+    [Edge Support](docs/design/history/edge_support.md)
   - History: [Filter Classification](docs/design/history/filter_classification.md) ·
     [Filter Names](docs/design/history/filter_names.md) ·
     [Pass 2 Identifier Map](docs/design/history/pass2_identifier_map.md) ·
@@ -187,7 +188,7 @@ cmake --preset local-no-vcpkg -DCMAKE_BUILD_TYPE=Release
 cmake --build --preset local-no-vcpkg
 ```
 
-The local minimal preset disables dependency-heavy plugins (`io_gltf`, `io_e57`, `io_obj_rapidobj`). Because the embedded Python console is enabled by default, this path still needs local Python development files and nanobind. If you want a lean viewer-only build without those, configure with `-DMESHLAB2_PYTHON_CONSOLE=OFF`.
+The local minimal preset disables dependency-heavy plugins (`io_gltf`, `io_e57`, `io_las`, `io_obj_rapidobj`). Because the embedded Python console is enabled by default, this path still needs local Python development files and nanobind. If you want a lean viewer-only build without those, configure with `-DMESHLAB2_PYTHON_CONSOLE=OFF`.
 LaTeX rendering in filter help can likewise be disabled with
 `-DMESHLAB2_MATH_HELP=OFF`.
 

@@ -7,9 +7,9 @@ which other proposals that need downloaded files can share. **Stages 1 and 2 imp
 (2026-11-30)**: the asset folders, the registry, the five shipped maps, the environment
 background, and the PBR material lit by the map, as described in [Rendering](../rendering.md);
 the departures from this plan are listed in §7. Stage 3 (downloads) is not implemented.
-MeshLab has no network code (`find_package(Qt6 ...)` at
-`CMakeLists.txt:155` does not include `Network`), and has no folder of its own for
-per-user data.
+When this was written MeshLab had no network code; `Qt6::Network` has since been linked
+for the update check (`src/ui/updatecheck.cpp`), and stage 1 added the per-user asset
+folder (`AppDataLocation`).
 
 See also: [Rendering](../rendering.md) · [USD Support §6](usd_support.md) (the material
 model this shading reads) · [Preferences](../preferences.md)

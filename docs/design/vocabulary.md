@@ -30,8 +30,8 @@ A **filter category** classifies a *filter*, never a plugin. Two consequences, b
 intended:
 
 - **A plugin may contain filters in any number of categories.** This is structural,
-  not a convention: in `filters.json`, `pluginId` is a **file-level** key while
-  `categories` is a **per-filter** key. `filter_mls` spans five categories,
+  not a convention: a plugin is one `filters.json` (its id comes from the C++
+  `pluginId()`), while `categories` is a **per-filter** key. `filter_mls` spans five categories,
   `filter_igl` spans several, and `filter_basic` still spans multiple categories.
   Plugins are dependency/build units; categories are the user-facing
   classification. See [Filter Organization](filter_organization.md), decisions 1–3.
@@ -74,7 +74,7 @@ A geometry-processing ontology: **11 roots, two levels**. Roots are **nouns**
 a category must be either a root or a declared `Root/Subcategory` pair.
 
 Two levels was chosen for growth. Eleven roots over the 272-filter migration corpus
-of 2026-07-29 was ~25 each; at about 400 filters it remains small enough that a
+of 2026-07-29 was ~25 each; at about 460 filters it remains small enough that a
 flat list becomes unbrowsable as the archive grows toward several hundred more
 implementations, whereas the second level absorbs that.
 
@@ -97,7 +97,7 @@ the MCP server shows a model choosing a category.
 | `Measurement` | `Geometric` · `Topological` · `Statistics` · `UV Mapping` | Reports values; does **not** modify the document |
 | `Document` | `Layer` · `Camera` · `Render` | Document structure and view state |
 
-`Repair` is a root, not a `Meshing` subcategory: it holds 26 filters, and "clean up this broken scan" is a top-level task users come looking
+`Repair` is a root, not a `Meshing` subcategory: it holds 27 filters, and "clean up this broken scan" is a top-level task users come looking
 for, not a variety of meshing. Its subcategories, from the existing filters:
 
 | Subcategory | Covers |
@@ -180,8 +180,8 @@ Discriminators for the borderline cases:
 - **`Parametrization` vs `Texture`** — UVs versus pixels. A filter doing both carries
   both, primary first.
 
-  **Defragmentation is `Parametrization`, not `Texture`.** *Texture Map
-  Defragmentation* is described as "reduce texture atlas fragmentation by **merging
+  **Defragmentation is `Parametrization`, not `Texture`.** *Defragment
+  Texture Atlas* (then *Texture Map Defragmentation*) is described as "reduce texture atlas fragmentation by **merging
   compatible charts** and resampling the texture map", and *Merge Texture Islands*
   merges "islands … with neighbors sharing a common seam". Charts, islands and seams are
   parametrization concepts: the operation is chart surgery, and resampling the image is
@@ -321,7 +321,7 @@ before the renaming rounds began:
   (`Remove Selected Faces`).
 - **`Transfer`, not `Project`.** `Project` described only the raster sub-case;
   `Transfer` covers all domain-to-domain movement, and the raster appears in the
-  object (`Transfer Raster Color to Vertex Color`). `Project` was later admitted for
+  object (`Transfer Color from Current Raster to Vertex`). `Project` was later admitted for
   the unrelated geometric sense — moving vertices onto a surface — and that is the
   only sense it may carry.
 
@@ -607,7 +607,8 @@ same shape as *Smooth Vertices by HC Laplacian* and the libigl geodesic pair.
 **Exception — a well-known named result may be a noun phrase.** Where a filter's output
 *is* a conventionally named object, naming the result reads better than naming the
 action: the boolean filters are **`Mesh Union`**, `Mesh Intersection`,
-`Mesh Difference`, `Mesh Symmetric Difference` rather than *Unite Meshes* etc. Use this
+`Mesh Difference`, `Mesh Symmetric Difference` rather than *Unite Meshes* etc., and
+*Mesh CSG Expression* names the result of a CSG expression the same way. Use this
 sparingly — it applies when the noun is the established term of art, not merely when a
 noun is available. Recorded so the names are not "corrected" back to verb-first later.
 

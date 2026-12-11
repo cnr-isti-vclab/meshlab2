@@ -3,8 +3,8 @@
 This document proposes separating **parametrization** -- giving a layer new texture coordinates --
 from **resampling** -- bringing its images from the old coordinates to the new ones -- with one
 resampler, shared by every filter that changes texture coordinates, that carries every map of
-every material: base color, normal, occlusion, roughness, metallic, emissive. **Nothing described
-here is implemented**: stages 1 to 3 (§8, §9).
+every material: base color, normal, occlusion, roughness, metallic, emissive. **Stages 1 to 3
+are implemented** (2026-11-28 to 29; §8, §9).
 
 See also: [USD Support §6](usd_support.md#6-stage-3-the-material-model-data-only) (the material
 model this keeps whole), [Data Model](../data_model.md), [Vocabulary](../vocabulary.md)

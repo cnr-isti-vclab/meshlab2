@@ -33,7 +33,7 @@ python3 tests/datasets/fetch.py --verify   # re-check what is here, download not
 build tree.
 
 Each entry carries `urls` (several, as mirrors), a `sha256`, `bytes`, a
-`license` and a `ciEligible` flag. Three rules make it worth having:
+`license` and a `ciEligible` flag. Four rules make it worth having:
 
 - **The checksum is verified on every run of the script, not only after a
   download.** A file that changes under a stable URL has to fail loudly rather

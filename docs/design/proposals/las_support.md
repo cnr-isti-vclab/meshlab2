@@ -247,6 +247,7 @@ One new vcpkg dependency, LASzip, with no further dependencies.
   model does not have yet.
 - **GPS time** is written back relative to the earliest point, since the offset has nowhere to
   live on the layer either; the load's log has it.
-- **Scan direction, edge of flight line, scanner channel** are not read.
+- **Edge of flight line, scanner channel** are not read. (Scan direction is, since
+  2026-12-04: *Keep scan direction*.)
 - **Intensity vs. scalar**: any scalar is written as intensity, clamped; a scalar that did not
   come from intensity would rather be an extra field.

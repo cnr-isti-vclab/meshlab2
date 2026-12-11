@@ -2,8 +2,8 @@
 
 This document proposes reading and writing Pixar's Universal Scene Description (`.usda`,
 `.usdc`, `.usdz`) in MeshLab, with its materials, and exporting a set of layers to one USD
-file. Stage 1, the flattened import and the one-layer export, is implemented (`plugins/io_usd`);
-stages 2 and 3 are not. Decided 2026-11-23 (Paolo): the library is LightUSD, and import starts
+file. Stage 1, the flattened import and the one-layer export, is implemented (`plugins/io_usd`),
+and so are stages 2 and 3 (2026-11-28); what is not done is listed at the end of §5 and in §9. Decided 2026-11-23 (Paolo): the library is LightUSD, and import starts
 flattened, as glTF's does.
 
 See also: [Data Model](../data_model.md) (layers, materials, units),

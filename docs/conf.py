@@ -2,7 +2,11 @@
 project = 'MeshLab'
 copyright = '2026, MeshLab Developers'
 author = 'MeshLab Developers'
-release = '0.1'
+import pathlib, re
+# The product version is defined once, in the top-level CMakeLists.txt.
+_version = re.search(r'set\(MESHLAB2_VERSION "([^"]+)"',
+                     (pathlib.Path(__file__).resolve().parent.parent / 'CMakeLists.txt').read_text())
+release = _version.group(1) if _version else ''
 
 extensions = ['myst_parser', 'sphinx.ext.mathjax']
 myst_enable_extensions = ['dollarmath']

@@ -58,7 +58,7 @@ name; (3) in the tags, categories, Python name or plugin; (4) in the description
 inside a word. Within a level, exact words beat prefixes, which beat word forms; then
 matches earlier in the name, and in the typed order; then names with fewer extra words; then
 registry order, so the list is stable. `searchRanksTheReferenceQueries` in
-`test_filter_descriptors.cpp` pins the first result of 24 reference queries (`set tex`,
+`test_filter_descriptors.cpp` pins the first result of 25 reference queries (`set tex`,
 `del tex`, `vert pos expr`, `fill holes`, `load photo`, ...), and checks queries whose best
 answers differ only in backend (`quadric`, `icp`, `ball pivot`) as a group, in any order.
 

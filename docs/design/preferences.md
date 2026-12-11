@@ -20,7 +20,7 @@ Adding a preference means adding a JSON entry and reading it back. There is no U
 to write.
 
 Current implementation status: `resources/preferences.json` declares preferences across
-`view`, `input`, `render`, `scalar`, `log`, `document`, and `advanced`.
+`view`, `input`, `render`, `scalar`, `log`, `document`, `update`, and `advanced`.
 
 The two memory-related document preferences are intentionally conservative:
 `document.undoMemoryLimitMiB` defaults to `0` (disabled), and
@@ -118,5 +118,6 @@ If a value must be right rather than chosen, it is not a preference.
 dialog — gets a working form, and the document-coupled parameter types (mesh, texture,
 camera/render state) are skipped rather than built half-working.
 
-The obvious next step is migrating `RenderOverlayPanel`'s hand-rolled controls onto the
-same builder; that is where the remaining duplication lives.
+`RenderOverlayPanel` does not use the builder, by decision (2026-08-15): most of its
+controls are already bound generically, and the rest are layouts a parameter schema does
+not describe.

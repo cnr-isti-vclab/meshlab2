@@ -65,8 +65,10 @@ plugins/filter_foo/
 ```
 
 The default `MeshFilterPlugin::filters()` loads this from the Qt resource
-`:/filters/<pluginId>/filters.json`, so the `CMakeLists.txt` PREFIX must match
-`pluginId`.
+`:/filters/<pluginId>/filters.json`, where `<pluginId>` is what the C++ `pluginId()`
+returns, so the `CMakeLists.txt` PREFIX must match it. The manifest's own `"pluginId"`
+key is not read by the loader: it records the same id for a reader of the file, and
+should agree with the C++ one.
 
 Parameter types are matched **exactly, in lower case**. An unrecognised string
 falls through to `string` silently, so `absPerc` is a bug rather than a synonym:
@@ -108,8 +110,8 @@ document's unit (`Document::unit()`, "mm", "m", ...) once the user has set one, 
 "abs" while it is unknown, so declare as `absperc` only what really is a length in the
 layer's coordinates -- not a count, an angle or a ratio.
 
-Every parameter also carries `label`, `help` and `group` — all 1433 declared
-parameters do. Each distinct `group` becomes one section of the form, in order
+Every parameter also carries `label`, `help` and `group`; a parameter without a
+`group` falls into `main`. Each distinct `group` becomes one section of the form, in order
 of first appearance, and headings only appear once there is more than one group.
 The name is cosmetic except for one rule: **a group whose name begins with
 `advanced` is hidden behind the advanced toggle**, which is why `advanced.tree`
@@ -485,7 +487,7 @@ up front, or with a `success = false` result that says why.
   | color | `VC` | `FC` | `EC` |
   | scalar (quality) | `VQ` | `FQ` | `EQ` |
   | texcoords | `VT` | `WT` (per wedge) | — |
-  | named attributes | `VA` | `FA` | — |
+  | named attributes | `VA` | `FA` | `EA` |
   | selection | `VS` | `FS` | `ES` |
 
   The edge codes refer to the real `VCGEdge` elements of a polyline layer, not to
