@@ -999,13 +999,13 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     m_fillMaterialCombo->addItem(tr("PBR"), static_cast<int>(FillMaterial::Pbr));
     fillForm->addRow(tr("Material"), m_fillMaterialCombo);
     m_fillBackLightingCombo = new QComboBox(fillPage);
-    m_fillBackLightingCombo->addItem(tr("Single"), static_cast<int>(FillBackLighting::Single));
-    m_fillBackLightingCombo->addItem(tr("Double"), static_cast<int>(FillBackLighting::Double));
+    m_fillBackLightingCombo->addItem(tr("Dimmed"), static_cast<int>(FillBackLighting::Dimmed));
+    m_fillBackLightingCombo->addItem(tr("Same"), static_cast<int>(FillBackLighting::Same));
     m_fillBackLightingCombo->addItem(tr("Fancy"), static_cast<int>(FillBackLighting::Fancy));
     m_fillBackLightingCombo->setToolTip(
-        tr("How the back of a surface is lit. Single: only by the light, so what faces away from "
-           "it is dark. Double: by the light and one opposite to it. Fancy: the same in two tones, "
-           "bluish and pinkish, so the side a surface shows can be read from its colour."));
+        tr("How the back of a surface is lit. Dimmed: at half the intensity of the front. Same: "
+           "as the front. Fancy: as the front, in two tones, bluish and pinkish, so the side a "
+           "surface shows can be read from its colour."));
     m_fillColorButton = makeColorButton(fillPage);
     m_fillColorSourceCombo = new QComboBox(fillPage);
     m_fillColorSourceCombo->addItem(tr("Constant"), static_cast<int>(FillColorSource::Constant));

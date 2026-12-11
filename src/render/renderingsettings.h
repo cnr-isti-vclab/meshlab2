@@ -29,12 +29,14 @@ enum class FillShading {
     Flat
 };
 
-// How the back of a surface is lit. Single: only by the light, so what faces away from it is
-// dark. Double: by the light and one opposite to it. Fancy: the same, in two tones (bluish and
-// pinkish), so the side a surface shows can be read from its colour.
+// How the back of a surface is lit. Dimmed: by a light opposite to the light, at half its
+// intensity, so what faces away from it is darker but not black. Same: by the light and one
+// opposite to it, alike. Fancy: as Same, in two tones (bluish and pinkish), so the side a surface
+// shows can be read from its colour. The values are stored in render states (JSON
+// fill_back_lighting): keep their order.
 enum class FillBackLighting {
-    Single = 0,
-    Double,
+    Dimmed = 0,
+    Same,
     Fancy
 };
 
@@ -275,7 +277,7 @@ struct PerMeshRenderSettings {
     bool wireRespectFaux = true;
     bool fillLighting = true;
     bool fillBackfaceCulling = false;
-    FillBackLighting fillBackLighting = FillBackLighting::Single;
+    FillBackLighting fillBackLighting = FillBackLighting::Dimmed;
     // Whether the fill samples its textures with the nearest texel instead of filtering, to see
     // the texels themselves. Per mesh, and shared by both materials, as lighting and culling are.
     bool fillTextureNearestSampling = false;

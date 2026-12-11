@@ -34,6 +34,7 @@ QImage litBall(int radius, const QVector3D &light, FillBackLighting backLighting
 {
     const QVector3D frontTint(0.8f, 0.8f, 1.0f);   // kFancyFrontTint
     const QVector3D backTint(1.0f, 0.8f, 0.8f);    // kFancyBackTint
+    constexpr float kDimmedBackIntensity = 0.5f;   // the shader's, too
     const QVector3D halfway = (light + QVector3D(0.0f, 0.0f, 1.0f)).normalized();
     constexpr float kAmbient = 0.18f;
     constexpr float kAlbedo = 0.9f;
@@ -52,8 +53,9 @@ QImage litBall(int radius, const QVector3D &light, FillBackLighting backLighting
             const float nz = std::sqrt(1.0f - q);
             const QVector3D n(nx, ny, nz);
             const float ndl = QVector3D::dotProduct(n, light);
-            const float diffuse = backLighting == FillBackLighting::Single ? std::max(ndl, 0.0f)
-                                                                           : std::abs(ndl);
+            // As sidedDiffuse in shaders/two_sided_lighting.glsl.
+            const float diffuse = ndl >= 0.0f || backLighting != FillBackLighting::Dimmed
+                                ? std::abs(ndl) : -kDimmedBackIntensity * ndl;
             const QVector3D tint = backLighting != FillBackLighting::Fancy ? QVector3D(1, 1, 1)
                                  : ndl >= 0.0f ? frontTint : backTint;
             // A plain material at full roughness: specular power 8, strength 0.02.

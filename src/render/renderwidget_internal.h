@@ -192,7 +192,7 @@ struct MainStyleUbufKey {
     bool pointLighting = false;
     bool wireLighting = false;
     bool fillLighting = false;
-    FillBackLighting fillBackLighting = FillBackLighting::Single;
+    FillBackLighting fillBackLighting = FillBackLighting::Dimmed;
     FillMaterial fillMaterial = FillMaterial::Plain;
     PbrFillParams fillPbr;
     PlainFillParams fillPlain;

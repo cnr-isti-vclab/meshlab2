@@ -233,15 +233,17 @@ it by driver (OpenGL on a Mac draws 5.5 px as 6); at whole sizes the two match t
 
 ## Back lighting
 
-`PerMeshRenderSettings::fillBackLighting` (`Single`, `Double`, `Fancy`; JSON `fill_back_lighting`; *Back lighting*
-in the Fill settings, for both materials) is how the old MeshLab's Single / Double / Fancy back-face modes come over.
+`PerMeshRenderSettings::fillBackLighting` (`Dimmed`, `Same`, `Fancy`; JSON `fill_back_lighting`, 0 to 2; *Back lighting*
+in the Fill settings of the plain material) is how the old MeshLab's Double / Fancy back-face modes come over, with Dimmed
+in place of its Single, which left the back of a surface black but for the ambient.
 They were two fixed-function lights, the light and one opposite to it; here the fill shaders do the same with the
 diffuse term, through `shaders/two_sided_lighting.glsl` (`sidedDiffuse`, shared by `fill_smooth.frag` and
 `fill_flat.frag`):
 
-- **Single** -- `max(N.L, 0)`: a surface turned away from the light gets the ambient and nothing else.
-- **Double** -- `abs(N.L)`: the opposite light is the same as the first, so a surface is lit from whichever side it faces.
-- **Fancy** -- as Double, with the diffuse part tinted bluish (`0.8, 0.8, 1.0`) where the light reaches the surface and
+- **Dimmed** -- `N.L` where it is positive, `-0.5 N.L` where not (`kDimmedBackIntensity`): the opposite light at half
+  the intensity, so the back of a surface is lit, more dimly than its front.
+- **Same** -- `abs(N.L)`: the opposite light is the same as the first, so a surface is lit from whichever side it faces.
+- **Fancy** -- as Same, with the diffuse part tinted bluish (`0.8, 0.8, 1.0`) where the light reaches the surface and
   pinkish (`1.0, 0.8, 0.8`) where only the opposite one does; the old defaults for its two diffuse colours. Together with
   the lighting of the back it makes the side of a surface readable from its colour.
 

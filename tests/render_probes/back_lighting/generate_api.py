@@ -1,6 +1,6 @@
-# Back lighting of the fill: Single lights a surface only from the light, Double also from the opposite
-# one, Fancy does so in two tones (bluish for the light, pinkish for the opposite one) so the side a
-# surface shows can be read from its colour. Decided in the fill shaders, on the GPU: a probe, not a ctest.
+# Back lighting of the fill: Same lights a surface from the light and alike from the opposite one, Dimmed
+# from the opposite one at half the intensity, Fancy as Same in two tones (bluish for the light, pinkish
+# for the opposite one) so the side a surface shows can be read from its colour. Decided in the fill shaders, on the GPU: a probe, not a ctest.
 #
 # Run it with a real GPU and a real window server (QT_QPA_PLATFORM=offscreen gives no QRhi):
 #
@@ -12,7 +12,7 @@ import _meshlab as ml
 BARE = {"show_trackball_gizmo": False, "show_axis_gizmo": False, "show_view_cameras": False,
         "scene_background_top_color": [0, 0, 0, 255], "scene_background_bottom_color": [0, 0, 0, 255]}
 W = H = 200
-SINGLE, DOUBLE, FANCY = 0, 1, 2
+DIMMED, SAME, FANCY = 0, 1, 2
 
 
 def render(ms, back, distance, shading=0):
@@ -44,38 +44,40 @@ ms.apply_filter("create_sphere")
 ms.apply_filter("normalize_reference_frame")
 
 # From inside the sphere every surface turns its back to the viewer and to a headlight.
-single, _ = mean_rgb(render(ms, SINGLE, 0.1))
-double, _ = mean_rgb(render(ms, DOUBLE, 0.1))
+# Ambient 0.18 plus a diffuse half as strong puts Dimmed at about 0.6 of Same there; ambient alone, the
+# old dark back, would be about 0.2.
+dimmed, _ = mean_rgb(render(ms, DIMMED, 0.1))
+same, _ = mean_rgb(render(ms, SAME, 0.1))
 fancy, _ = mean_rgb(render(ms, FANCY, 0.1))
-print("\n  inside: single %s  double %s  fancy %s\n" % (single, double, fancy))
-check("single: the back of a surface is dark (ambient only)", sum(single) < 0.5 * sum(double))
-check("double: lit from the other side", sum(double) > 1.5 * sum(single))
-check("fancy: pinkish where only the opposite light reaches (red over blue, unlike double)",
-      fancy[0] / fancy[2] > 1.15 * (double[0] / double[2]))
+print("\n  inside: dimmed %s  same %s  fancy %s\n" % (dimmed, same, fancy))
+check("dimmed: the back of a surface is lit, at half the diffuse of same",
+      0.45 * sum(same) < sum(dimmed) < 0.8 * sum(same))
+check("fancy: pinkish where only the opposite light reaches (red over blue, unlike same)",
+      fancy[0] / fancy[2] > 1.15 * (same[0] / same[2]))
 
 # From outside the surface faces the light, and fancy tints it the other way.
-out_double, _ = mean_rgb(render(ms, DOUBLE, 1.8))
+out_same, _ = mean_rgb(render(ms, SAME, 1.8))
 out_fancy, _ = mean_rgb(render(ms, FANCY, 1.8))
-print("  outside: double %s  fancy %s\n" % (out_double, out_fancy))
+print("  outside: same %s  fancy %s\n" % (out_same, out_fancy))
 check("fancy: bluish where the light reaches (blue over red)",
-      out_fancy[2] / out_fancy[0] > 1.15 * (out_double[2] / out_double[0]))
-single_out, _ = mean_rgb(render(ms, SINGLE, 1.8))
-check("single and double agree on a surface facing the light",
-      all(abs(a - b) < 6 for a, b in zip(single_out, out_double)))
+      out_fancy[2] / out_fancy[0] > 1.15 * (out_same[2] / out_same[0]))
+dimmed_out, _ = mean_rgb(render(ms, DIMMED, 1.8))
+check("dimmed and same agree on a surface facing the light",
+      all(abs(a - b) < 6 for a, b in zip(dimmed_out, out_same)))
 
 # The same with flat shading, whose normal comes from the triangle rather than the vertices: the back of a
 # surface must still be told from its front.
 FLAT = 1
-f_single, _ = mean_rgb(render(ms, SINGLE, 0.1, FLAT))
-f_double, _ = mean_rgb(render(ms, DOUBLE, 0.1, FLAT))
+f_dimmed, _ = mean_rgb(render(ms, DIMMED, 0.1, FLAT))
+f_same, _ = mean_rgb(render(ms, SAME, 0.1, FLAT))
 f_fancy, _ = mean_rgb(render(ms, FANCY, 0.1, FLAT))
-print("  flat, inside: single %s  double %s  fancy %s\n" % (f_single, f_double, f_fancy))
-check("flat: single leaves the back of a surface dark", sum(f_single) < 0.5 * sum(f_double))
-check("flat: fancy tints it pink", f_fancy[0] / f_fancy[2] > 1.15 * (f_double[0] / f_double[2]))
-f_out_single, _ = mean_rgb(render(ms, SINGLE, 1.8, FLAT))
+print("  flat, inside: dimmed %s  same %s  fancy %s\n" % (f_dimmed, f_same, f_fancy))
+check("flat: dimmed lights the back of a surface at half", 0.45 * sum(f_same) < sum(f_dimmed) < 0.8 * sum(f_same))
+check("flat: fancy tints it pink", f_fancy[0] / f_fancy[2] > 1.15 * (f_same[0] / f_same[2]))
+f_out_dimmed, _ = mean_rgb(render(ms, DIMMED, 1.8, FLAT))
 f_out_fancy, _ = mean_rgb(render(ms, FANCY, 1.8, FLAT))
-check("flat: the front is lit under single and blue under fancy",
-      sum(f_out_single) > 400 and f_out_fancy[2] > 1.15 * f_out_fancy[0])
+check("flat: the front is lit under dimmed and blue under fancy",
+      sum(f_out_dimmed) > 400 and f_out_fancy[2] > 1.15 * f_out_fancy[0])
 
 print("\nRESULT:", "all checks passed" if ok else "FAILURES ABOVE")
 

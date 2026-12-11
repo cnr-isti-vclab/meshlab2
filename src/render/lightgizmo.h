@@ -52,7 +52,7 @@ private:
     QString directionText(const QVector3D &d, const QString &prefix) const;
 
     QVector3D m_direction{0.0f, 0.0f, 1.0f};
-    FillBackLighting m_backLighting = FillBackLighting::Single;
+    FillBackLighting m_backLighting = FillBackLighting::Dimmed;
     int m_ballRadius = 40;   // half of view.lightGizmoSize, read on every show
     // Non-null while the gizmo shows the environment rather than the light; m_direction is
     // then the environment's dominant light, null for a uniform one.
