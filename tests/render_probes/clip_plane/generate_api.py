@@ -191,9 +191,19 @@ solid_cut = shot(ms, **dict(facing, clip_plane_solid_cut=True,
                             clip_plane_solid_cut_color=[200, 200, 205, 255]))
 centre_open = brightness(pixel(open_cut, W // 2, H // 2))
 centre_solid = brightness(pixel(solid_cut, W // 2, H // 2))
-print("\n  cut centre: %.0f without the solid cut, %.0f with it" % (centre_open, centre_solid))
-check("the solid cut lights the cross-section", centre_solid > centre_open + 60)
-check("a cap facing the headlight is near its full colour", centre_solid > 180)
+# Whether the cap is there is told by its colour: an opaque green, which the sphere never
+# takes. A brightness gain over the open cut depends on how the back faces seen through it are
+# lit -- black ones once, dimmed ones by default now, which left a margin of 66 against 60.
+green_cut = shot(ms, **dict(facing, clip_plane_solid_cut=True,
+                            clip_plane_solid_cut_color=[0, 200, 0, 255]))
+def greenness(rgb):
+    return rgb[1] - max(rgb[0], rgb[2])
+print("\n  cut centre: %s without the solid cut, %s with a green one"
+      % (pixel(open_cut, W // 2, H // 2), pixel(green_cut, W // 2, H // 2)))
+check("the solid cut covers the cross-section",
+      greenness(pixel(open_cut, W // 2, H // 2)) < 20
+      and greenness(pixel(green_cut, W // 2, H // 2)) > 100)
+check("a cap facing the headlight is near its full colour", pixel(green_cut, W // 2, H // 2)[1] > 180)
 check("the solid cut leaves the silhouette alone",
       abs(coverage(solid_cut) - coverage(open_cut)) < 0.01)
 check("the corner, outside the section, is untouched",
@@ -201,7 +211,8 @@ check("the corner, outside the section, is untouched",
 # The default cap colour is half transparent: the inside shows through, dimmed.
 default_cut = shot(ms, **dict(facing, clip_plane_solid_cut=True))
 centre_default = brightness(pixel(default_cut, W // 2, H // 2))
-print("  cut centre with the default, half-transparent cap: %.0f" % centre_default)
+print("  cut centre brightness: %.0f open, %.0f default (half-transparent) cap, %.0f opaque grey cap"
+      % (centre_open, centre_default, centre_solid))
 check("the default cap lets the inside show through",
       centre_open + 20 < centre_default < centre_solid - 20)
 
@@ -237,11 +248,9 @@ check("no cut, no cap",
 # A torus cut through the plane of its central circle leaves two concentric outlines; the
 # cap must be a ring, so the hole in the middle stays background. Parity alone would get
 # this right too -- what it would get wrong is an overlap, which the winding count sums.
-# The cap is opaque and green, a colour the torus never takes, so the test is whether the
-# tube shows the cap, not how much brighter it gets: the default cap is half transparent,
-# and what shows through it is the inside of the tube, lit by the fill's back lighting.
-# Measured by brightness, the margin moved with that setting -- black back faces gave the
-# cap about 100 levels, Dimmed (half intensity) only 47.
+# The cap is the opaque green of the sphere's, tested by colour for the same reason: measured
+# by brightness through the default, half-transparent cap, the margin moved with the back
+# lighting -- black back faces gave the cap about 100 levels, Dimmed (half intensity) 47.
 torus = ml.MeshSet()
 torus.apply_filter("create_torus", {})
 looking_down = {"center": [0, 0, 0], "rotation_xyzw": [0, 0, 0, 1], "distance": 14.0,
@@ -254,8 +263,6 @@ ring_cut = dict(clip_plane_enabled=True, clip_plane_axis=AXIS["z"], clip_plane_f
 ring_open = torus_shot(**ring_cut)
 ring_solid = torus_shot(**dict(ring_cut, clip_plane_solid_cut=True,
                               clip_plane_solid_cut_color=[0, 200, 0, 255]))
-def greenness(rgb):
-    return rgb[1] - max(rgb[0], rgb[2])
 # The tube's centre line is at radius 3 of a scene 8 wide; at this framing that is about
 # a fifth of the image out from the middle.
 tube_x = W // 2 + int(0.19 * W)
