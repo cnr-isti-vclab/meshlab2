@@ -23,6 +23,7 @@
 #include <QStyle>
 #include <QLineEdit>
 #include <QShortcut>
+#include <QSlider>
 #include <QImageReader>
 #include <QImageWriter>
 #include <QHeaderView>
@@ -114,6 +115,15 @@ QString storedMark(Document::StoredState state)
     case Document::StoredState::NotStored: break;
     }
     return QObject::tr("Not saved");
+}
+
+// The width of the right-hand area a layer row keeps for its storedMark: the widest of them,
+// so that the label does not move when it changes.
+int storedMarkWidth(const QFontMetrics &fm)
+{
+    return std::max({fm.horizontalAdvance(storedMark(Document::StoredState::Stored)),
+                     fm.horizontalAdvance(storedMark(Document::StoredState::Changed)),
+                     fm.horizontalAdvance(storedMark(Document::StoredState::NotStored))});
 }
 
 QString storedTip(Document::StoredState state, const QString &path)
@@ -231,9 +241,7 @@ public:
             QFont statusFont = opt.font;
             statusFont.setBold(false);
             const QFontMetrics fm(statusFont);
-            const int width = std::max({fm.horizontalAdvance(QObject::tr("Saved")),
-                                        fm.horizontalAdvance(QObject::tr("Modified")),
-                                        fm.horizontalAdvance(QObject::tr("Not saved"))});
+            const int width = storedMarkWidth(fm);
             const QRect statusRect(opt.rect.right() - width - 8, opt.rect.top(),
                                    width, opt.rect.height());
             painter->save();
@@ -1719,6 +1727,63 @@ void LayerWidget::fitColumnsToContents()
     m_adjustingColumns = false;
 }
 
+void LayerWidget::setOpacityAccess(std::function<float(CurrentLayerKind, int)> read,
+                                   std::function<void(CurrentLayerKind, int, float)> write)
+{
+    m_opacityRead = std::move(read);
+    m_opacityWrite = std::move(write);
+    scheduleRebuild();
+}
+
+void LayerWidget::addOpacitySlider(QTreeWidget *tree, QTreeWidgetItem *item, CurrentLayerKind kind,
+                                   int index, int rightMargin)
+{
+    if (!m_opacityRead || !m_opacityWrite)
+        return;
+    // The item widget covers the whole row, the name and the check mark included, so it paints
+    // nothing of its own and leaves every press but the slider's to the tree: a QWidget ignores
+    // the mouse events it does not handle, and they go on to its parent, the tree's viewport.
+    auto *row = new QWidget(tree);
+    auto *layout = new QHBoxLayout(row);
+    layout->setContentsMargins(0, 0, rightMargin, 0);
+    layout->addStretch(1);
+    auto *slider = new QSlider(Qt::Horizontal, row);
+    slider->setObjectName(QStringLiteral("layerOpacity"));
+    slider->setRange(0, 100);
+    slider->setPageStep(10);
+    slider->setFixedWidth(64);
+    // Clicking it must not take the keyboard from the tree, whose arrows walk the layers.
+    slider->setFocusPolicy(Qt::NoFocus);
+    slider->setValue(int(std::lround(m_opacityRead(kind, index) * 100.0f)));
+    slider->setToolTip(tr("Opacity of this layer in the active view. Ctrl+wheel in the view sets "
+                          "the current layer's."));
+    connect(slider, &QSlider::valueChanged, this, [this, kind, index](int value) {
+        if (m_opacityWrite)
+            m_opacityWrite(kind, index, float(value) / 100.0f);
+    });
+    layout->addWidget(slider);
+    tree->setItemWidget(item, 0, row);
+}
+
+void LayerWidget::refreshOpacities()
+{
+    if (!m_opacityRead)
+        return;
+    const auto refresh = [this](QTreeWidget *tree, CurrentLayerKind kind, int indexRole) {
+        for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+            QTreeWidgetItem *item = tree->topLevelItem(i);
+            QWidget *row = tree->itemWidget(item, 0);
+            auto *slider = row ? row->findChild<QSlider *>(QStringLiteral("layerOpacity")) : nullptr;
+            if (!slider)
+                continue;
+            QSignalBlocker blocker(slider);
+            slider->setValue(int(std::lround(m_opacityRead(kind, item->data(0, indexRole).toInt()) * 100.0f)));
+        }
+    };
+    refresh(m_meshTree, CurrentLayerKind::Mesh, kRoleMeshIndex);
+    refresh(m_rasterTree, CurrentLayerKind::Raster, kRoleRasterIndex);
+}
+
 void LayerWidget::rebuild()
 {
     if (m_viewMode == ViewMode::Table)
@@ -2033,6 +2098,8 @@ void LayerWidget::rebuildTree()
                            | Qt::ItemIsEnabled | Qt::ItemIsEditable);
             item->setCheckState(0, entry.visible ? Qt::Checked : Qt::Unchecked);
             item->setFirstColumnSpanned(true);
+            // Left of the stored-state label, which the delegate paints 8 px from the right.
+            addOpacitySlider(m_meshTree, item, CurrentLayerKind::Mesh, i, storedMarkWidth(fm) + 16);
 
             const QString vertCountText = locale.toString(static_cast<qlonglong>(entry.mesh.VN()));
             const QString edgeCountText = locale.toString(static_cast<qlonglong>(entry.mesh.EN()));
@@ -2206,6 +2273,10 @@ void LayerWidget::rebuildTree()
                            | Qt::ItemIsEnabled | Qt::ItemIsEditable);
             item->setCheckState(0, entry.visible ? Qt::Checked : Qt::Unchecked);
             item->setFirstColumnSpanned(true);
+            // Raster rows have no stored-state label, but keep its room so the sliders of the
+            // two trees line up.
+            addOpacitySlider(m_rasterTree, item, CurrentLayerKind::Raster, i,
+                             storedMarkWidth(m_rasterTree->fontMetrics()) + 16);
 
             const RasterPlane *currentPlane = entry.currentPlane();
             const QString sizeText = currentPlane ? rasterSizeText(currentPlane->size) : tr("unknown");
