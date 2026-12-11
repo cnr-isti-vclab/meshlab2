@@ -11,6 +11,7 @@
 #include "filedialogdirectory.h"
 #include "renderwidget.h"
 #include "snapshotdialog.h"
+#include "scalarimageviewdialog.h"
 #include "viewsplitterlayout.h"
 #include "interactivetool.h"
 #include "layerwidget.h"
@@ -2801,6 +2802,11 @@ void MainWindow::executeFilter(
 
 void MainWindow::applyFilterResultToViews(const MeshFilterRunResult &result)
 {
+    if (result.scalarImagePreview) {
+        auto *viewer = new ScalarImageViewDialog(result.scalarImagePreview, this);
+        viewer->show();
+    }
+
     if (!result.cameraState.isEmpty()) {
         ViewTrackball::State camera;
         QString error;

@@ -2,6 +2,7 @@
 
 #include "selectionscope.h"
 
+#include <QImage>
 #include <QMap>
 #include <QMetaType>
 #include <QVariant>
@@ -9,6 +10,7 @@
 #include <QStringList>
 #include <QVector>
 #include <vector>
+#include <memory>
 
 class Document;
 
@@ -440,6 +442,20 @@ struct MeshFilterVisibilitySet
     QVector<int> meshIndices;
 };
 
+// An ephemeral, image-space scalar result for visual inspection. It travels with the
+// filter result, not the document or Python output, and keeps full float precision.
+struct MeshFilterScalarImagePreview
+{
+    QImage reference;
+    QImage test;
+    QImage validMask;
+    std::vector<float> values;
+    QString referenceName;
+    QString testName;
+    QString valueName;
+    QVariantMap summary;
+};
+
 struct MeshFilterRunResult
 {
     bool success = false;
@@ -470,6 +486,7 @@ struct MeshFilterRunResult
     // untranslated, like layer names.
     QVector<MeshFilterVisibilitySet> visibilitySets;
     QVariantMap outputValues;
+    std::shared_ptr<const MeshFilterScalarImagePreview> scalarImagePreview;
     // A camera for the 3D view (a MeshLab.CameraState document, ViewTrackball::cameraStateJson):
     // the application moves the current view there, animated. Nothing else reads it, so a
     // filter that wants a script to have the camera puts it in outputValues as well.

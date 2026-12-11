@@ -265,6 +265,7 @@ add_library(MeshLab2Core STATIC
     src/plugins/filtercategories.h src/plugins/filtercategories.cpp
     src/core/preferences.h src/core/preferences.cpp
     src/core/processmemoryinfo.h src/core/processmemoryinfo.cpp
+    src/core/pfmwriter.h src/core/pfmwriter.cpp
     src/plugins/filterdescriptorloader.h src/plugins/filterdescriptorloader.cpp
     src/plugins/alignmentlayers.h src/plugins/alignmentlayers.cpp
     src/plugins/selectionscope.h src/plugins/selectionscope.cpp
@@ -376,6 +377,7 @@ qt_add_executable(MeshLab2
     src/ui/filterpluginsinfodialog.h src/ui/filterpluginsinfodialog.cpp
     src/ui/meshsaveoptionsdialog.h src/ui/meshsaveoptionsdialog.cpp
     src/ui/snapshotdialog.h src/ui/snapshotdialog.cpp
+    src/ui/scalarimageviewdialog.h src/ui/scalarimageviewdialog.cpp
     src/ui/updatecheck.h src/ui/updatecheck.cpp
     src/render/renderwidget.h src/render/renderwidget.cpp
     src/render/renderwidget_internal.h
@@ -742,6 +744,13 @@ add_custom_target(fetch_test_datasets
 )
 
 meshlab2_add_test(MeshLab2ColorMapTests SOURCES tests/test_colormap.cpp LIBS MeshLab2Core)
+
+if(TARGET MeshLab2PluginFilterImageComparison)
+    meshlab2_add_test(MeshLab2ImageComparisonTests SOURCES tests/test_imagecomparison.cpp LIBS MeshLab2Plugins)
+    meshlab2_add_test(MeshLab2ScalarImageViewTests
+        SOURCES tests/test_scalarimageview.cpp src/ui/scalarimageviewdialog.cpp src/ui/scalarimageviewdialog.h
+        LIBS MeshLab2Plugins Qt6::Widgets INCLUDES src/ui)
+endif()
 
 if(MESHLAB2_MATH_HELP)
     meshlab2_add_test(MeshLab2MathMarkdownTests

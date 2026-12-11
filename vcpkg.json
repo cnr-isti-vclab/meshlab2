@@ -50,6 +50,10 @@
       "features": [
         "cgal"
       ]
+    },
+    {
+      "name": "opencv4",
+      "default-features": false
     }
   ]
 }

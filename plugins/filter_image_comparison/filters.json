@@ -1,0 +1,229 @@
+{
+  "pluginId": "meshlab2.filter.image_comparison",
+  "filters": [
+    {
+      "categories": [
+        "Measurement/Statistics"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "Information",
+      "tags": [
+        "image",
+        "comparison",
+        "ssim",
+        "difference"
+      ],
+      "shortDescription": "Compare two images and report numerical differences.",
+      "longDescriptionMarkdown": "Compares encoded sRGB colors with no registration or resizing. Untagged images are treated as sRGB; tagged images are converted to sRGB. Nonzero alpha and the optional mask select pixels. Absolute difference is the mean of the three channel differences. SSIM uses luminance, normalized 11\u00d711 Gaussian windows (sigma 1.5) and a minimum 50% valid support, including at the image boundary. Saves the scalar map as PFM when a path is supplied; excluded pixels are NaN. Image correspondence is the user\u2019s responsibility.",
+      "id": "measure_raster_image_difference",
+      "name": "Measure Raster Image Difference",
+      "pythonName": "measure_raster_image_difference",
+      "parameters": [
+        {
+          "id": "referenceRaster",
+          "label": "Reference raster number",
+          "help": "One-based position in the raster layer list; uses its current image plane.",
+          "group": "main",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "testRaster",
+          "label": "Test raster number",
+          "help": "One-based position in the raster layer list; uses its current image plane.",
+          "group": "main",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 1000000
+        },
+        {
+          "id": "metric",
+          "label": "Metric",
+          "group": "main",
+          "type": "enum",
+          "default": "absolute_difference",
+          "enumOptions": [
+            {
+              "id": "absolute_difference",
+              "label": "Absolute color difference"
+            },
+            {
+              "id": "ssim",
+              "label": "Structural similarity (SSIM)"
+            }
+          ],
+          "help": "Choose the scalar map and its mean. Absolute difference compares RGB channels; SSIM compares luminance."
+        },
+        {
+          "id": "mask",
+          "label": "Mask image",
+          "help": "Optional image: black pixels are excluded. Both image alphas must also be nonzero.",
+          "group": "main",
+          "type": "fileopen",
+          "default": "",
+          "fileNameFilters": [
+            "Images (*.png *.jpg *.jpeg *.tif *.tiff *.bmp)"
+          ]
+        },
+        {
+          "id": "mapFile",
+          "label": "Float map file",
+          "help": "Optional PFM output. Excluded pixels are NaN; SSIM values are similarity, not error.",
+          "group": "main",
+          "type": "filesave",
+          "default": "",
+          "fileNameFilters": [
+            "Portable Float Map (*.pfm)"
+          ],
+          "fileDefaultSuffix": "pfm"
+        },
+        {
+          "id": "threshold",
+          "label": "Map threshold",
+          "help": "Count valid map values above this value. For SSIM the map contains similarity.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.1,
+          "min": -1.0,
+          "max": 1.0,
+          "decimals": 4
+        },
+        {
+          "id": "maskFile",
+          "label": "Output mask file",
+          "help": "Optional PNG identifying valid map pixels in white.",
+          "group": "advanced",
+          "type": "filesave",
+          "default": "",
+          "fileNameFilters": [
+            "PNG image (*.png)"
+          ],
+          "fileDefaultSuffix": "png"
+        }
+      ]
+    },
+    {
+      "categories": [
+        "Measurement/Statistics"
+      ],
+      "inputDomain": "None",
+      "outputDomain": "Information",
+      "tags": [
+        "image",
+        "comparison",
+        "ssim",
+        "difference"
+      ],
+      "shortDescription": "Compare two images and report numerical differences.",
+      "longDescriptionMarkdown": "Compares encoded sRGB colors with no registration or resizing. Untagged images are treated as sRGB; tagged images are converted to sRGB. Nonzero alpha and the optional mask select pixels. Absolute difference is the mean of the three channel differences. SSIM uses luminance, normalized 11\u00d711 Gaussian windows (sigma 1.5) and a minimum 50% valid support, including at the image boundary. Saves the scalar map as PFM when a path is supplied; excluded pixels are NaN. Image correspondence is the user\u2019s responsibility.",
+      "id": "measure_texture_difference",
+      "name": "Measure Texture Difference",
+      "pythonName": "measure_texture_difference",
+      "parameters": [
+        {
+          "id": "referenceMesh",
+          "label": "Reference mesh",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "help": "Mesh layer containing the reference texture."
+        },
+        {
+          "id": "referenceTexture",
+          "label": "Reference texture",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false,
+          "sourceMeshParameter": "referenceMesh",
+          "help": "Reference image from the selected mesh layer."
+        },
+        {
+          "id": "testMesh",
+          "label": "Test mesh",
+          "group": "main",
+          "type": "mesh",
+          "default": "@currentMeshIndex",
+          "help": "Mesh layer containing the texture to compare."
+        },
+        {
+          "id": "testTexture",
+          "label": "Test texture",
+          "group": "main",
+          "type": "textureref",
+          "default": 1,
+          "allowAutomatic": false,
+          "sourceMeshParameter": "testMesh",
+          "help": "Image to compare from the selected mesh layer."
+        },
+        {
+          "id": "metric",
+          "label": "Metric",
+          "group": "main",
+          "type": "enum",
+          "default": "absolute_difference",
+          "enumOptions": [
+            {
+              "id": "absolute_difference",
+              "label": "Absolute color difference"
+            },
+            {
+              "id": "ssim",
+              "label": "Structural similarity (SSIM)"
+            }
+          ],
+          "help": "Choose the scalar map and its mean. Absolute difference compares RGB channels; SSIM compares luminance."
+        },
+        {
+          "id": "mask",
+          "label": "Mask image",
+          "help": "Optional image: black pixels are excluded. Both image alphas must also be nonzero.",
+          "group": "main",
+          "type": "fileopen",
+          "default": "",
+          "fileNameFilters": [
+            "Images (*.png *.jpg *.jpeg *.tif *.tiff *.bmp)"
+          ]
+        },
+        {
+          "id": "mapFile",
+          "label": "Float map file",
+          "help": "Optional PFM output. Excluded pixels are NaN; SSIM values are similarity, not error.",
+          "group": "main",
+          "type": "filesave",
+          "default": "",
+          "fileNameFilters": [
+            "Portable Float Map (*.pfm)"
+          ],
+          "fileDefaultSuffix": "pfm"
+        },
+        {
+          "id": "threshold",
+          "label": "Map threshold",
+          "help": "Count valid map values above this value. For SSIM the map contains similarity.",
+          "group": "advanced",
+          "type": "double",
+          "default": 0.1,
+          "min": -1.0,
+          "max": 1.0,
+          "decimals": 4
+        },
+        {
+          "id": "maskFile",
+          "label": "Output mask file",
+          "help": "Optional PNG identifying valid map pixels in white.",
+          "group": "advanced",
+          "type": "filesave",
+          "default": "",
+          "fileNameFilters": [
+            "PNG image (*.png)"
+          ],
+          "fileDefaultSuffix": "png"
+        }
+      ]
+    }
+  ]
+}

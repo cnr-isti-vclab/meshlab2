@@ -1,0 +1,15 @@
+option(MESHLAB2_PLUGIN_FILTER_IMAGE_COMPARISON "Build image comparison filters" ON)
+if(NOT MESHLAB2_PLUGIN_FILTER_IMAGE_COMPARISON)
+    return()
+endif()
+find_package(OpenCV 4.12 QUIET COMPONENTS core imgproc)
+if(NOT OpenCV_FOUND)
+    message(STATUS "Skipping image comparison filters: OpenCV core and imgproc not found")
+    return()
+endif()
+add_library(MeshLab2PluginFilterImageComparison STATIC
+    imagecomparison.h imagecomparison.cpp imagecomparisonfilterplugin.h imagecomparisonfilterplugin.cpp)
+target_include_directories(MeshLab2PluginFilterImageComparison PUBLIC ${MESHLAB2_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR} PRIVATE ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(MeshLab2PluginFilterImageComparison PUBLIC MeshLab2Core Qt6::Core Qt6::Gui ${OpenCV_LIBS})
+qt_add_resources(MeshLab2PluginFilterImageComparison "filter_image_comparison_descriptors"
+    PREFIX "/filters/meshlab2.filter.image_comparison" FILES filters.json)

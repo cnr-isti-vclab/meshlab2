@@ -76,6 +76,12 @@ if (TARGET MeshLab2PluginFilterTrueForm)
     target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_FILTER_TRUEFORM_ENABLED=1)
 endif()
 
+add_subdirectory(filter_image_comparison)
+if(TARGET MeshLab2PluginFilterImageComparison)
+    target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginFilterImageComparison)
+    target_compile_definitions(MeshLab2Plugins PRIVATE MESHLAB2_PLUGIN_FILTER_IMAGE_COMPARISON_ENABLED=1)
+endif()
+
 add_subdirectory(filter_basic)
 if (TARGET MeshLab2PluginFilterBasic)
     target_link_libraries(MeshLab2Plugins PUBLIC MeshLab2PluginFilterBasic)

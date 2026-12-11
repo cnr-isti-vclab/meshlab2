@@ -2,6 +2,9 @@
 
 #include "meshfilterpluginmanager.h"
 
+#if MESHLAB2_PLUGIN_FILTER_IMAGE_COMPARISON_ENABLED
+#include "plugins/filter_image_comparison/imagecomparisonfilterplugin.h"
+#endif
 #if MESHLAB2_PLUGIN_FILTER_BASIC_ENABLED
 #include "plugins/filter_basic/basicfilterplugin.h"
 #endif
@@ -131,6 +134,9 @@
 
 void registerBuiltinMeshFilterPlugins(MeshFilterPluginManager &pluginManager)
 {
+#if MESHLAB2_PLUGIN_FILTER_IMAGE_COMPARISON_ENABLED
+    registerImageComparisonFilterPlugin(pluginManager);
+#endif
 #if MESHLAB2_PLUGIN_FILTER_BASIC_ENABLED
     registerBasicFilterPlugin(pluginManager);
 #endif
