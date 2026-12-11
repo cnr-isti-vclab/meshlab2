@@ -85,6 +85,7 @@ const QHash<QString, QString> &notGeometry()
         { QStringLiteral("xerces-c"),       QStringLiteral("XML, required by libE57Format") },
         { QStringLiteral("rapidobj"),       QStringLiteral("OBJ file format") },
         { QStringLiteral("stb"),            QStringLiteral("image loading and writing") },
+        { QStringLiteral("opencv4"),        QStringLiteral("image filtering for the image comparison metrics (SSIM)") },
         { QStringLiteral("muparser"),       QStringLiteral("expression evaluation for the expression filters") },
         { QStringLiteral("glm"),            QStringLiteral("vector and matrix types") },
         { QStringLiteral("tbb"),            QStringLiteral("threading, used through other libraries") },
