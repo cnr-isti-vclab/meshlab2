@@ -265,6 +265,55 @@ link or a "Reference:" line there). Naming the authors in prose -- "the method o
 et al." -- is fine. A paper another manifest already declares is copied with the same id
 and identical fields: `docs/generate_api.py` refuses an id defined two ways.
 
+### Writing the help: it is the filter's documentation for people and for models
+
+**Write the help rich.** The descriptor's texts are not decoration of a dialog: they are
+the only documentation a filter has, and three kinds of readers get nothing else.
+
+- **People in the application** read `shortDescription` in the browser and tooltips,
+  `longDescriptionMarkdown` in the help box, and each parameter's `help` under its row.
+- **Python users** get the same texts in the generated API documentation (`docs/generate_api.py`).
+- **Models driving MeshLab through its MCP server** (`python/pymeshlab2/mcp.py`) choose and
+  call filters from these texts alone. `list_filters` and `search_filters` show the
+  `shortDescription`. `describe_filter` returns `longDescriptionMarkdown` with every
+  parameter's `help` and every enum option's `help` (`MeshSetCore::filterDescriptor`). The
+  search (`FilterPresentation::search`) ranks the name, the aliases and the tags first, then
+  the words of both descriptions. A model cannot open the dialog, try a slider or look at
+  the result: what the help leaves out, it guesses. A thin help is a filter that gets called
+  with the wrong values, or not found at all.
+
+A long description should answer, in this order and in paragraphs, whichever of these apply:
+
+1. **What it does**, in one opening sentence in the user's terms, specific enough to tell it
+   from its siblings.
+2. **What it needs and what it refuses**: required attributes (normals, texture, selection,
+   manifoldness), input sizes or formats, and the conditions under which it stops with a message.
+3. **The method**: the algorithm, its formula where one exists, conventions, units and ranges,
+   and the **direction of every number** (is higher better or worse?). Name the authors in prose
+   and declare the paper in `references`, not in the text.
+4. **How to choose the parameters**: typical values, what raising or lowering each one does,
+   and how the cost grows (time and memory with the mesh or image size).
+5. **What changes in the document**: layers created or modified, attributes written and under
+   which name, selections, visibility sets. Or say that nothing changes.
+6. **Output values**: every key the filter puts in `outputValues`, with its meaning and unit.
+   Python scripts and MCP clients read these keys and nothing else of the result, so a key
+   that is not documented is a key nobody can use. Keep the list in step with the code.
+7. **When to use it, and how it differs** from the other filters that do a similar job. Several
+   backends of one algorithm are deliberate (AGENTS.md), so the help is where a reader learns
+   which one to try first and what each does differently.
+8. **Limitations**: what it does not do, and where its results are only estimates.
+
+Parameter `help` says what the value controls, its unit or convention, what its extremes mean,
+what raising or lowering it does, the meaning of the empty or zero value when there is one, and
+any interaction with other parameters. An enum gives each option its own `help`. The
+`shortDescription` is one specific sentence: "Compare two images" does not tell a searcher, or a
+model reading a list of 400 summaries, which of the image filters it is looking at.
+
+Write what the code does, not what it was meant to do, and change the help in the same commit
+as the behaviour. `plugins/filter_image_comparison/filters.json` is a worked example: inputs and
+validity, both metrics with their formulas and directions, every output value, the files
+written, and what is not touched.
+
 ### Descriptions and formulas
 
 `longDescriptionMarkdown` is the single source for both the in-app help and the

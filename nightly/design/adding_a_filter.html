@@ -498,6 +498,54 @@ link or a “Reference:” line there). Naming the authors in prose – “the m
 et al.” – is fine. A paper another manifest already declares is copied with the same id
 and identical fields: <code class="docutils literal notranslate"><span class="pre">docs/generate_api.py</span></code> refuses an id defined two ways.</p>
 </section>
+<section id="writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models">
+<h3>Writing the help: it is the filter’s documentation for people and for models<a class="headerlink" href="#writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models" title="Link to this heading">¶</a></h3>
+<p><strong>Write the help rich.</strong> The descriptor’s texts are not decoration of a dialog: they are
+the only documentation a filter has, and three kinds of readers get nothing else.</p>
+<ul class="simple">
+<li><p><strong>People in the application</strong> read <code class="docutils literal notranslate"><span class="pre">shortDescription</span></code> in the browser and tooltips,
+<code class="docutils literal notranslate"><span class="pre">longDescriptionMarkdown</span></code> in the help box, and each parameter’s <code class="docutils literal notranslate"><span class="pre">help</span></code> under its row.</p></li>
+<li><p><strong>Python users</strong> get the same texts in the generated API documentation (<code class="docutils literal notranslate"><span class="pre">docs/generate_api.py</span></code>).</p></li>
+<li><p><strong>Models driving MeshLab through its MCP server</strong> (<code class="docutils literal notranslate"><span class="pre">python/pymeshlab2/mcp.py</span></code>) choose and
+call filters from these texts alone. <code class="docutils literal notranslate"><span class="pre">list_filters</span></code> and <code class="docutils literal notranslate"><span class="pre">search_filters</span></code> show the
+<code class="docutils literal notranslate"><span class="pre">shortDescription</span></code>. <code class="docutils literal notranslate"><span class="pre">describe_filter</span></code> returns <code class="docutils literal notranslate"><span class="pre">longDescriptionMarkdown</span></code> with every
+parameter’s <code class="docutils literal notranslate"><span class="pre">help</span></code> and every enum option’s <code class="docutils literal notranslate"><span class="pre">help</span></code> (<code class="docutils literal notranslate"><span class="pre">MeshSetCore::filterDescriptor</span></code>). The
+search (<code class="docutils literal notranslate"><span class="pre">FilterPresentation::search</span></code>) ranks the name, the aliases and the tags first, then
+the words of both descriptions. A model cannot open the dialog, try a slider or look at
+the result: what the help leaves out, it guesses. A thin help is a filter that gets called
+with the wrong values, or not found at all.</p></li>
+</ul>
+<p>A long description should answer, in this order and in paragraphs, whichever of these apply:</p>
+<ol class="arabic simple">
+<li><p><strong>What it does</strong>, in one opening sentence in the user’s terms, specific enough to tell it
+from its siblings.</p></li>
+<li><p><strong>What it needs and what it refuses</strong>: required attributes (normals, texture, selection,
+manifoldness), input sizes or formats, and the conditions under which it stops with a message.</p></li>
+<li><p><strong>The method</strong>: the algorithm, its formula where one exists, conventions, units and ranges,
+and the <strong>direction of every number</strong> (is higher better or worse?). Name the authors in prose
+and declare the paper in <code class="docutils literal notranslate"><span class="pre">references</span></code>, not in the text.</p></li>
+<li><p><strong>How to choose the parameters</strong>: typical values, what raising or lowering each one does,
+and how the cost grows (time and memory with the mesh or image size).</p></li>
+<li><p><strong>What changes in the document</strong>: layers created or modified, attributes written and under
+which name, selections, visibility sets. Or say that nothing changes.</p></li>
+<li><p><strong>Output values</strong>: every key the filter puts in <code class="docutils literal notranslate"><span class="pre">outputValues</span></code>, with its meaning and unit.
+Python scripts and MCP clients read these keys and nothing else of the result, so a key
+that is not documented is a key nobody can use. Keep the list in step with the code.</p></li>
+<li><p><strong>When to use it, and how it differs</strong> from the other filters that do a similar job. Several
+backends of one algorithm are deliberate (AGENTS.md), so the help is where a reader learns
+which one to try first and what each does differently.</p></li>
+<li><p><strong>Limitations</strong>: what it does not do, and where its results are only estimates.</p></li>
+</ol>
+<p>Parameter <code class="docutils literal notranslate"><span class="pre">help</span></code> says what the value controls, its unit or convention, what its extremes mean,
+what raising or lowering it does, the meaning of the empty or zero value when there is one, and
+any interaction with other parameters. An enum gives each option its own <code class="docutils literal notranslate"><span class="pre">help</span></code>. The
+<code class="docutils literal notranslate"><span class="pre">shortDescription</span></code> is one specific sentence: “Compare two images” does not tell a searcher, or a
+model reading a list of 400 summaries, which of the image filters it is looking at.</p>
+<p>Write what the code does, not what it was meant to do, and change the help in the same commit
+as the behaviour. <code class="docutils literal notranslate"><span class="pre">plugins/filter_image_comparison/filters.json</span></code> is a worked example: inputs and
+validity, both metrics with their formulas and directions, every output value, the files
+written, and what is not touched.</p>
+</section>
 <section id="descriptions-and-formulas">
 <h3>Descriptions and formulas<a class="headerlink" href="#descriptions-and-formulas" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">longDescriptionMarkdown</span></code> is the single source for both the in-app help and the
@@ -918,6 +966,7 @@ them for developer-only tracing, never for anything a user is meant to read.</p>
 <li><a class="reference internal" href="#what-a-filter-is">What a filter is</a></li>
 <li><a class="reference internal" href="#anatomy-of-a-plugin">Anatomy of a plugin</a><ul>
 <li><a class="reference internal" href="#filters-json-the-declaration">1. <code class="docutils literal notranslate"><span class="pre">filters.json</span></code> (the declaration)</a></li>
+<li><a class="reference internal" href="#writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models">Writing the help: it is the filter’s documentation for people and for models</a></li>
 <li><a class="reference internal" href="#descriptions-and-formulas">Descriptions and formulas</a></li>
 <li><a class="reference internal" href="#the-plugin-class">2. The plugin class</a></li>
 <li><a class="reference internal" href="#wiring-three-edits">3–5. Wiring (three edits)</a></li>

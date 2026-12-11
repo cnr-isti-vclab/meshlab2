@@ -64,6 +64,7 @@ while its remaining scope is active.
 | Document | Status |
 | --- | --- |
 | [Image Comparison](proposals/image_comparison.md) | Proposed image difference maps, masks and numerical reports, with color, structural, perceptual, depth and normal metrics. Integration audit and staged effort estimates await review. |
+| [Neural Network Inference](proposals/neural_inference.md) | One inference engine and one model store for the filters that need a trained network: LPIPS first (OpenCV `dnn`, already linked), texture super-resolution later (ncnn with Vulkan, the only port with a GPU on macOS), weights never shipped but downloaded on demand, pinned by commit and checksum, through the asset catalogue Environment Lighting designed. Proposed 2026-12-11. |
 | [Testing Framework](proposals/testing_framework.md) | Hybrid per-plugin/shared test organization, [419-definition split map](proposals/testing_split_map.md), smoke timings, execution metadata, and document/view/Python boundary coverage. Not implemented; maps await approval. |
 | [LLM Integration](proposals/llm_integration.md) | Option space for driving MeshLab from a model. The headless MCP server (`python -m pymeshlab2.mcp`) has landed; rendering, undo, the live-document bridge and evaluation are not implemented. |
 | [Filter Representation](proposals/filter_representation.md) | What a filter works on and produces (`Mesh/Triangle`, `Point Cloud`, ...) as a classification facet beside the category; moved out of Vocabulary. Not implemented. |
