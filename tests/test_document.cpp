@@ -2191,8 +2191,8 @@ void DocumentTests::theDocumentFolderComesFromTheFirstFileThenTheProject()
 
     QCOMPARE(doc.displayPath(root.filePath(QStringLiteral("a/sub/x.png"))), QDir::toNativeSeparators(QStringLiteral("sub/x.png")));
     QCOMPARE(doc.displayPath(b), QDir::toNativeSeparators(QStringLiteral("../b/second.ply")));
-    const QString far = QDir::rootPath() + QStringLiteral("far/away.ply");
-    QCOMPARE(doc.displayPath(far), QDir::toNativeSeparators(far));
+    const QString farPath = QDir::rootPath() + QStringLiteral("far/away.ply");
+    QCOMPARE(doc.displayPath(farPath), QDir::toNativeSeparators(farPath));
 
     QString error;
     QVERIFY2(doc.saveMeshLabProject(root.filePath(QStringLiteral("c/p.mlp")), { false, true, true }, &error),
@@ -5780,8 +5780,8 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
 
     // A file near zero sets none.
     {
-        const QString near = dir.filePath(QStringLiteral("near.e57"));
-        e57::Writer writer(near.toStdString(), e57::WriterOptions{});
+        const QString nearPath = dir.filePath(QStringLiteral("near.e57"));
+        e57::Writer writer(nearPath.toStdString(), e57::WriterOptions{});
         e57::Data3D scan;
         scan.guid = "near";
         scan.pointCount = 2;
@@ -5795,17 +5795,17 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
         writer.WriteData3DData(scan, points);
         writer.Close();
         Document doc;
-        QCOMPARE(doc.loadMesh(near), 0);
+        QCOMPARE(doc.loadMesh(nearPath), 0);
         QVERIFY(!doc.origin().has_value());
         QVERIFY(std::abs(doc.mesh(0).mesh.vert[1].cP()[0] - 2.0f) < 1e-6);
 
         // Nor does a far one joining it: the document, whose layer is in the file's
         // coordinates, could hold it only to a quarter of a meter, so it is refused, saying
         // why, and the document is as it was.
-        const QString far = dir.filePath(QStringLiteral("far.e57"));
-        writeSurveyGrid(far, false);
+        const QString farPath = dir.filePath(QStringLiteral("far.e57"));
+        writeSurveyGrid(farPath, false);
         QString why;
-        QVERIFY(doc.loadMesh(far, &why) != 0);
+        QVERIFY(doc.loadMesh(farPath, &why) != 0);
         QVERIFY2(why.contains(QStringLiteral("File > New")), qPrintable(why));
         QCOMPARE(doc.meshCount(), 1);
         QVERIFY(!doc.origin().has_value());
@@ -6820,15 +6820,15 @@ void DocumentTests::materialsRoundTripThroughGltfAndUsd()
         const Document::MeshEntry &entry = loaded.mesh(0);
         QCOMPARE(int(entry.materialSet.entries.size()), 1);
         const MeshIOMaterialSlot &back = entry.materialSet.entries[0];
-        const auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
-        QVERIFY2(near(back.baseColorFactor[0], 0.5f) && near(back.baseColorFactor[1], 0.25f)
-                && near(back.baseColorFactor[2], 1.0f) && near(back.baseColorFactor[3], 0.75f), qPrintable(name));
-        QVERIFY2(near(back.roughnessFactor, 0.6f) && near(back.metallicFactor, 0.7f), qPrintable(name));
-        QVERIFY2(near(back.normalScale, 0.5f), qPrintable(name));
-        QVERIFY2(near(back.emissiveFactor[0], 1.0f) && near(back.emissiveFactor[1], 0.5f)
-                && near(back.emissiveFactor[2], 0.0f), qPrintable(name));
+        const auto approx = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
+        QVERIFY2(approx(back.baseColorFactor[0], 0.5f) && approx(back.baseColorFactor[1], 0.25f)
+                && approx(back.baseColorFactor[2], 1.0f) && approx(back.baseColorFactor[3], 0.75f), qPrintable(name));
+        QVERIFY2(approx(back.roughnessFactor, 0.6f) && approx(back.metallicFactor, 0.7f), qPrintable(name));
+        QVERIFY2(approx(back.normalScale, 0.5f), qPrintable(name));
+        QVERIFY2(approx(back.emissiveFactor[0], 1.0f) && approx(back.emissiveFactor[1], 0.5f)
+                && approx(back.emissiveFactor[2], 0.0f), qPrintable(name));
         QCOMPARE(back.alphaMode, MeshIOAlphaMode::Mask);
-        QVERIFY2(near(back.alphaCutoff, 0.3f), qPrintable(name));
+        QVERIFY2(approx(back.alphaCutoff, 0.3f), qPrintable(name));
         QCOMPARE(back.roughnessTexture.channel, C::G);
         QCOMPARE(back.metallicTexture.channel, C::B);
         QCOMPARE(back.occlusionTexture.channel, C::R);
