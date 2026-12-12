@@ -1,3 +1,4 @@
+#include "attributecarry.h"
 #include "poissonrecon_backend.h"
 
 #include "document.h"
@@ -757,8 +758,11 @@ MeshFilterRunResult runSurfaceTrimmerImpl(
         return { false, false, message };
     }
 
-    entry.mesh.Clear();
-    appendTrimmedVerticesToMesh<PreserveColor>(vertices, gtPolygons, entry.mesh);
+    // The trimmer carries position, scalar and color; every other attribute (face values,
+    // texture coordinates, stored scalars) comes back from the surface the result lies on.
+    VCGMesh trimmed;
+    appendTrimmedVerticesToMesh<PreserveColor>(vertices, gtPolygons, trimmed);
+    replaceCarryingAttributes(entry.mesh, trimmed);
     vcg::tri::Allocator<VCGMesh>::CompactEveryVector(entry.mesh);
     vcg::tri::UpdateBounding<VCGMesh>::Box(entry.mesh);
     vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(entry.mesh);

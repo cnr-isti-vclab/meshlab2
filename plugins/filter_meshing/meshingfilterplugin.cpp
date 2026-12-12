@@ -1,5 +1,6 @@
 #include "meshingfilterplugin.h"
 
+#include "attributecarry.h"
 #include "document.h"
 #include "meshfilterpluginmanager.h"
 #include "meshscalars.h"
@@ -2103,8 +2104,12 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             vcg::tri::Clean<PMesh>::RemoveUnreferencedVertex(baseIn);
             vcg::tri::Allocator<PMesh>::CompactEveryVector(baseIn);
             vcg::tri::CatmullClark<PMesh>::Refine(baseIn, refinedOut, it);
-            if (!vcg::tri::PolygonSupport<VCGMesh, PMesh>::ImportFromPolyMesh(mesh, refinedOut))
+            VCGMesh refined;
+            if (!vcg::tri::PolygonSupport<VCGMesh, PMesh>::ImportFromPolyMesh(refined, refinedOut))
                 return fail(QObject::tr("Catmull-Clark produced a polygon that cannot be triangulated."));
+            // The polygon mesh carries positions only: the attributes come back from the surface
+            // the subdivision replaces.
+            replaceCarryingAttributes(mesh, refined);
             vcg::tri::UpdateTopology<VCGMesh>::FaceFace(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::PerBitPolygonFaceNormalized(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::PerVertexFromCurrentFaceNormal(mesh);
@@ -2122,8 +2127,12 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             vcg::tri::Allocator<PMesh>::CompactEveryVector(baseIn);
             const int it = std::max(1, params.getInt(QStringLiteral("Iterations")));
             vcg::tri::DooSabin<PMesh>::Refine(baseIn, refinedOut, it);
-            if (!vcg::tri::PolygonSupport<VCGMesh, PMesh>::ImportFromPolyMesh(mesh, refinedOut))
+            VCGMesh refined;
+            if (!vcg::tri::PolygonSupport<VCGMesh, PMesh>::ImportFromPolyMesh(refined, refinedOut))
                 return fail(QObject::tr("Doo-Sabin produced a polygon that cannot be triangulated."));
+            // The polygon mesh carries positions only: the attributes come back from the surface
+            // the subdivision replaces.
+            replaceCarryingAttributes(mesh, refined);
             vcg::tri::UpdateTopology<VCGMesh>::FaceFace(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::PerBitPolygonFaceNormalized(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::PerVertexFromCurrentFaceNormal(mesh);

@@ -702,6 +702,22 @@ void FilterDescriptorTests::checkCodes(const MeshFilterDescriptor &d,
         if (!outputModifyCodes().contains(code))
             problems << QStringLiteral("unknown outputModifies code '%1'").arg(code);
     }
+    // outputDrops: what the framework removes after the run (applyDeclaredDrops), so only codes
+    // it knows how to remove, only on a filter that edits the current mesh, and never one the
+    // filter also says it computes.
+    static const QSet<QString> droppable = {
+        QStringLiteral("VC"), QStringLiteral("VQ"), QStringLiteral("VT"), QStringLiteral("VA"),
+        QStringLiteral("VS"), QStringLiteral("FC"), QStringLiteral("FQ"), QStringLiteral("FA"),
+        QStringLiteral("FS"), QStringLiteral("WT")
+    };
+    if (!d.outputDrops.isEmpty() && d.outputDomain != MeshFilterOutputDomain::ModifyCurrentMesh)
+        problems << QStringLiteral("declares outputDrops but does not modify the current mesh");
+    for (const QString &code : d.outputDrops) {
+        if (!droppable.contains(code))
+            problems << QStringLiteral("outputDrops code '%1' is not one the framework removes").arg(code);
+        if (d.outputModifies.contains(code))
+            problems << QStringLiteral("'%1' is in both outputModifies and outputDrops").arg(code);
+    }
     for (const QString &code : d.inputPrepare) {
         if (!inputPrepareCodes().contains(code))
             problems << QStringLiteral("unknown inputPrepare code '%1'").arg(code);

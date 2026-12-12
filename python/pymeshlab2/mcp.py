@@ -104,7 +104,8 @@ class Server:
                  "limit": {"type": "integer", "default": 10}}, ["query"]),
             "describe_filter": (self.describe_filter, True, "A filter's full description: "
                 "every parameter with type, help, default and range resolved against the "
-                "current mesh, input requirements, what it modifies, references.",
+                "current mesh, input requirements, what it modifies (outputModifies) and removes "
+                "(outputDrops), references.",
                 {"filter": {"type": "string", "description": "Python name or display name."}},
                 ["filter"]),
             "apply_filter": (self.apply_filter, False, "Run a filter. Returns whether it "

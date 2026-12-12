@@ -171,22 +171,30 @@ QString formatFilterParameterDetails(const MeshFilterDescriptor &descriptor)
     QString html = QStringLiteral(
         "<html><body style=\"margin:0; font-size:11px; line-height:1.3;\">");
 
-    if (!descriptor.outputModifies.isEmpty()) {
-        // Code -> words mapping is shared with the filter panel.
-        const QStringList words = FilterPresentation::modifiedDataLabels(descriptor.outputModifies);
+    // Code -> words mapping is shared with the filter panel.
+    const auto effectLine = [](const QString &title, const QStringList &codes) {
+        const QStringList words = FilterPresentation::modifiedDataLabels(codes);
         QStringList labels;
         for (int i = 0; i < words.size(); ++i) {
-            const QString &code = descriptor.outputModifies.at(i);
+            const QString &code = codes.at(i);
             labels.push_back(words.at(i) == code
                                  ? code.toHtmlEscaped()
                                  : QStringLiteral("%1 (%2)").arg(words.at(i).toHtmlEscaped(),
                                                                  code.toHtmlEscaped()));
         }
+        return QStringLiteral("<b>%1</b> %2").arg(title, labels.join(QStringLiteral(", ")));
+    };
+    QStringList effects;
+    if (!descriptor.outputModifies.isEmpty())
+        effects << effectLine(QObject::tr("Modifies:"), descriptor.outputModifies);
+    if (!descriptor.outputDrops.isEmpty())
+        effects << effectLine(QObject::tr("Removes:"), descriptor.outputDrops);
+    if (!effects.isEmpty()) {
         html += QStringLiteral(
                     "<div style=\"margin-bottom:6px; padding:4px 6px;"
                     " background:rgba(90,143,200,0.15); border-left:3px solid #5a8fc8;\">")
                 + QStringLiteral("<span style=\"font-size:11px;\">")
-                + QObject::tr("<b>Modifies:</b> %1").arg(labels.join(QStringLiteral(", ")))
+                + effects.join(QStringLiteral("<br>"))
                 + QStringLiteral("</span></div>");
     }
 

@@ -1,3 +1,4 @@
+#include "attributecarry.h"
 #include "geogramremeshing.h"
 
 #include "document.h"
@@ -104,14 +105,14 @@ MeshFilterRunResult runGeogramRemeshingFilter(
     if (vcg::CallBackPos *cb = doc.progressCallback())
         (*cb)(90, "Converting the remeshed surface...");
 
-    // The remesher replaces the surface outright, so geoToMesh rebuilds the
-    // layer in place -- it clears the target first. Per-vertex and per-face
-    // attributes do not survive, because no correspondence to the old
-    // tessellation exists; the help says so.
-    if (!GeoAdapter::geoToMesh(output, entry.mesh, error)) {
+    // The remesher returns a new surface with no correspondence to the old tessellation:
+    // the attributes come back from the closest point of the surface it replaces.
+    VCGMesh remeshed;
+    if (!GeoAdapter::geoToMesh(output, remeshed, error)) {
         doc.finishFilterProgress(false, error);
         return fail(error);
     }
+    replaceCarryingAttributes(entry.mesh, remeshed);
     entry.ioMask |= Mask::IOM_VERTCOORD | Mask::IOM_VERTNORMAL | Mask::IOM_FACENORMAL;
 
     doc.markMeshGeometryChanged(

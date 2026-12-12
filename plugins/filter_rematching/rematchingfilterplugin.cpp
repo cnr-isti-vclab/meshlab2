@@ -137,21 +137,17 @@ MeshFilterRunResult remesh(const FilterParams &params, Document &doc)
     }
 
     // Texture coordinates and curvature directions cannot: a corner's coordinates belong to its
-    // source face, and the output vertex is not on that face in general. The layer keeps its
-    // textures, which Clear() would drop, so that they can be transferred back.
+    // source face, and the output vertex is not on that face in general. The descriptor declares
+    // the texture coordinates dropped (outputDrops), which the framework applies after the run.
+    // The layer keeps its textures, which Clear() would drop, so that they can be transferred back.
     const bool hadTexCoords = (entry.ioMask & (Mask::IOM_WEDGTEXCOORD | Mask::IOM_VERTTEXCOORD)) != 0;
     const std::vector<std::string> textures = m.textures;
     m.Clear();
     m.textures = textures;
-    if (m.vert.IsTexCoordEnabled())
-        m.vert.DisableTexCoord();
-    if (m.face.IsWedgeTexCoordEnabled())
-        m.face.DisableWedgeTexCoord();
     if (m.vert.IsCurvatureDirEnabled())
         m.vert.DisableCurvatureDir();
     if (m.face.IsCurvatureDirEnabled())
         m.face.DisableCurvatureDir();
-    entry.ioMask &= ~(Mask::IOM_WEDGTEXCOORD | Mask::IOM_VERTTEXCOORD);
 
     // An output vertex's value of a per-vertex quantity, given by the input element index.
     const auto blend = [&r, &liveVertices](int64_t v, const auto &value) {

@@ -678,6 +678,42 @@ int cleanupTargetMeshIndex(
     return params.getMesh(action.meshParameter, fallbackCurrentMeshIndex);
 }
 
+// What a filter declared in outputDrops, removed from the layer it ran on: the flag cleared, the
+// optional storage disabled, the stored scalars deleted, the selection cleared. Applied here
+// rather than by each filter, so a layer never claims an attribute the filter could not carry.
+void applyDeclaredDrops(const QStringList &codes, Document::MeshEntry &entry)
+{
+    using Mask = vcg::tri::io::Mask;
+    VCGMesh &m = entry.mesh;
+    for (const QString &code : codes) {
+        const MeshScalars::Element element =
+            code.startsWith(QLatin1Char('F')) ? MeshScalars::Element::Face : MeshScalars::Element::Vertex;
+        if (code == QLatin1String("VC")) {
+            entry.ioMask &= ~Mask::IOM_VERTCOLOR;
+        } else if (code == QLatin1String("FC")) {
+            entry.ioMask &= ~Mask::IOM_FACECOLOR;
+        } else if (code == QLatin1String("VQ") || code == QLatin1String("FQ")) {
+            if (MeshScalars::hasCurrent(entry, element))
+                MeshScalars::remove(entry, element, MeshScalars::currentName(entry, element), nullptr);
+        } else if (code == QLatin1String("VA") || code == QLatin1String("FA")) {
+            for (const QString &name : MeshScalars::storedNames(m, element))
+                MeshScalars::removeStored(m, element, name.toStdString());
+        } else if (code == QLatin1String("VT")) {
+            if (m.vert.IsTexCoordEnabled())
+                m.vert.DisableTexCoord();
+            entry.ioMask &= ~Mask::IOM_VERTTEXCOORD;
+        } else if (code == QLatin1String("WT")) {
+            if (m.face.IsWedgeTexCoordEnabled())
+                m.face.DisableWedgeTexCoord();
+            entry.ioMask &= ~Mask::IOM_WEDGTEXCOORD;
+        } else if (code == QLatin1String("VS")) {
+            vcg::tri::UpdateSelection<VCGMesh>::VertexClear(m);
+        } else if (code == QLatin1String("FS")) {
+            vcg::tri::UpdateSelection<VCGMesh>::FaceClear(m);
+        }
+    }
+}
+
 void finalizeMeshesAfterSuccessfulFilter(
     const MeshFilterDescriptor &descriptor,
     const MeshFilterRunResult &result,
@@ -708,6 +744,11 @@ void finalizeMeshesAfterSuccessfulFilter(
         descriptor.outputModifies.contains(QStringLiteral("FV"))
         || descriptor.outputModifies.contains(QStringLiteral("FP"));
     const bool fauxEdgesModified = descriptor.outputModifies.contains(QStringLiteral("FP"));
+
+    if (descriptor.outputDomain == MeshFilterOutputDomain::ModifyCurrentMesh
+        && !descriptor.outputDrops.isEmpty() && targetMeshes.contains(originalCurrentMeshIndex)) {
+        applyDeclaredDrops(descriptor.outputDrops, doc.mesh(originalCurrentMeshIndex));
+    }
 
     for (int meshIndex : std::as_const(targetMeshes)) {
         DocumentInternal::compactMeshStorageInvariant(doc.mesh(meshIndex).mesh);

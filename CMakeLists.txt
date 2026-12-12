@@ -250,6 +250,7 @@ add_library(MeshLab2Core STATIC
     src/core/headlessrendercontext.h src/core/headlessrendercontext.cpp
     src/core/helperprocess.h src/core/helperprocess.cpp
     src/core/memorypressuremonitor.h src/core/memorypressuremonitor.cpp
+    src/core/attributecarry.h src/core/attributecarry.cpp
     src/core/meshscalars.h src/core/meshscalars.cpp
     src/core/filterparam.h src/core/filterparam.cpp
     src/core/filedialogdirectory.h src/core/filedialogdirectory.cpp

@@ -367,7 +367,7 @@
       "name": "Trim Surface by Scalar Isovalue",
       "pythonName": "trim_surface_by_scalar_isovalue",
       "shortDescription": "Trims a reconstructed mesh using the scalar values stored on the vertices.",
-      "longDescriptionMarkdown": "This filter trims a reconstructed surface by cutting the mesh along an isovalue defined over the vertices.\n\nIt is especially useful after Poisson-based reconstruction when the vertex quality stores the reconstruction density, allowing low-confidence regions to be removed.",
+      "longDescriptionMarkdown": "This filter trims a reconstructed surface by cutting the mesh along an isovalue defined over the vertices.\n\nIt is especially useful after Poisson-based reconstruction when the vertex quality stores the reconstruction density, allowing low-confidence regions to be removed.\n\nColors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.",
       "tags": [
         "reconstruction",
         "trimming",

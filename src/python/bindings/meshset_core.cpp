@@ -472,6 +472,7 @@ QVariantMap MeshSetCore::filterDescriptor(const std::string &filterNameOrKey) co
         { QStringLiteral("inputRequirements"),
           FilterDescriptorLoader::requirementNames(d.inputRequirements) },
         { QStringLiteral("outputModifies"), d.outputModifies },
+        { QStringLiteral("outputDrops"), d.outputDrops },
         { QStringLiteral("references"), references },
         { QStringLiteral("parameters"), parameters },
     };

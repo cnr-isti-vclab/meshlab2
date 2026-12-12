@@ -2,6 +2,8 @@
 
 #include <muParser.h>
 #include <vcg/complex/algorithms/refine.h>
+#include <vcg/complex/algorithms/vertex_interpolation.h>
+#include <algorithm>
 #include <vcg/math/base.h>
 #include <cmath>
 #include <random>
@@ -98,44 +100,14 @@ public:
 
         newVertex.P() = CoordType(m_parserX.Eval(), m_parserY.Eval(), m_parserZ.Eval());
 
-        if (vcg::tri::HasPerVertexColor(m_mesh)) {
-            const float distR = vcg::math::Abs(float(edgePos.V()->C()[0]) - float(edgePos.VFlip()->C()[0]));
-            const float distG = vcg::math::Abs(float(edgePos.V()->C()[1]) - float(edgePos.VFlip()->C()[1]));
-            const float distB = vcg::math::Abs(float(edgePos.V()->C()[2]) - float(edgePos.VFlip()->C()[2]));
-            const double edgeLen = vcg::Distance(edgePos.V()->P(), edgePos.VFlip()->P());
-            if (edgeLen > 0.0) {
-                const double localLen = vcg::Distance(edgePos.V()->P(), newVertex.P());
-                const double r = localLen * (distR / edgeLen);
-                const double g = localLen * (distG / edgeLen);
-                const double b = localLen * (distB / edgeLen);
-
-                newVertex.C()[0] =
-                    edgePos.V()->C()[0] < edgePos.VFlip()->C()[0]
-                    ? uint8_t(edgePos.V()->C()[0] + r)
-                    : uint8_t(edgePos.V()->C()[0] - r);
-                newVertex.C()[1] =
-                    edgePos.V()->C()[1] < edgePos.VFlip()->C()[1]
-                    ? uint8_t(edgePos.V()->C()[1] + g)
-                    : uint8_t(edgePos.V()->C()[1] - g);
-                newVertex.C()[2] =
-                    edgePos.V()->C()[2] < edgePos.VFlip()->C()[2]
-                    ? uint8_t(edgePos.V()->C()[2] + b)
-                    : uint8_t(edgePos.V()->C()[2] - b);
-            }
-        }
-
-        if (vcg::tri::HasPerVertexQuality(m_mesh)) {
-            const double edgeLen = vcg::Distance(edgePos.V()->P(), edgePos.VFlip()->P());
-            if (edgeLen > 0.0) {
-                const double localLen = vcg::Distance(edgePos.V()->P(), newVertex.P());
-                const double deltaQ = localLen
-                    * (vcg::math::Abs(edgePos.V()->Q() - edgePos.VFlip()->Q()) / edgeLen);
-                newVertex.Q() =
-                    edgePos.V()->Q() < edgePos.VFlip()->Q()
-                    ? edgePos.V()->Q() + deltaQ
-                    : edgePos.V()->Q() - deltaQ;
-            }
-        }
+        // Every attribute (normal, color, scalar, texture coordinate, stored scalars) at the
+        // fraction of the edge the new vertex lies at, measured from V().
+        const double edgeLen = vcg::Distance(edgePos.V()->P(), edgePos.VFlip()->P());
+        const double t = edgeLen > 0.0
+            ? std::clamp(vcg::Distance(edgePos.V()->P(), newVertex.P()) / edgeLen, 0.0, 1.0)
+            : 0.5;
+        vcg::tri::VertexInterpolator<MeshType>::Lerp(
+            m_mesh, newVertex, *edgePos.V(), *edgePos.VFlip(), typename MeshType::ScalarType(t));
     }
 
     template<class ScalarType>

@@ -143,21 +143,13 @@
           "help": "Seed for the choice of the first sample, the only random step: every later sample follows from it. Zero draws a fresh seed each run and reports it, so a result can be reproduced by pinning that value. Different seeds give different but equally good meshes."
         }
       ],
-      "scalarOutputs": {
-        "vertex": "@current",
-        "face": "@current"
-      },
       "outputModifies": [
         "FV",
         "VG",
         "VN",
-        "FN",
-        "VC",
-        "VQ",
-        "FC",
-        "FQ",
-        "VS",
-        "FS",
+        "FN"
+      ],
+      "outputDrops": [
         "VT",
         "WT"
       ]
