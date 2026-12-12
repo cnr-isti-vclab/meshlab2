@@ -3,6 +3,7 @@
 #include <QImage>
 
 #include "document.h"
+#include "meshscalars.h"
 
 #include <vcg/complex/algorithms/create/platonic.h>
 #include <vcg/complex/append.h>
@@ -420,6 +421,193 @@ const QHash<QString, QString> &slowOnDegenerateInput()
     return table;
 }
 
+// ---------------------------------------------------------------------------
+// Attribute sweep: what an in-place filter that changes connectivity (FV) does to the
+// attributes it does not compute (docs/design/proposals/attribute_preservation.md). Every
+// attribute of the layer is a known function of position, so after the run each can be
+// compared with what it should be where its element now is. One that is neither computed
+// (outputModifies) nor dropped (outputDrops) must be kept or carried; one that is dropped must
+// be gone; none may be left claimed with values that are not derived from the input.
+// ---------------------------------------------------------------------------
+
+enum class AttributeFixture { Sphere, Defects, Grid };
+
+unsigned char channel(float v) { return (unsigned char)std::lround(std::clamp(127.5f + 127.5f * v, 0.f, 255.f)); }
+vcg::Point3f centroid(const VCGFace &f) { return (f.cP(0) + f.cP(1) + f.cP(2)) / 3.f; }
+float uOf(const vcg::Point3f &p) { return 0.5f + 0.4f * p.X(); }
+
+void buildAttributeMesh(VCGMesh &m, AttributeFixture kind)
+{
+    using A = vcg::tri::Allocator<VCGMesh>;
+    if (kind == AttributeFixture::Grid) {
+        vcg::tri::Grid<VCGMesh>(m, 12, 12, 2.0f, 2.0f);
+        for (auto &v : m.vert) {
+            v.P() -= vcg::Point3f(1, 1, 0);
+            v.P().Z() = 0.35f * (1.0f - v.P().X() * v.P().X() - v.P().Y() * v.P().Y());
+        }
+    } else {
+        vcg::tri::Sphere(m, 3);
+        std::uint32_t h = 1;
+        const auto next = [&h]() { h ^= h << 13; h ^= h >> 17; h ^= h << 5; return float(double(h) / 2147483647.5 - 1.0); };
+        for (auto &v : m.vert)
+            v.P() += vcg::Point3f(next(), next(), next()) * 1e-6f;
+    }
+    if (kind == AttributeFixture::Defects) {
+        // A hole around vertex 0, left unreferenced; ten duplicate vertices; five duplicate
+        // faces; a zero-area face; a separate tetrahedron; three faces turned over.
+        for (VCGFace &f : m.face)
+            for (int k = 0; k < 3; ++k)
+                if (!f.IsD() && f.V(k) == &m.vert[0])
+                    A::DeleteFace(m, f);
+        for (size_t fi = 700; fi < 770; fi += 7) {
+            auto vi = A::AddVertices(m, 1);
+            vi->P() = m.face[fi].V(0)->P();
+            m.face[fi].V(0) = &*vi;
+        }
+        for (size_t fi = 300; fi < 355; fi += 11)
+            if (!m.face[fi].IsD())
+                A::AddFace(m, m.face[fi].V(0), m.face[fi].V(1), m.face[fi].V(2));
+        A::AddFace(m, &m.vert[200], &m.vert[200], &m.vert[201]);
+        const size_t b = m.vert.size();
+        A::AddVertices(m, 4);
+        m.vert[b].P() = vcg::Point3f(3, 3, 3);
+        m.vert[b + 1].P() = vcg::Point3f(3.1f, 3, 3);
+        m.vert[b + 2].P() = vcg::Point3f(3, 3.1f, 3);
+        m.vert[b + 3].P() = vcg::Point3f(3, 3, 3.1f);
+        for (const auto &t : { std::array<size_t, 3>{ 0, 2, 1 }, { 0, 1, 3 }, { 0, 3, 2 }, { 1, 2, 3 } })
+            A::AddFace(m, &m.vert[b + t[0]], &m.vert[b + t[1]], &m.vert[b + t[2]]);
+        for (size_t fi = 500; fi < 539; fi += 13)
+            std::swap(m.face[fi].V(1), m.face[fi].V(2));
+        A::CompactEveryVector(m);
+    }
+
+    m.vert.EnableTexCoord();
+    m.face.EnableWedgeTexCoord();
+    vcg::tri::UpdateBounding<VCGMesh>::Box(m);
+    vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(m);
+    std::vector<float> vstored, fstored;
+    for (VCGVertex &v : m.vert) {
+        const vcg::Point3f &p = v.cP();
+        v.C() = vcg::Color4b(channel(p.X()), channel(p.Y()), channel(p.Z()), 255);
+        v.Q() = p.X();
+        v.T() = vcg::TexCoord2f(uOf(p), 0.5f + 0.4f * p.Y());
+        v.ClearS();
+        if (p.X() > 0)
+            v.SetS();
+        vstored.push_back(-p.X());
+    }
+    for (VCGFace &f : m.face) {
+        const vcg::Point3f c = centroid(f);
+        f.C() = vcg::Color4b(channel(c.X()), channel(c.Y()), channel(c.Z()), 255);
+        f.Q() = c.Y();
+        f.ClearS();
+        if (c.X() > 0)
+            f.SetS();
+        for (int k = 0; k < 3; ++k) {
+            f.WT(k) = vcg::TexCoord2f(uOf(f.cP(k)), 0.5f + 0.4f * f.cP(k).Y());
+            f.WT(k).N() = 0;
+            // A texture seam and a near seam for the merging filters, on the defect fixture.
+            if (kind == AttributeFixture::Defects)
+                f.WT(k).U() += c.X() > 0.5f ? 0.002f : c.Y() > 0.5f ? 1e-5f : 0.f;
+            // A loop of selected face edges around the equator, for the cutting filters.
+            if (std::abs(f.cP(k).Z()) < 0.12f && std::abs(f.cP((k + 1) % 3).Z()) < 0.12f)
+                f.SetFaceEdgeS(k);
+        }
+        fstored.push_back(-c.Y());
+    }
+    MeshScalars::store(m, MeshScalars::Element::Vertex, "vstored", vstored);
+    MeshScalars::store(m, MeshScalars::Element::Face, "fstored", fstored);
+}
+
+std::unique_ptr<Document> buildAttributeDocument(AttributeFixture kind)
+{
+    using vcg::tri::io::Mask;
+    constexpr int mask = Mask::IOM_VERTCOORD | Mask::IOM_VERTNORMAL | Mask::IOM_FACEINDEX
+        | Mask::IOM_FACENORMAL | Mask::IOM_VERTCOLOR | Mask::IOM_VERTQUALITY | Mask::IOM_FACECOLOR
+        | Mask::IOM_FACEQUALITY | Mask::IOM_VERTTEXCOORD | Mask::IOM_WEDGTEXCOORD;
+    auto doc = std::make_unique<Document>();
+    doc->setSuppressUndo(true);
+    VCGMesh mesh;
+    buildAttributeMesh(mesh, kind);
+    const int first = doc->addMesh(mesh, QStringLiteral("fixture"), mask);
+    for (auto &v : mesh.vert)
+        v.P().X() += 0.5f;
+    vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
+    doc->addMesh(mesh, QStringLiteral("fixture offset"), mask);
+    attachTexture(doc->mesh(0), 0, QColor(180, 140, 100));
+    attachTexture(doc->mesh(1), 0, QColor(180, 140, 100));
+    doc->setCurrentMeshIndex(first);
+    return doc;
+}
+
+// Values against what they should be: empty when they follow it (equal to within 1% of the
+// range, or correlated above 0.9 -- interpolated, resampled), else what is wrong with them.
+QString attributeProblem(const std::vector<double> &got, const std::vector<double> &want)
+{
+    if (got.empty())
+        return {};
+    const auto [gmin, gmax] = std::minmax_element(got.begin(), got.end());
+    const auto [wmin, wmax] = std::minmax_element(want.begin(), want.end());
+    if (*gmax - *gmin < 1e-9 && *wmax - *wmin > 1e-6)
+        return QStringLiteral("reset to %1").arg(*gmin);
+    const double range = std::max(1e-9, *wmax - *wmin);
+    double err = 0, mg = 0, mw = 0;
+    int far = 0;
+    for (size_t i = 0; i < got.size(); ++i) {
+        err += std::abs(got[i] - want[i]);
+        mg += got[i];
+        mw += want[i];
+        // An element a few hundred others hide in the averages below: one a filter added and left
+        // with whatever the allocation gave it.
+        far += std::abs(got[i] - want[i]) > 0.2 * range;
+    }
+    if (far > 0)
+        return QStringLiteral("%1 of %2 elements far from their value").arg(far).arg(got.size());
+    const double n = double(got.size());
+    mg /= n;
+    mw /= n;
+    if (err / (n * range) < 0.01)
+        return {};
+    double sgw = 0, sgg = 0, sww = 0;
+    for (size_t i = 0; i < got.size(); ++i) {
+        sgw += (got[i] - mg) * (want[i] - mw);
+        sgg += (got[i] - mg) * (got[i] - mg);
+        sww += (want[i] - mw) * (want[i] - mw);
+    }
+    const double r = sgw / std::sqrt(std::max(1e-30, sgg * sww));
+    return r > 0.9 ? QString() : QStringLiteral("not derived from the input (r = %1)").arg(r, 0, 'f', 2);
+}
+
+// Where a default does nothing to a 642-vertex sphere, a value that does.
+const QHash<QString, MeshFilterParameterValues> &attributeSweepParameters()
+{
+    static const QHash<QString, MeshFilterParameterValues> table = {
+        { QStringLiteral("remesh_by_intrinsic_delaunay_sampling_rematching"), { { QStringLiteral("targetVertexCount"), 200 } } },
+        { QStringLiteral("cut_along_crease_edges"), { { QStringLiteral("angleDeg"), 5.0 } } },
+        { QStringLiteral("reconstruct_surface_by_ball_pivoting_gruber"), { { QStringLiteral("ballRadius"), 0.15 } } },
+        { QStringLiteral("split_vertices_by_attribute_seam"), { { QStringLiteral("TexcoordMode"), QStringLiteral("wedge") } } },
+    };
+    return table;
+}
+
+// FV filters no fixture of the sweep makes act, each with the reason. Like
+// expectedRefusals(), it fails in both directions: a listed filter that acts is reported.
+const QHash<QString, QString> &attributeSweepExempt()
+{
+    static const QHash<QString, QString> table = {
+        { QStringLiteral("remove_isolated_folded_faces_by_edge_flip"),
+          QStringLiteral("refuses any mesh with wedge texture coordinates, which every fixture has") },
+        { QStringLiteral("orient_faces_consistently_vcglib"),
+          QStringLiteral("consistent on the sphere and grid; refuses the non-manifold defect fixture") },
+        { QStringLiteral("close_holes"),
+          QStringLiteral("no hole in the sphere; refuses the non-manifold defect fixture") },
+        { QStringLiteral("convert_to_pure_triangles"), QStringLiteral("needs a polygonal mesh") },
+        { QStringLiteral("embed_polyline_in_surface"), QStringLiteral("needs a polyline layer") },
+        { QStringLiteral("flip_edges_by_curvature"), QStringLiteral("no flip improves the fixtures at the defaults") },
+    };
+    return table;
+}
+
 } // namespace
 
 class FilterSmokeTests : public QObject
@@ -432,6 +620,8 @@ private slots:
     void runsOrRefuses();
     void survivesDegenerateInput_data() { runsOrRefuses_data(); }
     void survivesDegenerateInput();
+    void keepsOrDropsAttributes_data();
+    void keepsOrDropsAttributes();
     void cleanupTestCase();
 
 private:
@@ -450,6 +640,7 @@ private:
     // run time of the whole sweep.
     QHash<QString, QString> m_keyById;
     QHash<QString, MeshFilterOutputDomain> m_outputDomainById;
+    QHash<QString, QStringList> m_modifiesById, m_dropsById;
 
     QStringList m_ladderReport;
     int m_ran = 0;
@@ -476,6 +667,8 @@ void FilterSmokeTests::initTestCase()
     for (const auto &info : infos) {
         m_keyById.insert(info.descriptor.id, info.key);
         m_outputDomainById.insert(info.descriptor.id, info.descriptor.outputDomain);
+        m_modifiesById.insert(info.descriptor.id, info.descriptor.outputModifies);
+        m_dropsById.insert(info.descriptor.id, info.descriptor.outputDrops);
     }
 }
 
@@ -705,6 +898,155 @@ void FilterSmokeTests::survivesDegenerateInput()
     const Attempt a = attempt(Fixture::Triangle, filterId);
     QVERIFY2(a.success || a.refused,
              qPrintable(QStringLiteral("%1 on a single triangle: %2").arg(filterId, a.error)));
+}
+
+void FilterSmokeTests::keepsOrDropsAttributes_data()
+{
+    QTest::addColumn<QString>("filterId");
+    Document probe;
+    for (const auto &info : probe.filterInfos()) {
+        const MeshFilterDescriptor &d = info.descriptor;
+        if (d.outputDomain == MeshFilterOutputDomain::ModifyCurrentMesh && d.outputModifies.contains(QStringLiteral("FV")))
+            QTest::newRow(qPrintable(d.id)) << d.id;
+    }
+}
+
+// Every FV filter on the attribute fixtures, the first that it changes: each attribute it neither
+// computes nor drops must follow the function it was written from, each it drops must be gone.
+void FilterSmokeTests::keepsOrDropsAttributes()
+{
+    QFETCH(QString, filterId);
+    const auto signature = [](const VCGMesh &m) {
+        std::uint64_t h = 1469598103934665603ull;
+        const auto mix = [&h](auto value) {
+            const auto *b = reinterpret_cast<const unsigned char *>(&value);
+            for (size_t i = 0; i < sizeof value; ++i)
+                h = (h ^ b[i]) * 1099511628211ull;
+        };
+        for (const VCGVertex &v : m.vert)
+            if (!v.IsD())
+                mix(v.cP());
+        for (const VCGFace &f : m.face)
+            if (!f.IsD())
+                for (int k = 0; k < 3; ++k)
+                    mix(vcg::tri::Index(m, f.cV(k)));
+        return h;
+    };
+
+    std::unique_ptr<Document> doc;
+    QString fixture;
+    QStringList attempts;
+    bool acted = false;
+    for (const AttributeFixture kind : { AttributeFixture::Sphere, AttributeFixture::Defects, AttributeFixture::Grid }) {
+        fixture = kind == AttributeFixture::Sphere ? QStringLiteral("sphere")
+            : kind == AttributeFixture::Defects    ? QStringLiteral("defects")
+                                                   : QStringLiteral("grid");
+        doc = buildAttributeDocument(kind);
+        const std::uint64_t before = signature(doc->mesh(0).mesh);
+        const MeshFilterRunResult r = doc->runFilter(m_keyById.value(filterId), attributeSweepParameters().value(filterId));
+        if (!r.success) {
+            attempts << QStringLiteral("%1: %2").arg(fixture, r.errorMessage.simplified());
+            continue;
+        }
+        if ((acted = signature(doc->mesh(0).mesh) != before))
+            break;
+        attempts << QStringLiteral("%1: no change").arg(fixture);
+    }
+    if (attributeSweepExempt().contains(filterId)) {
+        QVERIFY2(!acted, qPrintable(QStringLiteral("%1 is listed in attributeSweepExempt() but changes the '%2' "
+                                                   "fixture; remove the entry").arg(filterId, fixture)));
+        QSKIP(qPrintable(attributeSweepExempt().value(filterId)));
+    }
+    QVERIFY2(acted, qPrintable(QStringLiteral("%1 changes no fixture of the attribute sweep: build it one, or "
+                                              "list it in attributeSweepExempt() with a reason.\n  %2")
+                                   .arg(filterId, attempts.join(QStringLiteral("\n  ")))));
+
+    using vcg::tri::io::Mask;
+    using E = MeshScalars::Element;
+    const Document::MeshEntry &e = doc->mesh(0);
+    const VCGMesh &m = e.mesh;
+    const QStringList &computed = m_modifiesById.value(filterId), &dropped = m_dropsById.value(filterId);
+    QStringList problems;
+    // flag: the layer claims the attribute; storage: its values exist.
+    const auto check = [&](const QString &code, bool flag, bool storage, auto values) {
+        if (computed.contains(code))
+            return;
+        if (dropped.contains(code)) {
+            if (flag || storage)
+                problems << code + QStringLiteral(": declared in outputDrops but still on the layer");
+            return;
+        }
+        if (!flag || !storage) {
+            problems << code + (flag || storage ? QStringLiteral(": the flag and the storage disagree")
+                                                : QStringLiteral(": removed without being declared in outputDrops"));
+            return;
+        }
+        std::vector<double> got, want;
+        values(got, want);
+        const QString problem = attributeProblem(got, want);
+        if (!problem.isEmpty())
+            problems << code + QStringLiteral(": ") + problem;
+    };
+    const auto vertices = [&m](auto f) { for (const VCGVertex &v : m.vert) if (!v.IsD()) f(v); };
+    const auto faces = [&m](auto f) { for (const VCGFace &fc : m.face) if (!fc.IsD()) f(fc); };
+    const auto stored = [&m](E element, const char *name, auto wantOf) {
+        return [&m, element, name, wantOf](std::vector<double> &got, std::vector<double> &want) {
+            const std::vector<float> values = MeshScalars::storedValues(m, element, name);
+            for (size_t i = 0; i < values.size(); ++i) {
+                const bool deleted = element == E::Vertex ? m.vert[i].IsD() : m.face[i].IsD();
+                if (!deleted) {
+                    got.push_back(values[i]);
+                    want.push_back(wantOf(i));
+                }
+            }
+        };
+    };
+
+    const bool vc = e.ioMask & Mask::IOM_VERTCOLOR, fc = e.ioMask & Mask::IOM_FACECOLOR;
+    check(QStringLiteral("VC"), vc, vc, [&](auto &got, auto &want) { vertices([&](const VCGVertex &v) {
+        got.push_back(v.cC()[0]); want.push_back(channel(v.cP().X())); }); });
+    const bool vq = MeshScalars::hasCurrent(e, E::Vertex), fq = MeshScalars::hasCurrent(e, E::Face);
+    check(QStringLiteral("VQ"), vq, vq, [&](auto &got, auto &want) { vertices([&](const VCGVertex &v) {
+        got.push_back(v.cQ()); want.push_back(v.cP().X()); }); });
+    const bool va = MeshScalars::storedNames(m, E::Vertex).contains(QStringLiteral("vstored"));
+    check(QStringLiteral("VA"), va, va, stored(E::Vertex, "vstored", [&m](size_t i) { return -m.vert[i].cP().X(); }));
+    check(QStringLiteral("VT"), e.ioMask & Mask::IOM_VERTTEXCOORD, m.vert.IsTexCoordEnabled(),
+          [&](auto &got, auto &want) { vertices([&](const VCGVertex &v) {
+              got.push_back(v.cT().U()); want.push_back(uOf(v.cP())); }); });
+    check(QStringLiteral("FC"), fc, fc, [&](auto &got, auto &want) { faces([&](const VCGFace &f) {
+        got.push_back(f.cC()[0]); want.push_back(channel(centroid(f).X())); }); });
+    check(QStringLiteral("FQ"), fq, fq, [&](auto &got, auto &want) { faces([&](const VCGFace &f) {
+        got.push_back(f.cQ()); want.push_back(centroid(f).Y()); }); });
+    const bool fa = MeshScalars::storedNames(m, E::Face).contains(QStringLiteral("fstored"));
+    check(QStringLiteral("FA"), fa, fa, stored(E::Face, "fstored", [&m](size_t i) { return -centroid(m.face[i]).Y(); }));
+    check(QStringLiteral("WT"), e.ioMask & Mask::IOM_WEDGTEXCOORD, m.face.IsWedgeTexCoordEnabled(),
+          [&](auto &got, auto &want) { faces([&](const VCGFace &f) {
+              for (int k = 0; k < 3; ++k) {
+                  got.push_back(f.cWT(k).U());
+                  want.push_back(uOf(f.cP(k)));
+              } }); });
+
+    // Selection: kept on the elements that survive, new ones unselected -- so nothing selected
+    // that the fixture did not select, give or take the elements a remesh moved across x = 0.
+    const auto selection = [&](const QString &code, auto forEach, auto wanted) {
+        if (computed.contains(code))
+            return;
+        int total = 0, selected = 0, wrong = 0;
+        forEach([&](const auto &el) {
+            ++total;
+            selected += el.IsS();
+            wrong += el.IsS() && !wanted(el);
+        });
+        if (dropped.contains(code) && selected > 0)
+            problems << code + QStringLiteral(": declared in outputDrops but %1 elements are still selected").arg(selected);
+        else if (wrong > std::max(2, total / 10))
+            problems << code + QStringLiteral(": %1 of %2 elements selected that were not").arg(wrong).arg(total);
+    };
+    selection(QStringLiteral("VS"), vertices, [](const VCGVertex &v) { return v.cP().X() > 0; });
+    selection(QStringLiteral("FS"), faces, [](const VCGFace &f) { return centroid(f).X() > 0; });
+
+    QVERIFY2(problems.isEmpty(), qPrintable(QStringLiteral("%1 on the '%2' fixture:\n  %3")
+                                                .arg(filterId, fixture, problems.join(QStringLiteral("\n  ")))));
 }
 
 // The rung each filter needed is the evidence for declaring its real input

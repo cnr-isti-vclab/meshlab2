@@ -34,6 +34,28 @@ QStringList filesIn(const QString &dir)
 
 } // namespace
 
+MeshIOTextureSource textureSourceToSave(const MeshIOMaterialTextureRef &ref, int fallbackAsset,
+    const VCGMesh &mesh, const MeshIOTextureContext *context)
+{
+    MeshIOTextureSource source;
+    // The slot's own index stands in only for a reference that names nothing: one that names an
+    // asset with no file must not take mesh.textures[slot], which leaves such assets out and so
+    // may list another texture's file at that index.
+    if (ref.isValid())
+        fallbackAsset = -1;
+    const int index = ref.assetIndex >= 0 ? ref.assetIndex : fallbackAsset;
+    if (context && context->textureAssets && index >= 0 && index < int(context->textureAssets->size())) {
+        source.asset = &context->textureAssets->at(size_t(index));
+        source.assetIndex = index;
+    }
+    QString path = source.asset ? source.asset->sourcePath.trimmed() : ref.filePath.trimmed();
+    if (path.isEmpty() && fallbackAsset >= 0 && fallbackAsset < int(mesh.textures.size()))
+        path = QString::fromStdString(mesh.textures[size_t(fallbackAsset)]);
+    if (QFileInfo(path).isFile())
+        source.filePath = path;
+    return source;
+}
+
 QString findTextureFile(const QString &meshFilePath, const QString &stated, bool *guessed)
 {
     if (guessed)

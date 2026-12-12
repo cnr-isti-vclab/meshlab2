@@ -1,6 +1,7 @@
 # Attribute Preservation in Filters That Change Connectivity
 
-**Status: proposal, 2026-12-11. Nothing implemented; the table below is measured.** It settles
+**Status: implemented 2026-12-12 (decisions and outcome at the end); the table below is the
+measurement before it.** It settles
 what a filter that changes a mesh's connectivity does to the attributes it did not compute, how a
 descriptor says so, and which of the 54 in-place filters that declare `FV` need to change.
 
@@ -151,24 +152,44 @@ unselected.
 - Stored scalars (named per-vertex and per-face attributes) are never interpolated by vcglib's
   refinement and subdivision: every class C filter leaves default values on the new elements.
 
-## Open questions
+## Decisions (2026-12-12)
 
-**Q1. Stored scalars on new elements (class C).** vcglib's `RefineE` and the subdivisions
-interpolate the built-in components through their midpoint functors and know nothing of named
-attributes. Options: teach the midpoint functors to interpolate float attributes (vcglib, fixes
-all seven at once); or declare the stored scalars dropped in each of them (`outputDrops` would
-then need a code for them: `VA`, `FA`).
+**Q1. Stored scalars on new elements: fixed in vcglib.** `VertexInterpolator` blends every
+per-vertex `float` and `double` attribute with the built-in components, and `Allocator` gained
+`CopyPerVertexAttributes` / `CopyPerFaceAttributes`, called next to `ImportData` wherever vcglib
+duplicates an element (`RefineE`, `TrivialMidPointRefine`, `CreaseCut`, the 4-8 refinement, the
+per-component vertex split in `clean.h`, which already did it inline).
 
-**Q2. Carry or drop, for each class D filter.** The verdicts above say which have a map to carry
-through (TrueForm's simplifications and duplicate removal, trimming, Catmull-Clark and Doo-Sabin)
-and which have none (geogram's CVT, TrueForm's isotropic remeshing, Gruber's new faces). Carrying
-is more code per filter; dropping is one shared helper.
+**Q2. Class D: the recommendations, all as carry.** Where an algorithm returns a surface with no
+record of where its elements came from, the new vcglib `AttributeTransfer::FromClosestSurface`
+gives each element the attributes of the closest point of the surface it replaces, through
+`replaceCarryingAttributes` (`src/core/attributecarry.h`): TrueForm's five remeshers (one call, in
+`replaceLayerGeometry`), Catmull-Clark, Doo-Sabin, geogram's CVT and the surface trimmer. That
+turns the two "drop: no correspondence" verdicts (geogram, TrueForm isotropic) into carries too:
+a closest point is a correspondence. *Refine by User Expression* uses `VertexInterpolator`; the
+seam split's cause is fixed in `AttributeSeam::SplitVertex`; Gruber's ball pivoting drops its
+face attributes, its faces being new.
 
-**Q3. The field's name.** `outputDrops`, `outputRemoves`, or a per-code map such as
-`"attributes": { "VT": "drop" }`, which would leave room for "carry" if a reader ever needs it
-spelled out.
+**Q3. `outputDrops`**, same codes as `outputModifies`, from `VC VQ VT VA VS FC FQ FA FS WT`,
+applied by the framework after a successful run (`applyDeclaredDrops`). Two filters declare it:
+ReMatching (`VT WT`, its descriptor rewritten from twelve codes to `FV VG VN FN`) and Gruber
+(`FC FQ FA FS WT`).
 
-**Q4. Enforcement.** The measurement program becomes a test in the smoke tier: every `FV` filter
-on the attributed fixtures, failing on any **R** or **J** cell and on any **D** cell the
-descriptor does not declare. The eight unmeasured filters would each need an input that makes
-them act, or an entry in a table of reasons, like `expectedRefusals()`.
+**Q4. `FilterSmokeTests::keepsOrDropsAttributes`**, one row per in-place `FV` filter: 50 pass,
+6 are listed in `attributeSweepExempt()` with the reason no fixture makes them act. *Merge Close
+Wedge UVs* left the sweep: it never changes connectivity, and now declares `WT` alone. Besides the
+averages the measurement used, the test fails on any single element more than 20% of the range
+from its value; that found three more, which the averages had hidden:
+
+- *Close Holes (TrueForm)* and *Reconstruct Surface by Ball Pivoting (vcglib)* append elements
+  with no source. `AttributeTransfer::FromOlderElements` gives them the attributes of the closest
+  point of the faces before them, deleted ones included (the faces a fill rebuilt, the initial
+  faces the pivoting replaces, which it now deletes rather than clears).
+- *Orient Faces Consistently / Outward (TrueForm)* matched faces by a running index that counted
+  the degenerate faces TrueForm never saw, so every face after one got its successor's corners;
+  and reordering a face's corners left its wedge texture coordinates behind.
+
+The defects: the *Merge Close Wedge UVs* segfault was an unreferenced vertex in
+`UpdateTexture::WedgeTexMergeClose` (fixed in vcglib). *Remove Vertices by Scalar*'s default is
+still the maximum, which removes all but one vertex; it keeps every attribute on what survives,
+so it passes the sweep, and the default is a separate decision.

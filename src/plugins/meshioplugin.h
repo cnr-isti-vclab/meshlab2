@@ -306,6 +306,20 @@ struct MeshIOTextureContext
     QStringList *savedTexturePaths = nullptr;
 };
 
+// What a material's texture reference names when a writer saves it: the asset (ref.assetIndex,
+// else, for a reference that names nothing, fallbackAsset, the material slot's own index, as
+// mesh.textures pairs slots with assets),
+// and the file that holds exactly its image -- empty when no file does, and the asset's pixels
+// are to be written. The one lookup the writers share.
+struct MeshIOTextureSource
+{
+    const MeshIOTextureAsset *asset = nullptr;
+    int assetIndex = -1;
+    QString filePath;
+};
+MeshIOTextureSource textureSourceToSave(const MeshIOMaterialTextureRef &ref, int fallbackAsset,
+    const VCGMesh &mesh, const MeshIOTextureContext *context);
+
 // An image a mesh file carries with the camera that took it, in the coordinates load() gives
 // the mesh: E57 holds a scan's photos this way. Document::loadMesh makes each a raster.
 struct MeshIORaster

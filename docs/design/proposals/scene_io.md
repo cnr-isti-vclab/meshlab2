@@ -23,7 +23,7 @@ layers).
 | FBX (`io_fbx`, ufbx) | yes | no: writing FBX needs Autodesk's SDK |
 | PTX (`io_vcg`) | yes, one layer per scan | no |
 | E57 (`io_e57`) | no: *Open* merges every scan | no |
-| 3MF (`io_3mf`) | no: build items and components are baked | no |
+| 3MF (`io_3mf`) | yes, one layer per build item (2026-12-12) | yes |
 
 ## 2. Open items
 
@@ -38,8 +38,8 @@ layers).
    layer belongs with item 1.
 3. **glTF scene export**: named nodes with their transforms, the first writer after USD, since
    glTF shares USD's material model.
-4. **E57 and 3MF as layers**: one point-cloud layer per E57 scan with its pose (and the images
-   it carries as rasters), one layer per 3MF build item.
+4. **E57 as layers**: one point-cloud layer per E57 scan with its pose (and the images it
+   carries as rasters). 3MF, the other half of this item, shipped on 2026-12-12.
 5. **Cameras.** Left out of scene I/O both ways (2026-11-28): a camera with no image is not a
    raster, and its place is the annotations framework to come.
 

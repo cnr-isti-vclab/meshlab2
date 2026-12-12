@@ -51,7 +51,8 @@ plugins/filter_foo/
       "outputDomain": "ModifyCurrentMesh",  // Information | ModifyCurrentMesh | NewMeshes
       "inputRequirements": { "requireVertices": true, "requireFaces": true },
       "inputPrepare": ["FF", "FNorm"],      // topology/normals the framework builds for you
-      "outputModifies": ["VG", "FN"],       // which mesh attributes you change (see below)
+      "outputModifies": ["VG", "FN"],       // which mesh attributes you compute (see below)
+      "outputDrops": [],                    // which ones a change of connectivity removes
       "parameters": [
         {
           "id": "amount", "label": "Amount", "type": "double", "group": "main",
@@ -545,6 +546,26 @@ up front, or with a `success = false` result that says why.
   Declaring a selection code is what makes the framework append the
   `Selection now contains …` line to a filter's log output, so a filter that marks
   face edges and declares only `FS` will report the wrong counts.
+- **Say what a change of connectivity does to the rest** ([Attribute
+  Preservation](proposals/attribute_preservation.md)). `outputModifies` lists what the filter
+  *computes*. Every other attribute the layer has must come through a filter that adds,
+  removes or rebuilds elements in one of two ways:
+  - **kept or carried** — surviving elements hold their values and new ones get values derived
+    from the input. This is the default, and nothing is declared. Build new elements so that
+    they are carried: vcglib's `VertexInterpolator` (normal, color, scalar, texture coordinate
+    and float attributes of a new vertex), `Allocator::CopyPerVertexAttributes` /
+    `CopyPerFaceAttributes` next to `ImportData` when an element is duplicated, and
+    `replaceCarryingAttributes` (`src/core/attributecarry.h`) when an external algorithm
+    returns a new surface with no record of where its elements came from;
+  - **dropped** — listed in `outputDrops`, from `VC VQ VT VA VS FC FQ FA FS WT`, never a
+    code also in `outputModifies` (tier 1 checks both rules). The framework removes them after
+    a successful run, clearing the flag, disabling the storage, deleting the stored scalars and
+    clearing the selection. The panel and `describe_filter` show them as *Removes:*.
+
+  The third outcome — the layer still claims an attribute whose values do not come from the
+  input (reset, or left as the allocation found them) — is a bug. The smoke tier's
+  `keepsOrDropsAttributes` runs every in-place `FV` filter on layers whose every attribute is a
+  function of position, and fails on it.
 - **Name the scalars you write** in `scalarOutputs`, one entry per `VQ`, `FQ` or `EQ`, keyed
   `vertex`, `face`, `edge` ([Named Scalars](data_model.md#named-scalars)):
 

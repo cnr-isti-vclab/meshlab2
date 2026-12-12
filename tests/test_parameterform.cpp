@@ -4,6 +4,7 @@
 // only Document + Qt Widgets and can be exercised directly.
 #include "parameterformbuilder.h"
 #include "meshfilterpanel.h"
+#include "filterpresentation.h"
 
 #include "document.h"
 #include "vcgmesh.h"
@@ -761,17 +762,21 @@ void ParameterFormTests::anAbsolutePercentageNamesTheDocumentsUnit()
              QStringLiteral("abs"));
 }
 
-// The panel's texts wrap: the filter that modifies the most kinds of data, whose "Modifies:" line
-// is the longest, must not make the panel wider than its parameters need. Unwrapped, that one
+// The panel's texts wrap: the filter whose "Modifies:" and "Removes:" lines are the longest must not make the panel wider than its parameters need. Unwrapped, that one
 // line once widened the whole dock to most of the window.
 void ParameterFormTests::filterPanelWidthDoesNotFollowItsTexts()
 {
     Document doc;
+    const auto effects = [](const MeshFilterDescriptor &d) {
+        return FilterPresentation::modifiedDataLabels(d.outputModifies + d.outputDrops).join(QStringLiteral(", "));
+    };
+    const std::vector<Document::FilterInfo> infos = doc.filterInfos(); // widest points into it
     const Document::FilterInfo *widest = nullptr;
-    for (const Document::FilterInfo &info : doc.filterInfos())
-        if (!widest || info.descriptor.outputModifies.size() > widest->descriptor.outputModifies.size())
+    for (const Document::FilterInfo &info : infos)
+        if (!widest || effects(info.descriptor).size() > effects(widest->descriptor).size())
             widest = &info;
-    QVERIFY(widest && widest->descriptor.outputModifies.size() >= 8);
+    // Long enough that one unwrapped line would be wider than the bound below.
+    QVERIFY(widest && effects(widest->descriptor).size() >= 80);
     MeshFilterPanel panel(&doc);
     panel.reloadFilters();
     panel.selectFilterByKey(widest->key);

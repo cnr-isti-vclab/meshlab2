@@ -3,6 +3,7 @@
 #include "document.h"
 #include "meshfilterpluginmanager.h"
 #include <wrap/io_trimesh/io_mask.h>
+#include <vcg/complex/algorithms/attribute_transfer.h>
 #include <vcg/complex/allocate.h>
 #include <vcg/complex/algorithms/clean.h>
 #include <vcg/complex/algorithms/closest.h>
@@ -243,20 +244,26 @@ MeshFilterRunResult CleanFilterPlugin::runFilter(
         const float creaseThr = vcg::math::ToRad(creaseThrDeg);
         const bool deleteFaces = params.getBool(QStringLiteral("delete_initial_faces"));
         if (deleteFaces) {
-            mesh.fn = 0;
-            mesh.face.clear();
-            // inputPrepare built VF adjacency over the faces just dropped, and AdvancingFront
+            // Deleted rather than cleared: the pivoting skips deleted faces, and until the
+            // compaction below they are the surface the new faces take their attributes from.
+            for (VCGFace &f : mesh.face)
+                if (!f.IsD())
+                    vcg::tri::Allocator<VCGMesh>::DeleteFace(mesh, f);
+            // inputPrepare built VF adjacency over the faces just deleted, and AdvancingFront
             // both chains its new faces onto the vertices' VF pointers and walks them with a
-            // VFIterator. Left stale they point into freed storage and the walk never
-            // terminates. Rebuilding over the now-empty face vector nulls them.
+            // VFIterator. Rebuilding skips deleted faces, which nulls them.
             vcg::tri::UpdateTopology<VCGMesh>::VertexFace(mesh);
         }
 
         const int beforeFaceCount = mesh.FN();
+        const size_t firstNewVertex = mesh.vert.size(), firstNewFace = mesh.face.size();
         vcg::tri::BallPivoting<VCGMesh> pivot(mesh, radius, clustering, creaseThr);
         pivot.BuildMesh(cb);
         if (doc.isOperationCancelRequested())
             return interruptedResult();
+        // The new faces have no source of their own: they take the attributes of the closest
+        // point of the faces the layer had, if it had any.
+        vcg::tri::AttributeTransfer<VCGMesh>::FromOlderElements(mesh, firstNewVertex, firstNewFace);
 
         compactAndUpdateGeometry(mesh);
         entry.ioMask |= Mask::IOM_FACENORMAL | Mask::IOM_VERTNORMAL;

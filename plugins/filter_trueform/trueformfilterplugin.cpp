@@ -1,5 +1,6 @@
 #include "plugins/filter_trueform/trueformfilterplugin.h"
 
+#include "attributecarry.h"
 #include "document.h"
 #include "filterparam.h"
 #include "meshfilterpluginmanager.h"
@@ -25,6 +26,7 @@
 #include <utility>
 #include <vector>
 
+#include <vcg/complex/algorithms/attribute_transfer.h>
 #include <vcg/complex/algorithms/update/bounding.h>
 #include <vcg/complex/algorithms/update/normal.h>
 #include <vcg/complex/append.h>
@@ -2126,8 +2128,9 @@ MeshFilterRunResult replaceLayerGeometry(
     const int beforeV = entry.mesh.VN();
     const int beforeF = entry.mesh.FN();
 
-    entry.mesh.Clear();
-    vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopy(entry.mesh, output);
+    // TrueForm returns bare points and faces: colors, scalars and texture coordinates come
+    // back from the surface the result replaces.
+    replaceCarryingAttributes(entry.mesh, output);
     vcg::tri::Allocator<VCGMesh>::CompactEveryVector(entry.mesh);
     vcg::tri::UpdateBounding<VCGMesh>::Box(entry.mesh);
     vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(entry.mesh);
@@ -2272,7 +2275,9 @@ MeshFilterRunResult runOrient(const QString &filterId, const FilterParams &param
         std::size_t faceIndex = 0;
         const auto faces = source.faces();
         for (VCGFace &f : entry.mesh.face) {
-            if (f.IsD())
+            // The faces tfMeshFromLayer() kept, in order: a degenerate one it skipped has no
+            // counterpart, and counting it would hand every later face its successor's corners.
+            if (!tfCarriesFace(f))
                 continue;
             if (faceIndex >= std::size_t(faces.size()))
                 break;
@@ -2294,8 +2299,19 @@ MeshFilterRunResult runOrient(const QString &filterId, const FilterParams &param
                 || (f.cV(2) != &entry.mesh.vert[corner[2]]);
             if (!changed)
                 continue;
-            for (int k = 0; k < 3; ++k)
+            // The same three vertices in another order: each corner's wedge texture coordinate
+            // goes with its vertex.
+            const bool wedges = entry.mesh.face.IsWedgeTexCoordEnabled();
+            const VCGVertex *oldV[3] = { f.cV(0), f.cV(1), f.cV(2) };
+            VCGFace::TexCoordType oldWT[3];
+            for (int k = 0; k < 3 && wedges; ++k)
+                oldWT[k] = f.cWT(k);
+            for (int k = 0; k < 3; ++k) {
                 f.V(k) = &entry.mesh.vert[corner[std::size_t(k)]];
+                for (int j = 0; j < 3 && wedges; ++j)
+                    if (oldV[j] == f.cV(k))
+                        f.WT(k) = oldWT[j];
+            }
             ++flipped;
         }
 
@@ -2786,6 +2802,10 @@ MeshFilterRunResult runCloseHoles(const FilterParams &params, Document &doc)
         for (const auto &t : fill.triangles.data_buffer())
             addTriangle(t);
         const std::size_t newFaces = m.face.size() - firstNewFace;
+        // The fill's vertices and faces have no source of their own: they take the attributes of
+        // the closest point of the surface around the hole, a rebuilt rim face those of the face
+        // it replaced (deleted, but still in place until the compaction below).
+        vcg::tri::AttributeTransfer<VCGMesh>::FromOlderElements(m, firstMinted, firstNewFace);
         if (selectNew) {
             for (std::size_t fi = firstNewFace; fi < m.face.size(); ++fi)
                 m.face[fi].SetS();
