@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Expressions" href="../expressions.html"><link rel="prev" title="MlGui" href="mlgui.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Filters - MeshLab 0.1 documentation</title>
+        <title>Filters - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mlgui.html">MlGui</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Filters</a></li>
@@ -246,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 457 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 458 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -7369,6 +7370,40 @@ You can change x,y,z for every vertex according to the function specified.</p>
 
 <hr class="docutils" />
 </section>
+<section id="filter-remesh-by-intrinsic-delaunay-sampling-rematching">
+<span id="remesh-by-intrinsic-delaunay-sampling-rematching"></span><h2>Remesh by Intrinsic Delaunay Sampling (ReMatching)<a class="headerlink" href="#filter-remesh-by-intrinsic-delaunay-sampling-rematching" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Remeshing</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.rematching</p>
+<p>Remesh to a target vertex count by geodesic farthest-point sampling, keeping the topology; fast on scans of millions of vertices.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.remesh_by_intrinsic_delaunay_sampling_rematching">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">remesh_by_intrinsic_delaunay_sampling_rematching</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.remesh_by_intrinsic_delaunay_sampling_rematching" title="Link to this definition">¶</a></dt>
+<dd><p>Rebuilds the current mesh with about the requested number of vertices, chosen among its own vertices by a geodesic farthest-point sampling, and connected as the dual of their geodesic Voronoi diagram. It is the remeshing step of ReMatching (Maggioli, Baieri, Rodolà and Melzi, ECCV 2024), designed to bring scans of millions of vertices down to a few thousand while keeping their topology and their intrinsic shape, so that spectral methods such as functional maps can run on them.</p>
+<p><strong>The method.</strong> A first vertex is drawn at random (the only use of the random seed). Each further sample is the vertex farthest from all samples so far, the distance being the shortest path along the mesh edges; one heap tracks every vertex’s distance to its nearest sample, so a sample costs a front propagation and the whole sampling is about <span class="math notranslate nohighlight">\(O(n \log n \log s)\)</span> for <span class="math notranslate nohighlight">\(n\)</span> vertices and <span class="math notranslate nohighlight">\(s\)</span> samples. The samples partition the surface into Voronoi cells. The cells are then refined until every cell, and every union of two or three adjacent cells, is a topological disk (the <em>flat union property</em>, checked through the Euler characteristic <span class="math notranslate nohighlight">\(\chi = V - E + F = 1\)</span>): that makes the dual of the diagram a proper intrinsic Delaunay triangulation, with the genus and the boundaries of the input. Each refinement pass adds samples where the property fails, so the result has more vertices than the target: a few percent on a large closed surface, more when the target is too small for the topology (a genus-15 statue asked for 300 vertices got 703), and twice the target or more on scans made of many separate pieces with non-manifold spots, since every piece needs its own cells. Finally each input triangle whose three corners lie in three different cells becomes one output triangle, and a clean-up merges coincident vertices, repairs non-manifold edges and vertices, and drops small parts.</p>
+<p><strong>What it needs.</strong> A triangle mesh. Non-manifold edges and vertices are repaired first; degenerate faces and unreferenced vertices are ignored. Distances are measured on the mesh as it is, so a very uneven triangulation biases the sampling toward its dense areas: <em>Uniform Resampling</em> splits long edges first to counter that. A mesh with fewer vertices than the target comes back almost unchanged.</p>
+<p><strong>Choosing the parameters.</strong> <em>Target Vertex Count</em> is the main control: a few thousand is the range the paper uses before functional maps; tens of thousands give a lighter but still faithful copy of a scan. <em>Isophotic Weight</em> moves vertices from flat areas toward curved ones. The time grows with the input size and barely with the target: measured on an optimized build, about 1.3 s for a scan of 1 million faces and 2.7 s for one of 2.2 million, at 3000 or 30000 vertices alike; <em>Uniform Resampling</em> about doubles it.</p>
+<p><strong>What changes in the document.</strong> The current layer is replaced. Without resampling every output vertex is one of the input’s vertices, at its exact position; with resampling it may be a point on an input edge. Per-vertex colors and scalars, the current one and the stored ones, are carried over (exactly, or interpolated along the edge) under their names; per-face colors and scalars come from the input face each triangle was made from; normals are recomputed. Texture coordinates and curvature directions are removed, because a corner’s coordinates belong to an input face that the new vertex does not in general lie on; the texture images stay on the layer. To texture the result, remesh a copy, give it a new parametrization (for example with <em>Parametrize by Atlas (xatlas)</em>), and bring the color over from the original with <em>Transfer Texture from Another Layer</em>. Selections are cleared. The step can be undone.</p>
+<p><strong>Output values.</strong> <code class="docutils literal notranslate"><span class="pre">vertexCount</span></code> and <code class="docutils literal notranslate"><span class="pre">faceCount</span></code> of the result; <code class="docutils literal notranslate"><span class="pre">sampleCount</span></code>, the number of Voronoi samples (equal to <code class="docutils literal notranslate"><span class="pre">vertexCount</span></code> unless the clean-up merged or dropped some); <code class="docutils literal notranslate"><span class="pre">refinementIterations</span></code>, the passes the flat-union refinement took; <code class="docutils literal notranslate"><span class="pre">seconds</span></code>, the time spent.</p>
+<p><strong>How it differs from the other remeshers.</strong> <em>Remesh by Centroidal Voronoi Tessellation (geogram)</em> also targets a vertex count, but relaxes the sites with Lloyd and Newton iterations, giving more regular triangles at a higher cost and with no topological guarantee. <em>Remesh Isotropically (vcglib)</em> and <em>(TrueForm)</em> target an edge length and iterate splits, collapses, flips and smoothing. This filter does a single sampling pass, keeps vertices on the input, guarantees the topology, and is the fastest on dense scans; its triangles are less regular than a CVT’s.</p>
+<p><strong>Limitations.</strong> Distances follow mesh edges, not exact geodesics. The refinement is capped by <em>Maximum Refinement Passes</em>; if the cap is reached the log says so and the topology is no longer guaranteed. Faces made of slivers, or parts smaller than the small-part threshold, may disappear.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Filippo Maggioli, Daniele Baieri, Emanuele Rodolà, Simone Melzi. <strong>ReMatching: Low-Resolution Representations for Scalable Shape Correspondence</strong>. <em>Computer Vision – ECCV 2024</em> (2024). <a class="reference external" href="https://doi.org/10.1007/978-3-031-72913-3_11">DOI</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>targetVertexCount</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">10000</span></code>) — How many vertices the result should have. It is a target, not an exact count: the refinement that keeps the topology adds samples where cells are not disks (a few percent on a large closed surface, much more on a small target for a complex shape or on a scan of many pieces), and the clean-up can remove a few. A value at or above the input’s vertex count returns the mesh almost unchanged.</p></li>
+<li><p><strong>uniformResampling</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Before sampling, split every edge longer than the side of an equilateral triangle as large as an average output triangle (the surface area over twice the target vertex count). Use it on meshes with very uneven triangle sizes, such as CAD exports or scans with large flat triangles: distances along edges are then closer to geodesic, and the samples more evenly spread. Output vertices may then lie on input edges instead of on input vertices.</p></li>
+<li><p><strong>isophoticWeight</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — How much the distance used for sampling measures bending instead of length, from 0 to 1. Each edge weighs (1 - t) times its length over the mean edge length plus t times the angle between the normals at its ends. At 0 (the paper’s setting) it is the plain edge length and the vertices are spread evenly; higher values put more vertices where the surface curves and fewer on flat areas; at 1 length only breaks ties on flat areas.</p></li>
+<li><p><strong>removeSmallParts</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — After remeshing, remove connected parts whose area is at most Small Part Area of the total, and parts of 3 triangles or fewer. The largest part is always kept. The paper removes them because tiny disconnected pieces disturb the Laplacian spectrum; turn it off to keep every part of a scan.</p></li>
+<li><p><strong>smallPartArea</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.01</span></code>) — The area below which a connected part is removed, as a fraction of the total area: 0.01 removes parts of 1 % or less. At 0 nothing is removed by area. Ignored unless Remove Small Parts is set.</p></li>
+<li><p><strong>maxRefinementIterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">200</span></code>) — The most passes of the flat-union refinement, each adding samples where a Voronoi cell, or a union of two or three adjacent cells, is not a disk. It normally converges in a few passes; the log warns when the limit is reached, since the topology is then not guaranteed. At 0 there is no refinement: exactly the target number of samples, but holes, handles and non-manifold spots may appear.</p></li>
+<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed for the choice of the first sample, the only random step: every later sample follows from it. Zero draws a fresh seed each run and reports it, so a result can be reproduced by pinning that value. Different seeds give different but equally good meshes.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-remesh-isotropically-trueform">
 <span id="remesh-isotropically-trueform"></span><h2>Remesh Isotropically (TrueForm)<a class="headerlink" href="#filter-remesh-isotropically-trueform" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Remeshing</span></code></p>
@@ -8044,7 +8079,7 @@ Arguments accepted are first and second vertex attributes:</p>
 <dd><p>Reduces texture fragmentation by merging compatible atlas charts, repacking the resulting charts, and resampling the associated texture images onto the optimized atlas.</p>
 <p>This MeshLab port vendors the upstream TextureDefrag reference implementation from <code class="docutils literal notranslate"><span class="pre">https://github.com/maggio-a/texture-defrag</span></code> and adapts it to MeshLab’s mesh-owned texture model. The filter creates a new mesh layer named <code class="docutils literal notranslate"><span class="pre">texdefrag_&lt;source&gt;</span></code> rather than overwriting the input mesh, preserving the original atlas for comparison.</p>
 <p>Turn off <em>Resample textures</em> to treat this as a parametrization operation instead: the layer comes back with the reorganized UV layout and no texture images, and in that mode it accepts a layer that has a parametrization but no texture yet.</p>
-<p>Implementation note: the original reference code used OpenGL to rasterize the new texture atlas. MeshLab isolates that step behind the original <code class="docutils literal notranslate"><span class="pre">RenderTexture</span></code> boundary; this first integration uses an internal image renderer so the algorithm can run from the filter framework without requiring an OpenGL context. The renderer boundary is intentionally narrow so a QRhi backend can replace it cleanly.</p>
+<p>Implementation note: the original reference code used OpenGL to rasterize the new texture atlas. MeshLab does not call that step (<code class="docutils literal notranslate"><span class="pre">RenderTexture</span></code>); the images are carried onto the new atlas by MeshLab’s shared texture resampler, which moves every map of every material, copies texels that moved by quarter turns and whole texels exactly and samples the rest bilinearly, so the filter needs no graphics context.</p>
 <p><strong>References:</strong></p>
 <ul class="simple">
 <li><p>Andrea Maggiordomo, Paolo Cignoni, Marco Tarini. <strong>Texture Defragmentation for Photo-Reconstructed 3D Models</strong>. <em>Computer Graphics Forum</em> (2021). <a class="reference external" href="https://doi.org/10.1111/cgf.142615">DOI</a> <a class="reference external" href="https://diglib.eg.org/items/b3e092cd-5a96-4575-975d-af22795e870b">Web</a></p></li>
@@ -12065,6 +12100,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.remesh_by_edge_flipping_trueform"><code class="docutils literal notranslate"><span class="pre">ms.remesh_by_edge_flipping_trueform()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-remesh-by-intrinsic-delaunay-sampling-rematching">Remesh by Intrinsic Delaunay Sampling (ReMatching)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.remesh_by_intrinsic_delaunay_sampling_rematching"><code class="docutils literal notranslate"><span class="pre">ms.remesh_by_intrinsic_delaunay_sampling_rematching()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-remesh-isotropically-trueform">Remesh Isotropically (TrueForm)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.remesh_isotropically_trueform"><code class="docutils literal notranslate"><span class="pre">ms.remesh_isotropically_trueform()</span></code></a></li>
 </ul>
@@ -12688,7 +12727,7 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

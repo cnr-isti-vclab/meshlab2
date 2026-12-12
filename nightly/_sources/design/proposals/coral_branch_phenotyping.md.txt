@@ -13,7 +13,7 @@ done and in the gitlink: Yuri's three changes were redone and landed upstream on
 been written.
 
 See also: [Vocabulary](../vocabulary.md), [Filter Organization](../filter_organization.md),
-[Adding a Filter](../adding_a_filter.md), [Edge Support](edge_support.md) (the skeleton
+[Adding a Filter](../adding_a_filter.md), [Edge Support](../history/edge_support.md) (the skeleton
 is a polyline layer).
 
 ## Source, measured

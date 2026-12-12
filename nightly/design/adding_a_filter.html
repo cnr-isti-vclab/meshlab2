@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Adding a Filter Plugin - MeshLab 0.1 documentation</title>
+        <title>Adding a Filter Plugin - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/filters.html">Filters</a></li>
@@ -307,8 +308,10 @@ one filter, so the two compose.</p>
 </pre></div>
 </div>
 <p>The default <code class="docutils literal notranslate"><span class="pre">MeshFilterPlugin::filters()</span></code> loads this from the Qt resource
-<code class="docutils literal notranslate"><span class="pre">:/filters/&lt;pluginId&gt;/filters.json</span></code>, so the <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> PREFIX must match
-<code class="docutils literal notranslate"><span class="pre">pluginId</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">:/filters/&lt;pluginId&gt;/filters.json</span></code>, where <code class="docutils literal notranslate"><span class="pre">&lt;pluginId&gt;</span></code> is what the C++ <code class="docutils literal notranslate"><span class="pre">pluginId()</span></code>
+returns, so the <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> PREFIX must match it. The manifest’s own <code class="docutils literal notranslate"><span class="pre">&quot;pluginId&quot;</span></code>
+key is not read by the loader: it records the same id for a reader of the file, and
+should agree with the C++ one.</p>
 <p>Parameter types are matched <strong>exactly, in lower case</strong>. An unrecognised string
 falls through to <code class="docutils literal notranslate"><span class="pre">string</span></code> silently, so <code class="docutils literal notranslate"><span class="pre">absPerc</span></code> is a bug rather than a synonym:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nb">bool</span>  <span class="nb">int</span>  <span class="n">double</span>  <span class="n">absperc</span>  <span class="n">enum</span>  <span class="n">color</span>  <span class="n">point3f</span>  <span class="n">string</span>  <span class="n">mesh</span>
@@ -338,12 +341,73 @@ faces past the old ones with <code class="docutils literal notranslate"><span cl
 make a texture for every index no face uses – after one such run, the old textures’ indices.
 It then asks the view to show the texture, with a <code class="docutils literal notranslate"><span class="pre">Texture</span></code> visualization hint.</p>
 <p>An <code class="docutils literal notranslate"><span class="pre">absperc</span></code> is a <strong>length</strong>, as an absolute value or as a percentage of its range
-(<code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag</span></code> and the other bound tokens). Its absolute half is labelled with the
+(<code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag</span></code> and the other <a class="reference internal" href="#bound-tokens"><span class="xref myst">bound tokens</span></a>). Its absolute half is labelled with the
 document’s unit (<code class="docutils literal notranslate"><span class="pre">Document::unit()</span></code>, “mm”, “m”, …) once the user has set one, and
 “abs” while it is unknown, so declare as <code class="docutils literal notranslate"><span class="pre">absperc</span></code> only what really is a length in the
 layer’s coordinates – not a count, an angle or a ratio.</p>
-<p>Every parameter also carries <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">help</span></code> and <code class="docutils literal notranslate"><span class="pre">group</span></code> — all 1433 declared
-parameters do. Each distinct <code class="docutils literal notranslate"><span class="pre">group</span></code> becomes one section of the form, in order
+<section id="bound-tokens">
+<h4>Bound tokens<a class="headerlink" href="#bound-tokens" title="Link to this heading">¶</a></h4>
+<p>A default, <code class="docutils literal notranslate"><span class="pre">min</span></code> or <code class="docutils literal notranslate"><span class="pre">max</span></code> written as a string beginning with <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> is a token that
+<code class="docutils literal notranslate"><span class="pre">FilterDescriptorLoader</span></code> resolves against the current layer each time the descriptors are
+built (<code class="docutils literal notranslate"><span class="pre">resolveToken</span></code>); a <code class="docutils literal notranslate"><span class="pre">min</span></code> or <code class="docutils literal notranslate"><span class="pre">max</span></code> given by a token is marked as coming from the mesh.
+An unknown token is left as it is. The tokens:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Token</p></th>
+<th class="head"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag</span></code></p></td>
+<td><p>the current layer’s bounding-box diagonal</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag01</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag0001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag00001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag0005</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag002</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag003</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag005</span></code></p></td>
+<td><p>1%, 0.1%, 0.01%, 0.001%, 0.5%, 2%, 3%, 5% of it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagTenth</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagFifth</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagHalf</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag5x</span></code></p></td>
+<td><p>a tenth, a fifth, half, five times it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiag</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiag01</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiag001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiagTenth</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiagHalf</span></code></p></td>
+<td><p>the same, negated</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing&lt;N&gt;x</span></code></p></td>
+<td><p>the point spacing, or a whole multiple of it (<code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing2x</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;qualityVMin</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityVMax</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityVMid</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityFMin</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityFMax</span></code></p></td>
+<td><p>the range of the current vertex or face scalar, and the vertex range’s midpoint</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedFaces</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedVerts</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedEdges</span></code></p></td>
+<td><p>whether the layer has a selection of that kind</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;faceCount</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;faceCountHalf</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;selOrFaceCountHalf</span></code></p></td>
+<td><p>the face count, half of it, half the selected faces (or of all faces when none is selected); at least 1</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hardwareThreads</span></code></p></td>
+<td><p>the machine’s thread count</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;otherMeshIndex</span></code></p></td>
+<td><p>the current layer, and the first layer that is not it (the current one when there is no other)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;documentUnit</span></code></p></td>
+<td><p>the document’s length unit, as its script id (defaults only)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code></strong> is the average distance from a vertex to its six nearest neighbors (CGAL’s
+<code class="docutils literal notranslate"><span class="pre">compute_average_spacing</span></code> “one ring”), estimated from 10,000 vertices taken at a fixed stride
+and queried against a vcglib <code class="docutils literal notranslate"><span class="pre">KdTree</span></code> of all of them: within 0.8% of querying every vertex on
+1M and 10M points. Building the tree is the whole cost, about 0.14 s per million points, so
+the value is computed only when a descriptor uses the token and is cached on the layer
+(<code class="docutils literal notranslate"><span class="pre">MeshEntry::pointSpacing</span></code>, valid for the <code class="docutils literal notranslate"><span class="pre">geometryRevision</span></code> it was computed at), because the
+descriptors are rebuilt whenever a menu or the search is. A layer of fewer than seven vertices
+gets a hundredth of its diagonal. A point-cloud length – a neighbor radius, a cell size –
+defaults to a multiple of it rather than to a fraction of the diagonal, which fits only clouds
+of average density. The token is not a percentage, so an <code class="docutils literal notranslate"><span class="pre">absperc</span></code> parameter shows it as an
+absolute value, and the help says “default: 2 x the point spacing”.</p>
+<p>Every parameter also carries <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">help</span></code> and <code class="docutils literal notranslate"><span class="pre">group</span></code>; a parameter without a
+<code class="docutils literal notranslate"><span class="pre">group</span></code> falls into <code class="docutils literal notranslate"><span class="pre">main</span></code>. Each distinct <code class="docutils literal notranslate"><span class="pre">group</span></code> becomes one section of the form, in order
 of first appearance, and headings only appear once there is more than one group.
 The name is cosmetic except for one rule: <strong>a group whose name begins with
 <code class="docutils literal notranslate"><span class="pre">advanced</span></code> is hidden behind the advanced toggle</strong>, which is why <code class="docutils literal notranslate"><span class="pre">advanced.tree</span></code>
@@ -362,6 +426,15 @@ filter runs if the name is not a set, or the set has no layer left (and says, wh
 no sets at all, how to make one). In the filter, <code class="docutils literal notranslate"><span class="pre">doc.indexOfVisibilitySet(name)</span></code> finds it
 and <code class="docutils literal notranslate"><span class="pre">doc.visibilitySetMeshIndices(index)</span></code> gives its layers in document order.
 <em>Align Sets by RANSAC Feature Matching (Open3D)</em> and <em>Align Sets by Fast Global Registration (Open3D)</em> take two.</p>
+<p>An alignment filter does not decide on its own which layers move and which are the
+reference: <code class="docutils literal notranslate"><span class="pre">AlignmentLayers</span></code> (<code class="docutils literal notranslate"><span class="pre">src/plugins/alignmentlayers.h</span></code>) is the policy the Open3D and
+OpenGR aligners share, so their dialogs mean the same thing. A filter that aligns layers onto
+a reference reads it with <code class="docutils literal notranslate"><span class="pre">AlignmentLayers::reference</span></code>: the layer the <code class="docutils literal notranslate"><span class="pre">referenceMesh</span></code>
+parameter names or, where the filter offers it and <code class="docutils literal notranslate"><span class="pre">useAllVisibleAsReference</span></code> is on, every
+other visible layer with vertices. A filter that aligns one set onto another reads both with
+<code class="docutils literal notranslate"><span class="pre">AlignmentLayers::sets</span></code> (parameters <code class="docutils literal notranslate"><span class="pre">movingSet</span></code> and <code class="docutils literal notranslate"><span class="pre">referenceSet</span></code>). Both refuse, with the
+message, a reference that is missing or is one of the moving layers, and leave out layers
+without vertices, which have nothing to align.</p>
 <p><code class="docutils literal notranslate"><span class="pre">point3f</span></code> parameters take an optional <code class="docutils literal notranslate"><span class="pre">point3fRole</span></code>, which decides what the
 editor’s preset combo offers beside the three spin boxes:</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -497,6 +570,7 @@ the citation in <code class="docutils literal notranslate"><span class="pre">lon
 link or a “Reference:” line there). Naming the authors in prose – “the method of Hoppe
 et al.” – is fine. A paper another manifest already declares is copied with the same id
 and identical fields: <code class="docutils literal notranslate"><span class="pre">docs/generate_api.py</span></code> refuses an id defined two ways.</p>
+</section>
 </section>
 <section id="writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models">
 <h3>Writing the help: it is the filter’s documentation for people and for models<a class="headerlink" href="#writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models" title="Link to this heading">¶</a></h3>
@@ -738,7 +812,7 @@ out (<code class="docutils literal notranslate"><span class="pre">FilterPresenta
 <tr class="row-odd"><td><p>named attributes</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">VA</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FA</span></code></p></td>
-<td><p>—</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">EA</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>selection</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">VS</span></code></p></td>
@@ -965,7 +1039,10 @@ them for developer-only tracing, never for anything a user is meant to read.</p>
 <li><a class="reference internal" href="#">Adding a Filter Plugin</a><ul>
 <li><a class="reference internal" href="#what-a-filter-is">What a filter is</a></li>
 <li><a class="reference internal" href="#anatomy-of-a-plugin">Anatomy of a plugin</a><ul>
-<li><a class="reference internal" href="#filters-json-the-declaration">1. <code class="docutils literal notranslate"><span class="pre">filters.json</span></code> (the declaration)</a></li>
+<li><a class="reference internal" href="#filters-json-the-declaration">1. <code class="docutils literal notranslate"><span class="pre">filters.json</span></code> (the declaration)</a><ul>
+<li><a class="reference internal" href="#bound-tokens">Bound tokens</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models">Writing the help: it is the filter’s documentation for people and for models</a></li>
 <li><a class="reference internal" href="#descriptions-and-formulas">Descriptions and formulas</a></li>
 <li><a class="reference internal" href="#the-plugin-class">2. The plugin class</a></li>
@@ -986,7 +1063,7 @@ them for developer-only tracing, never for anything a user is meant to read.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

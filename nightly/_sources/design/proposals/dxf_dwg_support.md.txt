@@ -5,7 +5,7 @@ DXF through libdxfrw, in a new `plugins/io_dxf`. The old vcglib DXF exporter
 (`vcglib/wrap/io_trimesh/export_dxf.h`, which legacy MeshLab's `io_base` used) is not reused: it
 was buggy in practice, and meshlab2 never wired it in.
 
-See also: [Load Options](load_options.md), [LAS/LAZ Support](las_support.md) (the last io plugin
+See also: [Load Options](load_options.md), [LAS/LAZ Support](../history/las_support.md) (the last io plugin
 built on a vcpkg library), [Adding a Filter](../adding_a_filter.md).
 
 ## Library

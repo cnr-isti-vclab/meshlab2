@@ -21,11 +21,13 @@ Step 1 — Generate the API source files
      -Dnanobind_DIR="$(python -m nanobind --cmake_dir)" \
      -DMESHLAB2_PLUGIN_OBJ_RAPIDOBJ=OFF \
      -DMESHLAB2_PLUGIN_E57=OFF \
+     -DMESHLAB2_PLUGIN_LAS=OFF \
      -DMESHLAB2_PLUGIN_GLTF=OFF \
-     -DMESHLAB2_PLUGIN_FILTER_FUNC=OFF \
+     -DMESHLAB2_PLUGIN_FILTER_EXPRESSION=OFF \
      -DMESHLAB2_PLUGIN_FILTER_EMBREE=OFF
    cmake --build build --target MeshLab2 -j8
    QT_QPA_PLATFORM=offscreen ./build/MeshLab --generate-docs docs
+   # on macOS the binary is ./build/MeshLab.app/Contents/MacOS/MeshLab
 
 This introspects the ``_meshlab`` module from within the running app,
 reads all ``filters.json`` files, and writes the reStructuredText and MyST
@@ -51,4 +53,5 @@ CI pipeline
 -----------
 
 The GitHub Action at ``.github/workflows/docs.yml`` automates both steps
-on every push to ``main`` and deploys the result to GitHub Pages.
+on every push to ``main`` or ``devel`` and deploys the result to GitHub Pages:
+``main`` at the site root, ``devel`` under ``/nightly/``.

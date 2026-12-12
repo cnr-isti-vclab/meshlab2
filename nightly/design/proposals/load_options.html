@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Load Options - MeshLab 0.1 documentation</title>
+        <title>Load Options - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../../index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
@@ -254,7 +255,7 @@ several layers from one file (stage 3) are not.</p>
 <p>See also: <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> (Layer Provenance, the I/O model),
 <a class="reference internal" href="../preferences.html"><span class="std std-doc">Preferences</span></a> (the precedent for reusing the filter parameter schema),
 <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a> (the schema itself),
-<a class="reference internal" href="las_support.html"><span class="std std-doc">LAS Support</span></a> and <a class="reference internal" href="usd_support.html"><span class="std std-doc">USD Support</span></a> (formats that need options).</p>
+<a class="reference internal" href="../history/las_support.html"><span class="std std-doc">LAS Support</span></a> and <a class="reference internal" href="../history/usd_support.html"><span class="std std-doc">USD Support</span></a> (formats that need options).</p>
 <section id="status">
 <h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -276,7 +277,7 @@ several layers from one file (stage 3) are not.</p>
 </tr>
 <tr class="row-even"><td><p>3</p></td>
 <td><p>Options that change how many layers a file gives (one per scan, per node)</p></td>
-<td><p>not started; depends on the scene interface of <a class="reference internal" href="usd_support.html#5-stage-2-scenes"><span class="std std-ref">USD Support §5</span></a></p></td>
+<td><p>not started; depends on the scene interface of <a class="reference internal" href="../history/usd_support.html#5-stage-2-scenes"><span class="std std-ref">USD Support §5</span></a></p></td>
 </tr>
 </tbody>
 </table>
@@ -305,7 +306,7 @@ in the importer or a global preference:</p>
 </tr>
 <tr class="row-even"><td><p>LAS/LAZ</p></td>
 <td><p>keep every point or a subset; which per-point fields to keep; the coordinate offset</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">io_las</span></code>’s load options <code class="docutils literal notranslate"><span class="pre">maxPoints</span></code> (30 million, an even stride), one <code class="docutils literal notranslate"><span class="pre">keep…</span></code> option per field (on) and <code class="docutils literal notranslate"><span class="pre">keepGpsTime</span></code> (off); the offset is the document origin (<a class="reference internal" href="las_support.html"><span class="std std-doc">LAS Support</span></a>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">io_las</span></code>’s load options <code class="docutils literal notranslate"><span class="pre">maxPoints</span></code> (30 million, an even stride), one <code class="docutils literal notranslate"><span class="pre">keep…</span></code> option per field (on) and <code class="docutils literal notranslate"><span class="pre">keepGpsTime</span></code> (off); the offset is the document origin (<a class="reference internal" href="../history/las_support.html"><span class="std std-doc">LAS Support</span></a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p>PTX</p></td>
 <td><p>points or triangles; the grid’s orientation (Leica or FARO); the grazing angle beyond which samples are not joined</p></td>
@@ -414,7 +415,7 @@ of a LAS file stops having to reload.</p>
 <p>The price is reading the file twice when the defaults were wrong. So a format whose defaults
 could be costly has to make them cheap rather than ask. For example, a LAS file’s default is to
 load at most a point budget, 30 million points to start, by an even stride
-(<a class="reference internal" href="las_support.html#4-import"><span class="std std-ref">LAS Support §4</span></a>). Scripts pay nothing: they pass the options to
+(<a class="reference internal" href="../history/las_support.html#4-import"><span class="std std-ref">LAS Support §4</span></a>). Scripts pay nothing: they pass the options to
 the load directly (§4).</p>
 </section>
 <section id="provenance-recorded-and-kept">
@@ -500,7 +501,7 @@ of the one reader that needs it, and <code class="docutils literal notranslate">
 <h2>6. Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
 <ol class="arabic simple">
 <li><p>~~<strong>An overload or a request struct.</strong>~~ Settled 2026-11-28 by the document origin
-(<a class="reference internal" href="las_support.html#2-the-real-problem-precision"><span class="std std-ref">LAS Support §2</span></a>): <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext</span></code>
+(<a class="reference internal" href="../history/las_support.html#2-the-real-problem-precision"><span class="std std-ref">LAS Support §2</span></a>): <code class="docutils literal notranslate"><span class="pre">MeshIOLoadContext</span></code>
 replaced the last overload’s <code class="docutils literal notranslate"><span class="pre">LengthUnit</span> <span class="pre">*outUnit</span></code>, and <code class="docutils literal notranslate"><span class="pre">loadRasters</span></code> takes it too. The
 options go into it. Folding the three <code class="docutils literal notranslate"><span class="pre">load</span></code> overloads into one remains a separate cleanup.</p></li>
 <li><p><strong>Save options.</strong> <code class="docutils literal notranslate"><span class="pre">MeshIOSaveOptions</span></code> is a fixed struct holding glTF’s Draco settings for
@@ -572,7 +573,7 @@ not declared by a plugin.</p></li>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../../_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

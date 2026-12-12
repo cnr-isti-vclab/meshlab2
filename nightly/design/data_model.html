@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Data Model - MeshLab 0.1 documentation</title>
+        <title>Data Model - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/filters.html">Filters</a></li>
@@ -264,13 +265,50 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">pluginData</span></code>: immutable, shared intermediates a plugin keeps on the layer (<code class="docutils literal notranslate"><span class="pre">setLayerData</span></code>; see <a class="reference internal" href="adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>)</p></li>
 <li><p>mesh state: <code class="docutils literal notranslate"><span class="pre">visible</span></code>, <code class="docutils literal notranslate"><span class="pre">VCGMesh</span> <span class="pre">mesh</span></code></p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">Document</span></code> also owns: remembered current mesh/raster indices, explicit active layer kind, document log (application / VCG / error sources), I/O and filter plugin managers, shared GPU cache, <code class="docutils literal notranslate"><span class="pre">DocumentUndoManager</span></code>, operation cancel flag, and memory accounting APIs (<code class="docutils literal notranslate"><span class="pre">cpuMeshMemoryStats</span></code>, <code class="docutils literal notranslate"><span class="pre">cpuImageMemoryStats</span></code>, <code class="docutils literal notranslate"><span class="pre">undoMemoryStats</span></code>; GPU figures come from <code class="docutils literal notranslate"><span class="pre">gpuCache().gpuMemoryStats()</span></code>). Optional Python bindings borrow or own a <code class="docutils literal notranslate"><span class="pre">Document</span></code> through <code class="docutils literal notranslate"><span class="pre">MeshSetCore</span></code>; the embedded console borrows the live <code class="docutils literal notranslate"><span class="pre">MainWindow</span></code> document and does not take ownership.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Document</span></code> also owns: remembered current mesh/raster indices, explicit active layer kind, document log (entries carry a <code class="docutils literal notranslate"><span class="pre">LogSource</span></code>, application or VCG, and a <code class="docutils literal notranslate"><span class="pre">LogLevel</span></code>: error, warning, info, debug), I/O and filter plugin managers, shared GPU cache, <code class="docutils literal notranslate"><span class="pre">DocumentUndoManager</span></code>, operation cancel flag, and memory accounting APIs (<code class="docutils literal notranslate"><span class="pre">cpuMeshMemoryStats</span></code>, <code class="docutils literal notranslate"><span class="pre">cpuImageMemoryStats</span></code>, <code class="docutils literal notranslate"><span class="pre">undoMemoryStats</span></code>; GPU figures come from <code class="docutils literal notranslate"><span class="pre">gpuCache().gpuMemoryStats()</span></code>). Optional Python bindings borrow or own a <code class="docutils literal notranslate"><span class="pre">Document</span></code> through <code class="docutils literal notranslate"><span class="pre">MeshSetCore</span></code>; the embedded console borrows the live <code class="docutils literal notranslate"><span class="pre">MainWindow</span></code> document and does not take ownership.</p>
 </section>
 <section id="mesh-data-type">
 <h2>Mesh Data Type<a class="headerlink" href="#mesh-data-type" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">VCGMesh</span></code> is a <code class="docutils literal notranslate"><span class="pre">vcg::tri::TriMesh</span></code> specialization. <code class="docutils literal notranslate"><span class="pre">VCGVertex</span></code> has fixed coordinate, normal, color, quality, and flag components plus optional OCF texture-coordinate and curvature-direction data. <code class="docutils literal notranslate"><span class="pre">VCGFace</span></code> has fixed vertex references, normal, color, quality, and flags plus optional OCF wedge texture coordinates, principal curvature directions, and algorithm-only adjacency/mark data. Principal curvature directions live on vertices or faces (<code class="docutils literal notranslate"><span class="pre">PD1</span></code>, <code class="docutils literal notranslate"><span class="pre">PD2</span></code>, <code class="docutils literal notranslate"><span class="pre">K1</span></code>, <code class="docutils literal notranslate"><span class="pre">K2</span></code>, both storable and kept by undo), with the maximal curvature first on either, as the libigl filter writes them and the curvature decorator draws them: <em>Compute Principal Curvature Directions per Face (TextureSignalProcessing)</em> writes faces, the other curvature filters vertices, and the two <em>Transfer Curvature Directions</em> filters convert between them through vcglib’s cross-field interpolation, which can return the two directions in either order, so they put the pair back. The layer panel lists vertex directions as <code class="docutils literal notranslate"><span class="pre">CD</span></code> and face directions as <code class="docutils literal notranslate"><span class="pre">FCD</span></code>; no file format stores either. <code class="docutils literal notranslate"><span class="pre">VCGEdge</span></code> has fixed endpoint references, RGBA color, scalar, flags, and the edge half of vertex-edge adjacency; the vertex half is an optional OCF component, enabled only while a filter declares the <code class="docutils literal notranslate"><span class="pre">VE</span></code> preparation code. Because edge color storage is always allocated, <code class="docutils literal notranslate"><span class="pre">MeshEntry::ioMask</span> <span class="pre">&amp;</span> <span class="pre">IOM_EDGECOLOR</span></code> is the semantic indication that meaningful per-edge colors are available.</p>
 <p>A face’s texture is the index of its first wedge, <code class="docutils literal notranslate"><span class="pre">WT(0).N()</span></code>, and a negative one – vcglib’s -1 – means the face has <strong>no texture</strong>: its UVs mean nothing. Every face added to a mesh with OCF wedge texture coordinates starts that way, so the cap Trim Surface by Plane closes a cut with is untextured. Readers leave such a face out rather than reading texture 0 at its UVs: it is drawn untextured and is absent from the UV view and UV-space selection (<code class="docutils literal notranslate"><span class="pre">vcgFaceTextureGroup</span></code>, <code class="docutils literal notranslate"><span class="pre">vcgFaceCornerUV</span></code>); the UV measures count it as surface the mapping does not cover (<code class="docutils literal notranslate"><span class="pre">UvLayerUtils::buildUvLayer</span></code>); the atlas and packing filters carry it over unchanged. So anything that <strong>writes</strong> UVs must also set the index – 0 for a single texture, as every parametrization filter does – or the faces it maps read as untextured. Per-vertex texture coordinates carry no per-face texture, and their index is not reliably set, so it is never read as “no texture”.</p>
 <p>A <strong>polygon mesh</strong> is stored as triangles whose internal diagonals are faux edges (<code class="docutils literal notranslate"><span class="pre">IsF</span></code>), with <code class="docutils literal notranslate"><span class="pre">IOM_BITPOLYGONAL</span></code> in the mask and <code class="docutils literal notranslate"><span class="pre">polygonFaceCount</span></code> the number of polygons (<code class="docutils literal notranslate"><span class="pre">Clean::CountBitLargePolygons</span></code>, which also counts a polygon stored as a fan around a hidden vertex). Its face selection is kept to <strong>whole polygons</strong>, so it always names faces of the polygon mesh and is counted in polygons (<code class="docutils literal notranslate"><span class="pre">CountBitLargePolygons(mesh,</span> <span class="pre">true)</span></code>), by the layer panel and in the line a selection filter logs. Most selections are computed per triangle, so after every filter run the framework settles each polygon left partly selected (<code class="docutils literal notranslate"><span class="pre">keepPolygonsWhole</span></code> in <code class="docutils literal notranslate"><span class="pre">meshfilterpluginmanager.cpp</span></code>, through vcglib’s <code class="docutils literal notranslate"><span class="pre">UpdateSelection::FacePolygonExpand</span></code>): a filter that replaces the selection – one declaring <code class="docutils literal notranslate"><span class="pre">incrementalSelection</span></code> – takes it whole, before the incremental OR-back; any other takes whole a polygon it added a triangle to and drops one it took a triangle from, so dilating, eroding and subtracting work per polygon. <em>Select by Screen Rectangle</em> and <em>Polygon</em> replace, add or subtract by their own <code class="docutils literal notranslate"><span class="pre">mode</span></code>, which the framework cannot see, so they take what the region hit to whole polygons themselves before combining it, as they grow it to components. That rule is decided per triangle, by center or by touch: a quad is hit when the center of either of its triangles is in the region.</p>
+<section id="texture-numbering">
+<h3>Texture numbering<a class="headerlink" href="#texture-numbering" title="Link to this heading">¶</a></h3>
+<p>A face’s texture index names a material slot (<a class="reference internal" href="#materials-and-usd"><span class="xref myst">Materials and
+USD</span></a>), and a layer’s images are numbered by one rule: slot <em>i</em>’s base color is
+image <em>i</em>, and the images past the slots are the materials’ other maps (normal, occlusion,
+roughness, metallic, emissive). <code class="docutils literal notranslate"><span class="pre">enforceTextureNumbering</span></code> puts every import in that order,
+reordering the images and the references to them when an importer listed them otherwise. So
+<code class="docutils literal notranslate"><span class="pre">Document::meshImageCount</span></code> – the images: what a texture picker, the UV view or <em>Save Texture</em>
+offers – and <code class="docutils literal notranslate"><span class="pre">Document::meshMaterialSlotCount</span></code> – the slots: what a face’s index names, and what
+a filter that walks faces counts – differ as soon as a material has more than a base color; a
+layer with no materials has one slot per image. A filter that keeps the coordinates and makes new
+base color images calls <code class="docutils literal notranslate"><span class="pre">replaceBaseColorTextures</span></code> (each slot keeps its other maps, factors and
+name); one after which the old materials cannot follow calls <code class="docutils literal notranslate"><span class="pre">resetTextureAssociations</span></code>, and logs
+the maps it dropped. The filters that project or bake into one texture – <em>Transfer Color from
+Visible Rasters to Texture</em> and its Texture Consolidation variant – refuse a layer with more
+than one (<code class="docutils literal notranslate"><span class="pre">moreThanOneTextureError</span></code>).</p>
+</section>
+<section id="parametrization-and-resampling">
+<h3>Parametrization and resampling<a class="headerlink" href="#parametrization-and-resampling" title="Link to this heading">¶</a></h3>
+<p>A filter that gives a layer new texture coordinates carries
+its textures across (<code class="docutils literal notranslate"><span class="pre">src/core/textureresampling.h</span></code>, the MeshLab side of vcglib’s
+<code class="docutils literal notranslate"><span class="pre">TextureResampling</span></code>): <code class="docutils literal notranslate"><span class="pre">beginParametrizationChange</span></code> records where every face was, and
+<code class="docutils literal notranslate"><span class="pre">finishParametrizationChange</span></code>, once the faces hold their new coordinates, resamples every map of
+every material onto them or, when the filter’s <em>Resample textures</em> option (<code class="docutils literal notranslate"><span class="pre">resampleTextures</span></code>,
+on by default) is off, removes the textures, since they no longer fit, and says so in the log.
+There is one new slot per texture index the faces use, with the name and factors of the old
+material most of its faces came from and every kind of map any of them had; a map one of them
+lacked is filled with its neutral value, and a metallic-roughness image the old slot shared
+stays shared. A texel that moved by a quarter turn and a whole number of texels is copied
+exactly, any other is sampled bilinearly, and a tangent-space normal map is re-expressed in the
+new tangent frame. Texels no face covers take the value of the chart next to them, four texels
+deep, and push-pull fills the rest. The xatlas, per-triangle, patch, defragmentation and packing
+filters resample this way; <em>Transfer Texture from Another Layer</em> does the same between two
+layers with the same faces (correspondence <em>Same faces</em>), carrying every map, where its other
+correspondences carry the base color only. The libigl and geogram parametrizations do not yet
+(<a class="reference internal" href="proposals/texture_resampling_coverage.html"><span class="std std-doc">Texture Resampling Coverage</span></a>).</p>
+</section>
 </section>
 <section id="named-scalars">
 <h2>Named Scalars<a class="headerlink" href="#named-scalars" title="Link to this heading">¶</a></h2>
@@ -288,9 +326,9 @@ lists the variables and the parser’s two constants; the descriptor tests hold 
 one, as before; files and Python reach the others by name (below). <code class="docutils literal notranslate"><span class="pre">MeshScalars</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/meshscalars.h</span></code>) is the one place that lists,
 swaps (<code class="docutils literal notranslate"><span class="pre">makeCurrent</span></code>), renames and removes them; an attribute counts as a scalar by the type
 VCGLib recorded at its creation, since VCGLib’s own lookup matches an int or a color by size.
-Integer attributes are not scalars yet (decision 2 of the
-<a class="reference internal" href="proposals/scalar_fields.html#8-decisions-2026-12-02"><span class="std std-ref">proposal</span></a>), and the layer panel lists them as
-<code class="docutils literal notranslate"><span class="pre">I[...]</span></code>.</p>
+Integer attributes are not scalars yet (decision 2 of
+<a class="reference internal" href="history/scalar_fields.html#8-decisions-2026-12-02"><span class="std std-ref">Named Scalars</span></a>, now the proposal
+<a class="reference internal" href="proposals/integer_labels.html"><span class="std std-doc">Integer Labels</span></a>), and the layer panel lists them as <code class="docutils literal notranslate"><span class="pre">I[...]</span></code>.</p>
 <p>Naming is the framework’s. A filter declares what its <code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code> and <code class="docutils literal notranslate"><span class="pre">EQ</span></code> are called in
 <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code> (<a class="reference internal" href="adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>); <code class="docutils literal notranslate"><span class="pre">MeshFilterPluginManager::runFilter</span></code>
 does the rest on the current layer. Before the run it sets the current scalar aside
@@ -303,7 +341,11 @@ scalar change, so undo captures it. A failed run, or one that changed nothing, f
 The name can follow an enum or bool parameter, so <em>Compute Curvature (TrueForm)</em> leaves
 <code class="docutils literal notranslate"><span class="pre">mean_curvature</span></code> by default and <code class="docutils literal notranslate"><span class="pre">gaussian_curvature</span></code> when asked for that. <code class="docutils literal notranslate"><span class="pre">&#64;current</span></code> – edits
 in place, the scalar filters themselves, and an option that writes nothing to that element –
-leaves the names as the run left them. A name can also come from a string parameter
+leaves the names as the run left them. Keeping the replaced scalar rather than dropping it costs four bytes per element
+per scalar – 400 MB on a 100-million-point LAS file – where dropping it would lose work
+silently; <em>Remove Scalar</em> and the panel make the cost visible. A quantity has one name
+whichever backend computes it, so to compare two backends the user renames the first result
+before running the second; there is no <em>Store As</em> parameter. A name can also come from a string parameter
 (<code class="docutils literal notranslate"><span class="pre">&#64;parameter:name</span></code>, the expression filters) or from the run (<code class="docutils literal notranslate"><span class="pre">&#64;result</span></code>,
 <code class="docutils literal notranslate"><span class="pre">MeshFilterRunResult::scalarNames</span></code>: the transfers, which take the source layer’s name). A layer
 a filter creates is named by the filter, since there is no scalar to keep there:
@@ -312,6 +354,15 @@ a filter creates is named by the filter, since there is no scalar to keep there:
 <em>Rename Scalar</em> and <em>Remove Scalar</em> (<code class="docutils literal notranslate"><span class="pre">filter_colorproc</span></code>) change the set, as filters so that each
 change is an undo step and a line in a script; removing the current scalar leaves the element
 without one.</p>
+<p>What the framework does not name: a scalar a filter reads only under an option cannot be
+declared, since <code class="docutils literal notranslate"><span class="pre">requireVertexQuality</span></code> would refuse a mesh without one when the option is off
+(<em>Sample Surface by Voronoi Relaxation</em> under <code class="docutils literal notranslate"><span class="pre">quality_weighted</span></code>, which refuses a layer
+without one in its own code; the quadric simplification under <code class="docutils literal notranslate"><span class="pre">QualityWeight</span></code>, which does not
+check and reads whatever <code class="docutils literal notranslate"><span class="pre">Q()</span></code> holds);
+<code class="docutils literal notranslate"><span class="pre">sample_volume</span></code>’s Poisson-filtered seed layer, whose scalar is VCGLib’s working sum, stays
+unnamed; and the sampling filters’ <code class="docutils literal notranslate"><span class="pre">NearestFaceIndex</span></code> and <code class="docutils literal notranslate"><span class="pre">NearestVertexIndex</span></code> attributes are
+float, so they list as scalars though they are indices
+(<a class="reference internal" href="proposals/integer_labels.html"><span class="std std-doc">Integer Labels</span></a>).</p>
 <p>In undo the scalar attribute layer holds the current values and every named scalar
 (<code class="docutils literal notranslate"><span class="pre">MeshAttributeLayer::namedScalars</span></code>), each relative to the geometry copy like the rest of the
 layer – a scalar whose values equal the copy’s of that name stores its name alone – and the
@@ -348,6 +399,81 @@ way. It reads none back.</p></li>
 (the current scalar for an empty name), <code class="docutils literal notranslate"><span class="pre">scalar_names(element)</span></code>, current first, and
 <code class="docutils literal notranslate"><span class="pre">current_scalar_name(element)</span></code>.</p></li>
 </ul>
+<section id="las-and-laz">
+<h3>LAS and LAZ<a class="headerlink" href="#las-and-laz" title="Link to this heading">¶</a></h3>
+<p><strong>LAS and LAZ</strong> (<code class="docutils literal notranslate"><span class="pre">plugins/io_las</span></code>, through LASzip) read LAS 1.0 to 1.4, compressed or not,
+every point not marked withheld. Each per-point field is read under a load option of its own,
+all on by default but <em>Keep GPS time</em>, and every option is declared for every file whatever its
+point format, so a script passing one set of options to a batch of tiles is not refused:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Becomes</p></th>
+<th class="head"><p>Option</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>intensity</p></td>
+<td><p>the current scalar <code class="docutils literal notranslate"><span class="pre">intensity</span></code></p></td>
+<td><p><em>Keep intensity</em></p></td>
+</tr>
+<tr class="row-odd"><td><p>RGB</p></td>
+<td><p>the vertex color</p></td>
+<td><p><em>Keep color</em></p></td>
+</tr>
+<tr class="row-even"><td><p>classification</p></td>
+<td><p>int attribute <code class="docutils literal notranslate"><span class="pre">classification</span></code></p></td>
+<td><p><em>Keep classification</em></p></td>
+</tr>
+<tr class="row-odd"><td><p>return number, number of returns</p></td>
+<td><p>int attributes <code class="docutils literal notranslate"><span class="pre">return_number</span></code>, <code class="docutils literal notranslate"><span class="pre">number_of_returns</span></code></p></td>
+<td><p><em>Keep returns</em></p></td>
+</tr>
+<tr class="row-even"><td><p>scan angle</p></td>
+<td><p>stored scalar <code class="docutils literal notranslate"><span class="pre">scan_angle</span></code>, degrees</p></td>
+<td><p><em>Keep scan angle</em></p></td>
+</tr>
+<tr class="row-odd"><td><p>user data</p></td>
+<td><p>int attribute <code class="docutils literal notranslate"><span class="pre">user_data</span></code></p></td>
+<td><p><em>Keep user data</em></p></td>
+</tr>
+<tr class="row-even"><td><p>point source ID</p></td>
+<td><p>int attribute <code class="docutils literal notranslate"><span class="pre">point_source_id</span></code></p></td>
+<td><p><em>Keep point source ID</em></p></td>
+</tr>
+<tr class="row-odd"><td><p>near-infrared (formats 8, 10)</p></td>
+<td><p>int attribute <code class="docutils literal notranslate"><span class="pre">near_infrared</span></code></p></td>
+<td><p><em>Keep near-infrared</em></p></td>
+</tr>
+<tr class="row-even"><td><p>synthetic, key-point, overlap bits</p></td>
+<td><p>int attribute <code class="docutils literal notranslate"><span class="pre">flags</span></code> (1, 2, 8)</p></td>
+<td><p><em>Keep flags</em></p></td>
+</tr>
+<tr class="row-odd"><td><p>scan direction flag</p></td>
+<td><p>int attribute <code class="docutils literal notranslate"><span class="pre">scan_direction</span></code>, 0 or 1</p></td>
+<td><p><em>Keep scan direction</em></p></td>
+</tr>
+<tr class="row-even"><td><p>GPS time</p></td>
+<td><p>stored scalar <code class="docutils literal notranslate"><span class="pre">gps_time</span></code>, seconds after the file’s first point</p></td>
+<td><p><em>Keep GPS time</em> (off)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A field that is zero on every point read is not kept. The scan direction flips at the end of
+every scanline, so with the points in file order it marks the scanlines, which <em>Orient Point
+Cloud Normals by Scanlines (CGAL)</em> reads; a filter that reorders the vertices first breaks it.
+A <em>Point budget</em> (default 30 million, 0 for none) reads a larger file at an even stride, which
+keeps the scan pattern, and the log says how many points were skipped. The coordinate system is
+read for its length unit only (GeoTIFF <code class="docutils literal notranslate"><span class="pre">ProjLinearUnitsGeoKey</span></code> or the WKT’s last <code class="docutils literal notranslate"><span class="pre">UNIT</span></code>).
+Saving writes LAS 1.2 (point formats 0 to 3) unless a value needs 1.4 (formats 6 to 8: a
+classification above 31, more than 7 returns, a scan angle beyond ±90°, near-infrared, more
+than 4 billion points); true coordinates (the document origin added back, in double) at 0.001
+file units; intensity from the scalar of that name, else the current one, clamped to 0..65535;
+color at 16 bits; and every attribute above back to its field. GPS time is written relative to
+the earliest point, since its offset has nowhere to live on the layer.</p>
+</section>
 </section>
 <section id="raster-data-type">
 <h2>Raster Data Type<a class="headerlink" href="#raster-data-type" title="Link to this heading">¶</a></h2>
@@ -446,7 +572,7 @@ stored state, rather than provenance: a generated layer becomes Saved when writt
 </section>
 <section id="i-o-model">
 <h2>I/O Model<a class="headerlink" href="#i-o-model" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">Document::loadMesh()</span></code>: resolves import plugin, runs plugin load, resolves the format’s load options and hands them to the importer (<a class="reference internal" href="proposals/load_options.html"><span class="std std-doc">Load Options</span></a>: <code class="docutils literal notranslate"><span class="pre">MeshIOPlugin::loadParameters</span></code>, kept in <code class="docutils literal notranslate"><span class="pre">MeshEntry::loadOptions</span></code>; <code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>’s STL reader merges duplicate vertices unless its <code class="docutils literal notranslate"><span class="pre">mergeDuplicateVertices</span></code> option is off), compacts imported mesh storage, updates the bbox, computes the normals the file lacks (<code class="docutils literal notranslate"><span class="pre">computeMissingNormals</span></code>: imported vertex normals are kept as given, smooth ones generated only when absent, and face normals always computed unless the file brings them together with vertex normals, so every mesh enters the document with valid face normals), initializes transform and material set, resolves texture paths/assets (<code class="docutils literal notranslate"><span class="pre">findTextureFile</span></code> in <code class="docutils literal notranslate"><span class="pre">meshioplugin.h</span></code>, shared with the importers that check their textures themselves – glTF, USD, FBX: a name not found where the file says is guessed from the tails of its path, the file name in the mesh’s folder, its parent and their subfolders ignoring case, then another image extension, and each guess is a log warning), logs stats, records the stored state and the document folder, appends entry, emits signals. <code class="docutils literal notranslate"><span class="pre">reloadMesh(index)</span></code> follows the same path while preserving mesh identity and the layer’s name; it adopts no unit, but reads a georeferenced file relative to the document origin. <code class="docutils literal notranslate"><span class="pre">importLayers(filename)</span></code> reads a scene file (<code class="docutils literal notranslate"><span class="pre">MeshIOPlugin::holdsScenes</span></code>: USD, glTF, FBX, and PTX, whose scans <code class="docutils literal notranslate"><span class="pre">loadMesh</span></code> merges into one layer) as several layers, each with its matrix and label and no file of its own, and <code class="docutils literal notranslate"><span class="pre">exportVisibleLayers(filename)</span></code> writes the visible layers into one (<code class="docutils literal notranslate"><span class="pre">savesScenes</span></code>: USD only) (<a class="reference internal" href="proposals/usd_support.html#5-stage-2-scenes"><span class="std std-ref">USD Support §5</span></a>). All three share <code class="docutils literal notranslate"><span class="pre">prepareImportedMesh</span></code> and <code class="docutils literal notranslate"><span class="pre">logImportedMesh</span></code> for what follows the importer, and <code class="docutils literal notranslate"><span class="pre">CallbackScope</span></code> for the progress callback. The VCG PLY path recognizes edge endpoint indices plus <code class="docutils literal notranslate"><span class="pre">red</span></code>/<code class="docutils literal notranslate"><span class="pre">green</span></code>/<code class="docutils literal notranslate"><span class="pre">blue</span></code> and optional <code class="docutils literal notranslate"><span class="pre">alpha</span></code> properties (including <code class="docutils literal notranslate"><span class="pre">diffuse_*</span></code> aliases), sets <code class="docutils literal notranslate"><span class="pre">IOM_EDGECOLOR</span></code>, and defaults missing edge alpha to 255. A <code class="docutils literal notranslate"><span class="pre">quality</span></code> property on the edge element, <code class="docutils literal notranslate"><span class="pre">float</span></code> or <code class="docutils literal notranslate"><span class="pre">double</span></code>, is read as the edge scalar and sets <code class="docutils literal notranslate"><span class="pre">IOM_EDGEQUALITY</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Document::loadMesh()</span></code>: resolves import plugin, runs plugin load, resolves the format’s load options and hands them to the importer (<a class="reference internal" href="proposals/load_options.html"><span class="std std-doc">Load Options</span></a>: <code class="docutils literal notranslate"><span class="pre">MeshIOPlugin::loadParameters</span></code>, kept in <code class="docutils literal notranslate"><span class="pre">MeshEntry::loadOptions</span></code>; <code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>’s STL reader merges duplicate vertices unless its <code class="docutils literal notranslate"><span class="pre">mergeDuplicateVertices</span></code> option is off), compacts imported mesh storage, updates the bbox, computes the normals the file lacks (<code class="docutils literal notranslate"><span class="pre">computeMissingNormals</span></code>: imported vertex normals are kept as given, smooth ones generated only when absent, and face normals always computed unless the file brings them together with vertex normals, so every mesh enters the document with valid face normals), initializes transform and material set, resolves texture paths/assets (<code class="docutils literal notranslate"><span class="pre">findTextureFile</span></code> in <code class="docutils literal notranslate"><span class="pre">meshioplugin.h</span></code>, shared with the importers that check their textures themselves – glTF, USD, FBX: a name not found where the file says is guessed from the tails of its path, the file name in the mesh’s folder, its parent and their subfolders ignoring case, then another image extension, and each guess is a log warning), logs stats, records the stored state and the document folder, appends entry, emits signals. <code class="docutils literal notranslate"><span class="pre">reloadMesh(index)</span></code> follows the same path while preserving mesh identity and the layer’s name; it adopts no unit, but reads a georeferenced file relative to the document origin. <code class="docutils literal notranslate"><span class="pre">importLayers(filename)</span></code> reads a scene file (<code class="docutils literal notranslate"><span class="pre">MeshIOPlugin::holdsScenes</span></code>: USD, glTF, FBX, and PTX, whose scans <code class="docutils literal notranslate"><span class="pre">loadMesh</span></code> merges into one layer) as several layers, each with its matrix and label and no file of its own, and <code class="docutils literal notranslate"><span class="pre">exportVisibleLayers(filename)</span></code> writes the visible layers into one (<code class="docutils literal notranslate"><span class="pre">savesScenes</span></code>: USD only) (<a class="reference internal" href="#materials-and-usd"><span class="xref myst">Materials and USD</span></a>; the design in <a class="reference internal" href="history/usd_support.html#5-stage-2-scenes"><span class="std std-ref">USD Support §5</span></a>). All three share <code class="docutils literal notranslate"><span class="pre">prepareImportedMesh</span></code> and <code class="docutils literal notranslate"><span class="pre">logImportedMesh</span></code> for what follows the importer, and <code class="docutils literal notranslate"><span class="pre">CallbackScope</span></code> for the progress callback. The VCG PLY path recognizes edge endpoint indices plus <code class="docutils literal notranslate"><span class="pre">red</span></code>/<code class="docutils literal notranslate"><span class="pre">green</span></code>/<code class="docutils literal notranslate"><span class="pre">blue</span></code> and optional <code class="docutils literal notranslate"><span class="pre">alpha</span></code> properties (including <code class="docutils literal notranslate"><span class="pre">diffuse_*</span></code> aliases), sets <code class="docutils literal notranslate"><span class="pre">IOM_EDGECOLOR</span></code>, and defaults missing edge alpha to 255. A <code class="docutils literal notranslate"><span class="pre">quality</span></code> property on the edge element, <code class="docutils literal notranslate"><span class="pre">float</span></code> or <code class="docutils literal notranslate"><span class="pre">double</span></code>, is read as the edge scalar and sets <code class="docutils literal notranslate"><span class="pre">IOM_EDGEQUALITY</span></code>.</p>
 <p>glTF and GLB geometry readers validate each accessor against its declared buffer view and
 the backing buffer before reading. The last element must fit in the view, with no trailing
 stride padding required. A primitive with an invalid explicit index accessor is skipped.
@@ -550,10 +676,70 @@ origin, as a file in true coordinates is, or a far file whose origin the documen
 <code class="docutils literal notranslate"><span class="pre">originChanged()</span></code> tells the interface (the status bar shows it). In the project it is
 <code class="docutils literal notranslate"><span class="pre">&lt;Origin</span> <span class="pre">x=</span> <span class="pre">y=</span> <span class="pre">z=/&gt;</span></code> after <code class="docutils literal notranslate"><span class="pre">&lt;LengthUnit&gt;</span></code>, applied before the layers and only into an empty document.
 The measure tool’s printed and saved points include it; Python reads it with <code class="docutils literal notranslate"><span class="pre">ms.document_origin()</span></code>.
-Why per document and not per layer: <a class="reference internal" href="proposals/las_support.html#2-the-real-problem-precision"><span class="std std-ref">LAS Support §2</span></a>.</p>
+It is per document, not per layer: a per-layer origin would serve layers far apart (tiles 50 km
+apart, two sites in one document) better, but it breaks the invariant every multi-layer algorithm,
+the renderer and the trackball rely on, that a layer’s world position is its matrix times its
+vertex, and folding the difference of two origins into the float layer matrix only works when it is
+small, which is when one origin suffices. Layers far from the document origin are refused instead,
+which keeps the common case working: 100 tiles of 1 km over 10 km, around the first one’s origin,
+all load. The measurements behind it are in <a class="reference internal" href="history/las_support.html#2-the-real-problem-precision"><span class="std std-ref">LAS Support §2</span></a>.</p>
 <p><strong>Visibility sets</strong> (<code class="docutils literal notranslate"><span class="pre">Document::visibilitySets()</span></code>): a name and the persistent <code class="docutils literal notranslate"><span class="pre">meshId</span></code>s of the layers that show together, kept in the document, in the <code class="docutils literal notranslate"><span class="pre">.mlp</span></code> and in the undo state (<code class="docutils literal notranslate"><span class="pre">UndoState::visibilitySets</span></code>, captured and restored with the layers, so their ids stay valid): adding, redefining, renaming and deleting one are undo steps, each with the usual guard so that one made inside an open step – a project load – belongs to it. Showing one is not a step, as the layer panel’s eye is not. A filter can leave one (<code class="docutils literal notranslate"><span class="pre">MeshFilterRunResult::visibilitySets</span></code>, by layer index): the framework stores it with <code class="docutils literal notranslate"><span class="pre">addVisibilitySet</span></code> inside the filter’s own undo step, from the indices as they stand when the filter returns, under <code class="docutils literal notranslate"><span class="pre">uniqueVisibilitySetName</span></code> (a taken name gets “ 2”, “ 3” …, as a layer’s does), so each run leaves a set of its own. A filter can take a set as a parameter (<code class="docutils literal notranslate"><span class="pre">visibilityset</span></code>, whose value is the set’s name; <code class="docutils literal notranslate"><span class="pre">indexOfVisibilitySet</span></code>, <code class="docutils literal notranslate"><span class="pre">visibilitySetMeshIndices</span></code>). <code class="docutils literal notranslate"><span class="pre">moveVisibilitySet</span></code> reorders them (an undo step; the Alt+number keys follow the order). <code class="docutils literal notranslate"><span class="pre">addToVisibilitySet</span></code> and <code class="docutils literal notranslate"><span class="pre">removeFromVisibilitySet</span></code> edit a set a layer at a time (each an undo step unless it changes nothing). <code class="docutils literal notranslate"><span class="pre">showVisibilitySet(i,</span> <span class="pre">addToVisible)</span></code> goes through <code class="docutils literal notranslate"><span class="pre">setMeshVisible</span></code>, so it acts on the current view, as the layer panel’s eye does; <code class="docutils literal notranslate"><span class="pre">visibilitySetIsShown(i)</span></code> is whether the visible layers are exactly the set’s; a layer that is gone is not in the set any more, and <code class="docutils literal notranslate"><span class="pre">clearAllLayers()</span></code> (File &gt; New) drops the sets. In the file they follow <code class="docutils literal notranslate"><span class="pre">RasterGroup</span></code> as <code class="docutils literal notranslate"><span class="pre">&lt;VisibilitySets&gt;&lt;VisibilitySet</span> <span class="pre">name=&quot;...&quot;</span> <span class="pre">meshes=&quot;0</span> <span class="pre">2&quot;/&gt;&lt;/VisibilitySets&gt;</span></code>, each number the position of an <code class="docutils literal notranslate"><span class="pre">MLMesh</span></code> among those written, so that a layer left out of the file (<code class="docutils literal notranslate"><span class="pre">onlyVisibleMeshes</span></code>, an empty path) does not shift the others; a set left with no layer is not written, and a loaded one maps the positions to the ids the layers got. Old versions skip the element. Rasters have no sets.</p>
 <p>The file records each mesh layer’s <code class="docutils literal notranslate"><span class="pre">label</span></code> (the name), <code class="docutils literal notranslate"><span class="pre">filename</span></code> and transform (six decimals). Hidden mesh layers carry <code class="docutils literal notranslate"><span class="pre">visible=&quot;0&quot;</span></code> on their <code class="docutils literal notranslate"><span class="pre">MLMesh</span></code> entry. An entry without that attribute opens visible. Saving records the document’s mesh visibility, which follows the active view in the GUI. Opening applies it to the loaded meshes in every view. A raster layer records its <code class="docutils literal notranslate"><span class="pre">label</span></code>, camera (<code class="docutils literal notranslate"><span class="pre">VCGCamera</span></code>) and planes, each with its own file; a plane without a file (a snapshot) is written to <code class="docutils literal notranslate"><span class="pre">images/&lt;name&gt;.png</span></code>, or <code class="docutils literal notranslate"><span class="pre">images/&lt;name&gt;_&lt;plane&gt;.png</span></code> after the first. A loaded raster makes its last plane current, as MeshLab always has, so that a plane added to a raster is current again after a reload; which plane was current is not stored. Relative paths are resolved as text (<code class="docutils literal notranslate"><span class="pre">QDir::cleanPath</span></code>), the inverse of how they are written, so that a project in a symlinked folder (<code class="docutils literal notranslate"><span class="pre">/tmp</span></code>, <code class="docutils literal notranslate"><span class="pre">/var</span></code> on macOS) still finds the files outside it.</p>
 <p>Also exposes: <code class="docutils literal notranslate"><span class="pre">openDialogFilter()</span></code>, <code class="docutils literal notranslate"><span class="pre">saveDialogFilter()</span></code>, <code class="docutils literal notranslate"><span class="pre">saveMaskCapability()</span></code>, <code class="docutils literal notranslate"><span class="pre">importSupportedExtensions()</span></code>, <code class="docutils literal notranslate"><span class="pre">exportSupportedExtensions()</span></code>, <code class="docutils literal notranslate"><span class="pre">importPluginInfos()</span></code>, <code class="docutils literal notranslate"><span class="pre">exportPluginInfos()</span></code>.</p>
+<section id="materials-and-usd">
+<h3>Materials and USD<a class="headerlink" href="#materials-and-usd" title="Link to this heading">¶</a></h3>
+<p>A layer’s material set (<code class="docutils literal notranslate"><span class="pre">MeshIOMaterialSet</span></code>, <code class="docutils literal notranslate"><span class="pre">src/plugins/meshioplugin.h</span></code>) is a list of
+<strong>slots</strong>, one per material: the metallic-roughness model glTF 2.0 and USD’s
+<code class="docutils literal notranslate"><span class="pre">UsdPreviewSurface</span></code> share. A slot (<code class="docutils literal notranslate"><span class="pre">MeshIOMaterialSlot</span></code>) holds six texture references – base
+color, normal, occlusion, roughness, metallic, emissive – each a file or an in-memory asset
+with the channel it is read from (<code class="docutils literal notranslate"><span class="pre">MeshIOTextureChannel</span></code>: RGB, or one of R, G, B, A, since glTF
+packs roughness in green and metallic in blue of one image and USD names the output it
+connects), and the factors: <code class="docutils literal notranslate"><span class="pre">normalScale</span></code>, <code class="docutils literal notranslate"><span class="pre">occlusionStrength</span></code>, <code class="docutils literal notranslate"><span class="pre">roughnessFactor</span></code> (all 1),
+<code class="docutils literal notranslate"><span class="pre">baseColorFactor</span></code> (RGBA, its alpha the opacity), <code class="docutils literal notranslate"><span class="pre">metallicFactor</span></code> (0, a dielectric, unless a
+file says otherwise; glTF’s importer applies glTF’s own default, 1), <code class="docutils literal notranslate"><span class="pre">emissiveFactor</span></code> (0),
+<code class="docutils literal notranslate"><span class="pre">alphaMode</span></code> (opaque, mask, blend) and <code class="docutils literal notranslate"><span class="pre">alphaCutoff</span></code> (0.5). <code class="docutils literal notranslate"><span class="pre">forEachTextureRef</span></code> is the one walk
+over a slot’s references, so a reference added to the slot is seen everywhere. glTF and USD
+read every input into the slot and write every input back, so neither loses material data on a
+round trip; what the view draws of it is in <a class="reference internal" href="rendering.html"><span class="std std-doc">Rendering</span></a>. A material whose base
+color is a constant rather than a texture gives its faces a face color and no slot (texture
+index -1), because a slot is a texture group to the renderer; its metallic, emissive and
+alpha are not kept.</p>
+<p>glTF writes roughness and metallic as one image, green and blue: the slot’s own image when it
+already names both channels that way (or there is no metallic map and the factor is 0), else
+one packed from the two. USD connects each input to its own <code class="docutils literal notranslate"><span class="pre">UsdUVTexture</span></code>, the factor as the
+texture’s <code class="docutils literal notranslate"><span class="pre">scale</span></code>; a normal map is read raw and remapped from [0, 1] to [-1, 1], the normal
+scale <em>s</em> as scale (2<em>s</em>, 2<em>s</em>, 2) and bias (-<em>s</em>, -<em>s</em>, -1); opacity is the base color factor’s
+alpha, read through the base texture’s alpha unless the material is opaque, and a mask’s cutoff
+is <code class="docutils literal notranslate"><span class="pre">opacityThreshold</span></code>. USD has no occlusion strength, so a slot whose strength is not 1 writes
+its map at full strength; <code class="docutils literal notranslate"><span class="pre">ior</span></code> and <code class="docutils literal notranslate"><span class="pre">displacement</span></code> are dropped with a log line.</p>
+<p><strong>USD</strong> (<code class="docutils literal notranslate"><span class="pre">plugins/io_usd</span></code>, through LightUSD’s <code class="docutils literal notranslate"><span class="pre">next</span></code> core and Tydra Next, a pinned submodule
+in <code class="docutils literal notranslate"><span class="pre">external/lightusd</span></code>; OpenUSD’s vcpkg port is shared-only) reads <code class="docutils literal notranslate"><span class="pre">.usda</span></code>, <code class="docutils literal notranslate"><span class="pre">.usdc</span></code> and <code class="docutils literal notranslate"><span class="pre">.usdz</span></code>.
+<em>Open</em> flattens the stage into one layer: every <code class="docutils literal notranslate"><span class="pre">Mesh</span></code> under the default prim (or the root),
+references resolved and instances expanded, each at its world transform; <code class="docutils literal notranslate"><span class="pre">Points</span></code> prims become
+vertices and <code class="docutils literal notranslate"><span class="pre">BasisCurves</span></code> polylines. Polygons are triangulated by Tydra, the diagonals becoming
+faux edges (<code class="docutils literal notranslate"><span class="pre">IOM_BITPOLYGONAL</span></code>); <code class="docutils literal notranslate"><span class="pre">leftHanded</span></code> and a mirroring world transform reverse the
+winding; invisible prims are skipped (prim <code class="docutils literal notranslate"><span class="pre">purpose</span></code> is not looked at: proxy and guide prims are
+read like the others). faceVarying normals are averaged per vertex, since a face has no
+per-corner normal; texture coordinates are always per wedge. A stage that does not author
+<code class="docutils literal notranslate"><span class="pre">metersPerUnit</span></code> is in centimeters, by the specification, and the log says so; <code class="docutils literal notranslate"><span class="pre">upAxis</span></code> is kept
+as the file has it, and the <code class="docutils literal notranslate"><span class="pre">rotateYUpToZUp</span></code> load option turns it (see “Frames are kept”
+above). Textures inside a <code class="docutils literal notranslate"><span class="pre">.usdz</span></code> are decoded from the package into in-memory assets.
+<em>Save</em> writes one layer: <code class="docutils literal notranslate"><span class="pre">upAxis</span></code> Y and the document’s unit, a material bound on the mesh when
+every face has the same slot, else through GeomSubsets whose family is a <code class="docutils literal notranslate"><span class="pre">partition</span></code>
+(<code class="docutils literal notranslate"><span class="pre">nonOverlapping</span></code> when some faces have none), edges as linear <code class="docutils literal notranslate"><span class="pre">BasisCurves</span></code> (one curve per
+chain of <code class="docutils literal notranslate"><span class="pre">Clean::EdgeMeshChains</span></code>, so shared vertices stay shared), every vertex scalar as a
+primvar (above), and texture paths relative to the file unless they are copied; a <code class="docutils literal notranslate"><span class="pre">.usdz</span></code>
+stores its entries uncompressed with <code class="docutils literal notranslate"><span class="pre">root.usdc</span></code> first. <em>Import Layers</em> makes a layer of each
+<code class="docutils literal notranslate"><span class="pre">Mesh</span></code>, <code class="docutils literal notranslate"><span class="pre">Points</span></code> and <code class="docutils literal notranslate"><span class="pre">BasisCurves</span></code> prim, in the prim’s own coordinates with its world transform
+as the layer matrix and its <code class="docutils literal notranslate"><span class="pre">displayName</span></code> (or name) as the label, an invisible prim a hidden
+layer, in one undo step recorded as <code class="docutils literal notranslate"><span class="pre">import_layers</span></code>; <em>Export Visible Layers</em> writes each
+visible layer as a prim under <code class="docutils literal notranslate"><span class="pre">/World</span></code>, named from its label, the matrix as
+<code class="docutils literal notranslate"><span class="pre">xformOp:transform</span></code> (not baked), materials under <code class="docutils literal notranslate"><span class="pre">/World/Looks</span></code>, a texture used by several
+layers once. An export changes no layer and no layer’s file. A save with no mask (a project
+save, Python’s <code class="docutils literal notranslate"><span class="pre">save_current_mesh</span></code>) writes what the layer holds:
+<code class="docutils literal notranslate"><span class="pre">Document::saveMesh</span></code> fills the mask with <code class="docutils literal notranslate"><span class="pre">Document::defaultSaveMask</span></code>, the default the Save
+dialog proposes.</p>
+</section>
 </section>
 <section id="filter-model">
 <h2>Filter Model<a class="headerlink" href="#filter-model" title="Link to this heading">¶</a></h2>
@@ -571,7 +757,7 @@ Why per document and not per layer: <a class="reference internal" href="proposal
 <li><p><code class="docutils literal notranslate"><span class="pre">m_undoNodes</span></code> — flat arena of <code class="docutils literal notranslate"><span class="pre">UndoNode</span></code> objects; node id is the vector index, so compacting the arena — <code class="docutils literal notranslate"><span class="pre">makeUndoRoot</span></code>, <code class="docutils literal notranslate"><span class="pre">purgeUndoBranch</span></code>, <code class="docutils literal notranslate"><span class="pre">linearizeUndoHistory</span></code>, and the pruning that enforces the undo limit — renumbers the nodes it keeps</p></li>
 <li><p>node <code class="docutils literal notranslate"><span class="pre">0</span></code> — root state before the first recorded action</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">m_undoCurrentNode</span></code> — node id representing the current live state</p></li>
-<li><p>each <code class="docutils literal notranslate"><span class="pre">UndoNode</span></code> — incoming action label, parent id, child ids, preferred redo child, optional script-action record, and an <code class="docutils literal notranslate"><span class="pre">UndoState</span></code> snapshot</p></li>
+<li><p>each <code class="docutils literal notranslate"><span class="pre">UndoNode</span></code> — incoming action label, parent id, child ids, preferred redo child, the optional <code class="docutils literal notranslate"><span class="pre">actionRecord</span></code> (an <code class="docutils literal notranslate"><span class="pre">UndoActionRecord</span></code>) of the action that produced the state with the informational calls before and after it (<code class="docutils literal notranslate"><span class="pre">prefixActionRecords</span></code>, <code class="docutils literal notranslate"><span class="pre">trailingActionRecords</span></code>), and an <code class="docutils literal notranslate"><span class="pre">UndoState</span></code> snapshot</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">UndoNode::serial</span></code> — the node’s identity: unique, never reused, taken when the node is made (<code class="docutils literal notranslate"><span class="pre">nextUndoNodeSerial()</span></code>), and kept through compaction, which moves nodes whole. <code class="docutils literal notranslate"><span class="pre">undoTreeInfo()</span></code> reports it beside the id; anything held per state across calls is keyed by it rather than by id</p></li>
 </ul>
 <p>Committing an action appends a child to the current node, preserving alternate timelines instead of truncating siblings. <code class="docutils literal notranslate"><span class="pre">redo()</span></code> follows <code class="docutils literal notranslate"><span class="pre">preferredChild</span></code> when present, otherwise the first child. <code class="docutils literal notranslate"><span class="pre">jumpToUndoNode(nodeId,</span> <span class="pre">restoreCamera)</span></code> restores one state, the target’s, not every state on the way. The preferred children along the walk point back the way it came, as single undos and redos would leave them, and the camera is restored only when requested. <code class="docutils literal notranslate"><span class="pre">undoTreeInfo()</span></code> exposes nodes, depths, current-node state, and current-path flags; the Action History panel lays them out itself, as described in <a class="reference internal" href="user_interface.html#the-action-history-view"><span class="std std-ref">User Interface</span></a>. The panel keeps its images (the row thumbnail and the hover snapshot) and its expanded rows by node <code class="docutils literal notranslate"><span class="pre">serial</span></code>, so they follow their states through a renumbering; <code class="docutils literal notranslate"><span class="pre">MainWindow</span></code> maps the panel’s node ids to serials at each refresh.</p>
@@ -638,12 +824,22 @@ Why per document and not per layer: <a class="reference internal" href="proposal
 <li><a class="reference internal" href="#">Data Model</a><ul>
 <li><a class="reference internal" href="#core-idea">Core Idea</a></li>
 <li><a class="reference internal" href="#document-ownership"><code class="docutils literal notranslate"><span class="pre">Document</span></code> Ownership</a></li>
-<li><a class="reference internal" href="#mesh-data-type">Mesh Data Type</a></li>
-<li><a class="reference internal" href="#named-scalars">Named Scalars</a></li>
+<li><a class="reference internal" href="#mesh-data-type">Mesh Data Type</a><ul>
+<li><a class="reference internal" href="#texture-numbering">Texture numbering</a></li>
+<li><a class="reference internal" href="#parametrization-and-resampling">Parametrization and resampling</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#named-scalars">Named Scalars</a><ul>
+<li><a class="reference internal" href="#las-and-laz">LAS and LAZ</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#raster-data-type">Raster Data Type</a></li>
 <li><a class="reference internal" href="#layer-provenance">Layer Provenance</a></li>
 <li><a class="reference internal" href="#signals-and-reactivity">Signals and Reactivity</a></li>
-<li><a class="reference internal" href="#i-o-model">I/O Model</a></li>
+<li><a class="reference internal" href="#i-o-model">I/O Model</a><ul>
+<li><a class="reference internal" href="#materials-and-usd">Materials and USD</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-model">Filter Model</a></li>
 <li><a class="reference internal" href="#undo-redo-model">Undo/Redo Model</a></li>
 <li><a class="reference internal" href="#revision-and-transform-model">Revision and Transform Model</a></li>
@@ -658,7 +854,7 @@ Why per document and not per layer: <a class="reference internal" href="proposal
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

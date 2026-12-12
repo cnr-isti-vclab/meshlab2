@@ -5536,7 +5536,7 @@ void writeSurveyGrid(const QString &path, bool byPose)
 }
 #endif
 
-// The grid measured in docs/design/proposals/las_support.md §2: read without an origin, its
+// The grid measured in docs/design/history/las_support.md §2: read without an origin, its
 // 10,000 points came back as 4 columns and 1 row, up to 99 mm off. With one, every point is
 // where the file puts it, to well under 0.01 mm, and a save writes the true coordinates back.
 void DocumentTests::e57FarFromZeroKeepsItsPrecision()
@@ -5729,7 +5729,7 @@ int lasGridIndex(const vcg::Point3d &origin, const vcg::Point3f &p, double *erro
 } // namespace
 #endif
 
-// LAS (docs/design/proposals/las_support.md §4, §5): the survey grid, far from zero, keeps
+// LAS (docs/design/data_model.md#las-and-laz): the survey grid, far from zero, keeps
 // every point to the file's precision through load, save as LAZ and load again, with its
 // fields. LAS 1.2 is written back as 1.2; the 1.4 file's classifications above 31 need 1.4.
 void DocumentTests::lasFarFromZeroKeepsItsPrecision()

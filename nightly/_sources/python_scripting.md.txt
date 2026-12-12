@@ -144,7 +144,12 @@ server holds one document for the session and offers seven tools: `list_filters`
 `get_document_state`, and `load_mesh` and `save_mesh`, which also take `.mlp`
 projects. Measuring is done by running the measurement filters. Everything runs
 locally: the client sees descriptions, numbers and file paths, not geometry. There is
-no undo and no rendering yet.
+no undo.
+
+Run inside the application instead (`MeshLab --script .../pymeshlab2/mcp.py`), the
+server has an eighth tool, `render_view`, which renders the visible layers to an image
+from one side; the wheel is built without rendering, so `python -m pymeshlab2.mcp` does
+not offer it.
 
 With Claude Code:
 
@@ -170,7 +175,8 @@ The public `pymeshlab2` facade exposes:
 - `pymeshlab2.MeshSet`
 - `pymeshlab2.FilterInfo`
 - `pymeshlab2.FilterRunResult`
-- `pymeshlab2.MlGui`
+- `pymeshlab2.filter_categories()`
+- `pymeshlab2.MlGui` -- inside MeshLab only; the wheel has no view to drive.
 
 ## MeshSet Basics
 
@@ -183,8 +189,9 @@ The live `ms` object supports the following core methods:
 - `set_current_mesh_visibility(visible)`
 - `set_mesh_visibility(index, visible)`
 - `is_current_mesh_visible()`, `is_mesh_visible(index)`
-- `load_new_mesh(path)`
+- `load_new_mesh(path, **options)` -- keyword arguments are the format's load options
 - `save_current_mesh(path)`
+- `import_layers(path, **options)` -- every object of a scene file (USD, glTF, FBX, PTX) as a layer of its own; `export_visible_layers(path)` -- the visible layers into one USD file
 - `save_current_mesh_texture(texture_index, path)` -- one texture of the current mesh, in the format the suffix names (PNG, JPEG, TIFF, WebP ...); the texture then lives in that file. Raises `RuntimeError` for an index the mesh does not have.
 
 Textures that filters make are kept in memory, not written while the filter runs: `save_current_mesh` writes each one next to the mesh, under its name (the filter's `textureName`, or `<layer>_<role>.png`), with a numeric suffix when a file of that name is already there. Rename one first with `rename_texture`, or write it alone with `save_current_mesh_texture`.
@@ -192,10 +199,11 @@ Textures that filters make are kept in memory, not written while the filter runs
 - `current_raster()`, `set_current_raster(index)`
 - `load_new_raster(path)`
 - `clear()`
+- `document_origin()`
 - `load_project(path)`, `save_project(path)`
-- `filter_list()`, `list_filters()`
+- `filter_list()`, `list_filters()`, `search_filters(query)`, `filter_descriptor(filter)`
 - `apply_filter(filter, params={})`
-- `render_snapshot(render_state_json, width, height)`
+- `render_snapshot(render_state_json, width, height)` -- inside MeshLab only (console and `--script`); the wheel is built without it
 
 ### Mesh index vs mesh id
 
@@ -396,7 +404,8 @@ pixels = mlgui.render_snapshot(state, 800, 600)
 print("Bytes:", len(pixels))
 ```
 
-Render from a standalone mesh set without borrowing the live GUI document:
+Inside MeshLab (the console or `--script`), render from a separate mesh set without
+borrowing the live GUI document:
 
 ```python
 import pymeshlab2
@@ -410,8 +419,9 @@ print("Bytes:", len(pixels))
 ```
 
 `mlgui` uses the live active render view. `MeshSet.render_snapshot(...)` uses a
-hidden `HeadlessRenderContext`, so it is the right path for standalone
-processing and batch-style scripts.
+hidden `HeadlessRenderContext`, so it is the right path for batch-style scripts run
+with `MeshLab --script`. The `pymeshlab2` wheel is built without rendering
+(`PYMESHLAB_STANDALONE`), so its `MeshSet` has no `render_snapshot`.
 
 ## Minimal Useful Scripts
 

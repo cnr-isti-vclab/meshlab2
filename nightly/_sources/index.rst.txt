@@ -6,7 +6,7 @@ This documentation covers the embedded Python environment and the public
 ``pymeshlab2`` facade backed by the private ``_meshlab`` module.
 
 For a practical overview of the in-app Python environment, see
-`Python scripting <python_scripting.md>`_.
+:doc:`python_scripting`.
 
 The documentation is shared on purpose: the core Python API is the
 ``pymeshlab2.MeshSet`` interface and the filter set built on top of it. MeshLab
@@ -17,6 +17,7 @@ the ``mlgui`` helper for view snapshots and render-state access.
    :maxdepth: 2
    :caption: API Reference
 
+   python_scripting
    api/meshset
    api/mlgui
    api/filters

@@ -1,7 +1,7 @@
 // USD import and export (.usda, .usdc, .usd, .usdz) through LightUSD's `next` core and its
-// render-scene converter, Tydra Next. See docs/design/proposals/usd_support.md: load() reads
-// the composed stage flattened into one layer and save() writes one layer (stage 1);
-// loadScene() reads a layer per prim and saveScene() writes layers as prims (stage 2).
+// render-scene converter, Tydra Next. See docs/design/data_model.md#materials-and-usd: load()
+// reads the composed stage flattened into one layer and save() writes one layer;
+// loadScene() reads a layer per prim and saveScene() writes layers as prims.
 #include "plugins/io_usd/usdplugin.h"
 
 #include "meshioplugin.h"

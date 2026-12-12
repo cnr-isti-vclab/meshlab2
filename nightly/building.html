@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="prev" title="Getting started" href="examples/first_steps.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Building the documentation - MeshLab 0.1 documentation</title>
+        <title>Building the documentation - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/filters.html">Filters</a></li>
@@ -262,11 +263,13 @@
 <span class="w">  </span>-Dnanobind_DIR<span class="o">=</span><span class="s2">"</span><span class="k">$(</span>python<span class="w"> </span>-m<span class="w"> </span>nanobind<span class="w"> </span>--cmake_dir<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-DMESHLAB2_PLUGIN_OBJ_RAPIDOBJ<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-DMESHLAB2_PLUGIN_E57<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-DMESHLAB2_PLUGIN_LAS<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-DMESHLAB2_PLUGIN_GLTF<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-DMESHLAB2_PLUGIN_FILTER_FUNC<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-DMESHLAB2_PLUGIN_FILTER_EXPRESSION<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-DMESHLAB2_PLUGIN_FILTER_EMBREE<span class="o">=</span>OFF
 cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--target<span class="w"> </span>MeshLab2<span class="w"> </span>-j8
 <span class="nv">QT_QPA_PLATFORM</span><span class="o">=</span>offscreen<span class="w"> </span>./build/MeshLab<span class="w"> </span>--generate-docs<span class="w"> </span>docs
+<span class="c1"># on macOS the binary is ./build/MeshLab.app/Contents/MacOS/MeshLab</span>
 </pre></div>
 </div>
 <p>This introspects the <code class="docutils literal notranslate"><span class="pre">_meshlab</span></code> module from within the running app,
@@ -290,7 +293,8 @@ sphinx-build<span class="w"> </span>docs<span class="w"> </span>docs_build
 <section id="ci-pipeline">
 <h2>CI pipeline<a class="headerlink" href="#ci-pipeline" title="Link to this heading">¶</a></h2>
 <p>The GitHub Action at <code class="docutils literal notranslate"><span class="pre">.github/workflows/docs.yml</span></code> automates both steps
-on every push to <code class="docutils literal notranslate"><span class="pre">main</span></code> and deploys the result to GitHub Pages.</p>
+on every push to <code class="docutils literal notranslate"><span class="pre">main</span></code> or <code class="docutils literal notranslate"><span class="pre">devel</span></code> and deploys the result to GitHub Pages:
+<code class="docutils literal notranslate"><span class="pre">main</span></code> at the site root, <code class="docutils literal notranslate"><span class="pre">devel</span></code> under <code class="docutils literal notranslate"><span class="pre">/nightly/</span></code>.</p>
 </section>
 </section>
 
@@ -357,7 +361,7 @@ on every push to <code class="docutils literal notranslate"><span class="pre">ma
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -9,7 +9,7 @@ several layers from one file (stage 3) are not.
 See also: [Data Model](../data_model.md) (Layer Provenance, the I/O model),
 [Preferences](../preferences.md) (the precedent for reusing the filter parameter schema),
 [Adding a Filter](../adding_a_filter.md) (the schema itself),
-[LAS Support](las_support.md) and [USD Support](usd_support.md) (formats that need options).
+[LAS Support](../history/las_support.md) and [USD Support](../history/usd_support.md) (formats that need options).
 
 ## Status
 
@@ -17,7 +17,7 @@ See also: [Data Model](../data_model.md) (Layer Provenance, the I/O model),
 |---|---|---|
 | 1 | Declared options, loaded with defaults, kept on the layer, *Reload with Options...*, recorded in the action history and in Python; STL's merge moved onto them | done 2026-11-28 |
 | 2 | Options kept in the project | not started |
-| 3 | Options that change how many layers a file gives (one per scan, per node) | not started; depends on the scene interface of [USD Support §5](usd_support.md#5-stage-2-scenes) |
+| 3 | Options that change how many layers a file gives (one per scan, per node) | not started; depends on the scene interface of [USD Support §5](../history/usd_support.md#5-stage-2-scenes) |
 
 ## 1. Why
 
@@ -28,7 +28,7 @@ in the importer or a global preference:
 |---|---|---|
 | STL | merge the duplicated corners into shared vertices | was the global preference `document.mergeStlDuplicateVertices`; now `io_vcg`'s load option `mergeDuplicateVertices` (§5) |
 | E57 | which scans; intensity as scalar; open the photos as rasters; panoramas resampled into pinhole views | all of it always done (`plugins/io_e57`) |
-| LAS/LAZ | keep every point or a subset; which per-point fields to keep; the coordinate offset | `io_las`'s load options `maxPoints` (30 million, an even stride), one `keep…` option per field (on) and `keepGpsTime` (off); the offset is the document origin ([LAS Support](las_support.md)) |
+| LAS/LAZ | keep every point or a subset; which per-point fields to keep; the coordinate offset | `io_las`'s load options `maxPoints` (30 million, an even stride), one `keep…` option per field (on) and `keepGpsTime` (off); the offset is the document origin ([LAS Support](../history/las_support.md)) |
 | PTX | points or triangles; the grid's orientation (Leica or FARO); the grazing angle beyond which samples are not joined | `io_vcg`'s load options `pointsOnly` (on), `flipFaces` (off), `maxAngle` (85°) |
 | glTF, USD, 3MF, E57 | one layer, or one per node, item or scan | always one layer (stage 3) |
 | USD, glTF | rotate a Y-up file Z-up | the `rotateYUpToZUp` load option, off by default (since 2026-11-28: MeshLab keeps a file's frame) |
@@ -109,7 +109,7 @@ of a LAS file stops having to reload.
 The price is reading the file twice when the defaults were wrong. So a format whose defaults
 could be costly has to make them cheap rather than ask. For example, a LAS file's default is to
 load at most a point budget, 30 million points to start, by an even stride
-([LAS Support §4](las_support.md#4-import)). Scripts pay nothing: they pass the options to
+([LAS Support §4](../history/las_support.md#4-import)). Scripts pay nothing: they pass the options to
 the load directly (§4).
 
 ## 4. Provenance: recorded and kept
@@ -171,7 +171,7 @@ of the one reader that needs it, and `Document` has no STL code left.
 ## 6. Open questions
 
 1. ~~**An overload or a request struct.**~~ Settled 2026-11-28 by the document origin
-   ([LAS Support §2](las_support.md#2-the-real-problem-precision)): `MeshIOLoadContext`
+   ([LAS Support §2](../history/las_support.md#2-the-real-problem-precision)): `MeshIOLoadContext`
    replaced the last overload's `LengthUnit *outUnit`, and `loadRasters` takes it too. The
    options go into it. Folding the three `load` overloads into one remains a separate cleanup.
 2. **Save options.** `MeshIOSaveOptions` is a fixed struct holding glTF's Draco settings for

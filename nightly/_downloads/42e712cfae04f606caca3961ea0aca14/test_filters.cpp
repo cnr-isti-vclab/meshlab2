@@ -547,6 +547,7 @@ private slots:
     void cgalPointSetProcessingStage2();
     void cgalPointSetProcessingStage3();
     void openGRAlignsRangeMaps();
+    void reMatchingRemeshKeepsTopology();
     void filtersMakingTexturesAddOneOnEachRun();
     void open3dFeatureMatchingCanUseAllVisibleLayersAsReference();
     void open3dFeatureMatchingCanEstimateItsQualityWithIcp();
@@ -8346,7 +8347,7 @@ void FilterTests::adaptiveUnsharpMaskAmplifiesItsBand()
     QVERIFY(byDefault.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("Warning: the Feature Size")));
 }
 
-// CGAL Point Set Processing, stage 1 (docs/design/proposals/cgal_point_set_processing.md), on two
+// CGAL point set processing (@pointSpacing: docs/design/adding_a_filter.md#bound-tokens), on two
 // clouds whose answers are known: the unit sphere sampled at 5000 points with Gaussian noise of
 // 0.01 along the radius, and the cube [-1, 1]³ sampled at 6000 points on its faces.
 // - @pointSpacing resolves to the average distance to six neighbors, and is kept on the layer.
@@ -8939,6 +8940,66 @@ void FilterTests::cgalPointSetProcessingStage3()
 // overlap 0.5, accuracy twice the point spacing, 0.43% of the diagonal): Super4PCS 2.2% of the
 // diagonal in 2.9 s, 4PCS 4.1% in 5.2 s; over seeds 1 to 5 Super4PCS landed within 2 to 4% and 3PCS
 // within 1.5 to 4.6% in 3 to 5 s. At 200 samples, OpenGR's default, every run failed (5% to 87%).
+void FilterTests::reMatchingRemeshKeepsTopology()
+{
+    Document doc;
+    const QString key = filterKeyForId(doc, QStringLiteral("remesh_by_intrinsic_delaunay_sampling_rematching"));
+    if (key.isEmpty())
+        QSKIP("ReMatching filter plugin is not available in this build.");
+    // A torus of 24000 vertices whose scalar and color follow its height: without resampling every
+    // output vertex is an input vertex, so both must still follow it, exactly.
+    VCGMesh torus;
+    vcg::tri::Torus(torus, 3.f, 1.f, 240, 100);
+    const auto shade = [](float z) { return (unsigned char)(128 + 100 * z); };
+    for (VCGVertex &v : torus.vert) {
+        v.Q() = v.P()[2];
+        v.C() = vcg::Color4b(shade(v.P()[2]), 0, 0, 255);
+    }
+    std::vector<float> depth;
+    for (const VCGVertex &v : torus.vert)
+        depth.push_back(-v.P()[2]);
+    MeshScalars::store(torus, MeshScalars::Element::Vertex, "depth", depth);
+    doc.setCurrentMeshIndex(doc.addMesh(torus, QStringLiteral("torus"),
+                                        vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_VERTQUALITY
+                                            | vcg::tri::io::Mask::IOM_VERTCOLOR));
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("targetVertexCount"), 1000);
+    params.insert(QStringLiteral("randomSeed"), 7);
+    const MeshFilterRunResult r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+
+    VCGMesh out;
+    vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopy(out, doc.mesh(doc.currentMeshIndex()).mesh);
+    // About the target: the refinement only adds samples, and here the clean-up removes none.
+    QVERIFY2(out.VN() >= 1000 && out.VN() < 1100, qPrintable(QString::number(out.VN())));
+    QCOMPARE(r.outputValues.value(QStringLiteral("vertexCount")).toInt(), out.VN());
+    // The topology is the torus's: one closed, manifold component of genus 1.
+    out.face.EnableFFAdjacency();
+    vcg::tri::UpdateTopology<VCGMesh>::FaceFace(out);
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldEdgeFF(out), 0);
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldVertexFF(out, false, false), 0);
+    QVERIFY(vcg::tri::Clean<VCGMesh>::IsWaterTight(out));
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::CountConnectedComponents(out), 1);
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::MeshGenus(out), 1);
+    for (const VCGVertex &v : out.vert) {
+        QCOMPARE(v.cQ(), v.cP()[2]);
+        QCOMPARE(v.cC()[0], shade(v.cP()[2]));
+    }
+    // A stored scalar follows as well, under its name.
+    const std::vector<float> outDepth =
+        MeshScalars::storedValues(doc.mesh(doc.currentMeshIndex()).mesh, MeshScalars::Element::Vertex, "depth");
+    QCOMPARE(int(outDepth.size()), out.VN());
+    for (int i = 0; i < out.VN(); ++i)
+        QCOMPARE(outDepth[size_t(i)], -out.vert[size_t(i)].cP()[2]);
+
+    // The seed decides the result: the same seed gives the same mesh.
+    Document again;
+    again.setCurrentMeshIndex(again.addMesh(torus, QStringLiteral("torus"), vcg::tri::io::Mask::IOM_VERTCOORD));
+    QVERIFY(again.runFilter(key, params).success);
+    QCOMPARE(again.mesh(again.currentMeshIndex()).mesh.VN(), out.VN());
+    QCOMPARE(again.mesh(again.currentMeshIndex()).mesh.FN(), out.FN());
+}
+
 void FilterTests::openGRAlignsRangeMaps()
 {
     Document probe;
@@ -13105,7 +13166,7 @@ void FilterTests::measureUvMappingCountsIslandsEdgesAndDistortionInTexels()
 // the vertices, since a seam is held differently by each. Then the same square with the second
 // face mirrored in its own island, which is not a fold at all.
 // A texture filter makes a texture and writes no file: saving the mesh does
-// (docs/design/history/project_persistence.md). They used to write theirs while running, under a default name
+// (docs/design/adding_a_filter.md, "A filter that makes a texture writes no file"). They used to write theirs while running, under a default name
 // next to the layer's file, so a scan whose texture was called texture.png lost it to Transfer
 // Color from Vertex to Texture run with defaults, and undo left the file changed. Now the new
 // texture is named after the layer, nothing in the folder changes, and overwriting a texture
@@ -21475,7 +21536,7 @@ QRgb colorAt(const QImage &image, const vcg::Point2f &uv)
 }
 
 // Triangle Mapping and xatlas give a layer new coordinates; its textures follow them, every map
-// of its material (docs/design/proposals/texture_resampling.md): at each face's centroid the new
+// of its material (docs/design/data_model.md#parametrization-and-resampling): at each face's centroid the new
 // base color is what the old one was there, the normal map and the factors are kept. With
 // Resample textures off, the textures, which no longer fit, are removed, and the log says so.
 void FilterTests::parametrizationFiltersCarryTheirTextures()

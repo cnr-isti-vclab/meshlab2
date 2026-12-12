@@ -65,8 +65,10 @@ plugins/filter_foo/
 ```
 
 The default `MeshFilterPlugin::filters()` loads this from the Qt resource
-`:/filters/<pluginId>/filters.json`, so the `CMakeLists.txt` PREFIX must match
-`pluginId`.
+`:/filters/<pluginId>/filters.json`, where `<pluginId>` is what the C++ `pluginId()`
+returns, so the `CMakeLists.txt` PREFIX must match it. The manifest's own `"pluginId"`
+key is not read by the loader: it records the same id for a reader of the file, and
+should agree with the C++ one.
 
 Parameter types are matched **exactly, in lower case**. An unrecognised string
 falls through to `string` silently, so `absPerc` is a bug rather than a synonym:
@@ -103,13 +105,46 @@ make a texture for every index no face uses -- after one such run, the old textu
 It then asks the view to show the texture, with a `Texture` visualization hint.
 
 An `absperc` is a **length**, as an absolute value or as a percentage of its range
-(`@bboxDiag` and the other bound tokens). Its absolute half is labelled with the
+(`@bboxDiag` and the other [bound tokens](#bound-tokens)). Its absolute half is labelled with the
 document's unit (`Document::unit()`, "mm", "m", ...) once the user has set one, and
 "abs" while it is unknown, so declare as `absperc` only what really is a length in the
 layer's coordinates -- not a count, an angle or a ratio.
 
-Every parameter also carries `label`, `help` and `group` — all 1433 declared
-parameters do. Each distinct `group` becomes one section of the form, in order
+#### Bound tokens
+
+A default, `min` or `max` written as a string beginning with `@` is a token that
+`FilterDescriptorLoader` resolves against the current layer each time the descriptors are
+built (`resolveToken`); a `min` or `max` given by a token is marked as coming from the mesh.
+An unknown token is left as it is. The tokens:
+
+| Token | Value |
+| --- | --- |
+| `@bboxDiag` | the current layer's bounding-box diagonal |
+| `@bboxDiag01`, `@bboxDiag001`, `@bboxDiag0001`, `@bboxDiag00001`, `@bboxDiag0005`, `@bboxDiag002`, `@bboxDiag003`, `@bboxDiag005` | 1%, 0.1%, 0.01%, 0.001%, 0.5%, 2%, 3%, 5% of it |
+| `@bboxDiagTenth`, `@bboxDiagFifth`, `@bboxDiagHalf`, `@bboxDiag5x` | a tenth, a fifth, half, five times it |
+| `@negBboxDiag`, `@negBboxDiag01`, `@negBboxDiag001`, `@negBboxDiagTenth`, `@negBboxDiagHalf` | the same, negated |
+| `@pointSpacing`, `@pointSpacing<N>x` | the point spacing, or a whole multiple of it (`@pointSpacing2x`) |
+| `@qualityVMin`, `@qualityVMax`, `@qualityVMid`, `@qualityFMin`, `@qualityFMax` | the range of the current vertex or face scalar, and the vertex range's midpoint |
+| `@hasSelectedFaces`, `@hasSelectedVerts`, `@hasSelectedEdges` | whether the layer has a selection of that kind |
+| `@faceCount`, `@faceCountHalf`, `@selOrFaceCountHalf` | the face count, half of it, half the selected faces (or of all faces when none is selected); at least 1 |
+| `@hardwareThreads` | the machine's thread count |
+| `@currentMeshIndex`, `@otherMeshIndex` | the current layer, and the first layer that is not it (the current one when there is no other) |
+| `@documentUnit` | the document's length unit, as its script id (defaults only) |
+
+**`@pointSpacing`** is the average distance from a vertex to its six nearest neighbors (CGAL's
+`compute_average_spacing` "one ring"), estimated from 10,000 vertices taken at a fixed stride
+and queried against a vcglib `KdTree` of all of them: within 0.8% of querying every vertex on
+1M and 10M points. Building the tree is the whole cost, about 0.14 s per million points, so
+the value is computed only when a descriptor uses the token and is cached on the layer
+(`MeshEntry::pointSpacing`, valid for the `geometryRevision` it was computed at), because the
+descriptors are rebuilt whenever a menu or the search is. A layer of fewer than seven vertices
+gets a hundredth of its diagonal. A point-cloud length -- a neighbor radius, a cell size --
+defaults to a multiple of it rather than to a fraction of the diagonal, which fits only clouds
+of average density. The token is not a percentage, so an `absperc` parameter shows it as an
+absolute value, and the help says "default: 2 x the point spacing".
+
+Every parameter also carries `label`, `help` and `group`; a parameter without a
+`group` falls into `main`. Each distinct `group` becomes one section of the form, in order
 of first appearance, and headings only appear once there is more than one group.
 The name is cosmetic except for one rule: **a group whose name begins with
 `advanced` is hidden behind the advanced toggle**, which is why `advanced.tree`
@@ -130,6 +165,16 @@ filter runs if the name is not a set, or the set has no layer left (and says, wh
 no sets at all, how to make one). In the filter, `doc.indexOfVisibilitySet(name)` finds it
 and `doc.visibilitySetMeshIndices(index)` gives its layers in document order.
 *Align Sets by RANSAC Feature Matching (Open3D)* and *Align Sets by Fast Global Registration (Open3D)* take two.
+
+An alignment filter does not decide on its own which layers move and which are the
+reference: `AlignmentLayers` (`src/plugins/alignmentlayers.h`) is the policy the Open3D and
+OpenGR aligners share, so their dialogs mean the same thing. A filter that aligns layers onto
+a reference reads it with `AlignmentLayers::reference`: the layer the `referenceMesh`
+parameter names or, where the filter offers it and `useAllVisibleAsReference` is on, every
+other visible layer with vertices. A filter that aligns one set onto another reads both with
+`AlignmentLayers::sets` (parameters `movingSet` and `referenceSet`). Both refuse, with the
+message, a reference that is missing or is one of the moving layers, and leave out layers
+without vertices, which have nothing to align.
 
 `point3f` parameters take an optional `point3fRole`, which decides what the
 editor's preset combo offers beside the three spin boxes:
@@ -485,7 +530,7 @@ up front, or with a `success = false` result that says why.
   | color | `VC` | `FC` | `EC` |
   | scalar (quality) | `VQ` | `FQ` | `EQ` |
   | texcoords | `VT` | `WT` (per wedge) | — |
-  | named attributes | `VA` | `FA` | — |
+  | named attributes | `VA` | `FA` | `EA` |
   | selection | `VS` | `FS` | `ES` |
 
   The edge codes refer to the real `VCGEdge` elements of a polyline layer, not to

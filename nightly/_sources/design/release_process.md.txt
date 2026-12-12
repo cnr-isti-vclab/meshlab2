@@ -3,8 +3,9 @@
 How code moves from a change to a published build. The workflows are in
 `.github/workflows/`; this document is the reasoning behind them.
 
-> **Status.** The workflows and both branches exist, and Linux builds and passes its tests.
-> The first tag, Windows code signing, a desktop-tested Linux package and the nightly/beta channels do not yet — see
+> **Status.** The workflows and both branches exist, Linux builds and passes its tests, and
+> releases are tagged (`2026.11`, `2026.11.1`, `2026.12`). Windows code signing, a
+> desktop-tested Linux package and the nightly/beta channels do not exist yet — see
 > [Open items](#open-items).
 
 ## Branches

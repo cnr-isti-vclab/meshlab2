@@ -127,6 +127,9 @@ const ThirdPartyEntry kFocusedPackages[] = {
     { "Open3D", "https://www.open3d.org",
       QT_TR_NOOP("Point-cloud preparation, ball-pivoting reconstruction and the ICP "
                  "family of registrations.") },
+    { "ReMatching", "https://github.com/filthynobleman/rematching-blender-plugin",
+      QT_TR_NOOP("Remeshing to a vertex count by geodesic farthest-point sampling, keeping "
+                 "the topology.") },
     { "Isoparametrization", "https://github.com/cnr-isti-vclab/meshlab",
       QT_TR_NOOP("Abstract-domain parametrization and remeshing, from the original "
                  "MeshLab.") },

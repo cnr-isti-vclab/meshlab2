@@ -1,0 +1,753 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Texture Resampling - MeshLab 2026.12 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../python_scripting.html">Python Scripting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/history/texture_resampling.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="texture-resampling">
+<h1>Texture Resampling<a class="headerlink" href="#texture-resampling" title="Link to this heading">¶</a></h1>
+<p>This document proposes separating <strong>parametrization</strong> – giving a layer new texture coordinates –
+from <strong>resampling</strong> – bringing its images from the old coordinates to the new ones – with one
+resampler, shared by every filter that changes texture coordinates, that carries every map of
+every material: base color, normal, occlusion, roughness, metallic, emissive. <strong>Stages 1 to 3
+are implemented</strong> (2026-11-28 to 29; §8, §9). Completed; moved to history on 2026-12-11. How it
+works now is in <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a> (<a class="reference internal" href="../data_model.html#texture-numbering"><span class="std std-ref">Texture numbering</span></a>,
+<a class="reference internal" href="../data_model.html#parametrization-and-resampling"><span class="std std-ref">Parametrization and resampling</span></a>) and, for the normal-map convention, <a class="reference internal" href="../rendering.html"><span class="std std-doc">Rendering</span></a>. What the rule of
+§2 does not cover yet – eleven parametrizers that leave stale textures, and three untested
+paths – is in <a class="reference internal" href="../proposals/texture_resampling_coverage.html"><span class="std std-doc">Texture Resampling Coverage</span></a>.</p>
+<p>Read with the dates in mind: the filters are named as they were then. <em>Triangle Mapping</em> is now
+<em>Parametrize by Trivial Per-Triangle Layout</em>, <em>Color to Texture</em> is <em>Transfer Color from Vertex to
+Texture</em>, <em>Project Rasters to Texture</em> is <em>Transfer Color from Visible Rasters to Texture</em>, and
+<em>Consolidate Texture</em> its Texture Consolidation variant. The vcglib class planned as
+<code class="docutils literal notranslate"><span class="pre">TextureResampler</span></code> (R1) shipped as <code class="docutils literal notranslate"><span class="pre">vcg::tri::TextureResampling</span></code>.</p>
+<p>See also: <a class="reference internal" href="usd_support.html#6-stage-3-the-material-model-data-only"><span class="std std-ref">USD Support §6</span></a> (the material
+model this keeps whole), <a class="reference internal" href="../data_model.html"><span class="std std-doc">Data Model</span></a>, <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">Vocabulary</span></a>
+(<code class="docutils literal notranslate"><span class="pre">Parametrization</span></code> is UVs, <code class="docutils literal notranslate"><span class="pre">Texture</span></code> is pixels, <code class="docutils literal notranslate"><span class="pre">Transfer</span></code> moves data between layers).</p>
+<section id="status">
+<h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>What</p></th>
+<th class="head"><p>State</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>One meaning for a face’s texture index; the resampler in vcglib with the tangent-frame conversion; the MeshLab adapter over material slots</p></td>
+<td><p>done 2026-11-28 (§8); R2’s move of the normal-map filter onto the shared frame goes with F9</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>The filters moved onto it (§4, rows F1-F10)</p></td>
+<td><p>done 2026-11-29 (§9)</p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>Leftovers removed (§4, rows C1-C3)</p></td>
+<td><p>done 2026-11-29 (§9)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Decided 2026-11-28: a filter that changes texture coordinates resamples the layer’s materials
+itself, as one operation, behind a <em>Resample textures</em> option on by default; the same resampler
+is offered between two layers through <em>Transfer Texture from Another Layer</em>; Texture
+Defragmentation switches from its vendored renderer to the shared resampler.</p>
+</section>
+<section id="the-problem">
+<h2>1. The problem<a class="headerlink" href="#the-problem" title="Link to this heading">¶</a></h2>
+<p>Measured 2026-11-28 (file and line evidence in §4):</p>
+<ul class="simple">
+<li><p><strong>Materials are lost.</strong> Every filter that makes textures resets the layer’s materials to
+base-color-only slots (<code class="docutils literal notranslate"><span class="pre">TextureAssociationUtils::replaceTextureAssociations</span></code> and
+<code class="docutils literal notranslate"><span class="pre">appendTextureAssociations</span></code>): normal, occlusion, roughness, metallic and emissive maps and every
+factor are dropped silently, even by filters that keep the texture coordinates.</p></li>
+<li><p><strong>Textures go stale.</strong> xatlas (without its placeholder texture), <em>Triangle Mapping</em> and patch
+parametrization (coordinates only) give the faces new coordinates and leave the old images on
+them: what shows is the old image read through the new coordinates.</p></li>
+<li><p><strong>A face’s texture index means two things.</strong> <code class="docutils literal notranslate"><span class="pre">Document::meshTextureAsset</span></code> reads it as a material
+slot, <code class="docutils literal notranslate"><span class="pre">meshTextureSourcePath</span></code> and <code class="docutils literal notranslate"><span class="pre">meshTextureDisplayName</span></code> as an image, and
+<code class="docutils literal notranslate"><span class="pre">meshTextureAssociationCount</span></code> counts the larger of images and slots: a layer with one material
+and a normal map counts as two textures, and defragmentation and transfer load the normal map as
+if it were a second base color.</p></li>
+<li><p><strong>Seven ad-hoc samplers</strong> do pieces of the same work, with different filtering (nearest with
+wrap, bilinear with clamp), different edge handling (a one-texel band, texel centres only,
+extruded image borders), three copies of push-pull padding (one orphaned) and two of the
+“edge texel alpha” convention. Only defragmentation’s renderer resamples one set of coordinates
+onto another over the same faces, and it carries one image per face.</p></li>
+<li><p><strong>Two single-texture filters break multi-texture layers.</strong> <em>Project Rasters to Texture</em> and
+<em>Consolidate Texture</em> paint every face into one image, whatever texture it used, and leave faces
+pointing at slots that no longer exist.</p></li>
+</ul>
+</section>
+<section id="the-design">
+<h2>2. The design<a class="headerlink" href="#the-design" title="Link to this heading">¶</a></h2>
+<p><strong>Parametrization changes texture coordinates and texture indices, nothing else.</strong> xatlas,
+<em>Triangle Mapping</em>, <em>Pack Texture Images</em> (a new layout of the existing charts), defragmentation
+(its coordinate half) and patch parametrization.</p>
+<p><strong>One resampler.</strong> Given the same faces with their old and their new wedge coordinates, it fills
+each texel of each new image: vcglib’s texture-space rasterization
+(<code class="docutils literal notranslate"><span class="pre">SurfaceSampling::Texture</span></code>, <code class="docutils literal notranslate"><span class="pre">point_sampling.h:2198</span></code>) gives the face and barycentric coordinates of
+the texel, the same barycentrics on the old coordinates give the exact old position – no
+closest-point search. Texels just outside a chart (the rasterizer’s border band) get the chart’s
+edge values, and push-pull fills the rest, so mipmaps do not bleed. It runs over every map of every
+material slot; the slots keep their names and factors.</p>
+<p><strong>Texels that need no resampling are copied, not resampled</strong> (decided 2026-11-28). For each face
+the resampler computes the affine map from the new texel space to the old one, from the face’s
+three wedge coordinates and the two images’ sizes. When that map is one of the eight rigid texel
+symmetries – a rotation by a multiple of 90 degrees, possibly mirrored – followed by a translation
+by a whole number of texels (each within a small tolerance), every new texel centre lands on an old
+texel centre, and the texel is copied as it is: the image keeps every detail, bit for bit.
+Otherwise the old image is sampled bilinearly, which loses some of its finest detail; that is the
+price only of faces whose charts were actually deformed or rescaled. Texture Defragmentation
+already moves charts by such symmetries wherever it can (<code class="docutils literal notranslate"><span class="pre">RotateChartForResampling</span></code>,
+<code class="docutils literal notranslate"><span class="pre">IntegerShift</span></code>, <code class="docutils literal notranslate"><span class="pre">texturedefragfilterplugin.cpp:655-663</span></code>, <code class="docutils literal notranslate"><span class="pre">:740-743</span></code>) precisely so that they need
+no resampling; <em>Pack Texture Images</em> only translates; so in practice most of their texels are
+copied. A map whose size differs from its base color’s by a whole factor (a 2048 normal map with a
+1024 base color) stays exact, since its translation scales by that factor.</p>
+<p>The same holds for a tangent-space normal map: under a quarter turn or a mirror its re-expressed
+normal is a swap and negation of the two tangent components, done on the encoded bytes
+(<code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">-&gt;</span> <span class="pre">255</span> <span class="pre">-</span> <span class="pre">c</span></code>), so it is exact too; only a general map decodes, rotates and re-encodes.</p>
+<p><strong>Tangent-space normal maps are re-expressed, not copied.</strong> Their colors are directions in a frame
+set by the texture coordinates (tangent along u, bitangent along v): a chart that the new
+parametrization rotates or mirrors would otherwise point its normals the wrong way. The resampler
+decodes each normal in the old face’s frame and encodes it in the new one. Object-space normal
+maps, and every other map, are resampled as values.</p>
+<p><strong>Where it lives.</strong> Resampling images from one set of wedge coordinates to another over the same
+faces, and the per-face tangent frame from texture coordinates, are geometry with no Qt, document
+or GPU in them: by the working agreements they go into vcglib
+(<code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/parametrization/texture_resampling.h</span></code>, next to the other parametrization
+tools), templated on how a texel is read and written. MeshLab’s side is a thin adapter: <code class="docutils literal notranslate"><span class="pre">QImage</span></code>
+access, the material slots, the assets, undo. The change is documented and justified on vcglib’s
+own terms and landed in four parts (commit, push, gitlink, MeshLab side).</p>
+<p><strong>Material bookkeeping.</strong> Two helpers replace <code class="docutils literal notranslate"><span class="pre">replaceTextureAssociations</span></code>:
+<code class="docutils literal notranslate"><span class="pre">replaceBaseColorTextures</span></code> (new image <em>i</em> becomes slot <em>i</em>’s base color, everything else kept) for
+the filters that keep the coordinates, and <code class="docutils literal notranslate"><span class="pre">resetTextureAssociations</span></code>, which returns what it
+dropped so that the filter says so in its log, for the cases where nothing can follow (<em>Remove
+Textures</em>; a filter run with <em>Resample textures</em> off on a layer that has textures).</p>
+</section>
+<section id="the-filters-one-by-one">
+<h2>3. The filters, one by one<a class="headerlink" href="#the-filters-one-by-one" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Filter</p></th>
+<th class="head"><p>Coordinates</p></th>
+<th class="head"><p>Today</p></th>
+<th class="head"><p>Proposed</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>xatlas</p></td>
+<td><p>new, in place, faces kept</p></td>
+<td><p>old textures stale; placeholder option resets materials</p></td>
+<td><p>resample all maps (option on by default); the placeholder only for a layer with no texture, or with resampling off</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Triangle Mapping</em></p></td>
+<td><p>new, in place, faces kept</p></td>
+<td><p>old textures stale</p></td>
+<td><p>as xatlas</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Pack Texture Images</em></p></td>
+<td><p>new layout of the charts, new layer</p></td>
+<td><p>base color images copied, other maps lost</p></td>
+<td><p>the layout as now, every map resampled; a map larger or smaller than its base color follows by its own size</p></td>
+</tr>
+<tr class="row-odd"><td><p>Defragmentation, <em>Merge Texture Islands</em>, <em>Pack UV Charts</em></p></td>
+<td><p>new, new layer</p></td>
+<td><p>vendored CPU renderer, one image per face, other maps lost</p></td>
+<td><p>shared resampler, every map; the cleaned copy (zero-area faces removed) keeps its old coordinates as the source</p></td>
+</tr>
+<tr class="row-even"><td><p>Patch parametrization (coordinates only / with texture)</p></td>
+<td><p>new, in place</p></td>
+<td><p>stale / base color painted from rasters, other maps lost</p></td>
+<td><p>coordinates only: resample all maps; with texture: base color painted as now, the other maps resampled</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Color to Texture</em>, <em>Transfer Vertex Attributes to Texture</em></p></td>
+<td><p>kept</p></td>
+<td><p>overwrite resets materials; append adds base-only slots</p></td>
+<td><p>overwrite replaces base colors only; append gives each new slot the other maps of the slot its faces came from</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Project Rasters to Texture</em>, <em>Consolidate Texture</em></p></td>
+<td><p>kept</p></td>
+<td><p>one image for all faces; faces of other slots dangle</p></td>
+<td><p>refuse a layer whose faces use more than one texture, naming <em>Pack Texture Images</em>; replace the base color only</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Transfer Texture from Another Layer</em></p></td>
+<td><p>target’s kept</p></td>
+<td><p>base color only, closest point</p></td>
+<td><p>every map of the source’s materials; a <em>same faces</em> correspondence (by face, when the two layers have the same faces) besides closest point</p></td>
+</tr>
+<tr class="row-even"><td><p><em>Convert Object-Space to Tangent-Space Normal Map</em></p></td>
+<td><p>kept</p></td>
+<td><p>its own tangent frame code</p></td>
+<td><p>the shared tangent frame</p></td>
+</tr>
+<tr class="row-odd"><td><p><em>Remove Textures</em>; the signal-processing colorizer</p></td>
+<td><p>–</p></td>
+<td><p>correct</p></td>
+<td><p>unchanged (the colorizer resets only a layer with no textures)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="mapping-table">
+<h2>4. Mapping table<a class="headerlink" href="#mapping-table" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>#</p></th>
+<th class="head"><p>Current</p></th>
+<th class="head"><p>Target</p></th>
+<th class="head"><p>Evidence</p></th>
+<th class="head"><p>Verdict</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>R0</p></td>
+<td><p>a face’s texture index read as a slot by <code class="docutils literal notranslate"><span class="pre">meshTextureAsset</span></code>, as an image by <code class="docutils literal notranslate"><span class="pre">meshTextureSourcePath</span></code> and <code class="docutils literal notranslate"><span class="pre">meshTextureDisplayName</span></code>; <code class="docutils literal notranslate"><span class="pre">meshTextureAssociationCount</span></code> the larger of image and slot counts</p></td>
+<td><p>one numbering, by a rule enforced on every import: slot <em>i</em>’s base color is image <em>i</em>, images past the slots are the materials’ other maps. Callers that walk faces count slots (<code class="docutils literal notranslate"><span class="pre">meshMaterialSlotCount</span></code>); pickers, the UV view, the layer panel and saving count images (<code class="docutils literal notranslate"><span class="pre">meshImageCount</span></code>). Revised 2026-11-28 from “a slot everywhere”, which would have hidden normal maps from the texture pickers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/core/document_textures.cpp:5-81</span></code>; defragmentation loads <code class="docutils literal notranslate"><span class="pre">0..count-1</span></code> (<code class="docutils literal notranslate"><span class="pre">texturedefragfilterplugin.cpp:362-409</span></code>), transfer likewise (<code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:1320-1334</span></code>); the OBJ importer on rapidobj lists every map of every material as a texture (<code class="docutils literal notranslate"><span class="pre">rapidobjimportplugin.cpp:380-409</span></code>)</p></td>
+<td><p><strong>fix first</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>R1</p></td>
+<td><p>no shared resampler</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcg::tri::TextureResampler</span></code> in <code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/parametrization/texture_resampling.h</span></code>, on <code class="docutils literal notranslate"><span class="pre">SurfaceSampling::Texture</span></code></p></td>
+<td><p>the rasterizer’s contract: face, barycentrics, texel, edge distance (<code class="docutils literal notranslate"><span class="pre">point_sampling.h:1588-1724</span></code>, <code class="docutils literal notranslate"><span class="pre">:2198</span></code>)</p></td>
+<td><p><strong>add</strong> (vcglib)</p></td>
+</tr>
+<tr class="row-even"><td><p>R2</p></td>
+<td><p>tangent frame per texel inline in the normal-map conversion’s sampler</p></td>
+<td><p>per-face tangent frame from wedge coordinates in vcglib, beside R1; encode and decode in the adapter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:224-249</span></code>, <code class="docutils literal notranslate"><span class="pre">:308-353</span></code></p></td>
+<td><p><strong>move</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>R3</p></td>
+<td><p>–</p></td>
+<td><p>MeshLab adapter <code class="docutils literal notranslate"><span class="pre">resampleMaterials(entry,</span> <span class="pre">oldWedges,</span> <span class="pre">sizes)</span></code>: <code class="docutils literal notranslate"><span class="pre">QImage</span></code> texel access, all six maps per slot, slots and factors kept, push-pull</p></td>
+<td><p>–</p></td>
+<td><p><strong>add</strong> (<code class="docutils literal notranslate"><span class="pre">src/core</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>R4</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">replaceTextureAssociations</span></code> resets materials</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">replaceBaseColorTextures</span></code> and <code class="docutils literal notranslate"><span class="pre">resetTextureAssociations</span></code> (returns what it dropped)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">textureassociationutils.cpp:359-395</span></code>; 13 call sites</p></td>
+<td><p><strong>split</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>F1</p></td>
+<td><p>xatlas: new coordinates, old textures stale</p></td>
+<td><p>resample (option on by default); placeholder as in §3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">xatlasfilterplugin.cpp:246-260</span></code>, <code class="docutils literal notranslate"><span class="pre">:281-285</span></code></p></td>
+<td><p><strong>change</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>F2</p></td>
+<td><p><em>Triangle Mapping</em>: same</p></td>
+<td><p>same</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:723-935</span></code></p></td>
+<td><p><strong>change</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>F3</p></td>
+<td><p><em>Pack Texture Images</em>: pixel copy of base colors</p></td>
+<td><p>layout kept, maps resampled</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:1624-1743</span></code>; <code class="docutils literal notranslate"><span class="pre">texture_packer.cpp:150-214</span></code></p></td>
+<td><p><strong>change</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>F4</p></td>
+<td><p>defragmentation: <code class="docutils literal notranslate"><span class="pre">RenderTexture</span></code> (vendored CPU renderer), base only</p></td>
+<td><p>shared resampler, all maps; merge’s re-pack through F3</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturedefragfilterplugin.cpp:756</span></code>, <code class="docutils literal notranslate"><span class="pre">:785-810</span></code>, <code class="docutils literal notranslate"><span class="pre">:838</span></code>; <code class="docutils literal notranslate"><span class="pre">upstream/.../texture_rendering.cpp</span></code></p></td>
+<td><p><strong>switch</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>F5</p></td>
+<td><p>patch parametrization: stale (coordinates only) / base painted, maps lost</p></td>
+<td><p>resample (coordinates only); other maps resampled (with texture)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">imgpatchparamfilterplugin.cpp:917-919</span></code>, <code class="docutils literal notranslate"><span class="pre">:1236-1254</span></code></p></td>
+<td><p><strong>change</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>F6</p></td>
+<td><p><em>Color to Texture</em>, <em>Transfer Vertex Attributes to Texture</em>: materials reset</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">replaceBaseColorTextures</span></code>; append copies the source slot’s maps</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:1103-1160</span></code>, <code class="docutils literal notranslate"><span class="pre">:1337-1480</span></code></p></td>
+<td><p><strong>change</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>F7</p></td>
+<td><p><em>Project Rasters to Texture</em>, <em>Consolidate Texture</em>: one image, faces of other slots dangle</p></td>
+<td><p>refuse more than one used texture; base color only</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">colorprojectionfilterplugin.cpp:94-113</span></code>, <code class="docutils literal notranslate"><span class="pre">:416</span></code>; <code class="docutils literal notranslate"><span class="pre">textureconsolidationfilterplugin.cpp:250-252</span></code>, <code class="docutils literal notranslate"><span class="pre">:384</span></code></p></td>
+<td><p><strong>change</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>F8</p></td>
+<td><p><em>Transfer Texture from Another Layer</em>: base color, closest point</p></td>
+<td><p>every map; <em>same faces</em> correspondence</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:1269-1480</span></code>, <code class="docutils literal notranslate"><span class="pre">rastering.h:188-474</span></code></p></td>
+<td><p><strong>extend</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>F9</p></td>
+<td><p>tangent conversion’s own frame</p></td>
+<td><p>R2’s</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:308-353</span></code></p></td>
+<td><p><strong>reuse</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>F10</p></td>
+<td><p><em>Remove Textures</em>, colorizer</p></td>
+<td><p>unchanged, through <code class="docutils literal notranslate"><span class="pre">resetTextureAssociations</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:1064</span></code>; <code class="docutils literal notranslate"><span class="pre">texturesignalprocessingfilterplugin.cpp:355-359</span></code></p></td>
+<td><p><strong>rename call</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>C1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins/filter_texture/pushpull.h</span></code>, included by nothing</p></td>
+<td><p>removed</p></td>
+<td><p>the copy in <code class="docutils literal notranslate"><span class="pre">src/core/pushpull.h</span></code> is the one used</p></td>
+<td><p><strong>remove</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>C2</p></td>
+<td><p>defragmentation’s vendored renderer and push-pull</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">RenderTexture</span></code> no longer called; <code class="docutils literal notranslate"><span class="pre">texture_rendering.cpp</span></code> stays compiled for <code class="docutils literal notranslate"><span class="pre">FacesByTextureIndex</span></code>, which <code class="docutils literal notranslate"><span class="pre">TrimTexture</span></code> uses (found 2026-11-28), and the files keep their provenance, as <code class="docutils literal notranslate"><span class="pre">UPSTREAM.md</span></code> records</p></td>
+<td><p>after F4</p></td>
+<td><p><strong>stop calling</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>C3</p></td>
+<td><p>“edge texel alpha, then opaque or push-pull” written four times</p></td>
+<td><p>one helper beside the push-pull</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">texturefilterplugin.cpp:1132-1142</span></code>, <code class="docutils literal notranslate"><span class="pre">:1449-1459</span></code>; <code class="docutils literal notranslate"><span class="pre">rastering.h:162-179</span></code>; <code class="docutils literal notranslate"><span class="pre">colorprojectionfilterplugin.cpp:345-349</span></code></p></td>
+<td><p><strong>merge</strong></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Five additions or moves of shared code (R0-R4), ten filter rows (F1-F10), three cleanups
+(C1-C3): eighteen rows.</p>
+</section>
+<section id="tests">
+<h2>5. Tests<a class="headerlink" href="#tests" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>vcglib: a sample, not a test suite (vcglib’s own rule): resampling onto the same coordinates
+reproduces the image.</p></li>
+<li><p>Resampler: identical coordinates, a chart translated by whole texels, rotated by 90 degrees or
+mirrored give texels <strong>bit-identical</strong> to the source’s (the exact path); a chart scaled by 1.5
+goes through bilinear sampling; a tangent-space normal map whose decoded normals, in object
+space, are the same before and after, exactly under a quarter turn.</p></li>
+<li><p>Per filter: xatlas, <em>Triangle Mapping</em> and <em>Pack Texture Images</em> on a layer with a base color
+and a normal map keep both, the normal map’s content following the base color’s; <em>Color to
+Texture</em> keeps the normal map; <em>Project Rasters to Texture</em> refuses a two-texture layer;
+defragmentation’s output against the source, by sampling both through their coordinates at
+the same surface points (no test checks resampled content today).</p></li>
+<li><p>R0: a layer with one material and a normal map counts one texture.</p></li>
+</ul>
+</section>
+<section id="cost">
+<h2>6. Cost<a class="headerlink" href="#cost" title="Link to this heading">¶</a></h2>
+<p>About 600-900 lines: the vcglib header (resampler and tangent frame, 200-300), the adapter and
+the two bookkeeping helpers (150-200), the filters (each a few lines to a few tens; defragmentation
+and <em>Pack Texture Images</em> the most), and the tests (200). Stage 3 removes code.</p>
+</section>
+<section id="open-questions">
+<h2>7. Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>~~<strong>Filtering.</strong>~~ Settled 2026-11-28: texels whose face maps by a rigid texel symmetry and a
+whole-texel translation are copied exactly; the others are sampled bilinearly (§2).</p></li>
+<li><p><strong>Defragmentation’s output changes</strong> at chart edges only: inside its charts the exact path
+copies what its renderer copied (or, where it sampled bilinearly at aligned centres, what that
+gave), but the shared resampler also fills the rasterizer’s one-texel border band, which the
+vendored renderer leaves to push-pull. Acceptable as the price of one resampler? Accepted in
+practice: the defragmentation filter resamples through the shared resampler since 2026-11-29.</p></li>
+<li><p>~~<strong>Sizes.</strong>~~ Settled 2026-11-28: each map keeps its resolution relative to its base color.</p></li>
+<li><p>~~<strong>The normal-map conversion’s convention.</strong>~~ Settled 2026-11-29: normal maps follow the
+formats MeshLab’s material model mirrors – glTF and USD’s UsdPreviewSurface, green along
+increasing v (OpenGL), as the renderer reads them. The conversion, which wrote the opposite,
+now writes that; <em>Invert Y</em> gives DirectX-style maps.</p></li>
+</ol>
+</section>
+<section id="stage-1-as-implemented-2026-11-28">
+<h2>8. Stage 1 as implemented (2026-11-28)<a class="headerlink" href="#stage-1-as-implemented-2026-11-28" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>R0.</strong> <code class="docutils literal notranslate"><span class="pre">Document::meshImageCount</span></code> (the former <code class="docutils literal notranslate"><span class="pre">meshTextureAssociationCount</span></code>) and
+<code class="docutils literal notranslate"><span class="pre">meshMaterialSlotCount</span></code>; the callers that turn a count into a face index – appending textures
+(<em>Color to Texture</em>, <em>Transfer Vertex Attributes to Texture</em>, the signal-processing colorizer),
+defragmentation’s and transfer’s per-face texture loads – count slots.
+<code class="docutils literal notranslate"><span class="pre">TextureAssociationUtils::enforceTextureNumbering</span></code>, run by <code class="docutils literal notranslate"><span class="pre">Document::prepareImportedMesh</span></code> on
+every load, reload and scene import, puts a misnumbered layer in order;
+<code class="docutils literal notranslate"><span class="pre">appendTextureAssociations</span></code> inserts new base colors after the slots’ base colors, moving the
+other maps (and the references to them) up. The OBJ importer on rapidobj, which listed every
+map of every material and gave every face slot 0, makes one slot per material with a diffuse
+map and gives each face its own material’s slot (-1 for a material without one).</p></li>
+<li><p><strong>R1.</strong> <code class="docutils literal notranslate"><span class="pre">vcg::tri::TextureResampling</span></code> (<code class="docutils literal notranslate"><span class="pre">vcglib/vcg/complex/algorithms/parametrization/</span> <span class="pre">texture_resampling.h</span></code>): <code class="docutils literal notranslate"><span class="pre">Resample(mesh,</span> <span class="pre">old,</span> <span class="pre">newSize,</span> <span class="pre">oldSize,</span> <span class="pre">fill)</span></code> rasterizes each face’s
+new texel triangle with <code class="docutils literal notranslate"><span class="pre">SurfaceSampling::SingleFaceRaster</span></code> and hands each texel its old
+position, flagging texel-grid symmetries with a whole-texel translation as exact;
+<code class="docutils literal notranslate"><span class="pre">TangentFrame(face,</span> <span class="pre">uv,</span> <span class="pre">n,</span> <span class="pre">t,</span> <span class="pre">b)</span></code>. Sample <code class="docutils literal notranslate"><span class="pre">apps/sample/trimesh_texture_resampling</span></code>: a quarter
+turn copies all 72 texels exactly.</p></li>
+<li><p><strong>R3.</strong> <code class="docutils literal notranslate"><span class="pre">TextureResampling::captureParametrization</span></code> and <code class="docutils literal notranslate"><span class="pre">resampleMaterials</span></code>
+(<code class="docutils literal notranslate"><span class="pre">src/core/textureresampling.{h,cpp}</span></code>): one new slot per texture index the faces use, named and
+factored after the old material most of its faces came from; maps that read one image in every
+old material (glTF’s metallic-roughness) share one new image, channels kept; exact texels
+copied, tangent-space normals turned on the bytes (<code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">-&gt;</span> <span class="pre">255</span> <span class="pre">-</span> <span class="pre">c</span></code>) or, sampled, decoded in the
+old face frame and encoded in the new; a map an old material lacked is neutral there;
+push-pull fills the rest. The faces’ flags and adjacency, used for the texture-space border
+band, are put back.</p></li>
+<li><p><strong>R4.</strong> <code class="docutils literal notranslate"><span class="pre">replaceBaseColorTextures</span></code> and <code class="docutils literal notranslate"><span class="pre">resetTextureAssociations</span></code>, which returns what it
+dropped. Every former caller of <code class="docutils literal notranslate"><span class="pre">replaceTextureAssociations</span></code> calls the reset as before; stage 2
+moves each filter to the right one and logs what is dropped.</p></li>
+</ul>
+<p>Measured: <code class="docutils literal notranslate"><span class="pre">textureNumberingPutsBaseColorsFirst</span></code>, <code class="docutils literal notranslate"><span class="pre">resamplingCopiesWhatMovedByTexelSymmetries</span></code>
+(base color texel for texel and the normal map’s turned components exact under a quarter turn;
+a 1.5 scale sampled; factors and the shared metallic-roughness image kept).</p>
+</section>
+<section id="stages-2-and-3-as-implemented-2026-11-29">
+<h2>9. Stages 2 and 3 as implemented (2026-11-29)<a class="headerlink" href="#stages-2-and-3-as-implemented-2026-11-29" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>F1, F2, F5.</strong> xatlas, <em>Triangle Mapping</em> and both patch parametrizations take <em>Resample
+textures</em> (on by default): <code class="docutils literal notranslate"><span class="pre">TextureResampling::beginParametrizationChange</span></code> keeps where every
+face was, <code class="docutils literal notranslate"><span class="pre">finishParametrizationChange</span></code> resamples (into an atlas of xatlas’s resolution, of
+<em>Texture Dimension</em>, or of the painted texture’s size) or, told not to, removes the textures
+and names what went in the log. xatlas’s dummy texture is used only when there is nothing to
+resample; the patch parametrization’s painted texture replaces the resampled base color, the
+other maps kept.</p></li>
+<li><p><strong>F3, F4.</strong> <code class="docutils literal notranslate"><span class="pre">TexturePacker</span></code> is the layout alone (<code class="docutils literal notranslate"><span class="pre">layout(sizes,</span> <span class="pre">...)</span></code>, from the images’ sizes);
+its pixel copy is gone. <em>Pack Texture Images</em> lays the images out and resamples every map of
+every material into the containers – exactly, since each image only moves by whole texels.
+Defragmentation keeps the cleaned copy’s coordinates before copying the optimized ones back,
+re-lays the atlases out (layout only) when Merge Texture Islands asks for fewer, and resamples
+once, from the source’s coordinates to the final ones; its images keep their names.</p></li>
+<li><p><strong>Padding.</strong> The resampler grows each chart’s edge texels outward four texels deep before
+push-pull, as a baked texture’s padding does: push-pull alone averaged neighbouring charts into
+each other’s gutters, which mipmaps would then bleed (found by <em>Pack Texture Images</em>’ test,
+which now asserts that every atlas texel is one image’s or the other’s).</p></li>
+<li><p><strong>F6.</strong> <em>Color to Texture</em> and <em>Transfer Vertex Attributes to Texture</em>: overwriting replaces
+the base colors only; appending gives each new slot the material its faces had, the baked image
+its base color.</p></li>
+<li><p><strong>F7.</strong> <em>Project Rasters to Texture</em> and <em>Consolidate Texture</em> refuse a layer whose faces use
+more than one texture (<code class="docutils literal notranslate"><span class="pre">moreThanOneTextureError</span></code>, naming <em>Pack Texture Images</em>) and replace
+the base color only.</p></li>
+<li><p><strong>F8.</strong> <em>Transfer Texture from Another Layer</em> gains the <em>Same faces</em> correspondence: the
+source’s materials, every map, resampled face by face onto the current layer
+(<code class="docutils literal notranslate"><span class="pre">resampleMaterials</span></code> reads them from another layer). Closest point and along the normal still
+carry the base color only.</p></li>
+<li><p><strong>F9.</strong> The normal-map conversion takes its tangent frame from <code class="docutils literal notranslate"><span class="pre">TangentFrame</span></code> (whose
+degeneracy test is now relative to the coordinates’ size, so that a dense mesh’s small
+triangles are not degenerate). It wrote green along decreasing v, the opposite of the renderer,
+glTF and USD; it now writes green along increasing v, as they do (open question 4), with
+<em>Invert Y</em> for the DirectX convention; <code class="docutils literal notranslate"><span class="pre">tangentNormalConversionKeepsItsConvention</span></code> pins both.</p></li>
+<li><p><strong>C1.</strong> <code class="docutils literal notranslate"><span class="pre">plugins/filter_texture/pushpull.h</span></code>, included by nothing, removed.</p></li>
+<li><p><strong>C2.</strong> Defragmentation no longer calls <code class="docutils literal notranslate"><span class="pre">RenderTexture</span></code>; <code class="docutils literal notranslate"><span class="pre">texture_rendering.cpp</span></code> stays in the
+build for <code class="docutils literal notranslate"><span class="pre">FacesByTextureIndex</span></code>, which <code class="docutils literal notranslate"><span class="pre">TrimTexture</span></code> calls.</p></li>
+<li><p><strong>C3.</strong> <code class="docutils literal notranslate"><span class="pre">finishBakedTexture</span></code> (opaque edge texels, then push-pull) replaces the two copies in
+the texture filters; the projection filter’s copy ran on an image nothing had written yet, and
+is gone.</p></li>
+</ul>
+<p>Measured: <code class="docutils literal notranslate"><span class="pre">parametrizationFiltersCarryTheirTextures</span></code> (Triangle Mapping and xatlas: base color
+at every face’s centroid, normal map and factor kept; resampling off removes and logs),
+<code class="docutils literal notranslate"><span class="pre">packTextureImagesCreatesGutteredAtlas</span></code> (a normal map at twice its base color’s resolution packed
+too; no blended texel), <code class="docutils literal notranslate"><span class="pre">bakingKeepsTheMaterialsOtherMaps</span></code>, <code class="docutils literal notranslate"><span class="pre">projectingRastersRefusesSeveralTextures</span></code>,
+<code class="docutils literal notranslate"><span class="pre">transferBySameFacesCarriesEveryMap</span></code>, <code class="docutils literal notranslate"><span class="pre">tangentNormalConversionKeepsItsConvention</span></code>. Not measured:
+patch parametrization’s resampling (it needs registered rasters), defragmentation’s resampled
+content against its source.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Texture Resampling</a><ul>
+<li><a class="reference internal" href="#status">Status</a></li>
+<li><a class="reference internal" href="#the-problem">1. The problem</a></li>
+<li><a class="reference internal" href="#the-design">2. The design</a></li>
+<li><a class="reference internal" href="#the-filters-one-by-one">3. The filters, one by one</a></li>
+<li><a class="reference internal" href="#mapping-table">4. Mapping table</a></li>
+<li><a class="reference internal" href="#tests">5. Tests</a></li>
+<li><a class="reference internal" href="#cost">6. Cost</a></li>
+<li><a class="reference internal" href="#open-questions">7. Open questions</a></li>
+<li><a class="reference internal" href="#stage-1-as-implemented-2026-11-28">8. Stage 1 as implemented (2026-11-28)</a></li>
+<li><a class="reference internal" href="#stages-2-and-3-as-implemented-2026-11-29">9. Stages 2 and 3 as implemented (2026-11-29)</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=67e3fa0a"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

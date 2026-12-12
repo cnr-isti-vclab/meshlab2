@@ -3,10 +3,10 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="MeshSet" href="api/meshset.html"><link rel="prev" title="MeshLab Python API" href="index.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Python Scripting - MeshLab 0.1 documentation</title>
+        <title>Python Scripting - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -191,7 +191,8 @@
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
-<ul>
+<ul class="current">
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/filters.html">Filters</a></li>
@@ -372,7 +373,11 @@ server holds one document for the session and offers seven tools: <code class="d
 <code class="docutils literal notranslate"><span class="pre">get_document_state</span></code>, and <code class="docutils literal notranslate"><span class="pre">load_mesh</span></code> and <code class="docutils literal notranslate"><span class="pre">save_mesh</span></code>, which also take <code class="docutils literal notranslate"><span class="pre">.mlp</span></code>
 projects. Measuring is done by running the measurement filters. Everything runs
 locally: the client sees descriptions, numbers and file paths, not geometry. There is
-no undo and no rendering yet.</p>
+no undo.</p>
+<p>Run inside the application instead (<code class="docutils literal notranslate"><span class="pre">MeshLab</span> <span class="pre">--script</span> <span class="pre">.../pymeshlab2/mcp.py</span></code>), the
+server has an eighth tool, <code class="docutils literal notranslate"><span class="pre">render_view</span></code>, which renders the visible layers to an image
+from one side; the wheel is built without rendering, so <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pymeshlab2.mcp</span></code> does
+not offer it.</p>
 <p>With Claude Code:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>meshlab<span class="w"> </span>--<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pymeshlab2.mcp
 </pre></div>
@@ -393,7 +398,8 @@ the client starts programs with a different <code class="docutils literal notran
 <li><p><code class="docutils literal notranslate"><span class="pre">pymeshlab2.MeshSet</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pymeshlab2.FilterInfo</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pymeshlab2.FilterRunResult</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pymeshlab2.MlGui</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pymeshlab2.filter_categories()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pymeshlab2.MlGui</span></code> – inside MeshLab only; the wheel has no view to drive.</p></li>
 </ul>
 </section>
 <section id="meshset-basics">
@@ -407,8 +413,9 @@ the client starts programs with a different <code class="docutils literal notran
 <li><p><code class="docutils literal notranslate"><span class="pre">set_current_mesh_visibility(visible)</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">set_mesh_visibility(index,</span> <span class="pre">visible)</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">is_current_mesh_visible()</span></code>, <code class="docutils literal notranslate"><span class="pre">is_mesh_visible(index)</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">load_new_mesh(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">load_new_mesh(path,</span> <span class="pre">**options)</span></code> – keyword arguments are the format’s load options</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">save_current_mesh(path)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">import_layers(path,</span> <span class="pre">**options)</span></code> – every object of a scene file (USD, glTF, FBX, PTX) as a layer of its own; <code class="docutils literal notranslate"><span class="pre">export_visible_layers(path)</span></code> – the visible layers into one USD file</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">save_current_mesh_texture(texture_index,</span> <span class="pre">path)</span></code> – one texture of the current mesh, in the format the suffix names (PNG, JPEG, TIFF, WebP …); the texture then lives in that file. Raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> for an index the mesh does not have.</p></li>
 </ul>
 <p>Textures that filters make are kept in memory, not written while the filter runs: <code class="docutils literal notranslate"><span class="pre">save_current_mesh</span></code> writes each one next to the mesh, under its name (the filter’s <code class="docutils literal notranslate"><span class="pre">textureName</span></code>, or <code class="docutils literal notranslate"><span class="pre">&lt;layer&gt;_&lt;role&gt;.png</span></code>), with a numeric suffix when a file of that name is already there. Rename one first with <code class="docutils literal notranslate"><span class="pre">rename_texture</span></code>, or write it alone with <code class="docutils literal notranslate"><span class="pre">save_current_mesh_texture</span></code>.</p>
@@ -417,10 +424,11 @@ the client starts programs with a different <code class="docutils literal notran
 <li><p><code class="docutils literal notranslate"><span class="pre">current_raster()</span></code>, <code class="docutils literal notranslate"><span class="pre">set_current_raster(index)</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">load_new_raster(path)</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">clear()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">document_origin()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">load_project(path)</span></code>, <code class="docutils literal notranslate"><span class="pre">save_project(path)</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">filter_list()</span></code>, <code class="docutils literal notranslate"><span class="pre">list_filters()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">filter_list()</span></code>, <code class="docutils literal notranslate"><span class="pre">list_filters()</span></code>, <code class="docutils literal notranslate"><span class="pre">search_filters(query)</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_descriptor(filter)</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">apply_filter(filter,</span> <span class="pre">params={})</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">render_snapshot(render_state_json,</span> <span class="pre">width,</span> <span class="pre">height)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">render_snapshot(render_state_json,</span> <span class="pre">width,</span> <span class="pre">height)</span></code> – inside MeshLab only (console and <code class="docutils literal notranslate"><span class="pre">--script</span></code>); the wheel is built without it</p></li>
 </ul>
 <section id="mesh-index-vs-mesh-id">
 <h3>Mesh index vs mesh id<a class="headerlink" href="#mesh-index-vs-mesh-id" title="Link to this heading">¶</a></h3>
@@ -598,7 +606,8 @@ writes them to a file.</p>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Bytes:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pixels</span><span class="p">))</span>
 </pre></div>
 </div>
-<p>Render from a standalone mesh set without borrowing the live GUI document:</p>
+<p>Inside MeshLab (the console or <code class="docutils literal notranslate"><span class="pre">--script</span></code>), render from a separate mesh set without
+borrowing the live GUI document:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pymeshlab2</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
@@ -610,8 +619,9 @@ writes them to a file.</p>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">mlgui</span></code> uses the live active render view. <code class="docutils literal notranslate"><span class="pre">MeshSet.render_snapshot(...)</span></code> uses a
-hidden <code class="docutils literal notranslate"><span class="pre">HeadlessRenderContext</span></code>, so it is the right path for standalone
-processing and batch-style scripts.</p>
+hidden <code class="docutils literal notranslate"><span class="pre">HeadlessRenderContext</span></code>, so it is the right path for batch-style scripts run
+with <code class="docutils literal notranslate"><span class="pre">MeshLab</span> <span class="pre">--script</span></code>. The <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> wheel is built without rendering
+(<code class="docutils literal notranslate"><span class="pre">PYMESHLAB_STANDALONE</span></code>), so its <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> has no <code class="docutils literal notranslate"><span class="pre">render_snapshot</span></code>.</p>
 </section>
 <section id="minimal-useful-scripts">
 <h2>Minimal Useful Scripts<a class="headerlink" href="#minimal-useful-scripts" title="Link to this heading">¶</a></h2>
@@ -661,8 +671,26 @@ when you need exact parameter names.</p></li>
       <footer>
         
         <div class="related-pages">
-          
-          
+          <a class="next-page" href="api/meshset.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">MeshSet</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="index.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Home</div>
+                
+              </div>
+            </a>
         </div>
         <div class="bottom-of-page">
           <div class="left-details">
@@ -726,7 +754,7 @@ when you need exact parameter names.</p></li>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Filter Organization and Naming - MeshLab 0.1 documentation</title>
+        <title>Filter Organization and Naming - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/filters.html">Filters</a></li>
@@ -248,9 +249,9 @@
 <h1>Filter Organization and Naming<a class="headerlink" href="#filter-organization-and-naming" title="Link to this heading">¶</a></h1>
 <p>This document covers making MeshLab filters easier to browse, name, document,
 script, and maintain. The <strong>principles in “Agreed Decisions” below are settled</strong>.
-The category ontology is implemented and validated; the large plugin-fold tables
-later in this document are retained as historical design notes, not as a live
-description of the current source tree.</p>
+The category ontology is implemented and validated. The plugin-fold tables that
+once followed moved to <a class="reference internal" href="history/plugin_reorganization.html"><span class="std std-doc">Plugin Reorganization</span></a>
+(2026-11-15); that fold was never carried out.</p>
 <p>See also: <strong><a class="reference internal" href="vocabulary.html"><span class="std std-doc">Vocabulary</span></a></strong> — the normative category ontology, verb and
 noun lexicons this document applies; <strong><a class="reference internal" href="history/filter_names.html"><span class="std std-doc">Filter Name Proposal</span></a></strong> —
 per-filter display/Python name proposals derived from that grammar; <a class="reference internal" href="adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a>
@@ -258,7 +259,7 @@ per-filter display/Python name proposals derived from that grammar; <a class="re
 <a class="reference internal" href="data_model.html"><span class="std std-doc">Data Model</span></a>.</p>
 <section id="current-implementation-snapshot">
 <h2>Current Implementation Snapshot<a class="headerlink" href="#current-implementation-snapshot" title="Link to this heading">¶</a></h2>
-<p>MeshLab ships about 400 filters across about 40 filter plugins; which of them a build
+<p>MeshLab ships about 460 filters across 43 filter plugins; which of them a build
 has depends on its optional dependencies, and <code class="docutils literal notranslate"><span class="pre">plugins/filterpluginregistry.cpp</span></code> is the
 list. Each in-tree descriptor uses the ordered
 <code class="docutils literal notranslate"><span class="pre">categories</span></code> array, the loader validates entries against <a class="reference internal" href="vocabulary.html"><span class="std std-doc">Vocabulary</span></a>,
@@ -266,9 +267,10 @@ and the UI lists a filter under every category it declares. Filter search also
 matches categories and <code class="docutils literal notranslate"><span class="pre">provenance.project</span></code>, so backend/library provenance remains
 discoverable without appearing in menu categories.</p>
 <p>The current plugin tree is intentionally still a dependency/build layout rather
-than the proposed post-fold family layout below. Recent current plugins that were
+than the post-fold family layout that history record proposed. Recent plugins that were
 not part of the original 272-filter baseline include <code class="docutils literal notranslate"><span class="pre">filter_instant_meshes</span></code>,
-<code class="docutils literal notranslate"><span class="pre">filter_quadwild</span></code>, and <code class="docutils literal notranslate"><span class="pre">filter_trueform</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">filter_quadwild</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_trueform</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_open3d</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_opengr</span></code>,
+<code class="docutils literal notranslate"><span class="pre">filter_texture_consolidation</span></code> and <code class="docutils literal notranslate"><span class="pre">filter_image_comparison</span></code>.</p>
 </section>
 <section id="agreed-decisions">
 <h2>Agreed Decisions<a class="headerlink" href="#agreed-decisions" title="Link to this heading">¶</a></h2>
@@ -284,16 +286,17 @@ Plugin naming can be decided purely on engineering merit.</p>
 </section>
 <section id="plugin-boundaries-follow-the-user-facing-family-split-only-for-dependencies">
 <h3>1. Plugin boundaries follow the user-facing family, split only for dependencies<a class="headerlink" href="#plugin-boundaries-follow-the-user-facing-family-split-only-for-dependencies" title="Link to this heading">¶</a></h3>
-<p>Name a plugin after the family it serves (<code class="docutils literal notranslate"><span class="pre">filter_select</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_texture</span></code>,
-<code class="docutils literal notranslate"><span class="pre">filter_remesh</span></code>). Keep a <strong>separate</strong> plugin only when there is a hard reason:</p>
+<p>Name a plugin after the family it serves (<code class="docutils literal notranslate"><span class="pre">filter_select</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_texture</span></code>).
+Keep a <strong>separate</strong> plugin only when there is a hard reason:</p>
 <ul class="simple">
 <li><p>an optional external dependency that must be build-gated (embree, cgal), or</p></li>
 <li><p>vendored third-party code carrying its own license/provenance (xatlas, qslim,
 plymc, meshfix).</p></li>
 </ul>
 <p>Provenance-named plugins that meet neither test should be folded into their
-family. This is what retires vague units such as <code class="docutils literal notranslate"><span class="pre">filter_basic</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_func</span></code>,
-and the confusing <code class="docutils literal notranslate"><span class="pre">filter_sample</span></code> / <code class="docutils literal notranslate"><span class="pre">filter_sampling</span></code> pair.</p>
+family. This is the principle; the fold it implied (<a class="reference internal" href="history/plugin_reorganization.html"><span class="std std-doc">Plugin
+Reorganization</span></a>) was not carried out, and vague units
+such as <code class="docutils literal notranslate"><span class="pre">filter_basic</span></code> still exist.</p>
 </section>
 <section id="filter-categories-are-a-closed-validated-ontology">
 <h3>2. Filter categories are a closed, validated ontology<a class="headerlink" href="#filter-categories-are-a-closed-validated-ontology" title="Link to this heading">¶</a></h3>
@@ -359,7 +362,7 @@ only the selection, <code class="docutils literal notranslate"><span class="pre"
 <p>A filter that computes a per-element scalar <strong>must not</strong> map it to vertex or face
 color. The render pass already maps scalar to color, and the filter signals that it
 wants that mapping through <code class="docutils literal notranslate"><span class="pre">visualizationHints</span></code> (see
-<span class="xref myst">Filter Visualization Hints</span> and <code class="docutils literal notranslate"><span class="pre">MeshFilterRunResult</span></code>). Baking is
+<a class="reference internal" href="adding_a_filter.html#best-practices--whats-expected"><span class="std std-ref">Adding a Filter</span></a> and <code class="docutils literal notranslate"><span class="pre">MeshFilterRunResult</span></code>). Baking is
 both redundant and <strong>destructive</strong> — it silently overwrites any colour the user had.</p>
 <p>Consequences, and the current state of each:</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -526,8 +529,8 @@ of <em>Compute Point Cloud Ambient Occlusion</em>, the surface of <em>Compute Ge
 Number (libigl)</em> and the target of <em>Displace Vertices Toward Target Mesh</em> (both refuse the
 current layer), the projection reference of <em>Remesh Isotropically</em>, the samples to refine of
 <em>Sample Surface by Poisson Disk</em>, the fixed base of <em>Align Meshes Globally</em>, and the optional
-fit layer of <em>Create Grid</em>. That was all 17 filters with a single mesh parameter on that date; today 33 filters
-have one mesh parameter and 15 take two.</p>
+fit layer of <em>Create Grid</em>. That was all 17 filters with a single mesh parameter on that date; on 2026-12-11, 36 filters
+have one mesh parameter and 16 take two.</p>
 <p><strong>Open3D pairwise aligners, 2026-10-15.</strong> The five pairwise registrations dropped
 <code class="docutils literal notranslate"><span class="pre">sourceMesh</span></code> and take only <code class="docutils literal notranslate"><span class="pre">referenceMesh</span></code>: the first filters migrated to the general rule
 below.</p>
@@ -668,12 +671,12 @@ and output-modifies fields?</p></li>
 <section id="open-questions">
 <h2>Open Questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>~~Should <code class="docutils literal notranslate"><span class="pre">Registration</span></code> be a top-level family?~~ Settled by the plugin table:
+<li><p>~~Should <code class="docutils literal notranslate"><span class="pre">Registration</span></code> be a top-level family?~~ Settled by the plugin table (now in <a class="reference internal" href="history/plugin_reorganization.html"><span class="std std-doc">Plugin Reorganization</span></a>):
 the filters live in <code class="docutils literal notranslate"><span class="pre">filter_icp</span></code>, a family of their own (the three ICP/global-align filters were
 mis-filed under Remeshing + Measure).</p></li>
 <li><p>~~Should <code class="docutils literal notranslate"><span class="pre">Sampling</span></code> remain top-level?~~ Settled: <code class="docutils literal notranslate"><span class="pre">filter_sampling</span></code> is kept as a
 family (14 filters).</p></li>
-<li><p>~~Should <code class="docutils literal notranslate"><span class="pre">Reconstruction</span></code> be top-level?~~ Settled by ruling 6: kept as its own
+<li><p>~~Should <code class="docutils literal notranslate"><span class="pre">Reconstruction</span></code> be top-level?~~ Settled by ruling 6 of <a class="reference internal" href="history/plugin_reorganization.html"><span class="std std-doc">Plugin Reorganization</span></a>: kept as its own
 family rather than folded into <code class="docutils literal notranslate"><span class="pre">Create</span></code>.</p></li>
 <li><p>Should view-only actions be filters, commands, or both?</p></li>
 <li><p>Are there any old names that must remain as temporary hidden aliases for a
@@ -760,7 +763,7 @@ specific release-management reason?</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

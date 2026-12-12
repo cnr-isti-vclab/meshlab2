@@ -23,7 +23,7 @@ MIT licence. They are not usable through MeshLab's Open3D plugin, but they are w
 lifting, and they change the renderer plan and decision 1 — see
 [Open3D 0.20](#open3d-020-2026-09).
 
-2026-12-09: the plan is revised for what landed since — [named scalars](scalar_fields.md)
+2026-12-09: the plan is revised for what landed since — [named scalars](../history/scalar_fields.md)
 (2026-12-03) and [load options](load_options.md) (2026-11-28) — in decisions 4 to 6. The
 splat fields become **one typed per-vertex attribute**, not 56 named scalars, so they
 never reach the scalar list, the expression variables or Python's `scalar_names()`

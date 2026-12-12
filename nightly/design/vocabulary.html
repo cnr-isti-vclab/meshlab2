@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>MeshLab Vocabulary - MeshLab 0.1 documentation</title>
+        <title>MeshLab Vocabulary - MeshLab 2026.12 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">MeshLab 2026.12 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/filters.html">Filters</a></li>
@@ -273,8 +274,8 @@ are recorded in <a class="reference internal" href="history/filter_names.html"><
 intended:</p>
 <ul class="simple">
 <li><p><strong>A plugin may contain filters in any number of categories.</strong> This is structural,
-not a convention: in <code class="docutils literal notranslate"><span class="pre">filters.json</span></code>, <code class="docutils literal notranslate"><span class="pre">pluginId</span></code> is a <strong>file-level</strong> key while
-<code class="docutils literal notranslate"><span class="pre">categories</span></code> is a <strong>per-filter</strong> key. <code class="docutils literal notranslate"><span class="pre">filter_mls</span></code> spans five categories,
+not a convention: a plugin is one <code class="docutils literal notranslate"><span class="pre">filters.json</span></code> (its id comes from the C++
+<code class="docutils literal notranslate"><span class="pre">pluginId()</span></code>), while <code class="docutils literal notranslate"><span class="pre">categories</span></code> is a <strong>per-filter</strong> key. <code class="docutils literal notranslate"><span class="pre">filter_mls</span></code> spans five categories,
 <code class="docutils literal notranslate"><span class="pre">filter_igl</span></code> spans several, and <code class="docutils literal notranslate"><span class="pre">filter_basic</span></code> still spans multiple categories.
 Plugins are dependency/build units; categories are the user-facing
 classification. See <a class="reference internal" href="filter_organization.html"><span class="std std-doc">Filter Organization</span></a>, decisions 1–3.</p></li>
@@ -313,7 +314,7 @@ descriptors; in-tree descriptors should use <code class="docutils literal notran
 (concepts); the verbs live in filter names. Both levels are validated by the loader —
 a category must be either a root or a declared <code class="docutils literal notranslate"><span class="pre">Root/Subcategory</span></code> pair.</p>
 <p>Two levels was chosen for growth. Eleven roots over the 272-filter migration corpus
-of 2026-07-29 was ~25 each; at about 400 filters it remains small enough that a
+of 2026-07-29 was ~25 each; at about 460 filters it remains small enough that a
 flat list becomes unbrowsable as the archive grows toward several hundred more
 implementations, whereas the second level absorbs that.</p>
 <p>The authoritative copy is <code class="docutils literal notranslate"><span class="pre">src/plugins/filtercategories.h</span></code>/<code class="docutils literal notranslate"><span class="pre">.cpp</span></code>, which the loader
@@ -376,7 +377,7 @@ the MCP server shows a model choosing a category.</p>
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Repair</span></code> is a root, not a <code class="docutils literal notranslate"><span class="pre">Meshing</span></code> subcategory: it holds 26 filters, and “clean up this broken scan” is a top-level task users come looking
+<p><code class="docutils literal notranslate"><span class="pre">Repair</span></code> is a root, not a <code class="docutils literal notranslate"><span class="pre">Meshing</span></code> subcategory: it holds 27 filters, and “clean up this broken scan” is a top-level task users come looking
 for, not a variety of meshing. Its subcategories, from the existing filters:</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -471,8 +472,8 @@ parametrization concepts, and the stored index is the by-product. A segmenter th
 also writes the index to the scalar slot cross-lists <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code>.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">Parametrization</span></code> vs <code class="docutils literal notranslate"><span class="pre">Texture</span></code></strong> — UVs versus pixels. A filter doing both carries
 both, primary first.</p>
-<p><strong>Defragmentation is <code class="docutils literal notranslate"><span class="pre">Parametrization</span></code>, not <code class="docutils literal notranslate"><span class="pre">Texture</span></code>.</strong> <em>Texture Map
-Defragmentation</em> is described as “reduce texture atlas fragmentation by <strong>merging
+<p><strong>Defragmentation is <code class="docutils literal notranslate"><span class="pre">Parametrization</span></code>, not <code class="docutils literal notranslate"><span class="pre">Texture</span></code>.</strong> <em>Defragment
+Texture Atlas</em> (then <em>Texture Map Defragmentation</em>) is described as “reduce texture atlas fragmentation by <strong>merging
 compatible charts</strong> and resampling the texture map”, and <em>Merge Texture Islands</em>
 merges “islands … with neighbors sharing a common seam”. Charts, islands and seams are
 parametrization concepts: the operation is chart surgery, and resampling the image is
@@ -761,7 +762,7 @@ before the renaming rounds began:</p>
 (<code class="docutils literal notranslate"><span class="pre">Remove</span> <span class="pre">Selected</span> <span class="pre">Faces</span></code>).</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">Transfer</span></code>, not <code class="docutils literal notranslate"><span class="pre">Project</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">Project</span></code> described only the raster sub-case;
 <code class="docutils literal notranslate"><span class="pre">Transfer</span></code> covers all domain-to-domain movement, and the raster appears in the
-object (<code class="docutils literal notranslate"><span class="pre">Transfer</span> <span class="pre">Raster</span> <span class="pre">Color</span> <span class="pre">to</span> <span class="pre">Vertex</span> <span class="pre">Color</span></code>). <code class="docutils literal notranslate"><span class="pre">Project</span></code> was later admitted for
+object (<code class="docutils literal notranslate"><span class="pre">Transfer</span> <span class="pre">Color</span> <span class="pre">from</span> <span class="pre">Current</span> <span class="pre">Raster</span> <span class="pre">to</span> <span class="pre">Vertex</span></code>). <code class="docutils literal notranslate"><span class="pre">Project</span></code> was later admitted for
 the unrelated geometric sense — moving vertices onto a surface — and that is the
 only sense it may carry.</p></li>
 </ul>
@@ -844,7 +845,7 @@ display name leads with a word that is not here.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">vertex-wise</span></code>, <code class="docutils literal notranslate"><span class="pre">PerVertex</span></code> in prose</p></td>
 </tr>
 <tr class="row-even"><td><p>Per-element scalar attribute</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">scalar</span></code> / <code class="docutils literal notranslate"><span class="pre">scalar</span> <span class="pre">field</span></code> (user-facing) · <code class="docutils literal notranslate"><span class="pre">quality</span></code> (code/API only). A layer holds several per element, each <strong>named</strong> (lowercase snake_case, a valid expression identifier and no expression variable, saying what the value is: <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code>, <code class="docutils literal notranslate"><span class="pre">mean_curvature</span></code>); the one filters, the color map and the histogram read is <strong>the current scalar</strong> (2026-12-02, <a class="reference internal" href="proposals/scalar_fields.html"><span class="std std-doc">Named Scalars</span></a>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">scalar</span></code> / <code class="docutils literal notranslate"><span class="pre">scalar</span> <span class="pre">field</span></code> (user-facing) · <code class="docutils literal notranslate"><span class="pre">quality</span></code> (code/API only). A layer holds several per element, each <strong>named</strong> (lowercase snake_case, a valid expression identifier and no expression variable, saying what the value is: <code class="docutils literal notranslate"><span class="pre">geodesic_distance</span></code>, <code class="docutils literal notranslate"><span class="pre">mean_curvature</span></code>); the one filters, the color map and the histogram read is <strong>the current scalar</strong> (2026-12-02, <a class="reference internal" href="history/scalar_fields.html"><span class="std std-doc">Named Scalars</span></a>)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">quality</span></code> in user-facing text, <code class="docutils literal notranslate"><span class="pre">value</span></code>; <code class="docutils literal notranslate"><span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">selected</span></code> or <code class="docutils literal notranslate"><span class="pre">primary</span></code> scalar for the current one</p></td>
 </tr>
 <tr class="row-odd"><td><p>Texture coordinates</p></td>
@@ -1282,7 +1283,8 @@ same shape as <em>Smooth Vertices by HC Laplacian</em> and the libigl geodesic p
 <p><strong>Exception — a well-known named result may be a noun phrase.</strong> Where a filter’s output
 <em>is</em> a conventionally named object, naming the result reads better than naming the
 action: the boolean filters are <strong><code class="docutils literal notranslate"><span class="pre">Mesh</span> <span class="pre">Union</span></code></strong>, <code class="docutils literal notranslate"><span class="pre">Mesh</span> <span class="pre">Intersection</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Mesh</span> <span class="pre">Difference</span></code>, <code class="docutils literal notranslate"><span class="pre">Mesh</span> <span class="pre">Symmetric</span> <span class="pre">Difference</span></code> rather than <em>Unite Meshes</em> etc. Use this
+<code class="docutils literal notranslate"><span class="pre">Mesh</span> <span class="pre">Difference</span></code>, <code class="docutils literal notranslate"><span class="pre">Mesh</span> <span class="pre">Symmetric</span> <span class="pre">Difference</span></code> rather than <em>Unite Meshes</em> etc., and
+<em>Mesh CSG Expression</em> names the result of a CSG expression the same way. Use this
 sparingly — it applies when the noun is the established term of art, not merely when a
 noun is available. Recorded so the names are not “corrected” back to verb-first later.</p>
 <p>Python name:</p>
@@ -1459,7 +1461,7 @@ no tag contains a comma or bracket, and that <code class="docutils literal notra
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../_static/documentation_options.js?v=67e3fa0a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
