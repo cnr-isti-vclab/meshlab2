@@ -700,9 +700,9 @@ template <typename T> bool number_from_chars_impl(const char*& s, const char* en
   const char* p = s;
   while (p < end && std::isspace(static_cast<unsigned char>(*p))) p++;
   if (end - p >= 2 && *p == '+' && p[1] != '-') p++;
-#if defined(_LIBCPP_AVAILABILITY_HAS_FROM_CHARS_FLOATING_POINT) && !_LIBCPP_AVAILABILITY_HAS_FROM_CHARS_FLOATING_POINT
-  // MeshLab: Apple's libc++ has std::from_chars() for floating point only from macOS 26 on, and MeshLab is built
-  // for older versions.  strtod_l() in the "C" locale is just as independent of the process locale; it reads a
+#if defined(_LIBCPP_VERSION) && (!defined(__cpp_lib_to_chars) || (defined(_LIBCPP_AVAILABILITY_HAS_FROM_CHARS_FLOATING_POINT) && !_LIBCPP_AVAILABILITY_HAS_FROM_CHARS_FLOATING_POINT))
+  // MeshLab: libc++ before LLVM 20 (Xcode 16) has no floating-point std::from_chars(), and Apple's has it only from
+  // macOS 26 on, while MeshLab is built for older versions.  strtod_l() in the "C" locale is just as independent of the process locale; it reads a
   // bounded copy, since the range need not end in a NUL.
   if constexpr (std::is_floating_point_v<T>) {
     static const locale_t c_locale = newlocale(LC_ALL_MASK, "C", nullptr);
