@@ -56,6 +56,7 @@ const QHash<QString, QString> &aboutName()
         // Vendored trees (plugins/*/upstream, plugins/*/Src)
         { QStringLiteral("filter_zippering"),             QStringLiteral("ZipPack") },
         { QStringLiteral("filter_bpa"),                   QStringLiteral("BPA") },
+        { QStringLiteral("filter_hoppe"),                 QStringLiteral("Mesh Processing Library") },
         { QStringLiteral("filter_instant_meshes"),        QStringLiteral("Instant Meshes") },
         { QStringLiteral("filter_isoparam"),              QStringLiteral("Isoparametrization") },
         { QStringLiteral("filter_screened_poisson"),      QStringLiteral("PoissonRecon") },

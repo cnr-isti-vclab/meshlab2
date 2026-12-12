@@ -113,6 +113,9 @@
 #if MESHLAB2_PLUGIN_FILTER_BPA_ENABLED
 #include "plugins/filter_bpa/bpafilterplugin.h"
 #endif
+#if MESHLAB2_PLUGIN_FILTER_HOPPE_ENABLED
+#include "plugins/filter_hoppe/hoppefilterplugin.h"
+#endif
 #if MESHLAB2_PLUGIN_FILTER_XATLAS_ENABLED
 #include "plugins/filter_xatlas/xatlasfilterplugin.h"
 #endif
@@ -247,6 +250,9 @@ void registerBuiltinMeshFilterPlugins(MeshFilterPluginManager &pluginManager)
 #endif
 #if MESHLAB2_PLUGIN_FILTER_BPA_ENABLED
     registerBpaFilterPlugin(pluginManager);
+#endif
+#if MESHLAB2_PLUGIN_FILTER_HOPPE_ENABLED
+    registerHoppeFilterPlugin(pluginManager);
 #endif
 #if MESHLAB2_PLUGIN_FILTER_XATLAS_ENABLED
     registerXAtlasFilterPlugin(pluginManager);

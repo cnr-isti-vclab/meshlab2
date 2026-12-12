@@ -1,0 +1,149 @@
+{
+  "references": [
+    {
+      "id": "hoppe1992recon",
+      "type": "paper-conference",
+      "title": "Surface Reconstruction from Unorganized Points",
+      "author": [
+        { "family": "Hoppe", "given": "Hugues" },
+        { "family": "DeRose", "given": "Tony" },
+        { "family": "Duchamp", "given": "Tom" },
+        { "family": "McDonald", "given": "John" },
+        { "family": "Stuetzle", "given": "Werner" }
+      ],
+      "container-title": "Proceedings of SIGGRAPH 92, Computer Graphics",
+      "volume": "26",
+      "issue": "2",
+      "page": "71-78",
+      "issued": { "date-parts": [[1992]] },
+      "DOI": "10.1145/142920.134011",
+      "URL": "https://hhoppe.com/proj/recon/"
+    },
+    {
+      "id": "hoppe1999tvc",
+      "type": "paper-conference",
+      "title": "Optimization of Mesh Locality for Transparent Vertex Caching",
+      "author": [
+        { "family": "Hoppe", "given": "Hugues" }
+      ],
+      "container-title": "Proceedings of SIGGRAPH 99",
+      "page": "269-276",
+      "issued": { "date-parts": [[1999]] },
+      "DOI": "10.1145/311535.311565",
+      "URL": "https://hhoppe.com/proj/tvc/"
+    }
+  ],
+  "filters": [
+    {
+      "id": "reconstruct_surface_by_tangent_planes_hoppe",
+      "categories": ["Creation/Reconstruction"],
+      "referenceIds": ["hoppe1992recon"],
+      "name": "Reconstruct Surface by Tangent Planes (Hoppe)",
+      "pythonName": "reconstruct_surface_by_tangent_planes_hoppe",
+      "shortDescription": "Reconstruct a triangle mesh from unorganized points, oriented or not, by contouring the signed distance to their local tangent planes.",
+      "longDescriptionMarkdown": "Builds a new triangle mesh layer approximating the surface the points of the current layer were sampled from. The points need no normals and no connectivity: this is the classic method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1992), run from the author's own implementation (the `Recon` program of his Mesh Processing Library).\n\n**What it needs.** A 3D point set with at least two points; the faces of the layer, if any, are ignored. The points must not all lie in the plane x = 0 (the original program then reconstructs a 2D curve, which is not offered here). Normals are optional and used only when *Orient by Normals* is on.\n\n**The method.** For each point, a tangent plane is fitted to its neighborhood by principal component analysis (between *Fewest* and *Most Neighbors* points, gathered within the sampling distance). The planes are then given consistent orientations by propagation along a minimum spanning tree of a graph that joins planes with nearby centers, weighted so that orientation crosses nearly parallel planes first (the paper's Riemannian graph); propagation starts from the point with the largest z, assumed to face outward (+z). The signed distance to the nearest tangent plane is contoured by marching cubes on a grid; cells farther than the sampling distance from every point are left undefined, so the surface stops where the samples stop instead of closing across gaps.\n\n**Choosing the parameters.** *Sampling Distance* is the paper's delta + rho: the largest gap between neighboring samples plus the noise amplitude. Too small and the surface breaks into pieces or gets holes; too large and thin features merge and detail is lost. A good start is 1 to 3 percent of the bounding box diagonal; raise it until the holes close. The contouring grid follows it (one cell per sampling distance) unless *Grid Size* is set; a finer grid gives more, smaller triangles at more cost. Time grows with the number of points and the number of grid cells crossed by the surface.\n\n**What changes in the document.** A new layer with the reconstructed mesh is added; the point layer is left as it is. The mesh is in the coordinates of the points, with per-face and per-vertex normals computed from it.\n\n**Output values.** `vertexCount` and `faceCount` of the new layer.\n\n**When to use it.** It works on unoriented points, which Screened Poisson and Ball Pivoting cannot, and it reproduces the paper. It does not close the surface where data is missing (Screened Poisson does), and its marching-cubes triangles are irregular: the paper follows it with mesh optimization. Orientation propagation can fail on thin sheets closer than the sampling distance, flipping a whole region; *Orient by Normals* avoids that when the points carry reliable normals.",
+      "tags": ["reconstruction", "point cloud", "surface", "unoriented", "marching cubes", "tangent plane"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "NewMeshes",
+      "inputRequirements": {
+        "requireVertices": true
+      },
+      "outputTag": "recon",
+      "parameters": [
+        {
+          "id": "samplingDistance",
+          "label": "Sampling Distance",
+          "type": "absperc",
+          "group": "main",
+          "default": "@bboxDiag002",
+          "min": 0.0,
+          "max": "@bboxDiag",
+          "decimals": 6,
+          "help": "Largest gap between neighboring samples plus the noise amplitude (delta + rho in the paper), in the units of the points. It sets the neighborhood of each tangent plane, the grid cell size, and how far from the data the surface may extend. Raise it when the result has holes or falls apart; lower it when nearby sheets merge or detail is lost. Must be greater than zero."
+        },
+        {
+          "id": "gridSize",
+          "label": "Grid Size",
+          "type": "int",
+          "group": "advanced",
+          "default": 0,
+          "min": 0,
+          "max": 4096,
+          "help": "Marching-cubes cells along the longest side of the bounding box. 0 derives it from the sampling distance (one cell per sampling distance). Larger values give smaller, more numerous triangles and cost more time and memory, growing with the surface area in cells."
+        },
+        {
+          "id": "maxNeighbors",
+          "label": "Most Neighbors",
+          "type": "int",
+          "group": "advanced",
+          "default": 20,
+          "min": 3,
+          "max": 200,
+          "help": "Largest number of points used to fit each tangent plane. More points average out more noise but blur sharp features and cost more time."
+        },
+        {
+          "id": "minNeighbors",
+          "label": "Fewest Neighbors",
+          "type": "int",
+          "group": "advanced",
+          "default": 4,
+          "min": 3,
+          "max": 200,
+          "help": "Smallest number of points used to fit each tangent plane, taken even beyond the sampling distance. Raise it on noisy data whose planes come out tilted."
+        },
+        {
+          "id": "orientByNormals",
+          "label": "Orient by Normals",
+          "type": "bool",
+          "group": "main",
+          "default": false,
+          "help": "Orient each tangent plane by the normal of its point instead of propagating orientation along the spanning tree. Use it when the points carry reliable normals (as most scanners and photogrammetry tools write); the filter refuses if the layer has no per-vertex normals."
+        }
+      ]
+    },
+    {
+      "id": "reorder_faces_for_vertex_cache_hoppe",
+      "categories": ["Meshing"],
+      "referenceIds": ["hoppe1999tvc"],
+      "name": "Reorder Faces for Vertex Cache (Hoppe)",
+      "pythonName": "reorder_faces_for_vertex_cache_hoppe",
+      "shortDescription": "Reorder the faces of a triangle mesh so that a GPU vertex cache misses least when drawing them, leaving geometry and connectivity unchanged.",
+      "longDescriptionMarkdown": "Changes only the order in which the faces of the current layer are stored, so that drawing them in that order, as an indexed triangle list, reuses vertices still in the GPU's post-transform vertex cache. Nothing else changes: the same faces, with the same vertices, colors, texture coordinates and attributes. The order is kept when the mesh is saved in a format that stores faces in order (PLY, OBJ, glTF and the others), which is where it pays off. This is Hugues Hoppe's method (SIGGRAPH 1999), run from his own implementation (the `MeshReorder` program of his Mesh Processing Library).\n\n**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary: the method walks across edges from face to face. A non-manifold edge or vertex, or two faces with opposite orientations across an edge, makes it refuse with a message; run the Repair filters first. Each face keeps its own corner order.\n\n**The method.** The faces are visited in strips that turn around a vertex and restart where the simulated cache would start to miss, choosing each restart by looking at which vertices the cache still holds. *Paper's Lookahead* runs the paper's lookahead simulation; off, the faster successor the author recommends (simpler, quicker and usually as good) is used.\n\n**Choosing the parameters.** Set *Cache Size* to the target hardware's cache, in vertices; 16 is the paper's, modern GPUs behave like larger FIFO caches of 16 to 32 entries. A face order tuned for one size stays good for nearby ones. The cost is close to linear in the number of faces.\n\n**Output values.** `missesBefore` and `missesAfter`: simulated cache misses over all corners, in the old and the new order. `acmrBefore` and `acmrAfter`: the same divided by the number of faces, the average cache miss ratio; lower is better, its minimum is about 0.5 on a large closed mesh (one miss per vertex), and a random order is close to 3.\n\n**Limitations.** Vertices are not reordered, so the vertex buffer is not laid out in first-use order. Faces of different materials are not grouped: the order is optimal for drawing the whole mesh in one call.",
+      "tags": ["vertex cache", "face order", "rendering", "gpu", "locality", "acmr", "triangle strips"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "cacheSize",
+          "label": "Cache Size",
+          "type": "int",
+          "group": "main",
+          "default": 16,
+          "min": 3,
+          "max": 256,
+          "help": "Entries of the simulated vertex cache, in vertices. Match the target hardware; 16 is the paper's choice. Larger caches allow longer strips before a restart."
+        },
+        {
+          "id": "lruCache",
+          "label": "LRU Cache",
+          "type": "bool",
+          "group": "advanced",
+          "default": false,
+          "help": "Simulate a least-recently-used cache instead of first-in first-out. GPUs use FIFO caches, as the paper argues; LRU is offered for comparison."
+        },
+        {
+          "id": "lookahead",
+          "label": "Paper's Lookahead",
+          "type": "bool",
+          "group": "advanced",
+          "default": false,
+          "help": "Use the paper's lookahead simulation to choose where strips restart. Off, the faster successor the author recommends is used, which usually matches it."
+        }
+      ],
+      "outputModifies": ["FV"]
+    }
+  ]
+}

@@ -124,6 +124,9 @@ const ThirdPartyEntry kFocusedPackages[] = {
       QT_TR_NOOP("Automatic UV atlas generation and packing.") },
     { "BPA", "https://github.com/bernhardmgruber/bpa",
       QT_TR_NOOP("Gruber's ball-pivoting surface reconstruction.") },
+    { "Mesh Processing Library", "https://github.com/hhoppe/Mesh-processing-library",
+      QT_TR_NOOP("Hoppe's reference implementations: surface reconstruction from unorganized "
+                 "points and face reordering for the vertex cache.") },
     { "Open3D", "https://www.open3d.org",
       QT_TR_NOOP("Point-cloud preparation, ball-pivoting reconstruction and the ICP "
                  "family of registrations.") },

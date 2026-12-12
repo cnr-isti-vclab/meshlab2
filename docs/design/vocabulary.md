@@ -287,6 +287,7 @@ Canonical verbs for the leading word of a name. One meaning each.
 | `Render` | Produce an image from the scene | `Draw`, `Snapshot`, `Screenshot` — and not `Create`, which produces a layer |
 | `Defragment` | Reduce the fragmentation of a texture atlas by merging compatible charts and resampling | Admitted **narrowly**, for that alone. It is the term of the paper the filter implements (Maggiordomo et al. 2021); `Merge` describes only half of it, and `Pack` means arranging charts rather than merging them |
 | `Embed` | Make a curve part of a surface's tessellation, so that its segments become mesh edges (2026-10-05, for *Embed Polyline in Surface*) | `Insert`, `Imprint`, `Conform`, `Project` (which moves vertices onto a surface without retriangulating it) |
+| `Reorder` | Change the storage order of elements and nothing else: the same elements, with the same data, stored in another order (2026-12-12, for *Reorder Faces for Vertex Cache (Hoppe)*) | Admitted **narrowly**, for that alone. `Sort` (suggests a key the user chooses), `Optimize` (says nothing about what changes), `Remesh` (rebuilds tessellation) |
 | `Estimate` | Report a result that is explicitly statistical or approximate, where the approximation is something the user needs to know about | Admitted **narrowly**. `Compute` wins wherever the result is exact; the footnote below states the same rule and is where the ratified set ends |
 
 **Attribute-editing verbs**, admitted as a closed group of standard image and signal

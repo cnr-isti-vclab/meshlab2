@@ -66,6 +66,7 @@ appears. Measured 2026-10-16:
 | **PoissonRecon** | **2026-04, active** | 2 files: a thread-count setter, an MSVC parser workaround |
 | **Open3D** | **2026-09, active** | 1 file, plus being a 116-file subset of the library |
 | ufbx (FBX import, added 2026-12-01) | 2026-10, active | none; 2 source files and the license, verbatim from tag v0.23.1 |
+| **Mesh Processing Library** (Hoppe, added 2026-12-12) | **2026-12, active** | 3 patches, each behind a compile definition: assertions throw, no process setup, programs as functions; a subset of `libHh` and one file per program |
 | ReMatching (remeshing, added 2026-12-11) | 2026-12, new | none; 2 source files and the license, verbatim from commit `7d84d4d` |
 
 The four dormant or quiet upstreams (BPA, xatlas, Instant Meshes, Texture Defragmentation) cost nothing to vendor. The two active ones are vendored
