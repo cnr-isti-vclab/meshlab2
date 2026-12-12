@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 458 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 460 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -3998,6 +3998,8 @@ The single seed is the difference you will notice first. On a cloud in several p
 
 Works best on uniformly sampled clouds. If the sampling is uneven, run **Sample Surface by Poisson Disk** first. The points must carry normals, and they must be oriented consistently -- the ball needs to know which side the surface is on.
 
+The vertices keep every attribute they had. The faces are new, so the layer's face colors, face scalars, face selection and wedge texture coordinates are removed, those of initial faces it keeps included.
+
 **References:**
 
 - Fausto Bernardini, Joshua Mittleman, Holly Rushmeier, Cláudio Silva, Gabriel Taubin. **The Ball-Pivoting Algorithm for Surface Reconstruction**. *IEEE Transactions on Visualization and Computer Graphics* (1999). [DOI](https://doi.org/10.1109/2945.817351)
@@ -4351,6 +4353,46 @@ Compared to Screened Poisson, the SSD formulation exposes separate weights for z
 
 ---
 
+(filter-reconstruct-surface-by-tangent-planes-hoppe)=
+
+## Reconstruct Surface by Tangent Planes (Hoppe)
+
+**Categories:** `Creation/Reconstruction`
+
+Reconstruct a triangle mesh from unorganized points, oriented or not, by contouring the signed distance to their local tangent planes.
+
+```{py:function} ms.reconstruct_surface_by_tangent_planes_hoppe(**params)
+:module: _meshlab
+
+Builds a new triangle mesh layer approximating the surface the points of the current layer were sampled from. The points need no normals and no connectivity: this is the classic method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1992), run from the author's own implementation (the `Recon` program of his Mesh Processing Library).
+
+**What it needs.** A 3D point set with at least two points; the faces of the layer, if any, are ignored. The points must not all lie in the plane x = 0 (the original program then reconstructs a 2D curve, which is not offered here). Normals are optional and used only when *Orient by Normals* is on.
+
+**The method.** For each point, a tangent plane is fitted to its neighborhood by principal component analysis (between *Fewest* and *Most Neighbors* points, gathered within the sampling distance). The planes are then given consistent orientations by propagation along a minimum spanning tree of a graph that joins planes with nearby centers, weighted so that orientation crosses nearly parallel planes first (the paper's Riemannian graph); propagation starts from the point with the largest z, assumed to face outward (+z). The signed distance to the nearest tangent plane is contoured by marching cubes on a grid; cells farther than the sampling distance from every point are left undefined, so the surface stops where the samples stop instead of closing across gaps.
+
+**Choosing the parameters.** *Sampling Distance* is the paper's delta + rho: the largest gap between neighboring samples plus the noise amplitude. Too small and the surface breaks into pieces or gets holes; too large and thin features merge and detail is lost. A good start is 1 to 3 percent of the bounding box diagonal; raise it until the holes close. The contouring grid follows it (one cell per sampling distance) unless *Grid Size* is set; a finer grid gives more, smaller triangles at more cost. Time grows with the number of points and the number of grid cells crossed by the surface.
+
+**What changes in the document.** A new layer with the reconstructed mesh is added; the point layer is left as it is. The mesh is in the coordinates of the points, with per-face and per-vertex normals computed from it.
+
+**Output values.** `vertexCount` and `faceCount` of the new layer.
+
+**When to use it.** It works on unoriented points, which Screened Poisson and Ball Pivoting cannot, and it reproduces the paper. It does not close the surface where data is missing (Screened Poisson does), and its marching-cubes triangles are irregular: the paper follows it with mesh optimization. Orientation propagation can fail on thin sheets closer than the sampling distance, flipping a whole region; *Orient by Normals* avoids that when the points carry reliable normals.
+
+**References:**
+
+- Hugues Hoppe, Tony DeRose, Tom Duchamp, John McDonald, Werner Stuetzle. **Surface Reconstruction from Unorganized Points**. *Proceedings of SIGGRAPH 92, Computer Graphics* (1992). [DOI](https://doi.org/10.1145/142920.134011) [Web](https://hhoppe.com/proj/recon/)
+
+**Parameters:**
+
+- **samplingDistance** (*absperc*, default: `@bboxDiag002`) — Largest gap between neighboring samples plus the noise amplitude (delta + rho in the paper), in the units of the points. It sets the neighborhood of each tangent plane, the grid cell size, and how far from the data the surface may extend. Raise it when the result has holes or falls apart; lower it when nearby sheets merge or detail is lost. Must be greater than zero.
+- **gridSize** (*int*, default: `0`) — Marching-cubes cells along the longest side of the bounding box. 0 derives it from the sampling distance (one cell per sampling distance). Larger values give smaller, more numerous triangles and cost more time and memory, growing with the surface area in cells.
+- **maxNeighbors** (*int*, default: `20`) — Largest number of points used to fit each tangent plane. More points average out more noise but blur sharp features and cost more time.
+- **minNeighbors** (*int*, default: `4`) — Smallest number of points used to fit each tangent plane, taken even beyond the sampling distance. Raise it on noisy data whose planes come out tilted.
+- **orientByNormals** (*bool*, default: `False`) — Orient each tangent plane by the normal of its point instead of propagating orientation along the spanning tree. Use it when the points carry reliable normals (as most scanners and photogrammetry tools write); the filter refuses if the layer has no per-vertex normals.
+```
+
+---
+
 (filter-reconstruct-surface-by-volumetric-merging)=
 
 ## Reconstruct Surface by Volumetric Merging
@@ -4465,6 +4507,8 @@ Trims a reconstructed mesh using the scalar values stored on the vertices.
 This filter trims a reconstructed surface by cutting the mesh along an isovalue defined over the vertices.
 
 It is especially useful after Poisson-based reconstruction when the vertex quality stores the reconstruction density, allowing low-confidence regions to be removed.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -8032,6 +8076,42 @@ which is $1$ for a map that preserves angles whatever its scale. It does not see
 
 ---
 
+(filter-reorder-faces-for-vertex-cache-hoppe)=
+
+## Reorder Faces for Vertex Cache (Hoppe)
+
+**Categories:** `Meshing`
+
+Reorder the faces of a triangle mesh so that a GPU vertex cache misses least when drawing them, leaving geometry and connectivity unchanged.
+
+```{py:function} ms.reorder_faces_for_vertex_cache_hoppe(**params)
+:module: _meshlab
+
+Changes only the order in which the faces of the current layer are stored, so that drawing them in that order, as an indexed triangle list, reuses vertices still in the GPU's post-transform vertex cache. Nothing else changes: the same faces, with the same vertices, colors, texture coordinates and attributes. The order is kept when the mesh is saved in a format that stores faces in order (PLY, OBJ, glTF and the others), which is where it pays off. This is Hugues Hoppe's method (SIGGRAPH 1999), run from his own implementation (the `MeshReorder` program of his Mesh Processing Library).
+
+**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary: the method walks across edges from face to face. A non-manifold edge or vertex, or two faces with opposite orientations across an edge, makes it refuse with a message; run the Repair filters first. Each face keeps its own corner order.
+
+**The method.** The faces are visited in strips that turn around a vertex and restart where the simulated cache would start to miss, choosing each restart by looking at which vertices the cache still holds. *Paper's Lookahead* runs the paper's lookahead simulation; off, the faster successor the author recommends (simpler, quicker and usually as good) is used.
+
+**Choosing the parameters.** Set *Cache Size* to the target hardware's cache, in vertices; 16 is the paper's, modern GPUs behave like larger FIFO caches of 16 to 32 entries. A face order tuned for one size stays good for nearby ones. The cost is close to linear in the number of faces.
+
+**Output values.** `missesBefore` and `missesAfter`: simulated cache misses over all corners, in the old and the new order. `acmrBefore` and `acmrAfter`: the same divided by the number of faces, the average cache miss ratio; lower is better, its minimum is about 0.5 on a large closed mesh (one miss per vertex), and a random order is close to 3.
+
+**Limitations.** Vertices are not reordered, so the vertex buffer is not laid out in first-use order. Faces of different materials are not grouped: the order is optimal for drawing the whole mesh in one call.
+
+**References:**
+
+- Hugues Hoppe. **Optimization of Mesh Locality for Transparent Vertex Caching**. *Proceedings of SIGGRAPH 99* (1999). [DOI](https://doi.org/10.1145/311535.311565) [Web](https://hhoppe.com/proj/tvc/)
+
+**Parameters:**
+
+- **cacheSize** (*int*, default: `16`) — Entries of the simulated vertex cache, in vertices. Match the target hardware; 16 is the paper's choice. Larger caches allow longer strips before a restart.
+- **lruCache** (*bool*, default: `False`) — Simulate a least-recently-used cache instead of first-in first-out. GPUs use FIFO caches, as the paper argues; LRU is offered for comparison.
+- **lookahead** (*bool*, default: `False`) — Use the paper's lookahead simulation to choose where strips restart. Off, the faster successor the author recommends is used, which usually matches it.
+```
+
+---
+
 (filter-mesh-csg-expression-trueform)=
 
 ## Mesh CSG Expression (TrueForm)
@@ -8912,7 +8992,7 @@ Rebuilds the current mesh by distributing the requested number of vertices over 
 
 In **anisotropic** mode the optimization runs in a six-dimensional space where the extra three coordinates are the surface normal scaled by the anisotropy strength, so elements stretch along flat directions and concentrate across curved ones. No other remesher in MeshLab offers this; the isotropic mode competes with *Remesh Isotropically (vcglib)* and *(TrueForm)*.
 
-The vertex count is a target, not a guarantee: geogram may add vertices to resolve problematic configurations. Because the surface is rebuilt from scratch there is no correspondence with the original tessellation, so **per-vertex and per-face attributes are not preserved** — transfer them back afterwards with a filter from the Transfer family.
+The vertex count is a target, not a guarantee: geogram may add vertices to resolve problematic configurations. The surface is rebuilt from scratch, with no correspondence to the original tessellation, so every element takes its attributes from the closest point of the surface it replaces: vertex and face colors, scalars (the current one and the stored ones) and texture coordinates come through, interpolated there; a face's wedge texture coordinates all come from one source face, so no new face straddles a texture seam. Selection is cleared.
 
 **Upstream:** [geogram](https://github.com/BrunoLevy/geogram)
 
@@ -8967,6 +9047,8 @@ Use *Valence* for a tidy mesh, *Minimum angle* when thin triangles are causing n
 **Check Normals** rejects any flip or move that would fold a triangle over. Leave it on unless you know the mesh is well behaved.
 
 Competing implementations: *Flip Edges by Curvature* and *Flip Edges by Planarity* do the flipping half with vcglib, driven by different objectives; the vcglib *Smooth* filters do the relaxation half. This does both together.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -9046,6 +9128,8 @@ Rebuilds the tessellation so triangles approach a uniform size and shape, by spl
 **Feature Angle** protects sharp edges: any dihedral angle above it is treated as a crease and preserved rather than smoothed away. It is off by default (negative), which is right for organic surfaces and wrong for anything with intended hard edges.
 
 Competing implementation: *Remesh Isotropically* does the same with vcglib. TrueForm's is parallelised and has the explicit feature and boundary contracts above.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -9289,6 +9373,8 @@ Use *Simplify by Error Bound (TrueForm)* when fidelity matters more than the res
 
 Competing implementation: see also the quadric edge collapse filters under *Meshing/Simplification*.
 
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
+
 **Parameters:**
 
 - **targetProportion** (*double*, default: `0.5`) — Fraction of the original face count to keep. 0.5 halves the mesh.
@@ -9316,6 +9402,8 @@ Collapses edges for as long as the surface stays within an **error bound**, rath
 **Error Bound** is a distance. Type it directly in model units when you know the tolerance you have to hold -- a measurement accuracy, a printing tolerance -- or switch the field to a percentage of the bounding-box diagonal when you want the same value to mean the same thing across models of different scales. The default is 0.1% of the diagonal, which is conservative.
 
 Use *Simplify by Decimation (TrueForm)* when you need a specific face count instead.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -9681,7 +9769,7 @@ Apply Catmull-Clark subdivision.
 ```{py:function} ms.subdivide_by_catmull_clark(**params)
 :module: _meshlab
 
-Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits
+Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -9704,6 +9792,8 @@ Apply Doo-Sabin subdivision.
 :module: _meshlab
 
 Apply the DooSabin Subdivision Surfaces. It is a Dual approximating refinement scheme that creates a new face for each vertex, edge and face. On a pure quad mesh it will add non quad face for each extraordinarhy vertex in the mesh (e.g. in a cube it will add a triangular face for each corner. On the other hand after a refinement step all the vertices will have degree 4.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -10884,6 +10974,8 @@ Note that MeshLab's own STL reader (*TrueForm OBJ/STL*) already welds on import,
 
 Competing implementation: *Remove Duplicate Vertices* and *Merge Close Vertices* do the same with vcglib.
 
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
+
 **Parameters:**
 
 - **tolerance** (*absperc*, default: `0.0`) — Weld vertices within this distance. Zero welds only exactly coincident ones.
@@ -10999,9 +11091,9 @@ Fills every **closed** boundary rim of at most **Max Hole Size** border edges, i
 
 Each hole goes down a ladder of methods, the first that succeeds winning: a rim of up to five vertices is triangulated exhaustively; a larger one is read as a height field over the plane its rim spans and sampled so that the patch **continues the surface around it**; where that refuses and the rim is planar it is lidded in its plane; and otherwise the triangulation with the best worst angle, then the least area, is chosen from a Delaunay tetrahedralization of the rim. The patch is then refined toward **Min Quality** and, with **Fairing**, smoothed against its neighbourhood; only the vertices a patch adds ever move.
 
-**Split Border Edges** lets the fill split the original edges along the rim where a patch needs it. The faces carrying a split edge are rebuilt, so they lose per-face and wedge attributes such as texture coordinates; turn it off to leave every original face untouched, at the cost of refusing a hole that can only be filled by splitting.
+**Split Border Edges** lets the fill split the original edges along the rim where a patch needs it. The faces carrying a split edge are rebuilt, and take the attributes of the face each replaces; turn it off to leave every original face untouched, at the cost of refusing a hole that can only be filled by splitting.
 
-All other vertices and faces keep their attributes; added vertices carry position only. A hole that cannot be filled is left open and named in the log with the reason.
+All other vertices and faces keep their attributes. The patch's vertices and faces take theirs -- colors, scalars, the stored ones included, and texture coordinates -- from the closest point of the surface around the hole. A hole that cannot be filled is left open and named in the log with the reason.
 
 Open rims are never filled: an open rim is either a **flap** hanging from an edge three faces share or a pinched boundary, and *Measure Mesh Health (TrueForm)* counts both. Compare with *Close Holes*, which uses vcglib's ear-cutting fill.
 
@@ -11011,7 +11103,7 @@ Open rims are never filled: an open rim is either a **flap** hanging from an edg
 - **selectNewFaces** (*bool*, default: `True`) — Replace the face selection with the faces the fill created.
 - **minQuality** (*double*, default: `0.3`) — Triangle quality the patch is refined toward, 1 being equilateral. 0 disables refinement.
 - **fairing** (*bool*, default: `True`) — Smooth each refined patch against its neighbourhood.
-- **splitBorderEdges** (*bool*, default: `True`) — Allow the fill to split original edges along the rim. Rebuilt faces lose their per-face and wedge attributes.
+- **splitBorderEdges** (*bool*, default: `True`) — Allow the fill to split original edges along the rim. Rebuilt faces take the attributes of the faces they replace.
 ```
 
 ---

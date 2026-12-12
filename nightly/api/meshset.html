@@ -322,7 +322,7 @@ on load, so float positions keep their precision: add it to get true positions.<
 <dt class="sig sig-object py" id="meshlab.MeshSet.export_visible_layers">
 <span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">export_visible_layers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.export_visible_layers" title="Link to this definition">¶</a></dt>
 <dd><p>export_visible_layers(self, path: str) -&gt; None</p>
-<p>Writes the visible layers into one scene file (USD), each with its matrix and label.</p>
+<p>Writes the visible layers into one scene file (USD, 3MF), each with its matrix and label.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -342,9 +342,9 @@ on load, so float positions keep their precision: add it to get true positions.<
 <dt class="sig sig-object py" id="meshlab.MeshSet.import_layers">
 <span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">import_layers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.import_layers" title="Link to this definition">¶</a></dt>
 <dd><p>import_layers(self, path: str, \*\*options) -&gt; None</p>
-<p>Reads every mesh, point cloud and polyline of a scene file (USD) as a layer of its own,
-placed by its matrix and named by its label. Keyword arguments are the format’s load
-options, as for load_new_mesh.</p>
+<p>Reads every mesh, point cloud and polyline of a scene file (USD, glTF, FBX, PTX, 3MF)
+as a layer of its own, placed by its matrix and named by its label. Keyword arguments
+are the format’s load options, as for load_new_mesh.</p>
 </dd></dl>
 
 <dl class="py method">

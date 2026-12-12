@@ -16,6 +16,7 @@
 #include <map>
 #include <set>
 #include <vcg/complex/algorithms/bitquad_support.h>
+#include <numeric>
 #include <random>
 
 #include "camerashot.h"
@@ -744,6 +745,9 @@ private slots:
     void cameraTransformsMoveVisibleLayersOnce();
     void bothBallPivotingsInterpolateTheirInputPoints();
     void ballPivotingRebuildsAfterDeletingTheInitialFaces();
+    void hoppeReconstructsAClosedSphereFromPoints();
+    void hoppeReorderKeepsTheFacesAndLowersCacheMisses();
+    void hoppeReorderRefusesANonManifoldMesh();
     void trueFormNonManifoldVertexSelectionFindsThePinch();
     void trueFormMeshHealthReportsTheStructuralFacts();
     void trueFormVertexSplitSeparatesTheFansItCan();
@@ -21231,6 +21235,118 @@ void FilterTests::ballPivotingRebuildsAfterDeletingTheInitialFaces()
         params);
     QVERIFY2(r.success, qPrintable(r.errorMessage));
     QVERIFY(doc.mesh(0).mesh.FN() > 0);
+}
+
+// Hoppe's Mesh Processing Library (plugins/filter_hoppe), called in process.
+
+// The vertices of the unit icosphere, as unorganized points: the 1992 reconstruction gives back a closed
+// genus-0 surface, in a new layer, whose vertices lie on the sphere.
+void FilterTests::hoppeReconstructsAClosedSphereFromPoints()
+{
+    Document doc;
+    QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString key = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_tangent_planes_hoppe"));
+    if (key.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    doc.setCurrentMeshIndex(0);
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("samplingDistance"), 0.25);   // The icosphere's edges are about 0.15 long.
+    const MeshFilterRunResult r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(doc.meshCount(), 2);
+    QCOMPARE(r.newMeshIndices, QList<int>{1});
+    QCOMPARE(doc.mesh(0).mesh.FN(), 1280);   // The input is left as it was.
+
+    const VCGMesh &m = doc.mesh(1).mesh;
+    QVERIFY(m.FN() > 500);
+    QCOMPARE(r.outputValues.value(QStringLiteral("faceCount")).toInt(), m.FN());
+    QCOMPARE(m.FN(), 2 * m.VN() - 4);   // Closed, genus 0.
+    std::map<std::pair<const VCGVertex *, const VCGVertex *>, int> edgeUses;
+    for (const VCGFace &f : m.face)
+        for (int k = 0; k < 3; ++k)
+            ++edgeUses[std::minmax(f.cV(k), f.cV((k + 1) % 3))];
+    for (const auto &[edge, uses] : edgeUses)
+        QCOMPARE(uses, 2);
+    float worst = 0.f;
+    for (const VCGVertex &v : m.vert)
+        worst = std::max(worst, std::abs(v.cP().Norm() - 1.f));
+    QVERIFY2(worst < 0.05f, qPrintable(QString::number(worst)));
+}
+
+// The faces of the icosphere, shuffled, each with its own color: reordering keeps every face with its color and
+// vertices, and cuts the simulated cache misses of the shuffle to close to the paper's.
+void FilterTests::hoppeReorderKeepsTheFacesAndLowersCacheMisses()
+{
+    Document source;
+    QVERIFY(source.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const VCGMesh &sphere = source.mesh(0).mesh;
+    std::vector<int> order(size_t(sphere.FN()));
+    std::iota(order.begin(), order.end(), 0);
+    std::mt19937 rng(7);
+    std::shuffle(order.begin(), order.end(), rng);
+    VCGMesh shuffled;
+    auto vi = vcg::tri::Allocator<VCGMesh>::AddVertices(shuffled, sphere.vert.size());
+    for (const VCGVertex &v : sphere.vert)
+        (vi++)->P() = v.cP();
+    auto fi = vcg::tri::Allocator<VCGMesh>::AddFaces(shuffled, order.size());
+    std::set<std::array<int, 4>> before;   // Each face's vertices from its smallest index, and its color.
+    const auto key = [](const VCGMesh &m, const VCGFace &f) {
+        std::array<int, 3> v;
+        for (int k = 0; k < 3; ++k)
+            v[size_t(k)] = int(vcg::tri::Index(m, f.cV(k)));
+        std::rotate(v.begin(), std::min_element(v.begin(), v.end()), v.end());
+        return std::array<int, 4>{v[0], v[1], v[2], int(f.cC()[0]) | int(f.cC()[1]) << 8};
+    };
+    for (size_t k = 0; k < order.size(); ++k, ++fi) {
+        const VCGFace &f = sphere.face[size_t(order[k])];
+        for (int j = 0; j < 3; ++j)
+            fi->V(j) = &shuffled.vert[size_t(vcg::tri::Index(sphere, f.cV(j)))];
+        fi->C() = vcg::Color4b(order[k] & 0xff, order[k] >> 8, 0, 255);
+        before.insert(key(shuffled, *fi));
+    }
+
+    Document doc;
+    doc.addMesh(shuffled, QStringLiteral("shuffled"),
+                vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEINDEX | vcg::tri::io::Mask::IOM_FACECOLOR);
+    const QString filter = filterKeyForId(doc, QStringLiteral("reorder_faces_for_vertex_cache_hoppe"));
+    if (filter.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    const MeshFilterRunResult r = doc.runFilter(filter, {});
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+
+    const VCGMesh &m = doc.mesh(0).mesh;
+    QCOMPARE(m.FN(), int(order.size()));
+    std::set<std::array<int, 4>> after;
+    for (const VCGFace &f : m.face)
+        after.insert(key(m, f));
+    QVERIFY(before == after);
+    const double acmrBefore = r.outputValues.value(QStringLiteral("acmrBefore")).toDouble();
+    const double acmrAfter = r.outputValues.value(QStringLiteral("acmrAfter")).toDouble();
+    qDebug("ACMR %.3f -> %.3f", acmrBefore, acmrAfter);
+    QVERIFY(acmrBefore > 2.0);   // A random order misses nearly every corner.
+    QVERIFY(acmrAfter < 0.8);    // About 0.6 in the paper for a 16-entry FIFO cache.
+}
+
+// Three triangles on one edge: the method walks across edges and refuses, saying why, and the mesh is unchanged.
+void FilterTests::hoppeReorderRefusesANonManifoldMesh()
+{
+    VCGMesh fan;
+    auto vi = vcg::tri::Allocator<VCGMesh>::AddVertices(fan, 5);
+    const float corners[5][3] = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}};
+    for (const auto &c : corners)
+        (vi++)->P() = VCGMesh::CoordType(c[0], c[1], c[2]);
+    for (int third : {2, 3, 4})
+        vcg::tri::Allocator<VCGMesh>::AddFace(fan, &fan.vert[0], &fan.vert[1], &fan.vert[size_t(third)]);
+    Document doc;
+    doc.addMesh(fan, QStringLiteral("fan"), vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEINDEX);
+    const QString filter = filterKeyForId(doc, QStringLiteral("reorder_faces_for_vertex_cache_hoppe"));
+    if (filter.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    const MeshFilterRunResult r = doc.runFilter(filter, {});
+    QVERIFY(!r.success);
+    QVERIFY2(r.errorMessage.contains(QStringLiteral("manifold")), qPrintable(r.errorMessage));
+    QCOMPARE(doc.mesh(0).mesh.FN(), 3);
 }
 
 void FilterTests::abstractDomainIndexesRegionsOnFaces()

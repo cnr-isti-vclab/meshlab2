@@ -728,7 +728,11 @@ in sections 3–4, singular and lower case (<code class="docutils literal notran
 <td><p>Make a curve part of a surface’s tessellation, so that its segments become mesh edges (2026-10-05, for <em>Embed Polyline in Surface</em>)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Insert</span></code>, <code class="docutils literal notranslate"><span class="pre">Imprint</span></code>, <code class="docutils literal notranslate"><span class="pre">Conform</span></code>, <code class="docutils literal notranslate"><span class="pre">Project</span></code> (which moves vertices onto a surface without retriangulating it)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Estimate</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Reorder</span></code></p></td>
+<td><p>Change the storage order of elements and nothing else: the same elements, with the same data, stored in another order (2026-12-12, for <em>Reorder Faces for Vertex Cache (Hoppe)</em>)</p></td>
+<td><p>Admitted <strong>narrowly</strong>, for that alone. <code class="docutils literal notranslate"><span class="pre">Sort</span></code> (suggests a key the user chooses), <code class="docutils literal notranslate"><span class="pre">Optimize</span></code> (says nothing about what changes), <code class="docutils literal notranslate"><span class="pre">Remesh</span></code> (rebuilds tessellation)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Estimate</span></code></p></td>
 <td><p>Report a result that is explicitly statistical or approximate, where the approximation is something the user needs to know about</p></td>
 <td><p>Admitted <strong>narrowly</strong>. <code class="docutils literal notranslate"><span class="pre">Compute</span></code> wins wherever the result is exact; the footnote below states the same rule and is where the ratified set ends</p></td>
 </tr>

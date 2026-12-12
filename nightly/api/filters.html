@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 458 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 460 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -3411,6 +3411,7 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 </div>
 <p>The single seed is the difference you will notice first. On a cloud in several pieces this one reconstructs whichever piece its seed landed in and leaves the rest bare; that is the published algorithm, and the filter says so in its report when it happens. Against that, nothing is clustered away, so on a cloud you have already sampled evenly it gives you back exactly the points you put in.</p>
 <p>Works best on uniformly sampled clouds. If the sampling is uneven, run <strong>Sample Surface by Poisson Disk</strong> first. The points must carry normals, and they must be oriented consistently – the ball needs to know which side the surface is on.</p>
+<p>The vertices keep every attribute they had. The faces are new, so the layer’s face colors, face scalars, face selection and wedge texture coordinates are removed, those of initial faces it keeps included.</p>
 <p><strong>References:</strong></p>
 <ul class="simple">
 <li><p>Fausto Bernardini, Joshua Mittleman, Holly Rushmeier, Cláudio Silva, Gabriel Taubin. <strong>The Ball-Pivoting Algorithm for Surface Reconstruction</strong>. <em>IEEE Transactions on Visualization and Computer Graphics</em> (1999). <a class="reference external" href="https://doi.org/10.1109/2945.817351">DOI</a></p></li>
@@ -3702,6 +3703,36 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 
 <hr class="docutils" />
 </section>
+<section id="filter-reconstruct-surface-by-tangent-planes-hoppe">
+<span id="reconstruct-surface-by-tangent-planes-hoppe"></span><h2>Reconstruct Surface by Tangent Planes (Hoppe)<a class="headerlink" href="#filter-reconstruct-surface-by-tangent-planes-hoppe" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation/Reconstruction</span></code></p>
+<p>Reconstruct a triangle mesh from unorganized points, oriented or not, by contouring the signed distance to their local tangent planes.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.reconstruct_surface_by_tangent_planes_hoppe">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">reconstruct_surface_by_tangent_planes_hoppe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.reconstruct_surface_by_tangent_planes_hoppe" title="Link to this definition">¶</a></dt>
+<dd><p>Builds a new triangle mesh layer approximating the surface the points of the current layer were sampled from. The points need no normals and no connectivity: this is the classic method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1992), run from the author’s own implementation (the <code class="docutils literal notranslate"><span class="pre">Recon</span></code> program of his Mesh Processing Library).</p>
+<p><strong>What it needs.</strong> A 3D point set with at least two points; the faces of the layer, if any, are ignored. The points must not all lie in the plane x = 0 (the original program then reconstructs a 2D curve, which is not offered here). Normals are optional and used only when <em>Orient by Normals</em> is on.</p>
+<p><strong>The method.</strong> For each point, a tangent plane is fitted to its neighborhood by principal component analysis (between <em>Fewest</em> and <em>Most Neighbors</em> points, gathered within the sampling distance). The planes are then given consistent orientations by propagation along a minimum spanning tree of a graph that joins planes with nearby centers, weighted so that orientation crosses nearly parallel planes first (the paper’s Riemannian graph); propagation starts from the point with the largest z, assumed to face outward (+z). The signed distance to the nearest tangent plane is contoured by marching cubes on a grid; cells farther than the sampling distance from every point are left undefined, so the surface stops where the samples stop instead of closing across gaps.</p>
+<p><strong>Choosing the parameters.</strong> <em>Sampling Distance</em> is the paper’s delta + rho: the largest gap between neighboring samples plus the noise amplitude. Too small and the surface breaks into pieces or gets holes; too large and thin features merge and detail is lost. A good start is 1 to 3 percent of the bounding box diagonal; raise it until the holes close. The contouring grid follows it (one cell per sampling distance) unless <em>Grid Size</em> is set; a finer grid gives more, smaller triangles at more cost. Time grows with the number of points and the number of grid cells crossed by the surface.</p>
+<p><strong>What changes in the document.</strong> A new layer with the reconstructed mesh is added; the point layer is left as it is. The mesh is in the coordinates of the points, with per-face and per-vertex normals computed from it.</p>
+<p><strong>Output values.</strong> <code class="docutils literal notranslate"><span class="pre">vertexCount</span></code> and <code class="docutils literal notranslate"><span class="pre">faceCount</span></code> of the new layer.</p>
+<p><strong>When to use it.</strong> It works on unoriented points, which Screened Poisson and Ball Pivoting cannot, and it reproduces the paper. It does not close the surface where data is missing (Screened Poisson does), and its marching-cubes triangles are irregular: the paper follows it with mesh optimization. Orientation propagation can fail on thin sheets closer than the sampling distance, flipping a whole region; <em>Orient by Normals</em> avoids that when the points carry reliable normals.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Hugues Hoppe, Tony DeRose, Tom Duchamp, John McDonald, Werner Stuetzle. <strong>Surface Reconstruction from Unorganized Points</strong>. <em>Proceedings of SIGGRAPH 92, Computer Graphics</em> (1992). <a class="reference external" href="https://doi.org/10.1145/142920.134011">DOI</a> <a class="reference external" href="https://hhoppe.com/proj/recon/">Web</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>samplingDistance</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag002</span></code>) — Largest gap between neighboring samples plus the noise amplitude (delta + rho in the paper), in the units of the points. It sets the neighborhood of each tangent plane, the grid cell size, and how far from the data the surface may extend. Raise it when the result has holes or falls apart; lower it when nearby sheets merge or detail is lost. Must be greater than zero.</p></li>
+<li><p><strong>gridSize</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Marching-cubes cells along the longest side of the bounding box. 0 derives it from the sampling distance (one cell per sampling distance). Larger values give smaller, more numerous triangles and cost more time and memory, growing with the surface area in cells.</p></li>
+<li><p><strong>maxNeighbors</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">20</span></code>) — Largest number of points used to fit each tangent plane. More points average out more noise but blur sharp features and cost more time.</p></li>
+<li><p><strong>minNeighbors</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">4</span></code>) — Smallest number of points used to fit each tangent plane, taken even beyond the sampling distance. Raise it on noisy data whose planes come out tilted.</p></li>
+<li><p><strong>orientByNormals</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Orient each tangent plane by the normal of its point instead of propagating orientation along the spanning tree. Use it when the points carry reliable normals (as most scanners and photogrammetry tools write); the filter refuses if the layer has no per-vertex normals.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-reconstruct-surface-by-volumetric-merging">
 <span id="reconstruct-surface-by-volumetric-merging"></span><h2>Reconstruct Surface by Volumetric Merging<a class="headerlink" href="#filter-reconstruct-surface-by-volumetric-merging" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Creation/Reconstruction</span></code></p>
@@ -3790,6 +3821,7 @@ To build a polyline from an <em>edge</em> selection instead, use <em>Build a Pol
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">trim_surface_by_scalar_isovalue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.trim_surface_by_scalar_isovalue" title="Link to this definition">¶</a></dt>
 <dd><p>This filter trims a reconstructed surface by cutting the mesh along an isovalue defined over the vertices.</p>
 <p>It is especially useful after Poisson-based reconstruction when the vertex quality stores the reconstruction density, allowing low-confidence regions to be removed.</p>
+<p>Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>trim</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — This floating point value specifies the trimming value. Faces whose scalar field is below this threshold are trimmed away; crossing faces are split along the threshold.</p></li>
@@ -6625,6 +6657,33 @@ You can change x,y,z for every vertex according to the function specified.</p>
 
 <hr class="docutils" />
 </section>
+<section id="filter-reorder-faces-for-vertex-cache-hoppe">
+<span id="reorder-faces-for-vertex-cache-hoppe"></span><h2>Reorder Faces for Vertex Cache (Hoppe)<a class="headerlink" href="#filter-reorder-faces-for-vertex-cache-hoppe" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing</span></code></p>
+<p>Reorder the faces of a triangle mesh so that a GPU vertex cache misses least when drawing them, leaving geometry and connectivity unchanged.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.reorder_faces_for_vertex_cache_hoppe">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">reorder_faces_for_vertex_cache_hoppe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.reorder_faces_for_vertex_cache_hoppe" title="Link to this definition">¶</a></dt>
+<dd><p>Changes only the order in which the faces of the current layer are stored, so that drawing them in that order, as an indexed triangle list, reuses vertices still in the GPU’s post-transform vertex cache. Nothing else changes: the same faces, with the same vertices, colors, texture coordinates and attributes. The order is kept when the mesh is saved in a format that stores faces in order (PLY, OBJ, glTF and the others), which is where it pays off. This is Hugues Hoppe’s method (SIGGRAPH 1999), run from his own implementation (the <code class="docutils literal notranslate"><span class="pre">MeshReorder</span></code> program of his Mesh Processing Library).</p>
+<p><strong>What it needs.</strong> A triangle mesh that is an oriented 2-manifold, possibly with boundary: the method walks across edges from face to face. A non-manifold edge or vertex, or two faces with opposite orientations across an edge, makes it refuse with a message; run the Repair filters first. Each face keeps its own corner order.</p>
+<p><strong>The method.</strong> The faces are visited in strips that turn around a vertex and restart where the simulated cache would start to miss, choosing each restart by looking at which vertices the cache still holds. <em>Paper’s Lookahead</em> runs the paper’s lookahead simulation; off, the faster successor the author recommends (simpler, quicker and usually as good) is used.</p>
+<p><strong>Choosing the parameters.</strong> Set <em>Cache Size</em> to the target hardware’s cache, in vertices; 16 is the paper’s, modern GPUs behave like larger FIFO caches of 16 to 32 entries. A face order tuned for one size stays good for nearby ones. The cost is close to linear in the number of faces.</p>
+<p><strong>Output values.</strong> <code class="docutils literal notranslate"><span class="pre">missesBefore</span></code> and <code class="docutils literal notranslate"><span class="pre">missesAfter</span></code>: simulated cache misses over all corners, in the old and the new order. <code class="docutils literal notranslate"><span class="pre">acmrBefore</span></code> and <code class="docutils literal notranslate"><span class="pre">acmrAfter</span></code>: the same divided by the number of faces, the average cache miss ratio; lower is better, its minimum is about 0.5 on a large closed mesh (one miss per vertex), and a random order is close to 3.</p>
+<p><strong>Limitations.</strong> Vertices are not reordered, so the vertex buffer is not laid out in first-use order. Faces of different materials are not grouped: the order is optimal for drawing the whole mesh in one call.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Hugues Hoppe. <strong>Optimization of Mesh Locality for Transparent Vertex Caching</strong>. <em>Proceedings of SIGGRAPH 99</em> (1999). <a class="reference external" href="https://doi.org/10.1145/311535.311565">DOI</a> <a class="reference external" href="https://hhoppe.com/proj/tvc/">Web</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>cacheSize</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">16</span></code>) — Entries of the simulated vertex cache, in vertices. Match the target hardware; 16 is the paper’s choice. Larger caches allow longer strips before a restart.</p></li>
+<li><p><strong>lruCache</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Simulate a least-recently-used cache instead of first-in first-out. GPUs use FIFO caches, as the paper argues; LRU is offered for comparison.</p></li>
+<li><p><strong>lookahead</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Use the paper’s lookahead simulation to choose where strips restart. Off, the faster successor the author recommends is used, which usually matches it.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-mesh-csg-expression-trueform">
 <span id="mesh-csg-expression-trueform"></span><h2>Mesh CSG Expression (TrueForm)<a class="headerlink" href="#filter-mesh-csg-expression-trueform" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Boolean</span></code></p>
@@ -7303,7 +7362,7 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">remesh_by_centroidal_voronoi_tessellation_geogram</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.remesh_by_centroidal_voronoi_tessellation_geogram" title="Link to this definition">¶</a></dt>
 <dd><p>Rebuilds the current mesh by distributing the requested number of vertices over the surface with Lloyd relaxation followed by Newton optimization, then extracting the restricted Voronoi diagram as the new tessellation.</p>
 <p>In <strong>anisotropic</strong> mode the optimization runs in a six-dimensional space where the extra three coordinates are the surface normal scaled by the anisotropy strength, so elements stretch along flat directions and concentrate across curved ones. No other remesher in MeshLab offers this; the isotropic mode competes with <em>Remesh Isotropically (vcglib)</em> and <em>(TrueForm)</em>.</p>
-<p>The vertex count is a target, not a guarantee: geogram may add vertices to resolve problematic configurations. Because the surface is rebuilt from scratch there is no correspondence with the original tessellation, so <strong>per-vertex and per-face attributes are not preserved</strong> — transfer them back afterwards with a filter from the Transfer family.</p>
+<p>The vertex count is a target, not a guarantee: geogram may add vertices to resolve problematic configurations. The surface is rebuilt from scratch, with no correspondence to the original tessellation, so every element takes its attributes from the closest point of the surface it replaces: vertex and face colors, scalars (the current one and the stored ones) and texture coordinates come through, interpolated there; a face’s wedge texture coordinates all come from one source face, so no new face straddles a texture seam. Selection is cleared.</p>
 <p><strong>Upstream:</strong> <a class="reference external" href="https://github.com/BrunoLevy/geogram">geogram</a></p>
 <p><strong>License:</strong> BSD-3-Clause</p>
 <p><strong>References:</strong></p>
@@ -7357,6 +7416,7 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <p><strong>Relaxation</strong> moves each vertex along the surface towards its neighbours’ centroid; <strong>Lambda</strong> is how far. Set <strong>Max Deviation</strong> above zero to bound how far the surface may drift from its starting shape — worth doing when the geometry matters more than the triangles.</p>
 <p><strong>Check Normals</strong> rejects any flip or move that would fold a triangle over. Leave it on unless you know the mesh is well behaved.</p>
 <p>Competing implementations: <em>Flip Edges by Curvature</em> and <em>Flip Edges by Planarity</em> do the flipping half with vcglib, driven by different objectives; the vcglib <em>Smooth</em> filters do the relaxation half. This does both together.</p>
+<p>Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>objective</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">valence</span></code>) — What the edge flips optimise for.</p></li>
@@ -7416,6 +7476,7 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <p><strong>Target Edge Length</strong> is the size aimed for. <strong>Iterations</strong> is how many split/collapse/flip/relax rounds run; <strong>Relaxation Iterations</strong> the tangential smoothing passes inside each round.</p>
 <p><strong>Feature Angle</strong> protects sharp edges: any dihedral angle above it is treated as a crease and preserved rather than smoothed away. It is off by default (negative), which is right for organic surfaces and wrong for anything with intended hard edges.</p>
 <p>Competing implementation: <em>Remesh Isotropically</em> does the same with vcglib. TrueForm’s is parallelised and has the explicit feature and boundary contracts above.</p>
+<p>Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>targetLength</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag01</span></code>) — The edge length the remesher aims for.</p></li>
@@ -7609,6 +7670,7 @@ The resampling is done by building a uniform volumetric representation where eac
 <p>A proportion rather than an absolute count, so the filter behaves the same on any input and can be applied repeatedly: 0.5 halves the mesh each time.</p>
 <p>Use <em>Simplify by Error Bound (TrueForm)</em> when fidelity matters more than the resulting size.</p>
 <p>Competing implementation: see also the quadric edge collapse filters under <em>Meshing/Simplification</em>.</p>
+<p>Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>targetProportion</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — Fraction of the original face count to keep. 0.5 halves the mesh.</p></li>
@@ -7630,6 +7692,7 @@ The resampling is done by building a uniform volumetric representation where eac
 <dd><p>Collapses edges for as long as the surface stays within an <strong>error bound</strong>, rather than towards a face count. That is the useful difference from the other simplifiers here: you state the fidelity you will accept and get however few triangles that permits, instead of stating a triangle count and discovering the error afterwards.</p>
 <p><strong>Error Bound</strong> is a distance. Type it directly in model units when you know the tolerance you have to hold – a measurement accuracy, a printing tolerance – or switch the field to a percentage of the bounding-box diagonal when you want the same value to mean the same thing across models of different scales. The default is 0.1% of the diagonal, which is conservative.</p>
 <p>Use <em>Simplify by Decimation (TrueForm)</em> when you need a specific face count instead.</p>
+<p>Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>errorBound</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag001</span></code>) — Largest geometric deviation allowed. Enter it directly in model units, or as a percentage of the bounding-box diagonal.</p></li>
@@ -7922,7 +7985,7 @@ Arguments accepted are first and second vertex attributes:</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.subdivide_by_catmull_clark">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">subdivide_by_catmull_clark</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.subdivide_by_catmull_clark" title="Link to this definition">¶</a></dt>
-<dd><p>Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits</p>
+<dd><p>Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>Iterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — Number of times model is subdivided.</p></li>
@@ -7940,6 +8003,7 @@ Arguments accepted are first and second vertex attributes:</p>
 <dt class="sig sig-object py" id="meshlab.ms.subdivide_by_doo_sabin">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">subdivide_by_doo_sabin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.subdivide_by_doo_sabin" title="Link to this definition">¶</a></dt>
 <dd><p>Apply the DooSabin Subdivision Surfaces. It is a Dual approximating refinement scheme that creates a new face for each vertex, edge and face. On a pure quad mesh it will add non quad face for each extraordinarhy vertex in the mesh (e.g. in a cube it will add a triangular face for each corner. On the other hand after a refinement step all the vertices will have degree 4.</p>
+<p>Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>Iterations</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — Number of times model is subdivided.</p></li>
@@ -8887,6 +8951,7 @@ Insert six functions each u v for each one of the three vertex of a face</p>
 <p><strong>Tolerance</strong> of zero welds only exactly coincident vertices, which is the safe choice. A positive tolerance also merges vertices within that distance, which closes cracks left by finite precision but will collapse genuinely small features if set too large.</p>
 <p>Note that MeshLab’s own STL reader (<em>TrueForm OBJ/STL</em>) already welds on import, so this is mainly for geometry that arrived unwelded by another route.</p>
 <p>Competing implementation: <em>Remove Duplicate Vertices</em> and <em>Merge Close Vertices</em> do the same with vcglib.</p>
+<p>Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>tolerance</strong> (<em>absperc</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Weld vertices within this distance. Zero welds only exactly coincident ones.</p></li>
@@ -8974,8 +9039,8 @@ Insert six functions each u v for each one of the three vertex of a face</p>
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">close_holes_trueform</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.close_holes_trueform" title="Link to this definition">¶</a></dt>
 <dd><p>Fills every <strong>closed</strong> boundary rim of at most <strong>Max Hole Size</strong> border edges, in place.</p>
 <p>Each hole goes down a ladder of methods, the first that succeeds winning: a rim of up to five vertices is triangulated exhaustively; a larger one is read as a height field over the plane its rim spans and sampled so that the patch <strong>continues the surface around it</strong>; where that refuses and the rim is planar it is lidded in its plane; and otherwise the triangulation with the best worst angle, then the least area, is chosen from a Delaunay tetrahedralization of the rim. The patch is then refined toward <strong>Min Quality</strong> and, with <strong>Fairing</strong>, smoothed against its neighbourhood; only the vertices a patch adds ever move.</p>
-<p><strong>Split Border Edges</strong> lets the fill split the original edges along the rim where a patch needs it. The faces carrying a split edge are rebuilt, so they lose per-face and wedge attributes such as texture coordinates; turn it off to leave every original face untouched, at the cost of refusing a hole that can only be filled by splitting.</p>
-<p>All other vertices and faces keep their attributes; added vertices carry position only. A hole that cannot be filled is left open and named in the log with the reason.</p>
+<p><strong>Split Border Edges</strong> lets the fill split the original edges along the rim where a patch needs it. The faces carrying a split edge are rebuilt, and take the attributes of the face each replaces; turn it off to leave every original face untouched, at the cost of refusing a hole that can only be filled by splitting.</p>
+<p>All other vertices and faces keep their attributes. The patch’s vertices and faces take theirs – colors, scalars, the stored ones included, and texture coordinates – from the closest point of the surface around the hole. A hole that cannot be filled is left open and named in the log with the reason.</p>
 <p>Open rims are never filled: an open rim is either a <strong>flap</strong> hanging from an edge three faces share or a pinched boundary, and <em>Measure Mesh Health (TrueForm)</em> counts both. Compare with <em>Close Holes</em>, which uses vcglib’s ear-cutting fill.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -8983,7 +9048,7 @@ Insert six functions each u v for each one of the three vertex of a face</p>
 <li><p><strong>selectNewFaces</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Replace the face selection with the faces the fill created.</p></li>
 <li><p><strong>minQuality</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.3</span></code>) — Triangle quality the patch is refined toward, 1 being equilateral. 0 disables refinement.</p></li>
 <li><p><strong>fairing</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Smooth each refined patch against its neighbourhood.</p></li>
-<li><p><strong>splitBorderEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Allow the fill to split original edges along the rim. Rebuilt faces lose their per-face and wedge attributes.</p></li>
+<li><p><strong>splitBorderEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — Allow the fill to split original edges along the rim. Rebuilt faces take the attributes of the faces they replace.</p></li>
 </ul>
 </dd></dl>
 
@@ -11492,6 +11557,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 <li><a class="reference internal" href="#meshlab.ms.reconstruct_surface_by_smooth_signed_distance"><code class="docutils literal notranslate"><span class="pre">ms.reconstruct_surface_by_smooth_signed_distance()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#filter-reconstruct-surface-by-tangent-planes-hoppe">Reconstruct Surface by Tangent Planes (Hoppe)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.reconstruct_surface_by_tangent_planes_hoppe"><code class="docutils literal notranslate"><span class="pre">ms.reconstruct_surface_by_tangent_planes_hoppe()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#filter-reconstruct-surface-by-volumetric-merging">Reconstruct Surface by Volumetric Merging</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.reconstruct_surface_by_volumetric_merging"><code class="docutils literal notranslate"><span class="pre">ms.reconstruct_surface_by_volumetric_merging()</span></code></a></li>
 </ul>
@@ -11970,6 +12039,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-measure-uv-mapping">Measure UV Mapping</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.measure_uv_mapping"><code class="docutils literal notranslate"><span class="pre">ms.measure_uv_mapping()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-reorder-faces-for-vertex-cache-hoppe">Reorder Faces for Vertex Cache (Hoppe)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.reorder_faces_for_vertex_cache_hoppe"><code class="docutils literal notranslate"><span class="pre">ms.reorder_faces_for_vertex_cache_hoppe()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-mesh-csg-expression-trueform">Mesh CSG Expression (TrueForm)</a><ul>

@@ -294,7 +294,8 @@ one filter, so the two compose.</p>
 <span class="w">      </span><span class="nt">"outputDomain"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ModifyCurrentMesh"</span><span class="p">,</span><span class="w">  </span><span class="c1">// Information | ModifyCurrentMesh | NewMeshes</span>
 <span class="w">      </span><span class="nt">"inputRequirements"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"requireVertices"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"requireFaces"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
 <span class="w">      </span><span class="nt">"inputPrepare"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"FF"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FNorm"</span><span class="p">],</span><span class="w">      </span><span class="c1">// topology/normals the framework builds for you</span>
-<span class="w">      </span><span class="nt">"outputModifies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"VG"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FN"</span><span class="p">],</span><span class="w">       </span><span class="c1">// which mesh attributes you change (see below)</span>
+<span class="w">      </span><span class="nt">"outputModifies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"VG"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FN"</span><span class="p">],</span><span class="w">       </span><span class="c1">// which mesh attributes you compute (see below)</span>
+<span class="w">      </span><span class="nt">"outputDrops"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w">                    </span><span class="c1">// which ones a change of connectivity removes</span>
 <span class="w">      </span><span class="nt">"parameters"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">        </span><span class="p">{</span>
 <span class="w">          </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"amount"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Amount"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"double"</span><span class="p">,</span><span class="w"> </span><span class="nt">"group"</span><span class="p">:</span><span class="w"> </span><span class="s2">"main"</span><span class="p">,</span>
@@ -832,6 +833,28 @@ transform).</p>
 <p>Declaring a selection code is what makes the framework append the
 <code class="docutils literal notranslate"><span class="pre">Selection</span> <span class="pre">now</span> <span class="pre">contains</span> <span class="pre">…</span></code> line to a filter’s log output, so a filter that marks
 face edges and declares only <code class="docutils literal notranslate"><span class="pre">FS</span></code> will report the wrong counts.</p>
+</li>
+<li><p><strong>Say what a change of connectivity does to the rest</strong> (<a class="reference internal" href="proposals/attribute_preservation.html"><span class="std std-doc">Attribute
+Preservation</span></a>). <code class="docutils literal notranslate"><span class="pre">outputModifies</span></code> lists what the filter
+<em>computes</em>. Every other attribute the layer has must come through a filter that adds,
+removes or rebuilds elements in one of two ways:</p>
+<ul class="simple">
+<li><p><strong>kept or carried</strong> — surviving elements hold their values and new ones get values derived
+from the input. This is the default, and nothing is declared. Build new elements so that
+they are carried: vcglib’s <code class="docutils literal notranslate"><span class="pre">VertexInterpolator</span></code> (normal, color, scalar, texture coordinate
+and float attributes of a new vertex), <code class="docutils literal notranslate"><span class="pre">Allocator::CopyPerVertexAttributes</span></code> /
+<code class="docutils literal notranslate"><span class="pre">CopyPerFaceAttributes</span></code> next to <code class="docutils literal notranslate"><span class="pre">ImportData</span></code> when an element is duplicated, and
+<code class="docutils literal notranslate"><span class="pre">replaceCarryingAttributes</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/attributecarry.h</span></code>) when an external algorithm
+returns a new surface with no record of where its elements came from;</p></li>
+<li><p><strong>dropped</strong> — listed in <code class="docutils literal notranslate"><span class="pre">outputDrops</span></code>, from <code class="docutils literal notranslate"><span class="pre">VC</span> <span class="pre">VQ</span> <span class="pre">VT</span> <span class="pre">VA</span> <span class="pre">VS</span> <span class="pre">FC</span> <span class="pre">FQ</span> <span class="pre">FA</span> <span class="pre">FS</span> <span class="pre">WT</span></code>, never a
+code also in <code class="docutils literal notranslate"><span class="pre">outputModifies</span></code> (tier 1 checks both rules). The framework removes them after
+a successful run, clearing the flag, disabling the storage, deleting the stored scalars and
+clearing the selection. The panel and <code class="docutils literal notranslate"><span class="pre">describe_filter</span></code> show them as <em>Removes:</em>.</p></li>
+</ul>
+<p>The third outcome — the layer still claims an attribute whose values do not come from the
+input (reset, or left as the allocation found them) — is a bug. The smoke tier’s
+<code class="docutils literal notranslate"><span class="pre">keepsOrDropsAttributes</span></code> runs every in-place <code class="docutils literal notranslate"><span class="pre">FV</span></code> filter on layers whose every attribute is a
+function of position, and fails on it.</p>
 </li>
 <li><p><strong>Name the scalars you write</strong> in <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code>, one entry per <code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code> or <code class="docutils literal notranslate"><span class="pre">EQ</span></code>, keyed
 <code class="docutils literal notranslate"><span class="pre">vertex</span></code>, <code class="docutils literal notranslate"><span class="pre">face</span></code>, <code class="docutils literal notranslate"><span class="pre">edge</span></code> (<a class="reference internal" href="data_model.html#named-scalars"><span class="std std-ref">Named Scalars</span></a>):</p>

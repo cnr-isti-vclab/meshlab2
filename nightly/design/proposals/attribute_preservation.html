@@ -247,7 +247,8 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="attribute-preservation-in-filters-that-change-connectivity">
 <h1>Attribute Preservation in Filters That Change Connectivity<a class="headerlink" href="#attribute-preservation-in-filters-that-change-connectivity" title="Link to this heading">¶</a></h1>
-<p><strong>Status: proposal, 2026-12-11. Nothing implemented; the table below is measured.</strong> It settles
+<p><strong>Status: implemented 2026-12-12 (decisions and outcome at the end); the table below is the
+measurement before it.</strong> It settles
 what a filter that changes a mesh’s connectivity does to the attributes it did not compute, how a
 descriptor says so, and which of the 54 in-place filters that declare <code class="docutils literal notranslate"><span class="pre">FV</span></code> need to change.</p>
 <p>See also: <a class="reference internal" href="../adding_a_filter.html"><span class="std std-doc">Adding a Filter</span></a> (<code class="docutils literal notranslate"><span class="pre">outputModifies</span></code>, <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code>),
@@ -1243,24 +1244,44 @@ component, then apply the mask.</p></li>
 refinement and subdivision: every class C filter leaves default values on the new elements.</p></li>
 </ul>
 </section>
-<section id="open-questions">
-<h2>Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
-<p><strong>Q1. Stored scalars on new elements (class C).</strong> vcglib’s <code class="docutils literal notranslate"><span class="pre">RefineE</span></code> and the subdivisions
-interpolate the built-in components through their midpoint functors and know nothing of named
-attributes. Options: teach the midpoint functors to interpolate float attributes (vcglib, fixes
-all seven at once); or declare the stored scalars dropped in each of them (<code class="docutils literal notranslate"><span class="pre">outputDrops</span></code> would
-then need a code for them: <code class="docutils literal notranslate"><span class="pre">VA</span></code>, <code class="docutils literal notranslate"><span class="pre">FA</span></code>).</p>
-<p><strong>Q2. Carry or drop, for each class D filter.</strong> The verdicts above say which have a map to carry
-through (TrueForm’s simplifications and duplicate removal, trimming, Catmull-Clark and Doo-Sabin)
-and which have none (geogram’s CVT, TrueForm’s isotropic remeshing, Gruber’s new faces). Carrying
-is more code per filter; dropping is one shared helper.</p>
-<p><strong>Q3. The field’s name.</strong> <code class="docutils literal notranslate"><span class="pre">outputDrops</span></code>, <code class="docutils literal notranslate"><span class="pre">outputRemoves</span></code>, or a per-code map such as
-<code class="docutils literal notranslate"><span class="pre">&quot;attributes&quot;:</span> <span class="pre">{</span> <span class="pre">&quot;VT&quot;:</span> <span class="pre">&quot;drop&quot;</span> <span class="pre">}</span></code>, which would leave room for “carry” if a reader ever needs it
-spelled out.</p>
-<p><strong>Q4. Enforcement.</strong> The measurement program becomes a test in the smoke tier: every <code class="docutils literal notranslate"><span class="pre">FV</span></code> filter
-on the attributed fixtures, failing on any <strong>R</strong> or <strong>J</strong> cell and on any <strong>D</strong> cell the
-descriptor does not declare. The eight unmeasured filters would each need an input that makes
-them act, or an entry in a table of reasons, like <code class="docutils literal notranslate"><span class="pre">expectedRefusals()</span></code>.</p>
+<section id="decisions-2026-12-12">
+<h2>Decisions (2026-12-12)<a class="headerlink" href="#decisions-2026-12-12" title="Link to this heading">¶</a></h2>
+<p><strong>Q1. Stored scalars on new elements: fixed in vcglib.</strong> <code class="docutils literal notranslate"><span class="pre">VertexInterpolator</span></code> blends every
+per-vertex <code class="docutils literal notranslate"><span class="pre">float</span></code> and <code class="docutils literal notranslate"><span class="pre">double</span></code> attribute with the built-in components, and <code class="docutils literal notranslate"><span class="pre">Allocator</span></code> gained
+<code class="docutils literal notranslate"><span class="pre">CopyPerVertexAttributes</span></code> / <code class="docutils literal notranslate"><span class="pre">CopyPerFaceAttributes</span></code>, called next to <code class="docutils literal notranslate"><span class="pre">ImportData</span></code> wherever vcglib
+duplicates an element (<code class="docutils literal notranslate"><span class="pre">RefineE</span></code>, <code class="docutils literal notranslate"><span class="pre">TrivialMidPointRefine</span></code>, <code class="docutils literal notranslate"><span class="pre">CreaseCut</span></code>, the 4-8 refinement, the
+per-component vertex split in <code class="docutils literal notranslate"><span class="pre">clean.h</span></code>, which already did it inline).</p>
+<p><strong>Q2. Class D: the recommendations, all as carry.</strong> Where an algorithm returns a surface with no
+record of where its elements came from, the new vcglib <code class="docutils literal notranslate"><span class="pre">AttributeTransfer::FromClosestSurface</span></code>
+gives each element the attributes of the closest point of the surface it replaces, through
+<code class="docutils literal notranslate"><span class="pre">replaceCarryingAttributes</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/attributecarry.h</span></code>): TrueForm’s five remeshers (one call, in
+<code class="docutils literal notranslate"><span class="pre">replaceLayerGeometry</span></code>), Catmull-Clark, Doo-Sabin, geogram’s CVT and the surface trimmer. That
+turns the two “drop: no correspondence” verdicts (geogram, TrueForm isotropic) into carries too:
+a closest point is a correspondence. <em>Refine by User Expression</em> uses <code class="docutils literal notranslate"><span class="pre">VertexInterpolator</span></code>; the
+seam split’s cause is fixed in <code class="docutils literal notranslate"><span class="pre">AttributeSeam::SplitVertex</span></code>; Gruber’s ball pivoting drops its
+face attributes, its faces being new.</p>
+<p><strong>Q3. <code class="docutils literal notranslate"><span class="pre">outputDrops</span></code></strong>, same codes as <code class="docutils literal notranslate"><span class="pre">outputModifies</span></code>, from <code class="docutils literal notranslate"><span class="pre">VC</span> <span class="pre">VQ</span> <span class="pre">VT</span> <span class="pre">VA</span> <span class="pre">VS</span> <span class="pre">FC</span> <span class="pre">FQ</span> <span class="pre">FA</span> <span class="pre">FS</span> <span class="pre">WT</span></code>,
+applied by the framework after a successful run (<code class="docutils literal notranslate"><span class="pre">applyDeclaredDrops</span></code>). Two filters declare it:
+ReMatching (<code class="docutils literal notranslate"><span class="pre">VT</span> <span class="pre">WT</span></code>, its descriptor rewritten from twelve codes to <code class="docutils literal notranslate"><span class="pre">FV</span> <span class="pre">VG</span> <span class="pre">VN</span> <span class="pre">FN</span></code>) and Gruber
+(<code class="docutils literal notranslate"><span class="pre">FC</span> <span class="pre">FQ</span> <span class="pre">FA</span> <span class="pre">FS</span> <span class="pre">WT</span></code>).</p>
+<p><strong>Q4. <code class="docutils literal notranslate"><span class="pre">FilterSmokeTests::keepsOrDropsAttributes</span></code></strong>, one row per in-place <code class="docutils literal notranslate"><span class="pre">FV</span></code> filter: 50 pass,
+6 are listed in <code class="docutils literal notranslate"><span class="pre">attributeSweepExempt()</span></code> with the reason no fixture makes them act. <em>Merge Close
+Wedge UVs</em> left the sweep: it never changes connectivity, and now declares <code class="docutils literal notranslate"><span class="pre">WT</span></code> alone. Besides the
+averages the measurement used, the test fails on any single element more than 20% of the range
+from its value; that found three more, which the averages had hidden:</p>
+<ul class="simple">
+<li><p><em>Close Holes (TrueForm)</em> and <em>Reconstruct Surface by Ball Pivoting (vcglib)</em> append elements
+with no source. <code class="docutils literal notranslate"><span class="pre">AttributeTransfer::FromOlderElements</span></code> gives them the attributes of the closest
+point of the faces before them, deleted ones included (the faces a fill rebuilt, the initial
+faces the pivoting replaces, which it now deletes rather than clears).</p></li>
+<li><p><em>Orient Faces Consistently / Outward (TrueForm)</em> matched faces by a running index that counted
+the degenerate faces TrueForm never saw, so every face after one got its successor’s corners;
+and reordering a face’s corners left its wedge texture coordinates behind.</p></li>
+</ul>
+<p>The defects: the <em>Merge Close Wedge UVs</em> segfault was an unreferenced vertex in
+<code class="docutils literal notranslate"><span class="pre">UpdateTexture::WedgeTexMergeClose</span></code> (fixed in vcglib). <em>Remove Vertices by Scalar</em>’s default is
+still the maximum, which removes all but one vertex; it keeps every attribute on what survives,
+so it passes the sweep, and the default is a separate decision.</p>
 </section>
 </section>
 
@@ -1307,7 +1328,7 @@ them act, or an entry in a table of reasons, like <code class="docutils literal 
 <li><a class="reference internal" href="#measurement">Measurement</a></li>
 <li><a class="reference internal" href="#results">Results</a></li>
 <li><a class="reference internal" href="#defects-found-along-the-way">Defects found along the way</a></li>
-<li><a class="reference internal" href="#open-questions">Open questions</a></li>
+<li><a class="reference internal" href="#decisions-2026-12-12">Decisions (2026-12-12)</a></li>
 </ul>
 </li>
 </ul>

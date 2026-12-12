@@ -735,7 +735,17 @@ as the layer matrix and its <code class="docutils literal notranslate"><span cla
 layer, in one undo step recorded as <code class="docutils literal notranslate"><span class="pre">import_layers</span></code>; <em>Export Visible Layers</em> writes each
 visible layer as a prim under <code class="docutils literal notranslate"><span class="pre">/World</span></code>, named from its label, the matrix as
 <code class="docutils literal notranslate"><span class="pre">xformOp:transform</span></code> (not baked), materials under <code class="docutils literal notranslate"><span class="pre">/World/Looks</span></code>, a texture used by several
-layers once. An export changes no layer and no layer’s file. A save with no mask (a project
+layers once. An export changes no layer and no layer’s file.</p>
+<p>3MF is the other format written as a scene (<code class="docutils literal notranslate"><span class="pre">io_3mf</span></code>): <em>Import Layers</em> makes a layer of each
+build item, labelled by its object’s name (or part number), the item’s transform as the layer
+matrix and its components baked in; <em>Export Visible Layers</em> writes each visible layer as a mesh
+object and build item, the matrix as the item’s transform (affine only) and a texture several
+layers use once. 3MF colors the corners of a triangle: the writer gives every corner its vertex’s
+color, or the face’s, and the reader turns corner colors back into face colors when each
+triangle has one color, vertex colors when every vertex has one color wherever it is used, and
+otherwise face colors averaged over the corners, saying so in the log. A triangle holds one
+property, so a textured triangle is written with its texture and not its colors; composite
+materials and multi-properties are not read, and the log names them. A save with no mask (a project
 save, Python’s <code class="docutils literal notranslate"><span class="pre">save_current_mesh</span></code>) writes what the layer holds:
 <code class="docutils literal notranslate"><span class="pre">Document::saveMesh</span></code> fills the mask with <code class="docutils literal notranslate"><span class="pre">Document::defaultSaveMask</span></code>, the default the Save
 dialog proposes.</p>

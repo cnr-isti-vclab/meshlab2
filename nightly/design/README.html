@@ -363,82 +363,85 @@ the intent.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/image_comparison.html"><span class="std std-doc">Image Comparison</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/hoppe_port.html"><span class="std std-doc">Hoppe’s Mesh Processing Library</span></a></p></td>
+<td><p>Six of Hugues Hoppe’s papers (reconstruction, mesh optimization, piecewise smooth reconstruction, progressive meshes, vertex caching, spherical parametrization) called in process from a vendored, patched copy of his library. Decided 2026-12-12; stage 1 (reconstruction, vertex-cache face reordering) implemented 2026-12-12 in <code class="docutils literal notranslate"><span class="pre">filter_hoppe</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/image_comparison.html"><span class="std std-doc">Image Comparison</span></a></p></td>
 <td><p>Image difference maps, masks and numerical reports, with color, structural, perceptual, depth and normal metrics. Implementation in progress: the first two filters, <em>Measure Raster Image Difference</em> and <em>Measure Texture Difference</em>, ship in <code class="docutils literal notranslate"><span class="pre">filter_image_comparison</span></code>; the remaining stages and estimates await review.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/neural_inference.html"><span class="std std-doc">Neural Network Inference</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/neural_inference.html"><span class="std std-doc">Neural Network Inference</span></a></p></td>
 <td><p>One inference engine and one model store for the filters that need a trained network: LPIPS first (OpenCV <code class="docutils literal notranslate"><span class="pre">dnn</span></code>, already linked), texture super-resolution later (ncnn with Vulkan, the only port with a GPU on macOS), weights never shipped but downloaded on demand, pinned by commit and checksum, through the asset catalogue Environment Lighting designed. Proposed 2026-12-11.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/testing_framework.html"><span class="std std-doc">Testing Framework</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/testing_framework.html"><span class="std std-doc">Testing Framework</span></a></p></td>
 <td><p>Hybrid per-plugin/shared test organization, <a class="reference internal" href="proposals/testing_split_map.html"><span class="std std-doc">419-definition split map</span></a>, smoke timings, execution metadata, and document/view/Python boundary coverage. Not implemented beyond the root CMake test helper and the smoke timeout (2026-12-10); maps await approval.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/llm_integration.html"><span class="std std-doc">LLM Integration</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/llm_integration.html"><span class="std std-doc">LLM Integration</span></a></p></td>
 <td><p>Option space for driving MeshLab from a model. The headless MCP server (<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pymeshlab2.mcp</span></code>) has landed; rendering, undo, the live-document bridge and evaluation are not implemented.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/filter_representation.html"><span class="std std-doc">Filter Representation</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/filter_representation.html"><span class="std std-doc">Filter Representation</span></a></p></td>
 <td><p>What a filter works on and produces (<code class="docutils literal notranslate"><span class="pre">Mesh/Triangle</span></code>, <code class="docutils literal notranslate"><span class="pre">Point</span> <span class="pre">Cloud</span></code>, …) as a classification facet beside the category; moved out of Vocabulary. Not implemented.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/usage_statistics.html"><span class="std std-doc">Usage Statistics</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/usage_statistics.html"><span class="std std-doc">Usage Statistics</span></a></p></td>
 <td><p>Aggregate usage collection in two channels: an update check that counts installs by version and platform without an identifier, and an opt-in session digest the census lets you reweight. Privacy by construction — no free text, no timestamps, a budgeted fingerprint, country counted unlinked. The update check that carries the census has landed (see <a class="reference internal" href="release_process.html#how-installs-learn-about-a-release"><span class="std std-ref">Branches and Releases</span></a>); the counting endpoint and the opt-in digest are not implemented.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/local_usage_model.html"><span class="std std-doc">Local Usage Model</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/local_usage_model.html"><span class="std std-doc">Local Usage Model</span></a></p></td>
 <td><p>The other half: a local journal of the user’s own actions, never transmitted, and the statistics built on it — search ranked by use, parameter defaults that learn, runtime estimates, next-filter and repeated-pipeline suggestions; the views that show a user their own record (session recap as a script, per-document provenance, comparison against the shipped prior) and four exports, including an air-gapped contribution bundle. Not implemented.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/gaussian_splatting.html"><span class="std std-doc">Gaussian Splatting</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/gaussian_splatting.html"><span class="std std-doc">Gaussian Splatting</span></a></p></td>
 <td><p>Splat loading, rendering and editing. Not implemented; some decisions taken, the renderer plan revised for Open3D 0.20’s MIT splat pipeline, and the core prerequisite (named attributes surviving undo) landed for <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">Point3f</span></code> and <code class="docutils literal notranslate"><span class="pre">int</span></code>. Revised 2026-12-09: a splat layer is a point cloud with one typed <code class="docutils literal notranslate"><span class="pre">GaussianSplat&lt;D&gt;</span></code> per-vertex attribute (in vcglib), so its fields never appear as scalars; every format reads into that type, and the SH degree is a load option.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/integer_labels.html"><span class="std std-doc">Integer Labels</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/integer_labels.html"><span class="std std-doc">Integer Labels</span></a></p></td>
 <td><p>Decision 2 of Named Scalars: an integer label (LAS classification, a chart, a cluster) is a float scalar flagged categorical by its manifest, its loader or a new <em>Convert Scalar</em> filter, drawn with a categorical palette, and refused by default by the filters that do arithmetic on values: the flag’s sources, a verdict for each scalar reader, and where the flag must survive. Settled 2026-12-03, split out of Named Scalars 2026-12-11; not implemented, tables to re-measure.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/coral_branch_phenotyping.html"><span class="std std-doc">Coral Branch Phenotyping</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/coral_branch_phenotyping.html"><span class="std std-doc">Coral Branch Phenotyping</span></a></p></td>
 <td><p>Mapping table for porting Yuri Andraccio’s curve-skeleton branch segmentation and measurement plugin (and its three vcglib additions, redone and landed 2026-09-28). Plugin not implemented; awaiting approval; <code class="docutils literal notranslate"><span class="pre">curve</span> <span class="pre">skeleton</span></code> approved, five issues open.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/cinolib_port.html"><span class="std std-doc">CinoLib Port</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/cinolib_port.html"><span class="std std-doc">CinoLib Port</span></a></p></td>
 <td><p>Nine proposed surface filters in three stages: UV mapping, polyharmonic fields, topology and polygon tools; source-verified integration constraints and a deferred-candidate survey. Not implemented.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/open3d_scan_processing.html"><span class="std std-doc">Open3D RGB-D Reconstruction</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/open3d_scan_processing.html"><span class="std std-doc">Open3D RGB-D Reconstruction</span></a></p></td>
 <td><p>RGB-D sequence reconstruction with Open3D (odometry, pose refinement, TSDF integration of raster layers with a depth plane), plus the Open3D candidates deliberately not taken (alpha shape, Poisson, persisting the pose graph). Not implemented; its share of the vendored Open3D code is not yet traced. Phases 0-2 shipped as <code class="docutils literal notranslate"><span class="pre">filter_open3d</span></code> and are in history.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/layer_selection_model.html"><span class="std std-doc">Layer Selection Model</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/layer_selection_model.html"><span class="std std-doc">Layer Selection Model</span></a></p></td>
 <td><p>Merging <em>visible</em> and <em>current</em> into one <em>selected</em> set with a last-selected member, from the Tarini and Callieri sessions: the 136-reference mapping table, seven open decisions and a seven-step staging. Not implemented; awaiting approval of the table and the names.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/directional_port.html"><span class="std std-doc">Directional and Frame Fields</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/directional_port.html"><span class="std std-doc">Directional and Frame Fields</span></a></p></td>
 <td><p>Ten proposed field synthesis, visualization, analysis, seamless parametrization and polygon remeshing filters, plus QuadWild and Instant Meshes consumers. Not implemented.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/diwr_qrhi.html"><span class="std std-doc">DiWR through QRhi Compute</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/diwr_qrhi.html"><span class="std std-doc">DiWR through QRhi Compute</span></a></p></td>
 <td><p>Feasibility of porting the CUDA DiWR reconstructor (joint orientation, area weight and confidence for unoriented, noisy point clouds, extracted by weighted Screened Poisson) to QRhi compute: a measured source inventory, what CUDA, Thrust and cudaKDTree leave to rewrite, and a first experiment. Assessed 2026-11-15; not implemented, nothing approved.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/texmetro.html"><span class="std std-doc">TexMetro Reference Values</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/texmetro.html"><span class="std std-doc">TexMetro Reference Values</span></a></p></td>
 <td><p>What remains of bringing TexMetro’s metrics into <code class="docutils literal notranslate"><span class="pre">Measurement</span></code>: Stage 0, checking our numbers against JSON written by TexMetro itself (it cannot run on a Mac), six questions for its authors and one about publishing the gargoyle atlases. The script and its <code class="docutils literal notranslate"><span class="pre">--compare</span></code> are ready. Not implemented; stages 1 to 5 shipped 2026-10-23 to 26 (see <code class="docutils literal notranslate"><span class="pre">docs/texture_metrics.md</span></code>) and are in history.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/scene_io.html"><span class="std std-doc">Scene I/O</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/scene_io.html"><span class="std std-doc">Scene I/O</span></a></p></td>
 <td><p>What is left of reading and writing files that hold several layers, split out of USD Support 2026-12-11: where an imported layer comes from and in which frame, glTF scene export, E57 and 3MF as layers, cameras, and three USD checks (prim <code class="docutils literal notranslate"><span class="pre">purpose</span></code>, <code class="docutils literal notranslate"><span class="pre">usdchecker</span></code> in the tests, viewers). Not implemented.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/load_options.html"><span class="std std-doc">Load Options</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/load_options.html"><span class="std std-doc">Load Options</span></a></p></td>
 <td><p>Options an importer declares with the filter parameter schema (its third client after filters and preferences), resolved from defaults and remembered choices, recorded in the <code class="docutils literal notranslate"><span class="pre">load_mesh</span></code> action and in Python, kept on the layer so <em>Reload</em> repeats them. Opening never asks: the layer loads with the defaults and <em>Reload with Options…</em> in its context menu reads the file again with others. STL’s merge preference became the first option, <code class="docutils literal notranslate"><span class="pre">io_vcg</span></code>’s. Revives legacy MeshLab’s <code class="docutils literal notranslate"><span class="pre">initPreOpenParameter</span></code> without its dialog on every load. Stage 1 implemented (2026-11-28); options in the project are not.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/texture_resampling_coverage.html"><span class="std std-doc">Texture Resampling Coverage</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/texture_resampling_coverage.html"><span class="std std-doc">Texture Resampling Coverage</span></a></p></td>
 <td><p>What the resampling rule (every filter that changes texture coordinates carries the textures across) does not cover yet: eleven libigl, geogram, flat-plane and per-wedge-expression parametrizers that leave stale textures, the UV writers that need nothing, and three untested paths. Measured 2026-12-11; not implemented.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/las_extensions.html"><span class="std std-doc">LAS Extensions</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/las_extensions.html"><span class="std std-doc">LAS Extensions</span></a></p></td>
 <td><p>What LAS/LAZ Support left, split out 2026-12-11: LAS 1.4 extra bytes (normals among them) and the coordinate system’s round trip, both waiting on per-layer format metadata; edge of flight line and scanner channel; COPC level of detail (optional); a real airborne tile in the test data. Not implemented.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/dxf_dwg_support.html"><span class="std std-doc">DXF and DWG Support</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/dxf_dwg_support.html"><span class="std std-doc">DXF and DWG Support</span></a></p></td>
 <td><p>Reading DXF and DWG and writing DXF through libdxfrw (GPL-2.0-or-later, despite the vcpkg port’s <code class="docutils literal notranslate"><span class="pre">GPL-2.0-only</span></code>) in a new <code class="docutils literal notranslate"><span class="pre">io_dxf</span></code>: the entity mapping, blocks flattened, DXF layers kept as a per-face label, faces written as <code class="docutils literal notranslate"><span class="pre">3DFACE</span></code>. Measured on the pinned port: DXF mesh entities sound, polyface writing broken, a real AutoCAD 2013 DWG failed to read; DWG gated on an upstream-master bump. Proposed 2026-12-10.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/shape_correspondence.html"><span class="std std-doc">Shape Correspondence by Functional Maps</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/shape_correspondence.html"><span class="std std-doc">Shape Correspondence by Functional Maps</span></a></p></td>
 <td><p>Dense correspondence between two layers that are neither aligned nor the same shape, through the ReMatching pipeline: remesh both to a few thousand vertices (implemented 2026-12-11 as <em>Remesh by Intrinsic Delaunay Sampling (ReMatching)</em>, vendored MIT core), ZoomOut on libigl’s Laplacian eigenvectors, extension to the original vertices by closest-point projection; then attributes pulled through it pointwise or spectrally. Open: the initial map, a stored or stateless map, the eigensolver. Proposed 2026-12-11.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/attribute_preservation.html"><span class="std std-doc">Attribute Preservation</span></a></p></td>
-<td><p>What a filter that changes connectivity does to the attributes it did not compute: computed, kept, carried or dropped (a new <code class="docutils literal notranslate"><span class="pre">outputDrops</span></code>), never junk. Measured on the 54 in-place <code class="docutils literal notranslate"><span class="pre">FV</span></code> filters: 23 keep everything, 3 are clean, 7 leave stored scalars junk on new elements, 13 reset or garble a built-in attribute while the layer still claims it, 8 not reachable by the fixtures; plus a segfault in <em>Merge Close Wedge UVs</em> and a vcglib cause in <code class="docutils literal notranslate"><span class="pre">AttributeSeam</span></code>. Proposed 2026-12-11.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/attribute_preservation.html"><span class="std std-doc">Attribute Preservation</span></a></p></td>
+<td><p>What a filter that changes connectivity does to the attributes it did not compute: computed (<code class="docutils literal notranslate"><span class="pre">outputModifies</span></code>), kept or carried (the default), or dropped (<code class="docutils literal notranslate"><span class="pre">outputDrops</span></code>, applied by the framework), never junk. Measured on the 54 in-place <code class="docutils literal notranslate"><span class="pre">FV</span></code> filters, then implemented 2026-12-12: vcglib interpolation and copying of named attributes, <code class="docutils literal notranslate"><span class="pre">AttributeTransfer</span></code> for rebuilt surfaces, the smoke tier’s <code class="docutils literal notranslate"><span class="pre">keepsOrDropsAttributes</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/asset_downloads.html"><span class="std std-doc">Asset Downloads</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/asset_downloads.html"><span class="std std-doc">Asset Downloads</span></a></p></td>
 <td><p>Stage 3 of Environment Lighting, split out 2026-12-11: a catalogue of assets MeshLab knows but does not ship and one module that downloads them into the per-user asset folder on the user’s click, checksum-verified; Debevec’s light probes first (no redistribution), neural-network weights next. Also the furnace and rotation render probes stages 1 and 2 left uncommitted. Not implemented.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="proposals/nonrigid_registration.html"><span class="std std-doc">Non-Rigid Registration</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="proposals/nonrigid_registration.html"><span class="std std-doc">Non-Rigid Registration</span></a></p></td>
 <td><p>Palma et al. 2018’s patch-wise non-rigid registration, bending one mesh onto a reference without changing its connectivity, ported to vcglib behind one filter. Not implemented; the plan awaits approval. The vcglib prerequisite (<code class="docutils literal notranslate"><span class="pre">AlignPair::align</span></code> over any face index, a stateless <code class="docutils literal notranslate"><span class="pre">PointMatchingScale</span></code>) landed 2026-12-08.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="proposals/coarse_alignment_methods.html"><span class="std std-doc">Coarse Alignment Methods</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="proposals/coarse_alignment_methods.html"><span class="std std-doc">Coarse Alignment Methods</span></a></p></td>
 <td><p>OpenGR’s congruent-set matching (Super4PCS, 4PCS, 3PCS) as the first-pose step of the multi-scan aligners, today FPFH-only: a registry of coarse methods next to <code class="docutils literal notranslate"><span class="pre">AlignmentLayers</span></code>, listed through an <code class="docutils literal notranslate"><span class="pre">&#64;coarseAligners</span></code> enum source, recommended over a direct Open3D-to-OpenGR call. Proposed 2026-12-06.</p></td>
 </tr>
 </tbody>

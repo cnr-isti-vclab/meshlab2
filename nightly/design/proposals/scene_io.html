@@ -290,8 +290,8 @@ layers).</p>
 <td><p>no</p></td>
 </tr>
 <tr class="row-odd"><td><p>3MF (<code class="docutils literal notranslate"><span class="pre">io_3mf</span></code>)</p></td>
-<td><p>no: build items and components are baked</p></td>
-<td><p>no</p></td>
+<td><p>yes, one layer per build item (2026-12-12)</p></td>
+<td><p>yes</p></td>
 </tr>
 </tbody>
 </table>
@@ -311,8 +311,8 @@ since the writer declares the view’s up axis for the whole stage. Recording th
 layer belongs with item 1.</p></li>
 <li><p><strong>glTF scene export</strong>: named nodes with their transforms, the first writer after USD, since
 glTF shares USD’s material model.</p></li>
-<li><p><strong>E57 and 3MF as layers</strong>: one point-cloud layer per E57 scan with its pose (and the images
-it carries as rasters), one layer per 3MF build item.</p></li>
+<li><p><strong>E57 as layers</strong>: one point-cloud layer per E57 scan with its pose (and the images it
+carries as rasters). 3MF, the other half of this item, shipped on 2026-12-12.</p></li>
 <li><p><strong>Cameras.</strong> Left out of scene I/O both ways (2026-11-28): a camera with no image is not a
 raster, and its place is the annotations framework to come.</p></li>
 </ol>

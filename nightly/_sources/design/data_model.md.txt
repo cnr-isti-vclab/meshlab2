@@ -442,7 +442,18 @@ as the layer matrix and its `displayName` (or name) as the label, an invisible p
 layer, in one undo step recorded as `import_layers`; *Export Visible Layers* writes each
 visible layer as a prim under `/World`, named from its label, the matrix as
 `xformOp:transform` (not baked), materials under `/World/Looks`, a texture used by several
-layers once. An export changes no layer and no layer's file. A save with no mask (a project
+layers once. An export changes no layer and no layer's file.
+
+3MF is the other format written as a scene (`io_3mf`): *Import Layers* makes a layer of each
+build item, labelled by its object's name (or part number), the item's transform as the layer
+matrix and its components baked in; *Export Visible Layers* writes each visible layer as a mesh
+object and build item, the matrix as the item's transform (affine only) and a texture several
+layers use once. 3MF colors the corners of a triangle: the writer gives every corner its vertex's
+color, or the face's, and the reader turns corner colors back into face colors when each
+triangle has one color, vertex colors when every vertex has one color wherever it is used, and
+otherwise face colors averaged over the corners, saying so in the log. A triangle holds one
+property, so a textured triangle is written with its texture and not its colors; composite
+materials and multi-properties are not read, and the log names them. A save with no mask (a project
 save, Python's `save_current_mesh`) writes what the layer holds:
 `Document::saveMesh` fills the mask with `Document::defaultSaveMask`, the default the Save
 dialog proposes.
