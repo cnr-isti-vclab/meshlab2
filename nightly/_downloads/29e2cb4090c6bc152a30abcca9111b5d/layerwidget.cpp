@@ -1743,6 +1743,10 @@ void LayerWidget::addOpacitySlider(QTreeWidget *tree, QTreeWidgetItem *item, Cur
     // The item widget covers the whole row, the name and the check mark included, so it paints
     // nothing of its own and leaves every press but the slider's to the tree: a QWidget ignores
     // the mouse events it does not handle, and they go on to its parent, the tree's viewport.
+    // It goes on column 1, not 0: Qt makes an item widget the persistent editor of its cell, and
+    // QAbstractItemView::edit() then gives that cell's clicks to the editor and never to the
+    // delegate, which would leave the check mark dead. A layer row spans its columns, so column
+    // 1's rectangle is the whole row too, and every click on the row resolves to column 0.
     auto *row = new QWidget(tree);
     auto *layout = new QHBoxLayout(row);
     layout->setContentsMargins(0, 0, rightMargin, 0);
@@ -1762,7 +1766,7 @@ void LayerWidget::addOpacitySlider(QTreeWidget *tree, QTreeWidgetItem *item, Cur
             m_opacityWrite(kind, index, float(value) / 100.0f);
     });
     layout->addWidget(slider);
-    tree->setItemWidget(item, 0, row);
+    tree->setItemWidget(item, 1, row);
 }
 
 void LayerWidget::refreshOpacities()
@@ -1772,7 +1776,7 @@ void LayerWidget::refreshOpacities()
     const auto refresh = [this](QTreeWidget *tree, CurrentLayerKind kind, int indexRole) {
         for (int i = 0; i < tree->topLevelItemCount(); ++i) {
             QTreeWidgetItem *item = tree->topLevelItem(i);
-            QWidget *row = tree->itemWidget(item, 0);
+            QWidget *row = tree->itemWidget(item, 1);
             auto *slider = row ? row->findChild<QSlider *>(QStringLiteral("layerOpacity")) : nullptr;
             if (!slider)
                 continue;

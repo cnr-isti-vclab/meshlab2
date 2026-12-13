@@ -4364,15 +4364,15 @@ Reconstruct a triangle mesh from unorganized points, oriented or not, by contour
 ```{py:function} ms.reconstruct_surface_by_tangent_planes_hoppe(**params)
 :module: _meshlab
 
-Builds a new triangle mesh layer approximating the surface the points of the current layer were sampled from. The points need no normals and no connectivity: this is the classic method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1992), run from the author's own implementation (the `Recon` program of his Mesh Processing Library).
+Builds a new triangle mesh layer approximating the surface the points of the current layer, or of every visible layer, were sampled from. The points need no normals and no connectivity: this is the classic method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1992), run from the author's own implementation (the `Recon` program of his Mesh Processing Library).
 
-**What it needs.** A 3D point set with at least two points; the faces of the layer, if any, are ignored. The points must not all lie in the plane x = 0 (the original program then reconstructs a 2D curve, which is not offered here). Normals are optional and used only when *Orient by Normals* is on.
+**What it needs.** A 3D point set with at least two points; the faces of the layer, if any, are ignored. With *Merge All Visible Layers* the points of every visible layer are taken together, as Screened Poisson takes them: aligned scans reconstruct into one surface. The points must not all lie in the plane x = 0 (the original program then reconstructs a 2D curve, which is not offered here). Normals are optional and used only when *Orient by Normals* is on.
 
 **The method.** For each point, a tangent plane is fitted to its neighborhood by principal component analysis (between *Fewest* and *Most Neighbors* points, gathered within the sampling distance). The planes are then given consistent orientations by propagation along a minimum spanning tree of a graph that joins planes with nearby centers, weighted so that orientation crosses nearly parallel planes first (the paper's Riemannian graph); propagation starts from the point with the largest z, assumed to face outward (+z). The signed distance to the nearest tangent plane is contoured by marching cubes on a grid; cells farther than the sampling distance from every point are left undefined, so the surface stops where the samples stop instead of closing across gaps.
 
 **Choosing the parameters.** *Sampling Distance* is the paper's delta + rho: the largest gap between neighboring samples plus the noise amplitude. Too small and the surface breaks into pieces or gets holes; too large and thin features merge and detail is lost. A good start is 1 to 3 percent of the bounding box diagonal; raise it until the holes close. The contouring grid follows it (one cell per sampling distance) unless *Grid Size* is set; a finer grid gives more, smaller triangles at more cost. Time grows with the number of points and the number of grid cells crossed by the surface.
 
-**What changes in the document.** A new layer with the reconstructed mesh is added; the point layer is left as it is. The mesh is in the coordinates of the points, with per-face and per-vertex normals computed from it.
+**What changes in the document.** A new layer with the reconstructed mesh is added; the point layer is left as it is. Each layer's points are taken where the layer stands, through its transformation matrix, so the new mesh is in world coordinates and its layer has no matrix of its own; it has per-face and per-vertex normals computed from it.
 
 **Output values.** `vertexCount` and `faceCount` of the new layer.
 
@@ -4384,11 +4384,12 @@ Builds a new triangle mesh layer approximating the surface the points of the cur
 
 **Parameters:**
 
-- **samplingDistance** (*absperc*, default: `@bboxDiag002`) — Largest gap between neighboring samples plus the noise amplitude (delta + rho in the paper), in the units of the points. It sets the neighborhood of each tangent plane, the grid cell size, and how far from the data the surface may extend. Raise it when the result has holes or falls apart; lower it when nearby sheets merge or detail is lost. Must be greater than zero.
+- **visibleLayer** (*bool*, default: `False`) — Reconstruct from the points of every visible layer together instead of the current layer alone, each placed by its transformation matrix: the way to turn a set of aligned scans into one surface. The points of hidden layers are not used.
+- **samplingDistance** (*absperc*, default: `@bboxDiag002`) — Largest gap between neighboring samples plus the noise amplitude (delta + rho in the paper), in world units (those of the layers after their matrices). It sets the neighborhood of each tangent plane, the grid cell size, and how far from the data the surface may extend. Raise it when the result has holes or falls apart; lower it when nearby sheets merge or detail is lost. Must be greater than zero.
 - **gridSize** (*int*, default: `0`) — Marching-cubes cells along the longest side of the bounding box. 0 derives it from the sampling distance (one cell per sampling distance). Larger values give smaller, more numerous triangles and cost more time and memory, growing with the surface area in cells.
 - **maxNeighbors** (*int*, default: `20`) — Largest number of points used to fit each tangent plane. More points average out more noise but blur sharp features and cost more time.
 - **minNeighbors** (*int*, default: `4`) — Smallest number of points used to fit each tangent plane, taken even beyond the sampling distance. Raise it on noisy data whose planes come out tilted.
-- **orientByNormals** (*bool*, default: `False`) — Orient each tangent plane by the normal of its point instead of propagating orientation along the spanning tree. Use it when the points carry reliable normals (as most scanners and photogrammetry tools write); the filter refuses if the layer has no per-vertex normals.
+- **orientByNormals** (*bool*, default: `False`) — Orient each tangent plane by the normal of its point instead of propagating orientation along the spanning tree. Use it when the points carry reliable normals (as most scanners and photogrammetry tools write); the filter refuses if a layer it reads has no per-vertex normals.
 ```
 
 ---
