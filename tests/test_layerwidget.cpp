@@ -785,7 +785,7 @@ void LayerWidgetTests::opacitySlidersReadAndWriteTheActiveViewsOpacity()
         (tree->topLevelItemCount() == 2 ? meshTree : rasterTree) = tree;
     QVERIFY(meshTree && rasterTree);
     const auto sliderOf = [](QTreeWidget *tree, int row) {
-        QWidget *w = tree->itemWidget(tree->topLevelItem(row), 0);
+        QWidget *w = tree->itemWidget(tree->topLevelItem(row), 1);
         return w ? w->findChild<QSlider *>(QStringLiteral("layerOpacity")) : nullptr;
     };
     QVERIFY(sliderOf(meshTree, 0) && sliderOf(meshTree, 1) && sliderOf(rasterTree, 0));
@@ -822,10 +822,23 @@ void LayerWidgetTests::opacitySlidersReadAndWriteTheActiveViewsOpacity()
     QVERIFY(sliderRect.right() < row.right() - 16);
     QCOMPARE(doc.currentMeshIndex(), 1);
     const QPoint onName(row.left() + 60, row.center().y());
-    QCOMPARE(meshTree->viewport()->childAt(onName), meshTree->itemWidget(meshTree->topLevelItem(0), 0));
+    QCOMPARE(meshTree->viewport()->childAt(onName), meshTree->itemWidget(meshTree->topLevelItem(0), 1));
     QTest::mouseClick(meshTree->viewport(), Qt::LeftButton, {}, onName);
     QTest::qWait(50);
     QCOMPARE(doc.currentMeshIndex(), 0);
+
+    // Nor does the slider's row take the check mark from the delegate: a click on it hides the
+    // layer, and another shows it again. (Put on the layer's own cell, the row would be that
+    // cell's editor, and Qt sends an editor's clicks to the editor, never to the delegate.)
+    const QPoint onCheck(widget.visibilityCheckCenter() - meshTree->frameWidth(),
+                         meshTree->visualItemRect(meshTree->topLevelItem(0)).center().y());
+    QVERIFY(doc.mesh(0).visible);
+    QTest::mouseClick(meshTree->viewport(), Qt::LeftButton, {}, onCheck);
+    QTest::qWait(50);
+    QVERIFY(!doc.mesh(0).visible);
+    QTest::mouseClick(meshTree->viewport(), Qt::LeftButton, {}, onCheck);
+    QTest::qWait(50);
+    QVERIFY(doc.mesh(0).visible);
 }
 
 QTEST_MAIN(LayerWidgetTests)
