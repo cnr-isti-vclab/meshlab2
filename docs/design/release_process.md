@@ -396,8 +396,8 @@ objects, so the inner build recompiles everything.
   against, so it is built in an `almalinux:9` container (glibc 2.34) and runs on Ubuntu
   22.04, Debian 12, RHEL 9 and their derivatives, and anything newer. That is as old as
   it can go: Qt's own Linux binaries, which it bundles, were built on RHEL 9 and need
-  glibc 2.34 and `GLIBCXX_3.4.29` themselves. GCC 13, which TextureConsolidation's helpers
-  are tested with, comes from `gcc-toolset-13`, whose libstdc++ links what is newer than
+  glibc 2.34 and `GLIBCXX_3.4.29` themselves. GCC 14, needed for the Hoppe plugin's C++23,
+  comes from `gcc-toolset-14`, whose libstdc++ links what is newer than
   the system's GCC 11 into the binaries, so nothing needs a libstdc++ newer than Qt's
   floor. On an older system an `AppRun` hook written by `scripts/package-linux-appimage.sh`
   says which glibc is needed (in a dialog too, through zenity or kdialog) instead of the
