@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 460 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 461 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -9175,6 +9175,49 @@ Perform a explicit remeshing of a triangular mesh, by repeatedly applying edge f
 - **SwapFlag** (*bool*, default: `True`) — Include edge-swap step.
 - **SmoothFlag** (*bool*, default: `True`) — Include smoothing step.
 - **ReprojectFlag** (*bool*, default: `True`) — Include projection step.
+```
+
+---
+
+(filter-remesh-surface-by-mesh-optimization-hoppe)=
+
+## Remesh Surface by Mesh Optimization (Hoppe)
+
+**Categories:** `Meshing/Remeshing`, `Creation/Reconstruction`
+
+Optimize the connectivity and vertex positions of a triangle mesh to fit a set of points with as few vertices as the fit allows: the 1993 mesh optimization, for reconstruction or simplification.
+
+```{py:function} ms.remesh_surface_by_mesh_optimization_hoppe(**params)
+:module: _meshlab
+
+Replaces the current layer's mesh with one of the same topological type that fits a set of points closely with far fewer vertices. Connectivity and positions are both optimized: vertices move, and edges are collapsed, split and swapped. This is the method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1993), run from the author's own implementation (the `Meshfit` program of his Mesh Processing Library).
+
+**Two uses.** *Reconstruction*, the paper's second phase: the current layer is a dense initial mesh, typically from **Reconstruct Surface by Tangent Planes (Hoppe)**, and *Points* is the layer of the scanned points it came from. *Simplification*: leave *Points* on the current layer, and the mesh is simplified to fit its own vertices.
+
+**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary; it refuses a non-manifold one, saying where. Points from a layer with a different layer matrix are brought into the mesh's frame. Normals of the points, when present, are passed on but not required.
+
+**The method.** It minimizes E = E_dist + E_rep + E_spring. E_dist is the sum of squared distances from the points to the mesh; E_rep = c_rep times the number of vertices, so every vertex must pay for itself in fit; E_spring, springs of constant kappa on the edges, keeps the optimization well behaved and is lowered along a schedule (1e-2 down to 1e-8) as the mesh settles. At each step the vertex positions are refitted by least squares, and random edges are tried for a collapse, a split or a swap, kept when E decreases.
+
+**Choosing the parameters.** *Representation Energy* (c_rep) sets the trade between fit and size, in units of the squared bounding-box size: raising it gives fewer vertices and a looser fit, lowering it a closer fit with more vertices; 1e-5 (the default, the program's) suits most scans, 1e-4 simplifies hard, 1e-6 keeps detail. *Schedule*: *Reconstruct* adds a global fit before the schedule and is the paper's; *Simplify* runs the schedule alone; *Quick* and *Zippy* are shorter and faster, at some cost in energy. Time grows with the number of points and the number of edges tried; thousands of points take seconds, a million minutes.
+
+**What changes in the document.** The current layer's mesh is replaced: new vertices, new faces, normals recomputed. Per-vertex and per-face data (colors, scalars, texture coordinates, selections) do not carry over, since the connectivity is new. The points layer is left as it is.
+
+**Output values.** `vertexCount` and `faceCount` of the result; `rmsDistance` and `maxDistance`, from the points to the result, in the points' units.
+
+**Randomness.** The edges tried are chosen at random: *Random Seed* 0 draws a fresh seed, which the log reports; give it back to repeat a run exactly.
+
+**When to use it.** It optimizes an explicit energy of fit, so it simplifies a scan towards its points rather than towards the current mesh, unlike quadric simplification; it is slower. It keeps the topological type of the input: it does not close holes or change the genus.
+
+**References:**
+
+- Hugues Hoppe, Tony DeRose, Tom Duchamp, John McDonald, Werner Stuetzle. **Mesh Optimization**. *Proceedings of SIGGRAPH 93* (1993). [DOI](https://doi.org/10.1145/166117.166119) [Web](https://hhoppe.com/proj/meshopt/)
+
+**Parameters:**
+
+- **points** (*mesh*, default: `@currentMeshIndex`) — The layer whose vertices are the points to fit. The current layer itself simplifies the mesh to fit its own vertices; a scan's point layer makes this the second phase of a reconstruction.
+- **schedule** (*enum*, default: `reconstruct`) — Which of the program's schedules to run.
+- **representationEnergy** (*float*, default: `1e-05`) — c_rep: the energy each vertex costs, relative to the squared size of the bounding box. Higher gives fewer vertices and a looser fit, lower a closer fit with more vertices. 1e-5 suits most scans; 1e-4 simplifies hard, 1e-6 keeps detail. 0 never removes a vertex for its own sake.
+- **randomSeed** (*int*, default: `0`) — Seed of the random choice of edges to try. 0 draws a fresh seed, reported in the log; any other value repeats a run exactly.
 ```
 
 ---

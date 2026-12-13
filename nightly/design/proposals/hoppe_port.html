@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="porting-hoppe-s-mesh-processing-library">
 <h1>Porting Hoppe’s Mesh Processing Library<a class="headerlink" href="#porting-hoppe-s-mesh-processing-library" title="Link to this heading">¶</a></h1>
-<p>Status: decided 2026-12-12; stage 1 implemented 2026-12-12 (<code class="docutils literal notranslate"><span class="pre">plugins/filter_hoppe</span></code>).</p>
+<p>Status: decided 2026-12-12; stages 1 and 2 implemented 2026-12-12/13 (<code class="docutils literal notranslate"><span class="pre">plugins/filter_hoppe</span></code>).</p>
 <p>Six papers by Hugues Hoppe have their reference implementation in his
 <a class="reference external" href="https://github.com/hhoppe/Mesh-processing-library">Mesh Processing Library</a> (MIT, C++23,
 actively maintained). This proposal brings them into MeshLab as filters that call the code in
@@ -346,8 +346,15 @@ move elements only downward; each face keeps its own corner order, and the repor
 misses are simulated on the final order. Measured on the shuffled 1280-face icosphere:
 2.945 -&gt; 0.602 average misses per triangle (16-entry FIFO). Not done: reordering the
 vertices by first use. <code class="docutils literal notranslate"><span class="pre">Reorder</span></code> joined the verb lexicon narrowly.</p></li>
-<li><p><strong>Mesh optimization</strong> (<code class="docutils literal notranslate"><span class="pre">Meshfit</span></code>): a mesh layer and a point layer in, the optimized mesh
-out. With stage 1, the 1992-93 pipeline.</p></li>
+<li><p><strong>Mesh optimization</strong> (<code class="docutils literal notranslate"><span class="pre">Meshfit</span></code>). Done 2026-12-13: <em>Remesh Surface by Mesh Optimization
+(Hoppe)</em>. It changes the current layer, fitting the vertices of the layer named by <em>Points</em>
+(by default its own, which makes it a simplification; another layer’s points are brought
+into its frame through both layer matrices). The program’s four schedules are an enum,
+c_rep a parameter, and <code class="docutils literal notranslate"><span class="pre">Random::G</span></code> is seeded from <em>Random Seed</em>, so a run repeats. The
+mesh is replaced, so per-element data does not carry over. Measured on the icosphere:
+its tangent-plane reconstruction (294 vertices) optimized against its 642 points gives 185
+vertices at rms distance 0.0024 (unit sphere), closed and genus 0; the icosphere
+simplified to its own vertices (c_rep 1e-4) keeps 98.</p></li>
 <li><p><strong>Progressive meshes</strong> (<code class="docutils literal notranslate"><span class="pre">MeshToPm</span></code>, <code class="docutils literal notranslate"><span class="pre">PMesh</span></code>): build one and keep it with the layer, in its
 per-plugin data; extract a level of detail by face count (<code class="docutils literal notranslate"><span class="pre">PMeshIter</span></code>); read and write
 <code class="docutils literal notranslate"><span class="pre">.pm</span></code> files. Geomorphs and view-dependent refinement are rendering features, left out.</p></li>

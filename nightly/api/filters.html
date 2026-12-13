@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 460 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 461 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -7521,6 +7521,37 @@ You can change x,y,z for every vertex according to the function specified.</p>
 
 <hr class="docutils" />
 </section>
+<section id="filter-remesh-surface-by-mesh-optimization-hoppe">
+<span id="remesh-surface-by-mesh-optimization-hoppe"></span><h2>Remesh Surface by Mesh Optimization (Hoppe)<a class="headerlink" href="#filter-remesh-surface-by-mesh-optimization-hoppe" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Remeshing</span></code>, <code class="docutils literal notranslate"><span class="pre">Creation/Reconstruction</span></code></p>
+<p>Optimize the connectivity and vertex positions of a triangle mesh to fit a set of points with as few vertices as the fit allows: the 1993 mesh optimization, for reconstruction or simplification.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.remesh_surface_by_mesh_optimization_hoppe">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">remesh_surface_by_mesh_optimization_hoppe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.remesh_surface_by_mesh_optimization_hoppe" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces the current layer’s mesh with one of the same topological type that fits a set of points closely with far fewer vertices. Connectivity and positions are both optimized: vertices move, and edges are collapsed, split and swapped. This is the method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1993), run from the author’s own implementation (the <code class="docutils literal notranslate"><span class="pre">Meshfit</span></code> program of his Mesh Processing Library).</p>
+<p><strong>Two uses.</strong> <em>Reconstruction</em>, the paper’s second phase: the current layer is a dense initial mesh, typically from <strong>Reconstruct Surface by Tangent Planes (Hoppe)</strong>, and <em>Points</em> is the layer of the scanned points it came from. <em>Simplification</em>: leave <em>Points</em> on the current layer, and the mesh is simplified to fit its own vertices.</p>
+<p><strong>What it needs.</strong> A triangle mesh that is an oriented 2-manifold, possibly with boundary; it refuses a non-manifold one, saying where. Points from a layer with a different layer matrix are brought into the mesh’s frame. Normals of the points, when present, are passed on but not required.</p>
+<p><strong>The method.</strong> It minimizes E = E_dist + E_rep + E_spring. E_dist is the sum of squared distances from the points to the mesh; E_rep = c_rep times the number of vertices, so every vertex must pay for itself in fit; E_spring, springs of constant kappa on the edges, keeps the optimization well behaved and is lowered along a schedule (1e-2 down to 1e-8) as the mesh settles. At each step the vertex positions are refitted by least squares, and random edges are tried for a collapse, a split or a swap, kept when E decreases.</p>
+<p><strong>Choosing the parameters.</strong> <em>Representation Energy</em> (c_rep) sets the trade between fit and size, in units of the squared bounding-box size: raising it gives fewer vertices and a looser fit, lowering it a closer fit with more vertices; 1e-5 (the default, the program’s) suits most scans, 1e-4 simplifies hard, 1e-6 keeps detail. <em>Schedule</em>: <em>Reconstruct</em> adds a global fit before the schedule and is the paper’s; <em>Simplify</em> runs the schedule alone; <em>Quick</em> and <em>Zippy</em> are shorter and faster, at some cost in energy. Time grows with the number of points and the number of edges tried; thousands of points take seconds, a million minutes.</p>
+<p><strong>What changes in the document.</strong> The current layer’s mesh is replaced: new vertices, new faces, normals recomputed. Per-vertex and per-face data (colors, scalars, texture coordinates, selections) do not carry over, since the connectivity is new. The points layer is left as it is.</p>
+<p><strong>Output values.</strong> <code class="docutils literal notranslate"><span class="pre">vertexCount</span></code> and <code class="docutils literal notranslate"><span class="pre">faceCount</span></code> of the result; <code class="docutils literal notranslate"><span class="pre">rmsDistance</span></code> and <code class="docutils literal notranslate"><span class="pre">maxDistance</span></code>, from the points to the result, in the points’ units.</p>
+<p><strong>Randomness.</strong> The edges tried are chosen at random: <em>Random Seed</em> 0 draws a fresh seed, which the log reports; give it back to repeat a run exactly.</p>
+<p><strong>When to use it.</strong> It optimizes an explicit energy of fit, so it simplifies a scan towards its points rather than towards the current mesh, unlike quadric simplification; it is slower. It keeps the topological type of the input: it does not close holes or change the genus.</p>
+<p><strong>References:</strong></p>
+<ul class="simple">
+<li><p>Hugues Hoppe, Tony DeRose, Tom Duchamp, John McDonald, Werner Stuetzle. <strong>Mesh Optimization</strong>. <em>Proceedings of SIGGRAPH 93</em> (1993). <a class="reference external" href="https://doi.org/10.1145/166117.166119">DOI</a> <a class="reference external" href="https://hhoppe.com/proj/meshopt/">Web</a></p></li>
+</ul>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>points</strong> (<em>mesh</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>) — The layer whose vertices are the points to fit. The current layer itself simplifies the mesh to fit its own vertices; a scan’s point layer makes this the second phase of a reconstruction.</p></li>
+<li><p><strong>schedule</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">reconstruct</span></code>) — Which of the program’s schedules to run.</p></li>
+<li><p><strong>representationEnergy</strong> (<em>float</em>, default: <code class="docutils literal notranslate"><span class="pre">1e-05</span></code>) — c_rep: the energy each vertex costs, relative to the squared size of the bounding box. Higher gives fewer vertices and a looser fit, lower a closer fit with more vertices. 1e-5 suits most scans; 1e-4 simplifies hard, 1e-6 keeps detail. 0 never removes a vertex for its own sake.</p></li>
+<li><p><strong>randomSeed</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Seed of the random choice of edges to try. 0 draws a fresh seed, reported in the log; any other value repeats a run exactly.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-remesh-to-quads-instant-meshes">
 <span id="remesh-to-quads-instant-meshes"></span><h2>Remesh to Quads (Instant Meshes)<a class="headerlink" href="#filter-remesh-to-quads-instant-meshes" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Meshing/Remeshing</span></code></p>
@@ -12183,6 +12214,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-remesh-isotropically-vcglib">Remesh Isotropically (vcglib)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.remesh_isotropically_vcglib"><code class="docutils literal notranslate"><span class="pre">ms.remesh_isotropically_vcglib()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-remesh-surface-by-mesh-optimization-hoppe">Remesh Surface by Mesh Optimization (Hoppe)</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.remesh_surface_by_mesh_optimization_hoppe"><code class="docutils literal notranslate"><span class="pre">ms.remesh_surface_by_mesh_optimization_hoppe()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-remesh-to-quads-instant-meshes">Remesh to Quads (Instant Meshes)</a><ul>

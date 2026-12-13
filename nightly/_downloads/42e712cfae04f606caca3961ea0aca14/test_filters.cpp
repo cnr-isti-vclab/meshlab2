@@ -746,6 +746,8 @@ private slots:
     void bothBallPivotingsInterpolateTheirInputPoints();
     void ballPivotingRebuildsAfterDeletingTheInitialFaces();
     void hoppeReconstructsAClosedSphereFromPoints();
+    void hoppeMeshOptimizationFitsAReconstruction();
+    void hoppeMeshOptimizationSimplifiesToItsOwnVertices();
     void hoppeReorderKeepsTheFacesAndLowersCacheMisses();
     void hoppeReorderRefusesANonManifoldMesh();
     void trueFormNonManifoldVertexSelectionFindsThePinch();
@@ -21272,6 +21274,70 @@ void FilterTests::hoppeReconstructsAClosedSphereFromPoints()
     for (const VCGVertex &v : m.vert)
         worst = std::max(worst, std::abs(v.cP().Norm() - 1.f));
     QVERIFY2(worst < 0.05f, qPrintable(QString::number(worst)));
+}
+
+// The paper's pipeline (1992-93): the icosphere's vertices reconstructed by tangent planes, then the dense mesh
+// optimized against those points. Fewer vertices, still closed and of genus 0, close to the points, and the same
+// result for the same seed.
+void FilterTests::hoppeMeshOptimizationFitsAReconstruction()
+{
+    Document doc;
+    QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString recon = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_tangent_planes_hoppe"));
+    const QString optimize = filterKeyForId(doc, QStringLiteral("remesh_surface_by_mesh_optimization_hoppe"));
+    if (recon.isEmpty() || optimize.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    doc.setCurrentMeshIndex(0);
+    MeshFilterParameterValues reconParams;
+    reconParams.insert(QStringLiteral("samplingDistance"), 0.25);
+    QVERIFY(doc.runFilter(recon, reconParams).success);
+    QCOMPARE(doc.meshCount(), 2);
+    const int denseVertices = doc.mesh(1).mesh.VN();
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("points"), 0);
+    params.insert(QStringLiteral("randomSeed"), 12345);
+    QVector<int> vertexCounts;
+    for (int run = 0; run < 2; ++run) {
+        if (run == 1) {
+            QVERIFY(doc.undo());
+            QCOMPARE(doc.mesh(1).mesh.VN(), denseVertices);
+        }
+        doc.setCurrentMeshIndex(1);
+        const MeshFilterRunResult r = doc.runFilter(optimize, params);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        const VCGMesh &m = doc.mesh(1).mesh;
+        qDebug("mesh optimization: %d -> %d vertices, rms %g, max %g", denseVertices, m.VN(),
+               r.outputValues.value(QStringLiteral("rmsDistance")).toDouble(),
+               r.outputValues.value(QStringLiteral("maxDistance")).toDouble());
+        QVERIFY(m.VN() < denseVertices);
+        QCOMPARE(m.FN(), 2 * m.VN() - 4);   // Still closed, genus 0.
+        QCOMPARE(r.outputValues.value(QStringLiteral("vertexCount")).toInt(), m.VN());
+        QVERIFY(r.outputValues.value(QStringLiteral("rmsDistance")).toDouble() < 0.02);   // Unit sphere.
+        vertexCounts << m.VN();
+    }
+    QCOMPARE(vertexCounts[0], vertexCounts[1]);   // The same seed repeats the run.
+}
+
+// Simplification, the other use: the icosphere fitted to its own vertices keeps fewer of them, and stays closed.
+void FilterTests::hoppeMeshOptimizationSimplifiesToItsOwnVertices()
+{
+    Document doc;
+    QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString optimize = filterKeyForId(doc, QStringLiteral("remesh_surface_by_mesh_optimization_hoppe"));
+    if (optimize.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    doc.setCurrentMeshIndex(0);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("schedule"), QStringLiteral("simplify"));
+    params.insert(QStringLiteral("representationEnergy"), 1e-4);
+    params.insert(QStringLiteral("randomSeed"), 1);
+    const MeshFilterRunResult r = doc.runFilter(optimize, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    const VCGMesh &m = doc.mesh(0).mesh;
+    qDebug("simplification: 642 -> %d vertices, rms %g", m.VN(), r.outputValues.value(QStringLiteral("rmsDistance")).toDouble());
+    QVERIFY(m.VN() < 642);
+    QCOMPARE(m.FN(), 2 * m.VN() - 4);
 }
 
 // The faces of the icosphere, shuffled, each with its own color: reordering keeps every face with its color and
