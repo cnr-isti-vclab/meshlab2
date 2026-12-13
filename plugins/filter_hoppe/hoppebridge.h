@@ -28,6 +28,24 @@ struct ReconParams {
 TriangleMesh reconstructFromPoints(const std::vector<float> &points, const std::vector<float> &normals,
     const ReconParams &params);
 
+struct MeshOptimizationParams {
+    enum class Schedule { Reconstruct, Simplify, Quick, Zippy };
+    Schedule schedule = Schedule::Reconstruct;
+    float representationEnergy = 1e-5f;  // c_rep, relative to the squared size of the bounding box.
+    unsigned seed = 0;
+};
+struct MeshOptimizationResult {
+    TriangleMesh mesh;
+    float rmsDistance = 0.f;  // From the points to the optimized mesh, in the points' units.
+    float maxDistance = 0.f;
+};
+
+// Mesh optimization (Hoppe et al. 1993): the connectivity and the positions of `mesh` optimized to fit `points`
+// (three floats each) with few vertices. `normals` is parallel to `points` or empty. The mesh must be an oriented
+// 2-manifold, possibly with boundary.
+MeshOptimizationResult optimizeMesh(const TriangleMesh &mesh, const std::vector<float> &points,
+    const std::vector<float> &normals, const MeshOptimizationParams &params);
+
 struct ReorderParams {
     int cacheSize = 16;
     bool lru = false;        // Least-recently-used cache instead of first-in first-out (the paper's).

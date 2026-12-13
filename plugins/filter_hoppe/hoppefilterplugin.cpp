@@ -6,11 +6,13 @@
 #include "meshfilterpluginmanager.h"
 #include "vcgmesh.h"
 
+#include <QMatrix4x4>
 #include <QObject>
 
 #include <exception>
 #include <vector>
 
+#include <vcg/complex/append.h>
 #include <vcg/complex/algorithms/update/bounding.h>
 #include <vcg/complex/algorithms/update/normal.h>
 #include <wrap/io_trimesh/io_mask.h>
@@ -19,6 +21,7 @@ namespace {
 
 constexpr QLatin1StringView kFilterReconstruct("reconstruct_surface_by_tangent_planes_hoppe");
 constexpr QLatin1StringView kFilterReorder("reorder_faces_for_vertex_cache_hoppe");
+constexpr QLatin1StringView kFilterOptimize("remesh_surface_by_mesh_optimization_hoppe");
 using Mask = vcg::tri::io::Mask;
 using Alloc = vcg::tri::Allocator<VCGMesh>;
 
@@ -103,6 +106,115 @@ MeshFilterRunResult reconstruct(const FilterParams &params, Document &doc)
                             .arg(result.FN()).arg(result.VN()).arg(points.size() / 3);
     run.outputValues.insert(QStringLiteral("vertexCount"), result.VN());
     run.outputValues.insert(QStringLiteral("faceCount"), result.FN());
+    return run;
+}
+
+MeshFilterRunResult optimize(const FilterParams &params, Document &doc)
+{
+    const int index = doc.currentMeshIndex();
+    if (index < 0 || index >= doc.meshCount())
+        return fail(doc, QObject::tr("No current mesh selected."));
+    const int pointsIndex = params.getMesh(QStringLiteral("points"), index);
+    if (pointsIndex < 0 || pointsIndex >= doc.meshCount())
+        return fail(doc, QObject::tr("The layer of points does not exist."));
+    Document::MeshEntry &entry = doc.mesh(index);
+    const Document::MeshEntry &pointsEntry = doc.mesh(pointsIndex);
+    VCGMesh &mesh = entry.mesh;
+    if (mesh.FN() == 0)
+        return fail(doc, QObject::tr("'%1' has no faces to optimize.").arg(entry.name));
+
+    hoppe::MeshOptimizationParams optimization;
+    const QString schedule = params.getString(QStringLiteral("schedule"));
+    using S = hoppe::MeshOptimizationParams::Schedule;
+    optimization.schedule = schedule == QLatin1String("simplify") ? S::Simplify
+        : schedule == QLatin1String("quick")                      ? S::Quick
+        : schedule == QLatin1String("zippy")                      ? S::Zippy
+                                                                  : S::Reconstruct;
+    optimization.representationEnergy = float(params.getDouble(QStringLiteral("representationEnergy")));
+    if (!(optimization.representationEnergy >= 0.f))
+        return fail(doc, QObject::tr("The representation energy must not be negative."));
+    const RandomSeed seed = params.getRandomSeed();
+    optimization.seed = seed.value;
+
+    // The mesh: only the vertices its faces use, which are what the optimization moves.
+    hoppe::TriangleMesh input;
+    std::vector<int> vertexIndex(mesh.vert.size(), -1);
+    for (const VCGFace &f : mesh.face) {
+        if (f.IsD())
+            continue;
+        for (int k = 0; k < 3; ++k) {
+            const size_t vi = size_t(vcg::tri::Index(mesh, f.cV(k)));
+            if (vertexIndex[vi] < 0) {
+                vertexIndex[vi] = int(input.positions.size() / 3);
+                const auto &p = f.cV(k)->cP();
+                input.positions.insert(input.positions.end(), {p[0], p[1], p[2]});
+            }
+            input.triangles.push_back(vertexIndex[vi]);
+        }
+    }
+    // The points, brought into the frame of the mesh's layer when they come from another one.
+    const QMatrix4x4 toMesh = entry.transform.inverted() * pointsEntry.transform;
+    const QMatrix3x3 normalToMesh = toMesh.normalMatrix();
+    const bool withNormals = pointsEntry.ioMask & Mask::IOM_VERTNORMAL;
+    std::vector<float> points, normals;
+    for (const VCGVertex &v : pointsEntry.mesh.vert) {
+        if (v.IsD())
+            continue;
+        const QVector3D p = toMesh.map(QVector3D(v.cP()[0], v.cP()[1], v.cP()[2]));
+        points.insert(points.end(), {p.x(), p.y(), p.z()});
+        if (withNormals) {
+            const float *m = normalToMesh.constData();   // Column-major.
+            const auto &n = v.cN();
+            normals.insert(normals.end(), {m[0] * n[0] + m[3] * n[1] + m[6] * n[2],
+                                              m[1] * n[0] + m[4] * n[1] + m[7] * n[2],
+                                              m[2] * n[0] + m[5] * n[1] + m[8] * n[2]});
+        }
+    }
+    if (points.empty())
+        return fail(doc, QObject::tr("'%1' has no points to fit.").arg(pointsEntry.name));
+
+    doc.beginFilterProgress(QObject::tr("Remesh Surface by Mesh Optimization (Hoppe)"));
+    hoppe::MeshOptimizationResult out;
+    try {
+        out = hoppe::optimizeMesh(input, points, normals, optimization);
+    } catch (const std::exception &e) {
+        return fail(doc, QObject::tr("The optimization stopped: %1").arg(QString::fromStdString(e.what())));
+    }
+    if (out.mesh.triangles.empty())
+        return fail(doc, QObject::tr("The optimization left no faces: lower the representation energy."));
+
+    // The optimized mesh replaces the layer's; its connectivity is new, so per-element data does not carry over.
+    VCGMesh work;
+    auto vi = Alloc::AddVertices(work, out.mesh.positions.size() / 3);
+    for (size_t i = 0; i < out.mesh.positions.size() / 3; ++i, ++vi)
+        vi->P() = VCGMesh::CoordType(out.mesh.positions[3 * i], out.mesh.positions[3 * i + 1],
+                                     out.mesh.positions[3 * i + 2]);
+    auto fi = Alloc::AddFaces(work, out.mesh.triangles.size() / 3);
+    for (size_t f = 0; f < out.mesh.triangles.size() / 3; ++f, ++fi)
+        for (int k = 0; k < 3; ++k)
+            fi->V(k) = &work.vert[size_t(out.mesh.triangles[3 * f + size_t(k)])];
+    vcg::tri::UpdateBounding<VCGMesh>::Box(work);
+    vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(work);
+    const int verticesBefore = int(input.positions.size() / 3);
+    const int facesBefore = int(input.triangles.size() / 3);
+    mesh.Clear();
+    vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopyConst(mesh, work);
+    entry.ioMask = Mask::IOM_VERTCOORD | Mask::IOM_FACEINDEX | Mask::IOM_VERTNORMAL | Mask::IOM_FACENORMAL;
+    doc.markMeshGeometryChanged(index, QObject::tr("Optimized the mesh of '%1'").arg(entry.name));
+    doc.finishFilterProgress(true, QObject::tr("Optimized the mesh."));
+
+    MeshFilterRunResult run;
+    run.success = true;
+    run.documentModified = true;
+    run.infoMessages << QObject::tr("Optimized %1 vertices and %2 faces into %3 vertices and %4 faces, fitting %5 points: "
+                                    "distance rms %6, max %7.")
+                            .arg(verticesBefore).arg(facesBefore).arg(work.VN()).arg(work.FN())
+                            .arg(points.size() / 3).arg(out.rmsDistance).arg(out.maxDistance)
+                     << seed.message();
+    run.outputValues.insert(QStringLiteral("vertexCount"), work.VN());
+    run.outputValues.insert(QStringLiteral("faceCount"), work.FN());
+    run.outputValues.insert(QStringLiteral("rmsDistance"), double(out.rmsDistance));
+    run.outputValues.insert(QStringLiteral("maxDistance"), double(out.maxDistance));
     return run;
 }
 
@@ -222,6 +334,8 @@ MeshFilterRunResult HoppeFilterPlugin::runFilter(
         return reconstruct(params, doc);
     if (filterId == kFilterReorder)
         return reorder(params, doc);
+    if (filterId == kFilterOptimize)
+        return optimize(params, doc);
     MeshFilterRunResult result;
     result.errorMessage = QObject::tr("Unknown filter: %1").arg(filterId);
     return result;

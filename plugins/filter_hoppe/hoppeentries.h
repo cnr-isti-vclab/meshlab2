@@ -27,6 +27,29 @@ struct ReconOptions {
 // `normals` is parallel to `points`, or empty.
 [[nodiscard]] GMesh recon_points(CArrayView<Point> points, CArrayView<Vector> normals, const ReconOptions& options);
 
+// progs/Meshfit: "Mesh optimization" (Hoppe et al. 1993). Optimizes the connectivity and the positions of a
+// triangle mesh to fit a set of points with few vertices, minimizing E = E_dist + E_spring + E_rep by edge
+// collapses, splits and swaps between continuous fits. Returns the optimized mesh, in the points' coordinates.
+struct MeshfitOptions {
+  enum class Schedule {
+    reconstruct,  // -reconstruct: a global fit, then the decreasing spring schedule (the paper's reconstruction).
+    simplify,     // -simplify: the spring schedule alone.
+    quick,        // -quicksimplify: a shorter schedule.
+    zippy,        // -zippysimplify: stochastic operations without local fits, the fastest.
+  };
+  Schedule schedule = Schedule::reconstruct;
+  float crep = 1e-5f;  // Representation energy per vertex, relative to the squared size of the bounding box.
+  float spring = 0.f;  // Starting spring constant; 0 starts the schedule at its own (1e-2).
+  uint32_t seed = 0;   // Of Random::G, which picks the edges the stochastic operations try.
+};
+struct MeshfitResult {
+  GMesh mesh;
+  float rms_distance = 0.f;  // From the points to the mesh, in the points' units.
+  float max_distance = 0.f;
+};
+[[nodiscard]] MeshfitResult meshfit(GMesh&& mesh, CArrayView<Point> points, CArrayView<Vector> normals,
+                                    const MeshfitOptions& options);
+
 // progs/MeshReorder: "Optimization of mesh locality for transparent vertex caching" (Hoppe 1999). Reorders the
 // faces of a triangle mesh so that a vertex cache of the given size misses as little as possible.
 struct ReorderOptions {

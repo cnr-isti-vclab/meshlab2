@@ -24,6 +24,7 @@ add_library(MeshLab2PluginFilterHoppe STATIC
     hoppeentries.h
     ${_hoppe_libhh}
     upstream/progs/Recon/Recon.cpp
+    upstream/progs/Meshfit/Meshfit.cpp
     upstream/progs/MeshReorder/MeshReorder.cpp
 )
 

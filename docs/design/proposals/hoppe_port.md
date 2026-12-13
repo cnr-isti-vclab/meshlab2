@@ -1,6 +1,6 @@
 # Porting Hoppe's Mesh Processing Library
 
-Status: decided 2026-12-12; stage 1 implemented 2026-12-12 (`plugins/filter_hoppe`).
+Status: decided 2026-12-12; stages 1 and 2 implemented 2026-12-12/13 (`plugins/filter_hoppe`).
 
 Six papers by Hugues Hoppe have their reference implementation in his
 [Mesh Processing Library](https://github.com/hhoppe/Mesh-processing-library) (MIT, C++23,
@@ -67,8 +67,15 @@ Measured 2026-12-12 from the repository's tree through the GitHub API; nothing c
    misses are simulated on the final order. Measured on the shuffled 1280-face icosphere:
    2.945 -> 0.602 average misses per triangle (16-entry FIFO). Not done: reordering the
    vertices by first use. `Reorder` joined the verb lexicon narrowly.
-2. **Mesh optimization** (`Meshfit`): a mesh layer and a point layer in, the optimized mesh
-   out. With stage 1, the 1992-93 pipeline.
+2. **Mesh optimization** (`Meshfit`). Done 2026-12-13: *Remesh Surface by Mesh Optimization
+   (Hoppe)*. It changes the current layer, fitting the vertices of the layer named by *Points*
+   (by default its own, which makes it a simplification; another layer's points are brought
+   into its frame through both layer matrices). The program's four schedules are an enum,
+   c_rep a parameter, and `Random::G` is seeded from *Random Seed*, so a run repeats. The
+   mesh is replaced, so per-element data does not carry over. Measured on the icosphere:
+   its tangent-plane reconstruction (294 vertices) optimized against its 642 points gives 185
+   vertices at rms distance 0.0024 (unit sphere), closed and genus 0; the icosphere
+   simplified to its own vertices (c_rep 1e-4) keeps 98.
 3. **Progressive meshes** (`MeshToPm`, `PMesh`): build one and keep it with the layer, in its
    per-plugin data; extract a level of detail by face count (`PMeshIter`); read and write
    `.pm` files. Geomorphs and view-dependent refinement are rendering features, left out.

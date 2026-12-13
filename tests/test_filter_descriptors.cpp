@@ -1073,6 +1073,8 @@ void FilterDescriptorTests::twoLayerFiltersChangeTheCurrentLayer()
     static const QHash<QString, QString> exceptions = {
         { QStringLiteral("remesh_isotropically_vcglib"),
           QStringLiteral("the surface to project onto while remeshing; by default the layer's own") },
+        { QStringLiteral("remesh_surface_by_mesh_optimization_hoppe"),
+          QStringLiteral("the points to fit; by default the layer's own vertices, which simplifies it") },
         { QStringLiteral("align_meshes_globally_vcglib"),
           QStringLiteral("moves every layer; the parameter names the one held fixed") },
         { QStringLiteral("align_meshes_globally_open3d"),

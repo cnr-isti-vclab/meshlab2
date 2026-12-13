@@ -24,19 +24,24 @@ TriangleMesh toTriangleMesh(const hh::GMesh &mesh)
     }
     for (hh::Face f : mesh.ordered_faces()) {
         if (mesh.num_vertices(f) != 3)
-            throw std::runtime_error("the reconstruction produced a face that is not a triangle");
+            throw std::runtime_error("the library produced a face that is not a triangle");
         for (hh::Vertex v : mesh.vertices(f))
             out.triangles.push_back(index.get(v));
     }
     return out;
 }
 
-// Triangles as a GMesh whose vertex and face ids are their 0-based indices plus one, as MeshReorder expects.
-hh::GMesh toGMesh(int vertexCount, const std::vector<int> &triangles)
+// Triangles as a GMesh whose vertex and face ids are their 0-based indices plus one, as MeshReorder expects; the
+// vertices at `positions` (three floats each) when given.
+hh::GMesh toGMesh(int vertexCount, const std::vector<int> &triangles, const std::vector<float> &positions = {})
 {
     hh::GMesh mesh;
-    for (int i = 0; i < vertexCount; ++i)
-        mesh.create_vertex();
+    for (int i = 0; i < vertexCount; ++i) {
+        const hh::Vertex v = mesh.create_vertex();
+        if (!positions.empty())
+            mesh.set_point(v, hh::Point(positions[3 * size_t(i)], positions[3 * size_t(i) + 1],
+                                  positions[3 * size_t(i) + 2]));
+    }
     for (size_t f = 0; f < triangles.size() / 3; ++f) {
         hh::Vec3<hh::Vertex> va;
         for (int k = 0; k < 3; ++k) {
@@ -76,6 +81,35 @@ TriangleMesh reconstructFromPoints(const std::vector<float> &points, const std::
     options.minkintp = params.minNeighbors;
     options.usenormals = params.orientByNormals ? 2 : 0;
     return toTriangleMesh(hh::recon_points(co, nor, options));
+}
+
+MeshOptimizationResult optimizeMesh(const TriangleMesh &mesh, const std::vector<float> &points,
+    const std::vector<float> &normals, const MeshOptimizationParams &params)
+{
+    hh::Array<hh::Point> co(int(points.size() / 3));
+    for (int i = 0; i < co.num(); ++i)
+        co[i] = hh::Point(points[3 * size_t(i)], points[3 * size_t(i) + 1], points[3 * size_t(i) + 2]);
+    hh::Array<hh::Vector> nor;
+    if (normals.size() == points.size()) {
+        nor.init(co.num());
+        for (int i = 0; i < nor.num(); ++i)
+            nor[i] = hh::Vector(normals[3 * size_t(i)], normals[3 * size_t(i) + 1], normals[3 * size_t(i) + 2]);
+    }
+    hh::MeshfitOptions options;
+    using S = MeshOptimizationParams::Schedule;
+    options.schedule = params.schedule == S::Simplify ? hh::MeshfitOptions::Schedule::simplify
+        : params.schedule == S::Quick                 ? hh::MeshfitOptions::Schedule::quick
+        : params.schedule == S::Zippy                 ? hh::MeshfitOptions::Schedule::zippy
+                                                      : hh::MeshfitOptions::Schedule::reconstruct;
+    options.crep = params.representationEnergy;
+    options.seed = params.seed;
+    hh::MeshfitResult fitted = hh::meshfit(
+        toGMesh(int(mesh.positions.size() / 3), mesh.triangles, mesh.positions), co, nor, options);
+    MeshOptimizationResult result;
+    result.mesh = toTriangleMesh(fitted.mesh);
+    result.rmsDistance = fitted.rms_distance;
+    result.maxDistance = fitted.max_distance;
+    return result;
 }
 
 std::vector<int> reorderForVertexCache(int vertexCount, const std::vector<int> &triangles,

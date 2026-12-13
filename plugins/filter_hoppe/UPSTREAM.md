@@ -13,7 +13,7 @@ Library](../../docs/design/proposals/hoppe_port.md).
 - `libHh/*.cpp`: the geometry part only (37 files, listed in `CMakeLists.txt`). Left out: `Audio*`,
   `Image*` and `Video*` (libpng, libjpeg, ffmpeg) and `precompiled_libHh.cpp`. `Hh_main.cpp`,
   despite its name, holds platform helpers (clock, host name) and no `main`, and is needed.
-- `progs/Recon/Recon.cpp`, `progs/MeshReorder/MeshReorder.cpp`.
+- `progs/Recon/Recon.cpp`, `progs/MeshReorder/MeshReorder.cpp`, `progs/Meshfit/Meshfit.cpp` (stage 2).
 
 Not vendored: the other programs, the window libraries (`libHwWindows`, `libHwX`), demos, tests
 and build files. Later stages add the program files they need.
@@ -40,13 +40,16 @@ Each is marked `MeshLab:` in the code, and each is off unless the plugin's compi
    `diagnostics_transcript()`.
 3. **Programs as functions** (`progs/*/*.cpp`, under `HH_NO_MAIN`). `main()` is compiled out and
    an entry function, declared in `../hoppeentries.h`, takes its place:
-   `hh::recon_points` and `hh::reorder_for_vertex_cache`. Each resets the program's file-level
+   `hh::recon_points`, `hh::meshfit` and `hh::reorder_for_vertex_cache`. Each resets the program's file-level
    globals to their initial values (`reset_globals()`), sets them from its arguments, runs the
    program's own steps in `main`'s order, and returns the result; a mutex serializes calls,
    since the state is global. The algorithmic functions are unchanged. `Recon` reads its points
    from arrays (`process_points()`, a copy of `process_read()` without the file), refuses points
    that all lie at x = 0 (the program then reconstructs a 2D curve), and writes the contouring
-   summary nowhere instead of to `std::cout` (`g_contour_os`).
+   summary nowhere instead of to `std::cout` (`g_contour_os`). `Meshfit` takes the mesh and the
+   points as arguments instead of `-mfile` and `-file`, runs one of its four schedules
+   (`-reconstruct`, `-simplify`, `-quicksimplify`, `-zippysimplify`), and seeds `Random::G`,
+   from which its stochastic operations draw, with the caller's seed, so that a run repeats.
 
 4. **Floating-point parsing without `std::from_chars`** (`libHh/Hh.cpp`,
    `number_from_chars_impl`), only where libc++ marks it unavailable

@@ -20,6 +20,44 @@
       "URL": "https://hhoppe.com/proj/recon/"
     },
     {
+      "id": "hoppe1993meshopt",
+      "type": "paper-conference",
+      "title": "Mesh Optimization",
+      "author": [
+        {
+          "family": "Hoppe",
+          "given": "Hugues"
+        },
+        {
+          "family": "DeRose",
+          "given": "Tony"
+        },
+        {
+          "family": "Duchamp",
+          "given": "Tom"
+        },
+        {
+          "family": "McDonald",
+          "given": "John"
+        },
+        {
+          "family": "Stuetzle",
+          "given": "Werner"
+        }
+      ],
+      "container-title": "Proceedings of SIGGRAPH 93",
+      "page": "19-26",
+      "issued": {
+        "date-parts": [
+          [
+            1993
+          ]
+        ]
+      },
+      "DOI": "10.1145/166117.166119",
+      "URL": "https://hhoppe.com/proj/meshopt/"
+    },
+    {
       "id": "hoppe1999tvc",
       "type": "paper-conference",
       "title": "Optimization of Mesh Locality for Transparent Vertex Caching",
@@ -99,6 +137,103 @@
           "default": false,
           "help": "Orient each tangent plane by the normal of its point instead of propagating orientation along the spanning tree. Use it when the points carry reliable normals (as most scanners and photogrammetry tools write); the filter refuses if the layer has no per-vertex normals."
         }
+      ]
+    },
+    {
+      "id": "remesh_surface_by_mesh_optimization_hoppe",
+      "categories": [
+        "Meshing/Remeshing",
+        "Creation/Reconstruction"
+      ],
+      "referenceIds": [
+        "hoppe1993meshopt"
+      ],
+      "name": "Remesh Surface by Mesh Optimization (Hoppe)",
+      "pythonName": "remesh_surface_by_mesh_optimization_hoppe",
+      "shortDescription": "Optimize the connectivity and vertex positions of a triangle mesh to fit a set of points with as few vertices as the fit allows: the 1993 mesh optimization, for reconstruction or simplification.",
+      "longDescriptionMarkdown": "Replaces the current layer's mesh with one of the same topological type that fits a set of points closely with far fewer vertices. Connectivity and positions are both optimized: vertices move, and edges are collapsed, split and swapped. This is the method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1993), run from the author's own implementation (the `Meshfit` program of his Mesh Processing Library).\n\n**Two uses.** *Reconstruction*, the paper's second phase: the current layer is a dense initial mesh, typically from **Reconstruct Surface by Tangent Planes (Hoppe)**, and *Points* is the layer of the scanned points it came from. *Simplification*: leave *Points* on the current layer, and the mesh is simplified to fit its own vertices.\n\n**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary; it refuses a non-manifold one, saying where. Points from a layer with a different layer matrix are brought into the mesh's frame. Normals of the points, when present, are passed on but not required.\n\n**The method.** It minimizes E = E_dist + E_rep + E_spring. E_dist is the sum of squared distances from the points to the mesh; E_rep = c_rep times the number of vertices, so every vertex must pay for itself in fit; E_spring, springs of constant kappa on the edges, keeps the optimization well behaved and is lowered along a schedule (1e-2 down to 1e-8) as the mesh settles. At each step the vertex positions are refitted by least squares, and random edges are tried for a collapse, a split or a swap, kept when E decreases.\n\n**Choosing the parameters.** *Representation Energy* (c_rep) sets the trade between fit and size, in units of the squared bounding-box size: raising it gives fewer vertices and a looser fit, lowering it a closer fit with more vertices; 1e-5 (the default, the program's) suits most scans, 1e-4 simplifies hard, 1e-6 keeps detail. *Schedule*: *Reconstruct* adds a global fit before the schedule and is the paper's; *Simplify* runs the schedule alone; *Quick* and *Zippy* are shorter and faster, at some cost in energy. Time grows with the number of points and the number of edges tried; thousands of points take seconds, a million minutes.\n\n**What changes in the document.** The current layer's mesh is replaced: new vertices, new faces, normals recomputed. Per-vertex and per-face data (colors, scalars, texture coordinates, selections) do not carry over, since the connectivity is new. The points layer is left as it is.\n\n**Output values.** `vertexCount` and `faceCount` of the result; `rmsDistance` and `maxDistance`, from the points to the result, in the points' units.\n\n**Randomness.** The edges tried are chosen at random: *Random Seed* 0 draws a fresh seed, which the log reports; give it back to repeat a run exactly.\n\n**When to use it.** It optimizes an explicit energy of fit, so it simplifies a scan towards its points rather than towards the current mesh, unlike quadric simplification; it is slower. It keeps the topological type of the input: it does not close holes or change the genus.",
+      "tags": [
+        "mesh optimization",
+        "remeshing",
+        "simplification",
+        "reconstruction",
+        "fitting",
+        "point cloud",
+        "energy minimization"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "parameters": [
+        {
+          "id": "points",
+          "label": "Points",
+          "type": "mesh",
+          "group": "main",
+          "default": "@currentMeshIndex",
+          "meshRequirements": {
+            "requireVertices": true
+          },
+          "help": "The layer whose vertices are the points to fit. The current layer itself simplifies the mesh to fit its own vertices; a scan's point layer makes this the second phase of a reconstruction."
+        },
+        {
+          "id": "schedule",
+          "label": "Schedule",
+          "type": "enum",
+          "group": "main",
+          "default": "reconstruct",
+          "help": "Which of the program's schedules to run.",
+          "enumOptions": [
+            {
+              "id": "reconstruct",
+              "label": "Reconstruct",
+              "help": "A global fit, then the decreasing spring schedule with local fits and edge operations: the paper's procedure, and the most thorough."
+            },
+            {
+              "id": "simplify",
+              "label": "Simplify",
+              "help": "The spring schedule without the initial global fit."
+            },
+            {
+              "id": "quick",
+              "label": "Quick",
+              "help": "A two-step spring schedule (1e-2, 1e-4) with fewer local fits."
+            },
+            {
+              "id": "zippy",
+              "label": "Zippy",
+              "help": "The two-step schedule with edge operations only, no local fits: the fastest, the loosest fit."
+            }
+          ]
+        },
+        {
+          "id": "representationEnergy",
+          "label": "Representation Energy",
+          "type": "float",
+          "group": "main",
+          "default": 1e-05,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 8,
+          "help": "c_rep: the energy each vertex costs, relative to the squared size of the bounding box. Higher gives fewer vertices and a looser fit, lower a closer fit with more vertices. 1e-5 suits most scans; 1e-4 simplifies hard, 1e-6 keeps detail. 0 never removes a vertex for its own sake."
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random Seed",
+          "type": "int",
+          "group": "advanced",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647,
+          "help": "Seed of the random choice of edges to try. 0 draws a fresh seed, reported in the log; any other value repeats a run exactly."
+        }
+      ],
+      "outputModifies": [
+        "FV",
+        "VG",
+        "VN"
       ]
     },
     {
