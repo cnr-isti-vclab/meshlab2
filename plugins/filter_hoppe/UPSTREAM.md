@@ -52,6 +52,9 @@ Each is marked `MeshLab:` in the code, and each is off unless the plugin's compi
    points as arguments instead of `-mfile` and `-file`, runs one of its four schedules
    (`-reconstruct`, `-simplify`, `-quicksimplify`, `-zippysimplify`), and seeds `Random::G`,
    from which its stochastic operations draw, with the caller's seed, so that a run repeats.
+   Its set of candidate edges is replaced by a fresh one rather than cleared: libstdc++ keeps
+   the bucket count across `clear()`, and the random draw picks a bucket, so a second run in
+   the same process drew other edges than the first.
 
 4. **Floating-point parsing without `std::from_chars`** (`libHh/Hh.cpp`,
    `number_from_chars_impl`), only where libc++ marks it unavailable

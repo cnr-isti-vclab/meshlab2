@@ -2,6 +2,7 @@
 
 #include "hoppebridge.h"
 
+#include "attributecarry.h"
 #include "document.h"
 #include "meshfilterpluginmanager.h"
 #include "vcgmesh.h"
@@ -12,7 +13,6 @@
 #include <exception>
 #include <vector>
 
-#include <vcg/complex/append.h>
 #include <vcg/complex/algorithms/update/bounding.h>
 #include <vcg/complex/algorithms/update/normal.h>
 #include <wrap/io_trimesh/io_mask.h>
@@ -202,7 +202,9 @@ MeshFilterRunResult optimize(const FilterParams &params, Document &doc)
     if (out.mesh.triangles.empty())
         return fail(doc, QObject::tr("The optimization left no faces: lower the representation energy."));
 
-    // The optimized mesh replaces the layer's; its connectivity is new, so per-element data does not carry over.
+    // The optimized mesh replaces the layer's. Its connectivity is new and Meshfit keeps no record of where its
+    // vertices came from, so colors, scalars and texture coordinates come back from the closest point of the old
+    // surface.
     VCGMesh work;
     auto vi = Alloc::AddVertices(work, out.mesh.positions.size() / 3);
     for (size_t i = 0; i < out.mesh.positions.size() / 3; ++i, ++vi)
@@ -212,13 +214,12 @@ MeshFilterRunResult optimize(const FilterParams &params, Document &doc)
     for (size_t f = 0; f < out.mesh.triangles.size() / 3; ++f, ++fi)
         for (int k = 0; k < 3; ++k)
             fi->V(k) = &work.vert[size_t(out.mesh.triangles[3 * f + size_t(k)])];
-    vcg::tri::UpdateBounding<VCGMesh>::Box(work);
-    vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(work);
     const int verticesBefore = int(input.positions.size() / 3);
     const int facesBefore = int(input.triangles.size() / 3);
-    mesh.Clear();
-    vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopyConst(mesh, work);
-    entry.ioMask = Mask::IOM_VERTCOORD | Mask::IOM_FACEINDEX | Mask::IOM_VERTNORMAL | Mask::IOM_FACENORMAL;
+    replaceCarryingAttributes(mesh, work);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
+    vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(mesh);
+    entry.ioMask |= Mask::IOM_VERTCOORD | Mask::IOM_FACEINDEX | Mask::IOM_VERTNORMAL | Mask::IOM_FACENORMAL;
     doc.markMeshGeometryChanged(index, QObject::tr("Optimized the mesh of '%1'").arg(entry.name));
     doc.finishFilterProgress(true, QObject::tr("Optimized the mesh."));
 
@@ -227,14 +228,14 @@ MeshFilterRunResult optimize(const FilterParams &params, Document &doc)
     run.documentModified = true;
     run.infoMessages << QObject::tr("Optimized %1 vertices and %2 faces into %3 vertices and %4 faces, fitting %5 points: "
                                     "distance rms %6, max %7.")
-                            .arg(verticesBefore).arg(facesBefore).arg(work.VN()).arg(work.FN())
+                            .arg(verticesBefore).arg(facesBefore).arg(mesh.VN()).arg(mesh.FN())
                             .arg(points.size() / 3).arg(out.rmsDistance).arg(out.maxDistance)
                      << seed.message();
     if (out.splitVertices > 0)
         run.infoMessages << QObject::tr("Split %1 vertices where two boundaries or two fans of faces met, as the "
                                         "method needs.").arg(out.splitVertices);
-    run.outputValues.insert(QStringLiteral("vertexCount"), work.VN());
-    run.outputValues.insert(QStringLiteral("faceCount"), work.FN());
+    run.outputValues.insert(QStringLiteral("vertexCount"), mesh.VN());
+    run.outputValues.insert(QStringLiteral("faceCount"), mesh.FN());
     run.outputValues.insert(QStringLiteral("rmsDistance"), double(out.rmsDistance));
     run.outputValues.insert(QStringLiteral("maxDistance"), double(out.maxDistance));
     run.outputValues.insert(QStringLiteral("splitVertices"), out.splitVertices);

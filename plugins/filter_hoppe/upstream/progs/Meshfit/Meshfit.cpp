@@ -1846,7 +1846,9 @@ void reset_globals() {
   wf_record.reset();
   gdiam = 0.f;
   have_quads = false;
-  ecand.clear();
+  // A fresh table, not clear(): libstdc++ keeps the bucket count of the last run, and remove_random() draws a
+  // bucket, so the same seed would draw other edges in the second run of a process.
+  ecand = Set<Edge>{};
   g_frozen_face_nor.reset();
   g_header.clear();
 }
