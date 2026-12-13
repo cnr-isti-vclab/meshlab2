@@ -35,7 +35,10 @@
 
 #include "libHh/StringOp.h"  // replace_all(), remove_at_start(), remove_at_end()
 
-#if defined(__cpp_lib_stacktrace)
+// MeshLab: no call stack in a host process.  Only the crash handlers of Hh_init.cpp print it, and a host does not
+// install them; libstdc++ (GCC 14) would otherwise need -lstdc++exp for std::stacktrace.
+#if defined(__cpp_lib_stacktrace) && !defined(HH_NO_PROCESS_SETUP)
+#define HH_USE_STACKTRACE
 #include <stacktrace>
 #endif
 
@@ -65,7 +68,7 @@ int g_unoptimized_zero = 0;
 
 namespace {
 
-#if defined(__cpp_lib_stacktrace)
+#if defined(HH_USE_STACKTRACE)  // MeshLab: was defined(__cpp_lib_stacktrace).
 
 // Show the call stack of the current thread; the stacks of any other threads are not accessible.
 void show_call_stack_internal() {
@@ -101,7 +104,7 @@ void show_call_stack_internal() {
 
 void show_call_stack_internal() { std::cerr << "Call stack is not available in this configuration.\n"; }
 
-#endif  // defined(__cpp_lib_stacktrace)
+#endif  // defined(HH_USE_STACKTRACE)
 
 }  // namespace
 

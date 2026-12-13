@@ -37,7 +37,9 @@ Each is marked `MeshLab:` in the code, and each is off unless the plugin's compi
    is also defined, for the hooks). Its diagnostics (`showdf`, `showff`) reach `std::cerr` only,
    never `std::cout`, which belongs to MeshLab (`--script` writes results there), and the
    statistic, timer and warning summaries printed at exit are hidden; both stay in
-   `diagnostics_transcript()`.
+   `diagnostics_transcript()`. `show_call_stack()` no longer uses `std::stacktrace`: only the
+   crash handlers, which a host does not install, call it, and with GCC 14 it would need
+   `-lstdc++exp` at link time.
 3. **Programs as functions** (`progs/*/*.cpp`, under `HH_NO_MAIN`). `main()` is compiled out and
    an entry function, declared in `../hoppeentries.h`, takes its place:
    `hh::recon_points`, `hh::meshfit` and `hh::reorder_for_vertex_cache`. Each resets the program's file-level
