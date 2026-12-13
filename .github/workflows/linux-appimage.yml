@@ -31,8 +31,8 @@ jobs:
     # ones it was built against, so the container sets the oldest Linux it supports.
     # AlmaLinux 9, glibc 2.34, is as old as it can go: the Qt binaries installed below
     # were built on RHEL 9 and need 2.34 themselves. That takes in Ubuntu 22.04, Debian
-    # 12, RHEL 9 and what derives from them. GCC 13, which TextureConsolidation's helpers
-    # are tested with, comes from gcc-toolset-13: it links the parts of libstdc++ newer
+    # 12, RHEL 9 and what derives from them. GCC 14 supports the C++23 features used by
+    # the Hoppe plugin. gcc-toolset-14 links the parts of libstdc++ newer
     # than the system's GCC 11 into the binaries, so they need no newer libstdc++ than Qt
     # does. See docs/design/release_process.md.
     runs-on: ubuntu-24.04
@@ -65,7 +65,7 @@ jobs:
           # what libqxcb.so links to, but only those it finds here.
           dnf -y install --setopt=install_weak_deps=False \
             git zip unzip tar gzip zstd file findutils procps-ng \
-            gcc-toolset-13 ninja-build cmake make pkgconf-pkg-config \
+            gcc-toolset-14 ninja-build cmake make pkgconf-pkg-config \
             autoconf autoconf271 autoconf-archive automake libtool perl kernel-headers \
             bison flex \
             python3 python3.12 python3.12-pip \
@@ -82,14 +82,14 @@ jobs:
           echo "VCPKG_ROOT=$GITHUB_WORKSPACE/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_OVERLAY_TRIPLETS=$GITHUB_WORKSPACE/ci/vcpkg-triplets" >> "$GITHUB_ENV"
           # First on PATH, for CMake, vcpkg and the configure scripts alike.
-          echo /opt/rh/gcc-toolset-13/root/usr/bin >> "$GITHUB_PATH"
+          echo /opt/rh/gcc-toolset-14/root/usr/bin >> "$GITHUB_PATH"
           # vcpkg's python3 regenerates its configure script and needs Autoconf 2.71, where
           # AlmaLinux 9's own is 2.69 (automake depends on it, so it stays). autoconf271 sits
           # beside it; AUTOM4TE is for automake's aclocal, which calls autom4te itself.
           echo /opt/rh/autoconf271/bin >> "$GITHUB_PATH"
           echo "AUTOM4TE=/opt/rh/autoconf271/bin/autom4te" >> "$GITHUB_ENV"
-          echo "CC=/opt/rh/gcc-toolset-13/root/usr/bin/gcc" >> "$GITHUB_ENV"
-          echo "CXX=/opt/rh/gcc-toolset-13/root/usr/bin/g++" >> "$GITHUB_ENV"
+          echo "CC=/opt/rh/gcc-toolset-14/root/usr/bin/gcc" >> "$GITHUB_ENV"
+          echo "CXX=/opt/rh/gcc-toolset-14/root/usr/bin/g++" >> "$GITHUB_ENV"
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -305,7 +305,7 @@ jobs:
           retention-days: 14
 
       # QtTest names the test function that crashed but not where, and a runner cannot
-      # be attached to; gcc-toolset-13 brings gdb. The binaries are not stripped, so the backtrace has function
+      # be attached to; gcc-toolset-14 brings gdb. The binaries are not stripped, so the backtrace has function
       # names; -g1 would add line numbers but made the build run out of resources.
       - name: Backtrace of failed tests
         if: failure()
