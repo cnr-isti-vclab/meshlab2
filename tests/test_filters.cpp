@@ -746,6 +746,7 @@ private slots:
     void bothBallPivotingsInterpolateTheirInputPoints();
     void ballPivotingRebuildsAfterDeletingTheInitialFaces();
     void hoppeReconstructsAClosedSphereFromPoints();
+    void hoppeReconstructionPlacesLayersByTheirMatrices();
     void hoppeMeshOptimizationFitsAReconstruction();
     void hoppeMeshOptimizationSimplifiesToItsOwnVertices();
     void hoppeReorderKeepsTheFacesAndLowersCacheMisses();
@@ -21274,6 +21275,64 @@ void FilterTests::hoppeReconstructsAClosedSphereFromPoints()
     for (const VCGVertex &v : m.vert)
         worst = std::max(worst, std::abs(v.cP().Norm() - 1.f));
     QVERIFY2(worst < 0.05f, qPrintable(QString::number(worst)));
+}
+
+// Like the other reconstructors, the tangent-plane reconstruction reads each layer where it stands, through its
+// matrix, and builds the new layer in world space; Merge All Visible Layers takes every visible layer's points and
+// none of a hidden one's.
+void FilterTests::hoppeReconstructionPlacesLayersByTheirMatrices()
+{
+    Document doc;
+    for (int i = 0; i < 3; ++i)
+        QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString key = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_tangent_planes_hoppe"));
+    if (key.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    // Layer 0 at the origin; layer 1 rotated (which a sphere does not show) and moved to x = 5; layer 2, hidden,
+    // at x = -5.
+    QMatrix4x4 moved;
+    moved.translate(5.f, 0.f, 0.f);
+    moved.rotate(40.f, 0.f, 1.f, 1.f);
+    doc.setMeshTransform(1, moved);
+    QMatrix4x4 hidden;
+    hidden.translate(-5.f, 0.f, 0.f);
+    doc.setMeshTransform(2, hidden);
+    doc.setMeshVisible(2, false);
+
+    // Counts the vertices of a layer on the unit sphere around each center, and those on none of them.
+    const auto onSpheres = [&](int layer, const std::vector<vcg::Point3f> &centers) {
+        std::vector<int> counts(centers.size() + 1, 0);
+        for (const VCGVertex &v : doc.mesh(layer).mesh.vert) {
+            size_t c = 0;
+            while (c < centers.size() && std::abs(vcg::Distance(v.cP(), centers[c]) - 1.f) >= 0.05f)
+                ++c;
+            ++counts[c];
+        }
+        return counts;
+    };
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("samplingDistance"), 0.25);
+    doc.setCurrentMeshIndex(1);
+    MeshFilterRunResult r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.newMeshIndices, QList<int>{3});
+    QVERIFY(doc.mesh(3).transform.isIdentity());
+    std::vector<int> counts = onSpheres(3, {vcg::Point3f(5.f, 0.f, 0.f)});
+    QVERIFY(counts[0] > 250);
+    QCOMPARE(counts[1], 0);
+
+    params.insert(QStringLiteral("visibleLayer"), true);
+    doc.setMeshVisible(3, false);
+    r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.newMeshIndices, QList<int>{4});
+    QVERIFY(doc.mesh(4).transform.isIdentity());
+    counts = onSpheres(4, {vcg::Point3f(0.f, 0.f, 0.f), vcg::Point3f(5.f, 0.f, 0.f), vcg::Point3f(-5.f, 0.f, 0.f)});
+    QVERIFY(counts[0] > 250);
+    QVERIFY(counts[1] > 250);
+    QCOMPARE(counts[2], 0);
+    QCOMPARE(counts[3], 0);
 }
 
 // The paper's pipeline (1992-93): the icosphere's vertices reconstructed by tangent planes, then the dense mesh

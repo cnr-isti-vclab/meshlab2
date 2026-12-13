@@ -40,9 +40,6 @@ MeshFilterRunResult reconstruct(const FilterParams &params, Document &doc)
     const int index = doc.currentMeshIndex();
     if (index < 0 || index >= doc.meshCount())
         return fail(doc, QObject::tr("No current mesh selected."));
-    const Document::MeshEntry &entry = doc.mesh(index);
-    const VCGMesh &mesh = entry.mesh;
-
     hoppe::ReconParams recon;
     recon.samplingDistance = float(params.getDouble(QStringLiteral("samplingDistance")));
     recon.gridSize = params.getInt(QStringLiteral("gridSize"), 0);
@@ -54,19 +51,41 @@ MeshFilterRunResult reconstruct(const FilterParams &params, Document &doc)
     if (recon.minNeighbors > recon.maxNeighbors)
         return fail(doc, QObject::tr("Fewest Neighbors (%1) exceeds Most Neighbors (%2).")
                              .arg(recon.minNeighbors).arg(recon.maxNeighbors));
-    if (recon.orientByNormals && !(entry.ioMask & Mask::IOM_VERTNORMAL))
-        return fail(doc, QObject::tr("Orient by Normals needs per-vertex normals, and '%1' has none: compute "
-                                     "them first, or turn the option off to orient by propagation.")
-                             .arg(entry.name));
 
+    // The points of the current layer, or of every visible one, as Screened Poisson takes them;
+    // each layer's are brought into world space through its matrix, so the new layer needs none.
+    std::vector<int> layers;
+    if (params.getBool(QStringLiteral("visibleLayer"), false)) {
+        for (int i = 0; i < doc.meshCount(); ++i)
+            if (doc.mesh(i).visible)
+                layers.push_back(i);
+        if (layers.empty())
+            return fail(doc, QObject::tr("Merge All Visible Layers is on, and no layer is visible."));
+    } else {
+        layers.push_back(index);
+    }
     std::vector<float> points, normals;
-    points.reserve(size_t(mesh.VN()) * 3);
-    for (const VCGVertex &v : mesh.vert) {
-        if (v.IsD())
-            continue;
-        points.insert(points.end(), {v.cP()[0], v.cP()[1], v.cP()[2]});
-        if (recon.orientByNormals)
-            normals.insert(normals.end(), {v.cN()[0], v.cN()[1], v.cN()[2]});
+    for (const int i : layers) {
+        const Document::MeshEntry &layer = doc.mesh(i);
+        if (recon.orientByNormals && !(layer.ioMask & Mask::IOM_VERTNORMAL))
+            return fail(doc, QObject::tr("Orient by Normals needs per-vertex normals, and '%1' has none: compute "
+                                         "them first, or turn the option off to orient by propagation.")
+                                 .arg(layer.name));
+        const QMatrix3x3 normalMatrix = layer.transform.normalMatrix();
+        for (const VCGVertex &v : layer.mesh.vert) {
+            if (v.IsD())
+                continue;
+            const QVector3D p = layer.transform.map(QVector3D(v.cP()[0], v.cP()[1], v.cP()[2]));
+            points.insert(points.end(), {p.x(), p.y(), p.z()});
+            if (recon.orientByNormals) {
+                // Only the orientation counts, so the normal need not stay unit length.
+                const float *m = normalMatrix.constData(); // column-major
+                const float nx = v.cN()[0], ny = v.cN()[1], nz = v.cN()[2];
+                normals.insert(normals.end(), {m[0] * nx + m[3] * ny + m[6] * nz,
+                                               m[1] * nx + m[4] * ny + m[7] * nz,
+                                               m[2] * nx + m[5] * ny + m[8] * nz});
+            }
+        }
     }
     if (points.size() < 6)
         return fail(doc, QObject::tr("The reconstruction needs at least two points."));
