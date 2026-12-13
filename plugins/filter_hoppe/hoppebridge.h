@@ -38,6 +38,7 @@ struct MeshOptimizationResult {
     TriangleMesh mesh;
     float rmsDistance = 0.f;  // From the points to the optimized mesh, in the points' units.
     float maxDistance = 0.f;
+    int splitVertices = 0;    // Input vertices split first, being shared by two fans of faces.
 };
 
 // Mesh optimization (Hoppe et al. 1993): the connectivity and the positions of `mesh` optimized to fit `points`

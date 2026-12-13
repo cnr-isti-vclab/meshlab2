@@ -749,6 +749,7 @@ private slots:
     void hoppeReconstructionPlacesLayersByTheirMatrices();
     void hoppeMeshOptimizationFitsAReconstruction();
     void hoppeMeshOptimizationSimplifiesToItsOwnVertices();
+    void hoppeMeshOptimizationSplitsVerticesWhereBoundariesTouch();
     void hoppeReorderKeepsTheFacesAndLowersCacheMisses();
     void hoppeReorderRefusesANonManifoldMesh();
     void trueFormNonManifoldVertexSelectionFindsThePinch();
@@ -21397,6 +21398,48 @@ void FilterTests::hoppeMeshOptimizationSimplifiesToItsOwnVertices()
     qDebug("simplification: 642 -> %d vertices, rms %g", m.VN(), r.outputValues.value(QStringLiteral("rmsDistance")).toDouble());
     QVERIFY(m.VN() < 642);
     QCOMPARE(m.FN(), 2 * m.VN() - 4);
+}
+
+// Two square sheets touching at one corner: a vertex shared by two boundary loops, as tangent-plane
+// reconstruction leaves where the surface meets the edge of the data. Meshfit stops on such a vertex; the filter
+// splits it first, one copy per sheet, as Hoppe's own pipeline does (Filtermesh -fixvertices).
+void FilterTests::hoppeMeshOptimizationSplitsVerticesWhereBoundariesTouch()
+{
+    Document probe;
+    const QString optimize = filterKeyForId(probe, QStringLiteral("remesh_surface_by_mesh_optimization_hoppe"));
+    if (optimize.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    constexpr int n = 8;   // Quads per side.
+    VCGMesh sheets;
+    for (const float sign : {-1.f, 1.f}) {
+        const size_t base = sheets.vert.size();
+        auto vi = vcg::tri::Allocator<VCGMesh>::AddVertices(sheets, size_t((n + 1) * (n + 1)));
+        for (int j = 0; j <= n; ++j)
+            for (int i = 0; i <= n; ++i, ++vi)
+                vi->P() = vcg::Point3f(sign * float(i) / n, sign * float(j) / n, 0.f);
+        const auto at = [&](int i, int j) { return &sheets.vert[base + size_t(j * (n + 1) + i)]; };
+        auto fi = vcg::tri::Allocator<VCGMesh>::AddFaces(sheets, size_t(2 * n * n));
+        for (int j = 0; j < n; ++j)
+            for (int i = 0; i < n; ++i) {
+                fi->V(0) = at(i, j); fi->V(1) = at(i + 1, j); fi->V(2) = at(i + 1, j + 1); ++fi;
+                fi->V(0) = at(i, j); fi->V(1) = at(i + 1, j + 1); fi->V(2) = at(i, j + 1); ++fi;
+            }
+    }
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::RemoveDuplicateVertex(sheets), 1);   // The corner at the origin.
+    vcg::tri::Allocator<VCGMesh>::CompactEveryVector(sheets);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sheets);
+
+    Document doc;
+    QVERIFY(doc.addMesh(sheets, QStringLiteral("sheets")) == 0);
+    doc.setCurrentMeshIndex(0);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("schedule"), QStringLiteral("simplify"));
+    params.insert(QStringLiteral("randomSeed"), 1);
+    const MeshFilterRunResult r = doc.runFilter(optimize, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("splitVertices")).toInt(), 1);
+    QVERIFY(doc.mesh(0).mesh.FN() > 0);
+    QVERIFY(doc.mesh(0).mesh.FN() < 4 * n * n);
 }
 
 // The faces of the icosphere, shuffled, each with its own color: reordering keeps every face with its color and

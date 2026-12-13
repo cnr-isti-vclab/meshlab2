@@ -103,9 +103,19 @@ MeshOptimizationResult optimizeMesh(const TriangleMesh &mesh, const std::vector<
                                                       : hh::MeshfitOptions::Schedule::reconstruct;
     options.crep = params.representationEnergy;
     options.seed = params.seed;
-    hh::MeshfitResult fitted = hh::meshfit(
-        toGMesh(int(mesh.positions.size() / 3), mesh.triangles, mesh.positions), co, nor, options);
+    hh::GMesh input = toGMesh(int(mesh.positions.size() / 3), mesh.triangles, mesh.positions);
+    // Meshfit stops on a vertex shared by two boundary loops or two fans of faces, which tangent-plane
+    // reconstruction leaves where the surface meets the edge of the data. Hoppe's pipeline splits them first
+    // (Filtermesh -fixvertices, in demos/recon/recon_process): one copy of the vertex per fan.
+    std::vector<hh::Vertex> notNice;
+    for (const hh::Vertex v : input.vertices())
+        if (!input.is_nice(v))
+            notNice.push_back(v);
+    for (const hh::Vertex v : notNice)
+        input.fix_vertex(v);
+    hh::MeshfitResult fitted = hh::meshfit(std::move(input), co, nor, options);
     MeshOptimizationResult result;
+    result.splitVertices = int(notNice.size());
     result.mesh = toTriangleMesh(fitted.mesh);
     result.rmsDistance = fitted.rms_distance;
     result.maxDistance = fitted.max_distance;

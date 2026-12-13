@@ -230,10 +230,14 @@ MeshFilterRunResult optimize(const FilterParams &params, Document &doc)
                             .arg(verticesBefore).arg(facesBefore).arg(work.VN()).arg(work.FN())
                             .arg(points.size() / 3).arg(out.rmsDistance).arg(out.maxDistance)
                      << seed.message();
+    if (out.splitVertices > 0)
+        run.infoMessages << QObject::tr("Split %1 vertices where two boundaries or two fans of faces met, as the "
+                                        "method needs.").arg(out.splitVertices);
     run.outputValues.insert(QStringLiteral("vertexCount"), work.VN());
     run.outputValues.insert(QStringLiteral("faceCount"), work.FN());
     run.outputValues.insert(QStringLiteral("rmsDistance"), double(out.rmsDistance));
     run.outputValues.insert(QStringLiteral("maxDistance"), double(out.maxDistance));
+    run.outputValues.insert(QStringLiteral("splitVertices"), out.splitVertices);
     return run;
 }
 
