@@ -671,8 +671,8 @@ been tried on a real desktop. It needs a glibc at least as new as the one it was
 against, so it is built in an <code class="docutils literal notranslate"><span class="pre">almalinux:9</span></code> container (glibc 2.34) and runs on Ubuntu
 22.04, Debian 12, RHEL 9 and their derivatives, and anything newer. That is as old as
 it can go: Qt’s own Linux binaries, which it bundles, were built on RHEL 9 and need
-glibc 2.34 and <code class="docutils literal notranslate"><span class="pre">GLIBCXX_3.4.29</span></code> themselves. GCC 13, which TextureConsolidation’s helpers
-are tested with, comes from <code class="docutils literal notranslate"><span class="pre">gcc-toolset-13</span></code>, whose libstdc++ links what is newer than
+glibc 2.34 and <code class="docutils literal notranslate"><span class="pre">GLIBCXX_3.4.29</span></code> themselves. GCC 14, needed for the Hoppe plugin’s C++23,
+comes from <code class="docutils literal notranslate"><span class="pre">gcc-toolset-14</span></code>, whose libstdc++ links what is newer than
 the system’s GCC 11 into the binaries, so nothing needs a libstdc++ newer than Qt’s
 floor. On an older system an <code class="docutils literal notranslate"><span class="pre">AppRun</span></code> hook written by <code class="docutils literal notranslate"><span class="pre">scripts/package-linux-appimage.sh</span></code>
 says which glibc is needed (in a dialog too, through zenity or kdialog) instead of the
