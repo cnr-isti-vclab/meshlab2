@@ -727,3 +727,65 @@ candidate rather than something silently carried into a shared header.
 4. Run affected suites on the same build/plugin set, compare skips as well as
    passes, and rebuild build-release. GPU/native UI checks are separate; this
    mapping does not claim new coverage of either.
+
+## 2026-12-10 additions
+
+The table below supplements the 2026-11-30 map; **old source line links and
+helper counts above are historical** and need refreshing before any move. The
+current working tree includes uncommitted changes to `test_filters.cpp`; it is
+not an approved or stable baseline. Methods retained from the original map: 419;
+new definitions: **38 = 27 filter + 11 document**; none of the original 419
+are missing by name. Current total: **457 = 317 + 140**. This counts two
+`_data` factories and one benchmark as definitions, not independent test runs.
+
+| Current method | Proposed target under tests/ | Measured evidence | Verdict |
+|---|---|---|---|
+| [`zipperingMergesAlignedScansAndRefinesTheirGeometry`](../../../tests/test_filters.cpp#L959) | `plugins/filter_zippering/test_filters.cpp` | `reconstruct_surface_by_zippering` (filter_zippering) | Move intact; ownership proposed |
+| [`basReliefCreatesAClosedPlate`](../../../tests/test_filters.cpp#L1029) | `plugins/filter_bas_relief/test_filters.cpp` | `create_bas_relief_cignoni` (filter_bas_relief) | Move intact; ownership proposed |
+| [`basReliefFitsTheCurrentMeshFromTheCameraEye`](../../../tests/test_filters.cpp#L1122) | `plugins/filter_bas_relief/test_filters.cpp` | `create_bas_relief_cignoni` (filter_bas_relief) | Move intact; ownership proposed |
+| [`filterCallbacksHandleCancelAtFixedProgress`](../../../tests/test_filters.cpp#L1174) | `filters/test_execution_contracts.cpp` | Document progress callback and cancellation | Move intact; ownership proposed |
+| [`poissonKeepsColorOnlyWhenTheInputHasIt`](../../../tests/test_filters.cpp#L3420) | `plugins/filter_screened_poisson/test_filters.cpp` | `reconstruct_surface_by_screened_poisson` (filter_screened_poisson) | Move intact; ownership proposed |
+| [`poissonDensityIsFinite`](../../../tests/test_filters.cpp#L3473) | `plugins/filter_screened_poisson/test_filters.cpp` | `reconstruct_surface_by_screened_poisson` (filter_screened_poisson) | Move intact; ownership proposed |
+| [`volumetricMergingMergesTwoScans`](../../../tests/test_filters.cpp#L3521) | `plugins/filter_plymc/test_filters.cpp` | `reconstruct_surface_by_volumetric_merging` (filter_plymc) | Move intact; ownership proposed |
+| [`quadricSimplificationReachesItsTargetWithoutQualityPenalty`](../../../tests/test_filters.cpp#L3583) | `plugins/filter_meshing/test_filters.cpp` | `create_sphere` (filter_create), `simplify_by_quadric_edge_collapse_vcglib` (filter_meshing) | Move intact; ownership proposed |
+| [`simplificationSaysWhenItStopsShort`](../../../tests/test_filters.cpp#L3608) | `integration/test_filter_workflows.cpp` | `create_sphere` (filter_create), `simplify_by_quadric_edge_collapse_vcglib` (filter_meshing), `simplify_by_decimation_trueform` (filter_trueform) | Move intact; ownership proposed |
+| [`geogramAtlasPacksChartsIntoUnitSquare_data`](../../../tests/test_filters.cpp#L5198) | `plugins/filter_geogram/test_filters.cpp` | data factory for geogramAtlasPacksChartsIntoUnitSquare | Move with consumer; preserve data rows |
+| [`cgalPointSetProcessingStage1`](../../../tests/test_filters.cpp#L8360) | `plugins/filter_cgal/test_filters.cpp` | `smooth_point_cloud_by_jet_fitting_cgal` (filter_cgal), `smooth_point_cloud_by_bilateral_projection_cgal` (filter_cgal), `compute_point_cloud_normals_by_jet_fitting_cgal` (filter_cgal) | Move intact; ownership proposed |
+| [`cgalPointSetProcessingStage2`](../../../tests/test_filters.cpp#L8580) | `plugins/filter_cgal/test_filters.cpp` | `simplify_point_cloud_by_hierarchy_clustering_cgal` (filter_cgal), `simplify_point_cloud_by_grid_cgal` (filter_cgal), `sample_point_cloud_by_poisson_elimination_cgal` (filter_cgal) | Move intact; ownership proposed |
+| [`cgalPointSetProcessingStage3`](../../../tests/test_filters.cpp#L8814) | `plugins/filter_cgal/test_filters.cpp` | `compute_point_cloud_planes_by_efficient_ransac_cgal` (filter_cgal), `sample_point_cloud_by_plane_structuring_cgal` (filter_cgal) | Move intact; ownership proposed |
+| [`openGRAlignsRangeMaps`](../../../tests/test_filters.cpp#L8942) | `plugins/filter_opengr/test_filters.cpp` | `align_layer_to_reference_by_congruent_point_sets_opengr` (filter_opengr), `align_sets_by_congruent_point_sets_opengr` (filter_opengr) | Move intact; ownership proposed |
+| [`normalizeVertexScalarMapsTheRangeOntoZeroToOne`](../../../tests/test_filters.cpp#L11256) | `plugins/filter_colorproc/test_filters.cpp` | `normalize_vertex_scalar` (filter_colorproc) | Move intact; ownership proposed |
+| [`normalizeFaceScalarMapsTheRangeOntoZeroToOne`](../../../tests/test_filters.cpp#L11307) | `plugins/filter_colorproc/test_filters.cpp` | `normalize_face_scalar` (filter_colorproc) | Move intact; ownership proposed |
+| [`selectFacesByScalarAcceptsThresholdsPastTheMeshRange`](../../../tests/test_filters.cpp#L11331) | `plugins/filter_select/test_filters.cpp` | `select_faces_by_scalar` (filter_select) | Move intact; ownership proposed |
+| [`sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere`](../../../tests/test_filters.cpp#L12590) | `plugins/filter_colorproc/test_filters.cpp` | `compute_sphere_accessibility` (filter_colorproc) | Move intact; ownership proposed |
+| [`ambientOcclusionWeighsRaysByTheEnvironment`](../../../tests/test_filters.cpp#L15167) | `plugins/filter_embree/test_filters.cpp` | `compute_point_cloud_ambient_occlusion` (filter_embree) | Move intact; ownership proposed |
+| [`visibleOnlyTouchingCountsAFaceSeenByACorner`](../../../tests/test_filters.cpp#L18437) | `plugins/filter_select/test_filters.cpp` | `select_by_screen_polygon` (filter_select), `select_by_screen_rectangle` (filter_select) | Move intact; ownership proposed |
+| [`namedScalarsAreKeptSwappedAndUndone`](../../../tests/test_filters.cpp#L18511) | `integration/test_filter_workflows.cpp` | `normalize_vertex_scalar` (filter_colorproc), `compute_curvature_discrete` (filter_colorproc), `transfer_scalar_from_vertex_to_face` (filter_colorproc) | Move intact; ownership proposed |
+| [`scalarNameFollowsABooleanOrIsLeftAlone`](../../../tests/test_filters.cpp#L18658) | `integration/test_filter_workflows.cpp` | `set_current_scalar` (filter_colorproc), `remove_scalar` (filter_colorproc), `compute_harmonic_scalar_field` (filter_unsharp) | Move intact; ownership proposed |
+| [`scratchScalarIsPutBack`](../../../tests/test_filters.cpp#L18715) | `integration/test_filter_workflows.cpp` | `rename_scalar` (filter_colorproc), `remove_scalar` (filter_colorproc), `flip_edges_by_curvature` (filter_trioptimize) | Move intact; ownership proposed |
+| [`expressionScalarIsNamedByItsParameter`](../../../tests/test_filters.cpp#L18744) | `plugins/filter_expression/test_filters.cpp` | `compute_vertex_scalar_by_expression` (filter_expression) | Move intact; ownership proposed |
+| [`expressionsReadScalarsByName`](../../../tests/test_filters.cpp#L18790) | `integration/test_filter_workflows.cpp` | `rename_scalar` (filter_colorproc), `select_vertices_by_expression` (filter_expression), `compute_edge_scalar_by_expression` (filter_expression) | Move intact; ownership proposed |
+| [`createdLayersNameTheirScalars`](../../../tests/test_filters.cpp#L18905) | `integration/test_filter_workflows.cpp` | `split_into_connected_components` (filter_layer), `merge_visible_layers` (filter_layer), `transfer_vertex_scalar_by_smooth_interpolation` (filter_screened_poisson) | Move intact; ownership proposed |
+| [`selectionKeepsPolygonsWhole`](../../../tests/test_filters.cpp#L19002) | `integration/test_filter_workflows.cpp` | `select_faces_by_expression` (filter_expression), `erode_selection` (filter_select), `dilate_selection` (filter_select) | Move intact; ownership proposed |
+| [`plyListLongerThanItsDestinationIsRefused`](../../../tests/test_document.cpp#L1642) | `plugins/io_vcg/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`objEdgeOutsideTheVerticesIsRefused`](../../../tests/test_document.cpp#L1717) | `plugins/io_vcg/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`ptxScansOpenMergedOrAsLayers`](../../../tests/test_document.cpp#L1748) | `plugins/io_vcg/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`plyScalarsRoundTrip`](../../../tests/test_document.cpp#L4209) | `plugins/io_vcg/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`plyReadsOtherToolsProperties`](../../../tests/test_document.cpp#L4279) | `plugins/io_vcg/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`usdWritesEachVertexScalarByName`](../../../tests/test_document.cpp#L4349) | `plugins/io_usd/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`lasScalarsKeepTheirFields`](../../../tests/test_document.cpp#L5887) | `plugins/io_las/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`fbxImportsLayersAndMaterials`](../../../tests/test_document.cpp#L5974) | `plugins/io_fbx/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`misnamedTexturesAreFound`](../../../tests/test_document.cpp#L6141) | `core/test_textures.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`gltfNodeMatricesAndMirroring`](../../../tests/test_document.cpp#L6194) | `plugins/io_gltf/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+| [`gltfAccessorsRespectBufferViews`](../../../tests/test_document.cpp#L6283) | `plugins/io_gltf/test_io.cpp` | format/API assertions in linked method body | Move intact; ownership proposed |
+
+New intact suites in root CMake: `test_renderoverlaypanel.cpp` → `ui/`,
+`test_updatecheck.cpp` → `ui/`, `test_environmentmap.cpp` → `render/`
+(3 suites). Existing 23 + 3 = 26; the 21 previously proposed intact files
+become 24, plus 2 suites to split. Including 2 support files and 1 app script,
+the intact mechanical move would affect 27 files, not the historical 24.
+These proposals also await approval. Reconcile all helpers, source line links,
+fixtures, class hooks and target counts against the final source before moving.
+
+The additional `python/tests/test_mcp.py` remains with Python tests and the
+13th GPU probe remains under `render_probes/`; neither is a C++ suite move.

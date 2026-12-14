@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 453 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 461 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -2189,6 +2189,41 @@ Compare with *Measure Hausdorff Distance*, which reports a single worst-case num
 
 ---
 
+(filter-compute-sphere-accessibility)=
+
+## Compute Sphere Accessibility
+
+**Categories:** `Attribute/Scalar`
+
+**Plugin:** meshlab2.filter.colorproc
+
+Computes for every face the radius of the largest sphere that touches it from outside without entering the surface.
+
+```{py:function} ms.compute_sphere_accessibility(**params)
+:module: _meshlab
+
+For every face, finds the radius of the largest sphere tangent to the face at its barycenter, on the side its normal points to, that contains no other face barycenter. Small values mark narrow concavities, crevices and the bottom of engraved detail; faces that nothing limits within **Maximum Radius**, such as those on convex or open regions, get that radius. The value is a length in the layer's coordinates and is stored in **face scalar**; the view switches to show it.
+
+The radius of the sphere tangent at a face barycenter $x$ with normal $n$ and passing through another barycenter $p$ is $$r = \frac{\|p - x\|^2}{2\, n \cdot (p - x)},$$ and the result is the smallest such radius over the barycenters on the normal side.
+
+- **Local** looks only at the faces within **Ring** face rings of each face. It is fast, but misses surfaces that face each other from farther away, so it is never below the global value; more rings bring it closer, at a cost that grows with the faces in the rings.
+- **Global** looks at every face of the layer through a kd-tree, starting from the local value. It is exact, and on a 168k-face scan it takes a few seconds.
+
+The result depends on the face orientation: on a mesh whose normals point inward, the inside of the object is measured.
+
+**References:**
+
+- Gavin Miller. **Efficient Algorithms for Local and Global Accessibility Shading**. *Proceedings of the 21st Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '94)* (1994). [DOI](https://doi.org/10.1145/192161.192244)
+
+**Parameters:**
+
+- **mode** (*enum*, default: `global`) — Which face barycenters can limit each face's sphere: those nearby, or all of them.
+- **ring** (*int*, default: `6`) — How far Local mode looks, in rings of adjacent faces around each face. More rings catch surfaces farther away and cost more time.
+- **maxRadius** (*absperc*, default: `@bboxDiagTenth`) — The largest radius reported: faces that nothing limits within it get this value. A smaller cap leaves only the concavities narrower than it with their own value, and makes Global mode faster.
+```
+
+---
+
 (filter-compute-uv-distortion)=
 
 ## Compute UV Distortion
@@ -3963,6 +3998,8 @@ The single seed is the difference you will notice first. On a cloud in several p
 
 Works best on uniformly sampled clouds. If the sampling is uneven, run **Sample Surface by Poisson Disk** first. The points must carry normals, and they must be oriented consistently -- the ball needs to know which side the surface is on.
 
+The vertices keep every attribute they had. The faces are new, so the layer's face colors, face scalars, face selection and wedge texture coordinates are removed, those of initial faces it keeps included.
+
 **References:**
 
 - Fausto Bernardini, Joshua Mittleman, Holly Rushmeier, Cláudio Silva, Gabriel Taubin. **The Ball-Pivoting Algorithm for Surface Reconstruction**. *IEEE Transactions on Visualization and Computer Graphics* (1999). [DOI](https://doi.org/10.1109/2945.817351)
@@ -4316,6 +4353,47 @@ Compared to Screened Poisson, the SSD formulation exposes separate weights for z
 
 ---
 
+(filter-reconstruct-surface-by-tangent-planes-hoppe)=
+
+## Reconstruct Surface by Tangent Planes (Hoppe)
+
+**Categories:** `Creation/Reconstruction`
+
+Reconstruct a triangle mesh from unorganized points, oriented or not, by contouring the signed distance to their local tangent planes.
+
+```{py:function} ms.reconstruct_surface_by_tangent_planes_hoppe(**params)
+:module: _meshlab
+
+Builds a new triangle mesh layer approximating the surface the points of the current layer, or of every visible layer, were sampled from. The points need no normals and no connectivity: this is the classic method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1992), run from the author's own implementation (the `Recon` program of his Mesh Processing Library).
+
+**What it needs.** A 3D point set with at least two points; the faces of the layer, if any, are ignored. With *Merge All Visible Layers* the points of every visible layer are taken together, as Screened Poisson takes them: aligned scans reconstruct into one surface. The points must not all lie in the plane x = 0 (the original program then reconstructs a 2D curve, which is not offered here). Normals are optional and used only when *Orient by Normals* is on.
+
+**The method.** For each point, a tangent plane is fitted to its neighborhood by principal component analysis (between *Fewest* and *Most Neighbors* points, gathered within the sampling distance). The planes are then given consistent orientations by propagation along a minimum spanning tree of a graph that joins planes with nearby centers, weighted so that orientation crosses nearly parallel planes first (the paper's Riemannian graph); propagation starts from the point with the largest z, assumed to face outward (+z). The signed distance to the nearest tangent plane is contoured by marching cubes on a grid; cells farther than the sampling distance from every point are left undefined, so the surface stops where the samples stop instead of closing across gaps.
+
+**Choosing the parameters.** *Sampling Distance* is the paper's delta + rho: the largest gap between neighboring samples plus the noise amplitude. Too small and the surface breaks into pieces or gets holes; too large and thin features merge and detail is lost. A good start is 1 to 3 percent of the bounding box diagonal; raise it until the holes close. The contouring grid follows it (one cell per sampling distance) unless *Grid Size* is set; a finer grid gives more, smaller triangles at more cost. Time grows with the number of points and the number of grid cells crossed by the surface.
+
+**What changes in the document.** A new layer with the reconstructed mesh is added; the point layer is left as it is. Each layer's points are taken where the layer stands, through its transformation matrix, so the new mesh is in world coordinates and its layer has no matrix of its own; it has per-face and per-vertex normals computed from it.
+
+**Output values.** `vertexCount` and `faceCount` of the new layer.
+
+**When to use it.** It works on unoriented points, which Screened Poisson and Ball Pivoting cannot, and it reproduces the paper. It does not close the surface where data is missing (Screened Poisson does), and its marching-cubes triangles are irregular: the paper follows it with mesh optimization. Orientation propagation can fail on thin sheets closer than the sampling distance, flipping a whole region; *Orient by Normals* avoids that when the points carry reliable normals.
+
+**References:**
+
+- Hugues Hoppe, Tony DeRose, Tom Duchamp, John McDonald, Werner Stuetzle. **Surface Reconstruction from Unorganized Points**. *Proceedings of SIGGRAPH 92, Computer Graphics* (1992). [DOI](https://doi.org/10.1145/142920.134011) [Web](https://hhoppe.com/proj/recon/)
+
+**Parameters:**
+
+- **visibleLayer** (*bool*, default: `False`) — Reconstruct from the points of every visible layer together instead of the current layer alone, each placed by its transformation matrix: the way to turn a set of aligned scans into one surface. The points of hidden layers are not used.
+- **samplingDistance** (*absperc*, default: `@bboxDiag002`) — Largest gap between neighboring samples plus the noise amplitude (delta + rho in the paper), in world units (those of the layers after their matrices). It sets the neighborhood of each tangent plane, the grid cell size, and how far from the data the surface may extend. Raise it when the result has holes or falls apart; lower it when nearby sheets merge or detail is lost. Must be greater than zero.
+- **gridSize** (*int*, default: `0`) — Marching-cubes cells along the longest side of the bounding box. 0 derives it from the sampling distance (one cell per sampling distance). Larger values give smaller, more numerous triangles and cost more time and memory, growing with the surface area in cells.
+- **maxNeighbors** (*int*, default: `20`) — Largest number of points used to fit each tangent plane. More points average out more noise but blur sharp features and cost more time.
+- **minNeighbors** (*int*, default: `4`) — Smallest number of points used to fit each tangent plane, taken even beyond the sampling distance. Raise it on noisy data whose planes come out tilted.
+- **orientByNormals** (*bool*, default: `False`) — Orient each tangent plane by the normal of its point instead of propagating orientation along the spanning tree. Use it when the points carry reliable normals (as most scanners and photogrammetry tools write); the filter refuses if a layer it reads has no per-vertex normals.
+```
+
+---
+
 (filter-reconstruct-surface-by-volumetric-merging)=
 
 ## Reconstruct Surface by Volumetric Merging
@@ -4333,7 +4411,7 @@ Surface reconstruction algorithm using volumetric distance fields and Marching C
 
 **Parameters:**
 
-- **voxSize** (*double*, default: `0.01`) — The side length of each voxel. A percentage of the bounding box diagonal.
+- **voxSize** (*absperc*, default: `@bboxDiag01`) — The side length of each voxel, as a length or as a percentage of the bounding box diagonal (1% by default). Halving it makes the grid eight times larger.
 - **subdiv** (*int*, default: `1`) — The level of recursive splitting (1 = no split, 3 = 3×3×3 subdivision producing 27 sub-meshes).
 - **geodesic** (*double*, default: `2.0`) — Weight each range map by geodesic distance from borders for smooth blending of overlaps.
 - **smoothNum** (*int*, default: `1`) — Number of volume Laplacian smoothing steps to clean out noisy borders.
@@ -4384,6 +4462,36 @@ Built on CGAL's 3D Delaunay triangulation.
 
 ---
 
+(filter-reconstruct-surface-by-zippering)=
+
+## Reconstruct Surface by Zippering
+
+**Categories:** `Creation/Reconstruction`
+
+**Plugin:** meshlab2.filter.zippering
+
+Merge overlapping, aligned triangle scans by clipping their boundaries together.
+
+```{py:function} ms.reconstruct_surface_by_zippering(**params)
+:module: _meshlab
+
+Uses Stanford ZipPack's clipping method. At least two visible triangle layers must already overlap in a common coordinate system. Layer matrices are applied, and layers are merged in document order, starting with the first visible layer. Move layers or change visibility to choose the merge order and inputs. The result is a new layer.
+
+Zippering trims redundant triangles and clips the overlap to a shared boundary. It retains scan coverage limits. Use **Consensus Geometry** to refine the positions of the merged vertices along their local surface normals using the original input layers. This can reduce seam discontinuities and scan noise. The input must be geometry with consistent winding. The result carries vertex confidence and recalculated normals.
+
+**References:**
+
+- Greg Turk, Marc Levoy. **Zippered Polygon Meshes from Range Images**. *Proceedings of SIGGRAPH '94* (1994). [DOI](https://doi.org/10.1145/192161.192241)
+
+**Parameters:**
+
+- **sampleSpacing** (*double*, default: `0.0`) — Typical distance between neighboring scan samples in model units. Sets the overlap, clipping and consensus search distances. Zero estimates the spacing from input triangle edges.
+- **consensusGeometry** (*bool*, default: `False`) — Refine the geometry of the merged surface from weighted intersections with the original input layers.
+- **useVertexConfidence** (*bool*, default: `False`) — Use each layer's current vertex scalar as scanner confidence when it exists. Values must be between zero and one. Where no confidence is supplied, use uniform interior weights tapered near the scan boundaries.
+```
+
+---
+
 (filter-trim-surface-by-scalar-isovalue)=
 
 ## Trim Surface by Scalar Isovalue
@@ -4400,6 +4508,8 @@ Trims a reconstructed mesh using the scalar values stored on the vertices.
 This filter trims a reconstructed surface by cutting the mesh along an isovalue defined over the vertices.
 
 It is especially useful after Poisson-based reconstruction when the vertex quality stores the reconstruction density, allowing low-confidence regions to be removed.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -7395,7 +7505,7 @@ The measure is **not symmetric**: the mean distance from A to B differs from B t
 
 **Outlier Proportion** discards that fraction of the worst correspondences before averaging, for partial overlaps.
 
-This measures vertex to vertex, so it is sensitive to how densely each layer is sampled.
+This measures vertex to vertex, so it is sensitive to how densely each layer is sampled, and it says nothing about the faces between the vertices. A mesh built on the points themselves (an interpolating reconstruction such as ball pivoting or advancing front) scores zero against them in both directions, however its faces span the gaps: to judge how a surface fits a point cloud, use *Measure Hausdorff Distance* from the points to the surface.
 
 **Parameters:**
 
@@ -7443,6 +7553,10 @@ Compute directional Hausdorff distance statistics between two meshes.
 :module: _meshlab
 
 Compute the Measure Hausdorff Distance between two layers, sampling one of the two and finding for each sample the closest point over the other mesh. If sample layers are saved, distances are stored in vertex quality and MeshLab switches those layers to vertex-quality color visualization without baking colors.
+
+The statistics come from the samples, so the maximum is a lower bound on the true Hausdorff distance. The largest distance can lie along an edge or in a small region that vertex and Montecarlo face samples miss: to check a result against a bound, enable vertex, edge and face sampling with many samples, and measure both directions by swapping the two meshes.
+
+Against a **point cloud** only one direction tells how well a surface fits it: the points as *Sampled mesh*, the surface as *Target mesh*. The other direction also measures the gaps between the points, so its maximum stays near the spacing of the points, whatever the surface.
 
 **Parameters:**
 
@@ -7565,6 +7679,106 @@ Compute aggregate statistics over per-face quality.
 Compute some aggregate statistics over the per face quality, like Min, Max, Average, StdDev and Variance.
 
 This filter has no parameters.
+```
+
+---
+
+(filter-measure-raster-image-difference)=
+
+## Measure Raster Image Difference
+
+**Categories:** `Measurement/Statistics`
+
+**Plugin:** meshlab2.filter.image_comparison
+
+Compare the current images of two raster layers pixel by pixel, with absolute difference or SSIM.
+
+```{py:function} ms.measure_raster_image_difference(**params)
+:module: _meshlab
+
+Compares the current image planes of two raster layers pixel by pixel and reports how much they differ, with a per-pixel map you can save and inspect.
+
+**What is compared.** The two images must have the same width and height, and pixel $(x, y)$ of one is compared with pixel $(x, y)$ of the other: nothing is registered, cropped or resized, so making the two images correspond (same camera, same view, same resolution) is up to you. Colors are compared as encoded sRGB values in the range 0 to 1, not as linear light. An image with no color profile is taken as sRGB; one with a profile is converted to sRGB first. 8-bit and 16-bit images are accepted; floating-point images (HDR) are refused.
+
+**Which pixels count.** A pixel is valid when its alpha is nonzero in both images and, if a *Mask image* is given, the mask is not black there. Everything else is excluded from every number and is NaN in the saved map. A fully transparent background therefore drops out on its own.
+
+**The two metrics.**
+
+- *Absolute color difference*: for each pixel, the mean of the absolute differences of red, green and blue, $d = (|\Delta R| + |\Delta G| + |\Delta B|)/3$, from 0 (identical) to 1 (black against white). It is an error: higher is worse.
+- *Structural similarity (SSIM)*, Wang et al. 2004: computed on luma, $Y' = 0.2126R + 0.7152G + 0.0722B$ applied to the encoded values, in an 11×11 Gaussian window of standard deviation 1.5 pixels, with the usual constants $C_1 = 0.01^2$ and $C_2 = 0.03^2$. It compares local mean, contrast and structure, so it reacts to blur, noise and shifted detail more than to a uniform change of brightness. It is a similarity, from 1 (identical) down to −1: lower is worse. Excluded neighbours are left out of each window and the remaining weights renormalized, also at the image border; a pixel whose window keeps less than half of its weight is excluded from the SSIM map.
+
+**What is reported.** Whichever metric is chosen, the global color errors over all valid pixels are always reported: MAE, MSE and RMSE of the three channels together and per channel, and PSNR $= -10 \log_{10}(\mathrm{MSE})$ in dB for a peak of 1 (infinite for identical images). The chosen map is summarized by its valid and excluded pixel counts, mean, standard deviation, minimum, median, 95th and 99th percentiles and maximum, and by how many pixels are worse than *Map threshold*: above it for the absolute difference, below it for SSIM. The mean of the SSIM map is the usual single SSIM score.
+
+**Output values** (returned to Python and to MCP clients): `metric` (`absolute_difference` or `ssim`), `domain` (`encoded_srgb`), `reference`, `test`, `width`, `height`, `validPixels`, `excludedPixels`, `mean`, `standardDeviation`, `minimum`, `median`, `percentile95`, `percentile99`, `maximum`, `threshold`, `worseThanThreshold`, `worseThanThresholdFraction`, `mae`, `mse`, `rmse`, `psnr`, `redMae`, `greenMae`, `blueMae`, `redMse`, `greenMse`, `blueMse`, and the paths `inputMask`, `mapFile` and `maskFile` (empty when not used).
+
+**Files and viewer.** With a *Float map file*, the per-pixel map is saved as a one-channel PFM at full float precision, excluded pixels NaN; with an *Output mask file*, the valid pixels are saved as a white-on-black PNG. In the application a comparison window also opens, showing reference, test and map side by side with synchronized pan and zoom, pixel values and an adjustable color scale; it is not opened from Python. Nothing in the document is changed, and the filter adds no undo step.
+
+**Typical uses**: checking a render against a reference photograph or an earlier render, measuring what a texture resampling, compression or reparametrization did to a texture, and comparing two reconstructions seen from the same camera.
+
+**References:**
+
+- Zhou Wang, A.C. Bovik, H.R. Sheikh, E.P. Simoncelli. **Image quality assessment: from error visibility to structural similarity**. *IEEE Transactions on Image Processing* (2004). [DOI](https://doi.org/10.1109/TIP.2003.819861)
+
+**Parameters:**
+
+- **referenceRaster** (*int*, default: `1`) — Position of the reference raster in the raster layer list, counting from 1 at the top. Its current image plane is used, the one shown in the raster panel. Both metrics are symmetric: which image is the reference only decides the labels in the report and the viewer.
+- **testRaster** (*int*, default: `2`) — Position of the raster to compare, counting from 1 at the top of the raster layer list; its current image plane is used. It must have the same pixel size as the reference.
+- **metric** (*enum*, default: `absolute_difference`) — Which per-pixel map to compute, summarize and save. The global color errors (MAE, MSE, RMSE, PSNR) are reported with either choice.
+- **mask** (*fileopen*, default: ``) — Optional image of the same size as the inputs selecting the pixels to compare: black pixels are excluded, any other value includes them. Pixels transparent in either input are excluded anyway. Use it to leave out a background, a frame or a region known to differ.
+- **mapFile** (*filesave*, default: ``) — Optional path of a PFM (Portable Float Map) to save the per-pixel map to, one float per pixel at full precision, excluded pixels as NaN. It holds the absolute difference (0 to 1, higher is worse) or the SSIM similarity (up to 1, lower is worse). Leave empty to save nothing.
+- **threshold** (*double*, default: `0.1`) — Map value beyond which a pixel counts as bad, reported as worseThanThreshold and its fraction. For the absolute difference, pixels above it are counted: 0.1 is a difference of about 26 levels in 255, 0.02 about 5. For SSIM, pixels below it are counted: values from 0.5 to 0.9 are typical, while the default 0.1 counts only pixels that have nearly nothing in common.
+- **maskFile** (*filesave*, default: ``) — Optional path of a PNG saved with the valid pixels of the map in white and the excluded ones in black: transparent or masked pixels and, for SSIM, those without enough valid neighbours. Must differ from the map path.
+```
+
+---
+
+(filter-measure-texture-difference)=
+
+## Measure Texture Difference
+
+**Categories:** `Measurement/Statistics`
+
+**Plugin:** meshlab2.filter.image_comparison
+
+Compare two texture images pixel by pixel, with absolute difference or SSIM.
+
+```{py:function} ms.measure_texture_difference(**params)
+:module: _meshlab
+
+Compares two texture images pixel by pixel and reports how much they differ, with a per-pixel map you can save and inspect. The textures may belong to the same mesh layer or to two different ones; by default both selectors point at the first texture of the current layer, so choose a different *Test texture* or *Test mesh* before running.
+
+**What is compared.** The two images must have the same width and height, and pixel $(x, y)$ of one is compared with pixel $(x, y)$ of the other: nothing is registered, cropped or resized, so making the two images correspond (same camera, same view, same resolution) is up to you. Colors are compared as encoded sRGB values in the range 0 to 1, not as linear light. An image with no color profile is taken as sRGB; one with a profile is converted to sRGB first. 8-bit and 16-bit images are accepted; floating-point images (HDR) are refused.
+
+**Which pixels count.** A pixel is valid when its alpha is nonzero in both images and, if a *Mask image* is given, the mask is not black there. Everything else is excluded from every number and is NaN in the saved map. A fully transparent background therefore drops out on its own.
+
+**The two metrics.**
+
+- *Absolute color difference*: for each pixel, the mean of the absolute differences of red, green and blue, $d = (|\Delta R| + |\Delta G| + |\Delta B|)/3$, from 0 (identical) to 1 (black against white). It is an error: higher is worse.
+- *Structural similarity (SSIM)*, Wang et al. 2004: computed on luma, $Y' = 0.2126R + 0.7152G + 0.0722B$ applied to the encoded values, in an 11×11 Gaussian window of standard deviation 1.5 pixels, with the usual constants $C_1 = 0.01^2$ and $C_2 = 0.03^2$. It compares local mean, contrast and structure, so it reacts to blur, noise and shifted detail more than to a uniform change of brightness. It is a similarity, from 1 (identical) down to −1: lower is worse. Excluded neighbours are left out of each window and the remaining weights renormalized, also at the image border; a pixel whose window keeps less than half of its weight is excluded from the SSIM map.
+
+**What is reported.** Whichever metric is chosen, the global color errors over all valid pixels are always reported: MAE, MSE and RMSE of the three channels together and per channel, and PSNR $= -10 \log_{10}(\mathrm{MSE})$ in dB for a peak of 1 (infinite for identical images). The chosen map is summarized by its valid and excluded pixel counts, mean, standard deviation, minimum, median, 95th and 99th percentiles and maximum, and by how many pixels are worse than *Map threshold*: above it for the absolute difference, below it for SSIM. The mean of the SSIM map is the usual single SSIM score.
+
+**Output values** (returned to Python and to MCP clients): `metric` (`absolute_difference` or `ssim`), `domain` (`encoded_srgb`), `reference`, `test`, `width`, `height`, `validPixels`, `excludedPixels`, `mean`, `standardDeviation`, `minimum`, `median`, `percentile95`, `percentile99`, `maximum`, `threshold`, `worseThanThreshold`, `worseThanThresholdFraction`, `mae`, `mse`, `rmse`, `psnr`, `redMae`, `greenMae`, `blueMae`, `redMse`, `greenMse`, `blueMse`, and the paths `inputMask`, `mapFile` and `maskFile` (empty when not used).
+
+**Files and viewer.** With a *Float map file*, the per-pixel map is saved as a one-channel PFM at full float precision, excluded pixels NaN; with an *Output mask file*, the valid pixels are saved as a white-on-black PNG. In the application a comparison window also opens, showing reference, test and map side by side with synchronized pan and zoom, pixel values and an adjustable color scale; it is not opened from Python. Nothing in the document is changed, and the filter adds no undo step.
+
+**Typical uses**: checking a render against a reference photograph or an earlier render, measuring what a texture resampling, compression or reparametrization did to a texture, and comparing two reconstructions seen from the same camera.
+
+**References:**
+
+- Zhou Wang, A.C. Bovik, H.R. Sheikh, E.P. Simoncelli. **Image quality assessment: from error visibility to structural similarity**. *IEEE Transactions on Image Processing* (2004). [DOI](https://doi.org/10.1109/TIP.2003.819861)
+
+**Parameters:**
+
+- **referenceMesh** (*mesh*, default: `@currentMeshIndex`) — Mesh layer that holds the reference texture.
+- **referenceTexture** (*textureref*, default: `1`) — The reference texture: one of the images used by the materials of the reference mesh layer, numbered from 1. The live image in memory is used, including edits not yet saved.
+- **testMesh** (*mesh*, default: `@currentMeshIndex`) — Mesh layer that holds the texture to compare. It can be the same layer as the reference.
+- **testTexture** (*textureref*, default: `1`) — The texture to compare, from the test mesh layer, numbered from 1. It must have the same pixel size as the reference texture.
+- **metric** (*enum*, default: `absolute_difference`) — Which per-pixel map to compute, summarize and save. The global color errors (MAE, MSE, RMSE, PSNR) are reported with either choice.
+- **mask** (*fileopen*, default: ``) — Optional image of the same size as the inputs selecting the pixels to compare: black pixels are excluded, any other value includes them. Pixels transparent in either input are excluded anyway. Use it to leave out a background, a frame or a region known to differ.
+- **mapFile** (*filesave*, default: ``) — Optional path of a PFM (Portable Float Map) to save the per-pixel map to, one float per pixel at full precision, excluded pixels as NaN. It holds the absolute difference (0 to 1, higher is worse) or the SSIM similarity (up to 1, lower is worse). Leave empty to save nothing.
+- **threshold** (*double*, default: `0.1`) — Map value beyond which a pixel counts as bad, reported as worseThanThreshold and its fraction. For the absolute difference, pixels above it are counted: 0.1 is a difference of about 26 levels in 255, 0.02 about 5. For SSIM, pixels below it are counted: values from 0.5 to 0.9 are typical, while the default 0.1 counts only pixels that have nearly nothing in common.
+- **maskFile** (*filesave*, default: ``) — Optional path of a PNG saved with the valid pixels of the map in white and the excluded ones in black: transparent or masked pixels and, for SSIM, those without enough valid neighbours. Must differ from the map path.
 ```
 
 ---
@@ -7722,7 +7936,7 @@ Compute a set of topological measures over a mesh or a polyline.
 ```{py:function} ms.measure_topological_properties(**params)
 :module: _meshlab
 
-Compute a set of topological measures over a mesh: vertex, edge and face counts, connected components, manifoldness, holes and genus, and the faces that are duplicated (same three vertices), have zero area or are degenerate (repeat a vertex; they are zero-area too). It also tells whether the faces are consistently oriented, which is only defined when no edge is non-manifold: with such edges the `is_mesh_oriented` output is absent.
+Compute a set of topological measures over a mesh: vertex, edge and face counts, connected components, manifoldness, holes and genus; the vertices that duplicate another one's position, which leave the surface cut where it looks whole (*Remove Duplicate Vertices* merges them); and the faces that are duplicated (same three vertices), have zero area or are degenerate (repeat a vertex; they are zero-area too). It also tells whether the faces are consistently oriented, which is only defined when no edge is non-manifold: with such edges the `is_mesh_oriented` output is absent.
 
 For a **polyline** (the real edges of a layer, as made by the *Create Polyline* filters) it reports instead its connected pieces; its **ends** (vertices with one edge) and **junctions** (three or more); the **strands**, the chains running between ends and junctions, a closed loop with neither counting as one strand; the closed loops; and the independent cycles, $E - V + C$. A tree has none; the cut graph of a closed surface of genus $g$ has $2g$. A layer with both faces and edges gets both reports. A point cloud has no topology to measure.
 
@@ -7859,6 +8073,42 @@ which is $1$ for a map that preserves angles whatever its scale. It does not see
 - **scalingThreshold** (*double*, default: `100.0`) — A face is an outlier of the UV scaling when its UV area is more than this many times its share of the texels the layout covers: it is left out of the statistics and its area is reported apart. TexMetro uses 100.
 - **subpixelBits** (*int*, default: `8`) — Bits of position inside a texel to which the triangles' vertices are rounded when texels are counted, as a GPU rasterizer does: 4 is the least OpenGL guarantees, 8 the usual hardware. It changes the rare counts by up to about one percent.
 - **qcdThreshold** (*double*, default: `100.0`) — Faces whose quasi-conformal distortion is at or above this value are outliers: they are left out of its statistics and their area is reported apart. TexMetro uses 100.
+```
+
+---
+
+(filter-reorder-faces-for-vertex-cache-hoppe)=
+
+## Reorder Faces for Vertex Cache (Hoppe)
+
+**Categories:** `Meshing`
+
+Reorder the faces of a triangle mesh so that a GPU vertex cache misses least when drawing them, leaving geometry and connectivity unchanged.
+
+```{py:function} ms.reorder_faces_for_vertex_cache_hoppe(**params)
+:module: _meshlab
+
+Changes only the order in which the faces of the current layer are stored, so that drawing them in that order, as an indexed triangle list, reuses vertices still in the GPU's post-transform vertex cache. Nothing else changes: the same faces, with the same vertices, colors, texture coordinates and attributes. The order is kept when the mesh is saved in a format that stores faces in order (PLY, OBJ, glTF and the others), which is where it pays off. This is Hugues Hoppe's method (SIGGRAPH 1999), run from his own implementation (the `MeshReorder` program of his Mesh Processing Library).
+
+**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary: the method walks across edges from face to face. A non-manifold edge or vertex, or two faces with opposite orientations across an edge, makes it refuse with a message; run the Repair filters first. Each face keeps its own corner order.
+
+**The method.** The faces are visited in strips that turn around a vertex and restart where the simulated cache would start to miss, choosing each restart by looking at which vertices the cache still holds. *Paper's Lookahead* runs the paper's lookahead simulation; off, the faster successor the author recommends (simpler, quicker and usually as good) is used.
+
+**Choosing the parameters.** Set *Cache Size* to the target hardware's cache, in vertices; 16 is the paper's, modern GPUs behave like larger FIFO caches of 16 to 32 entries. A face order tuned for one size stays good for nearby ones. The cost is close to linear in the number of faces.
+
+**Output values.** `missesBefore` and `missesAfter`: simulated cache misses over all corners, in the old and the new order. `acmrBefore` and `acmrAfter`: the same divided by the number of faces, the average cache miss ratio; lower is better, its minimum is about 0.5 on a large closed mesh (one miss per vertex), and a random order is close to 3.
+
+**Limitations.** Vertices are not reordered, so the vertex buffer is not laid out in first-use order. Faces of different materials are not grouped: the order is optimal for drawing the whole mesh in one call.
+
+**References:**
+
+- Hugues Hoppe. **Optimization of Mesh Locality for Transparent Vertex Caching**. *Proceedings of SIGGRAPH 99* (1999). [DOI](https://doi.org/10.1145/311535.311565) [Web](https://hhoppe.com/proj/tvc/)
+
+**Parameters:**
+
+- **cacheSize** (*int*, default: `16`) — Entries of the simulated vertex cache, in vertices. Match the target hardware; 16 is the paper's choice. Larger caches allow longer strips before a restart.
+- **lruCache** (*bool*, default: `False`) — Simulate a least-recently-used cache instead of first-in first-out. GPUs use FIFO caches, as the paper argues; LRU is offered for comparison.
+- **lookahead** (*bool*, default: `False`) — Use the paper's lookahead simulation to choose where strips restart. Off, the faster successor the author recommends is used, which usually matches it.
 ```
 
 ---
@@ -8743,7 +8993,7 @@ Rebuilds the current mesh by distributing the requested number of vertices over 
 
 In **anisotropic** mode the optimization runs in a six-dimensional space where the extra three coordinates are the surface normal scaled by the anisotropy strength, so elements stretch along flat directions and concentrate across curved ones. No other remesher in MeshLab offers this; the isotropic mode competes with *Remesh Isotropically (vcglib)* and *(TrueForm)*.
 
-The vertex count is a target, not a guarantee: geogram may add vertices to resolve problematic configurations. Because the surface is rebuilt from scratch there is no correspondence with the original tessellation, so **per-vertex and per-face attributes are not preserved** — transfer them back afterwards with a filter from the Transfer family.
+The vertex count is a target, not a guarantee: geogram may add vertices to resolve problematic configurations. The surface is rebuilt from scratch, with no correspondence to the original tessellation, so every element takes its attributes from the closest point of the surface it replaces: vertex and face colors, scalars (the current one and the stored ones) and texture coordinates come through, interpolated there; a face's wedge texture coordinates all come from one source face, so no new face straddles a texture seam. Selection is cleared.
 
 **Upstream:** [geogram](https://github.com/BrunoLevy/geogram)
 
@@ -8799,6 +9049,8 @@ Use *Valence* for a tidy mesh, *Minimum angle* when thin triangles are causing n
 
 Competing implementations: *Flip Edges by Curvature* and *Flip Edges by Planarity* do the flipping half with vcglib, driven by different objectives; the vcglib *Smooth* filters do the relaxation half. This does both together.
 
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
+
 **Parameters:**
 
 - **objective** (*enum*, default: `valence`) — What the edge flips optimise for.
@@ -8807,6 +9059,52 @@ Competing implementations: *Flip Edges by Curvature* and *Flip Edges by Planarit
 - **lambda** (*double*, default: `0.5`) — How far relaxation moves a vertex towards its neighbours, 0 to 1.
 - **maxDeviation** (*absperc*, default: `0.0`) — Largest distance the surface may drift from its starting shape. Zero leaves relaxation unbounded.
 - **checkNormals** (*bool*, default: `True`) — Reject flips and moves that would fold a triangle over.
+```
+
+---
+
+(filter-remesh-by-intrinsic-delaunay-sampling-rematching)=
+
+## Remesh by Intrinsic Delaunay Sampling (ReMatching)
+
+**Categories:** `Meshing/Remeshing`
+
+**Plugin:** meshlab2.filter.rematching
+
+Remesh to a target vertex count by geodesic farthest-point sampling, keeping the topology; fast on scans of millions of vertices.
+
+```{py:function} ms.remesh_by_intrinsic_delaunay_sampling_rematching(**params)
+:module: _meshlab
+
+Rebuilds the current mesh with about the requested number of vertices, chosen among its own vertices by a geodesic farthest-point sampling, and connected as the dual of their geodesic Voronoi diagram. It is the remeshing step of ReMatching (Maggioli, Baieri, Rodolà and Melzi, ECCV 2024), designed to bring scans of millions of vertices down to a few thousand while keeping their topology and their intrinsic shape, so that spectral methods such as functional maps can run on them.
+
+**The method.** A first vertex is drawn at random (the only use of the random seed). Each further sample is the vertex farthest from all samples so far, the distance being the shortest path along the mesh edges; one heap tracks every vertex's distance to its nearest sample, so a sample costs a front propagation and the whole sampling is about $O(n \log n \log s)$ for $n$ vertices and $s$ samples. The samples partition the surface into Voronoi cells. The cells are then refined until every cell, and every union of two or three adjacent cells, is a topological disk (the *flat union property*, checked through the Euler characteristic $\chi = V - E + F = 1$): that makes the dual of the diagram a proper intrinsic Delaunay triangulation, with the genus and the boundaries of the input. Each refinement pass adds samples where the property fails, so the result has more vertices than the target: a few percent on a large closed surface, more when the target is too small for the topology (a genus-15 statue asked for 300 vertices got 703), and twice the target or more on scans made of many separate pieces with non-manifold spots, since every piece needs its own cells. Finally each input triangle whose three corners lie in three different cells becomes one output triangle, and a clean-up merges coincident vertices, repairs non-manifold edges and vertices, and drops small parts.
+
+**What it needs.** A triangle mesh. Non-manifold edges and vertices are repaired first; degenerate faces and unreferenced vertices are ignored. Distances are measured on the mesh as it is, so a very uneven triangulation biases the sampling toward its dense areas: *Uniform Resampling* splits long edges first to counter that. A mesh with fewer vertices than the target comes back almost unchanged.
+
+**Choosing the parameters.** *Target Vertex Count* is the main control: a few thousand is the range the paper uses before functional maps; tens of thousands give a lighter but still faithful copy of a scan. *Isophotic Weight* moves vertices from flat areas toward curved ones. The time grows with the input size and barely with the target: measured on an optimized build, about 1.3 s for a scan of 1 million faces and 2.7 s for one of 2.2 million, at 3000 or 30000 vertices alike; *Uniform Resampling* about doubles it.
+
+**What changes in the document.** The current layer is replaced. Without resampling every output vertex is one of the input's vertices, at its exact position; with resampling it may be a point on an input edge. Per-vertex colors and scalars, the current one and the stored ones, are carried over (exactly, or interpolated along the edge) under their names; per-face colors and scalars come from the input face each triangle was made from; normals are recomputed. Texture coordinates and curvature directions are removed, because a corner's coordinates belong to an input face that the new vertex does not in general lie on; the texture images stay on the layer. To texture the result, remesh a copy, give it a new parametrization (for example with *Parametrize by Atlas (xatlas)*), and bring the color over from the original with *Transfer Texture from Another Layer*. Selections are cleared. The step can be undone.
+
+**Output values.** `vertexCount` and `faceCount` of the result; `sampleCount`, the number of Voronoi samples (equal to `vertexCount` unless the clean-up merged or dropped some); `refinementIterations`, the passes the flat-union refinement took; `seconds`, the time spent.
+
+**How it differs from the other remeshers.** *Remesh by Centroidal Voronoi Tessellation (geogram)* also targets a vertex count, but relaxes the sites with Lloyd and Newton iterations, giving more regular triangles at a higher cost and with no topological guarantee. *Remesh Isotropically (vcglib)* and *(TrueForm)* target an edge length and iterate splits, collapses, flips and smoothing. This filter does a single sampling pass, keeps vertices on the input, guarantees the topology, and is the fastest on dense scans; its triangles are less regular than a CVT's.
+
+**Limitations.** Distances follow mesh edges, not exact geodesics. The refinement is capped by *Maximum Refinement Passes*; if the cap is reached the log says so and the topology is no longer guaranteed. Faces made of slivers, or parts smaller than the small-part threshold, may disappear.
+
+**References:**
+
+- Filippo Maggioli, Daniele Baieri, Emanuele Rodolà, Simone Melzi. **ReMatching: Low-Resolution Representations for Scalable Shape Correspondence**. *Computer Vision – ECCV 2024* (2024). [DOI](https://doi.org/10.1007/978-3-031-72913-3_11)
+
+**Parameters:**
+
+- **targetVertexCount** (*int*, default: `10000`) — How many vertices the result should have. It is a target, not an exact count: the refinement that keeps the topology adds samples where cells are not disks (a few percent on a large closed surface, much more on a small target for a complex shape or on a scan of many pieces), and the clean-up can remove a few. A value at or above the input's vertex count returns the mesh almost unchanged.
+- **uniformResampling** (*bool*, default: `False`) — Before sampling, split every edge longer than the side of an equilateral triangle as large as an average output triangle (the surface area over twice the target vertex count). Use it on meshes with very uneven triangle sizes, such as CAD exports or scans with large flat triangles: distances along edges are then closer to geodesic, and the samples more evenly spread. Output vertices may then lie on input edges instead of on input vertices.
+- **isophoticWeight** (*double*, default: `0.0`) — How much the distance used for sampling measures bending instead of length, from 0 to 1. Each edge weighs (1 - t) times its length over the mean edge length plus t times the angle between the normals at its ends. At 0 (the paper's setting) it is the plain edge length and the vertices are spread evenly; higher values put more vertices where the surface curves and fewer on flat areas; at 1 length only breaks ties on flat areas.
+- **removeSmallParts** (*bool*, default: `True`) — After remeshing, remove connected parts whose area is at most Small Part Area of the total, and parts of 3 triangles or fewer. The largest part is always kept. The paper removes them because tiny disconnected pieces disturb the Laplacian spectrum; turn it off to keep every part of a scan.
+- **smallPartArea** (*double*, default: `0.01`) — The area below which a connected part is removed, as a fraction of the total area: 0.01 removes parts of 1 % or less. At 0 nothing is removed by area. Ignored unless Remove Small Parts is set.
+- **maxRefinementIterations** (*int*, default: `200`) — The most passes of the flat-union refinement, each adding samples where a Voronoi cell, or a union of two or three adjacent cells, is not a disk. It normally converges in a few passes; the log warns when the limit is reached, since the topology is then not guaranteed. At 0 there is no refinement: exactly the target number of samples, but holes, handles and non-manifold spots may appear.
+- **randomSeed** (*int*, default: `0`) — Seed for the choice of the first sample, the only random step: every later sample follows from it. Zero draws a fresh seed each run and reports it, so a result can be reproduced by pinning that value. Different seeds give different but equally good meshes.
 ```
 
 ---
@@ -8831,6 +9129,8 @@ Rebuilds the tessellation so triangles approach a uniform size and shape, by spl
 **Feature Angle** protects sharp edges: any dihedral angle above it is treated as a crease and preserved rather than smoothed away. It is off by default (negative), which is right for organic surfaces and wrong for anything with intended hard edges.
 
 Competing implementation: *Remesh Isotropically* does the same with vcglib. TrueForm's is parallelised and has the explicit feature and boundary contracts above.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -8876,6 +9176,49 @@ Perform a explicit remeshing of a triangular mesh, by repeatedly applying edge f
 - **SwapFlag** (*bool*, default: `True`) — Include edge-swap step.
 - **SmoothFlag** (*bool*, default: `True`) — Include smoothing step.
 - **ReprojectFlag** (*bool*, default: `True`) — Include projection step.
+```
+
+---
+
+(filter-remesh-surface-by-mesh-optimization-hoppe)=
+
+## Remesh Surface by Mesh Optimization (Hoppe)
+
+**Categories:** `Meshing/Remeshing`, `Creation/Reconstruction`
+
+Optimize the connectivity and vertex positions of a triangle mesh to fit a set of points with as few vertices as the fit allows: the 1993 mesh optimization, for reconstruction or simplification.
+
+```{py:function} ms.remesh_surface_by_mesh_optimization_hoppe(**params)
+:module: _meshlab
+
+Replaces the current layer's mesh with one of the same topological type that fits a set of points closely with far fewer vertices. Connectivity and positions are both optimized: vertices move, and edges are collapsed, split and swapped. This is the method of Hoppe, DeRose, Duchamp, McDonald and Stuetzle (SIGGRAPH 1993), run from the author's own implementation (the `Meshfit` program of his Mesh Processing Library).
+
+**Two uses.** *Reconstruction*, the paper's second phase: the current layer is a dense initial mesh, typically from **Reconstruct Surface by Tangent Planes (Hoppe)**, and *Points* is the layer of the scanned points it came from. *Simplification*: leave *Points* on the current layer, and the mesh is simplified to fit its own vertices.
+
+**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary; it refuses a non-manifold edge, saying where. A vertex where two boundaries or two fans of faces meet, which tangent-plane reconstruction leaves where the surface reaches the edge of the data, is split first, one copy per fan, as Hoppe's own pipeline does; the log says how many. Points from a layer with a different layer matrix are brought into the mesh's frame. Normals of the points, when present, are passed on but not required.
+
+**The method.** It minimizes E = E_dist + E_rep + E_spring. E_dist is the sum of squared distances from the points to the mesh; E_rep = c_rep times the number of vertices, so every vertex must pay for itself in fit; E_spring, springs of constant kappa on the edges, keeps the optimization well behaved and is lowered along a schedule (1e-2 down to 1e-8) as the mesh settles. At each step the vertex positions are refitted by least squares, and random edges are tried for a collapse, a split or a swap, kept when E decreases.
+
+**Choosing the parameters.** *Representation Energy* (c_rep) sets the trade between fit and size, in units of the squared bounding-box size: raising it gives fewer vertices and a looser fit, lowering it a closer fit with more vertices; 1e-5 (the default, the program's) suits most scans, 1e-4 simplifies hard, 1e-6 keeps detail. *Schedule*: *Reconstruct* adds a global fit before the schedule and is the paper's; *Simplify* runs the schedule alone; *Quick* and *Zippy* are shorter and faster, at some cost in energy. Time grows with the number of points and the number of edges tried; thousands of points take seconds, a million minutes.
+
+**What changes in the document.** The current layer's mesh is replaced: new vertices, new faces, normals recomputed. Per-vertex and per-face colors, scalars and texture coordinates are carried over from the closest point of the original surface, since the connectivity is new and the method keeps no record of where each vertex came from. The points layer is left as it is.
+
+**Output values.** `vertexCount` and `faceCount` of the result; `rmsDistance` and `maxDistance`, from the points to the result, in the points' units; `splitVertices`, the input vertices split before fitting.
+
+**Randomness.** The edges tried are chosen at random: *Random Seed* 0 draws a fresh seed, which the log reports; give it back to repeat a run exactly.
+
+**When to use it.** It optimizes an explicit energy of fit, so it simplifies a scan towards its points rather than towards the current mesh, unlike quadric simplification; it is slower. It keeps the topological type of the input: it does not close holes or change the genus.
+
+**References:**
+
+- Hugues Hoppe, Tony DeRose, Tom Duchamp, John McDonald, Werner Stuetzle. **Mesh Optimization**. *Proceedings of SIGGRAPH 93* (1993). [DOI](https://doi.org/10.1145/166117.166119) [Web](https://hhoppe.com/proj/meshopt/)
+
+**Parameters:**
+
+- **points** (*mesh*, default: `@currentMeshIndex`) — The layer whose vertices are the points to fit. The current layer itself simplifies the mesh to fit its own vertices; a scan's point layer makes this the second phase of a reconstruction.
+- **schedule** (*enum*, default: `reconstruct`) — Which of the program's schedules to run.
+- **representationEnergy** (*float*, default: `1e-05`) — c_rep: the energy each vertex costs, relative to the squared size of the bounding box. Higher gives fewer vertices and a looser fit, lower a closer fit with more vertices. 1e-5 suits most scans; 1e-4 simplifies hard, 1e-6 keeps detail. 0 never removes a vertex for its own sake.
+- **randomSeed** (*int*, default: `0`) — Seed of the random choice of edges to try. 0 draws a fresh seed, reported in the log; any other value repeats a run exactly.
 ```
 
 ---
@@ -9074,11 +9417,13 @@ Use *Simplify by Error Bound (TrueForm)* when fidelity matters more than the res
 
 Competing implementation: see also the quadric edge collapse filters under *Meshing/Simplification*.
 
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
+
 **Parameters:**
 
 - **targetProportion** (*double*, default: `0.5`) — Fraction of the original face count to keep. 0.5 halves the mesh.
 - **preserveBoundary** (*bool*, default: `True`) — Hold boundary edges fixed. Turn off only if the border is allowed to move.
-- **featureAngle** (*double*, default: `-1.0`) — Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection.
+- **featureAngle** (*double*, default: `-1.0`) — Dihedral angle above which an edge counts as a sharp feature and is protected. Negative disables feature detection. On a scanned surface, whose noise makes many edges sharp, a small angle protects much of it and the decimation stops short of its target; the result says so.
 ```
 
 ---
@@ -9101,6 +9446,8 @@ Collapses edges for as long as the surface stays within an **error bound**, rath
 **Error Bound** is a distance. Type it directly in model units when you know the tolerance you have to hold -- a measurement accuracy, a printing tolerance -- or switch the field to a percentage of the bounding-box diagonal when you want the same value to mean the same thing across models of different scales. The default is 0.1% of the diagonal, which is conservative.
 
 Use *Simplify by Decimation (TrueForm)* when you need a specific face count instead.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -9128,6 +9475,8 @@ Simplify a triangle mesh with Garland's original QSlim implementation.
 Runs the original `MxEdgeQSlim` edge-contraction implementation from Michael Garland's MixKit, preserved through the pinned [QSlim 2.1 repository](https://github.com/alecjacobson/qslim). This is a separate implementation from MeshLab's VCGLib quadric decimator, allowing results and historical behavior to be compared directly.
 
 QSlim's placement and weighting policies, boundary constraint weight, compactness threshold, and meshing penalty are exposed using their original meanings. The result is created as a new geometry-only layer and preserves the input layer transform. Vertex and face attributes, materials, textures, selections, and polygonal edge markings are not transferred. The original core has no cancellation or fine-grained progress API, so only phase-level progress is available.
+
+QSlim contracts edges without checking the topology around them, so the result can contain non-manifold edges and duplicate faces even when the input is a clean closed manifold. If the result must stay manifold, use Simplify by Quadric Edge Collapse (vcglib) with *Preserve Topology*, or repair afterwards with Remove Duplicate Faces and Repair Non-Manifold Edges.
 
 **Upstream:** [QSlim 2.1 (original MixKit implementation)](https://github.com/alecjacobson/qslim)
 
@@ -9174,7 +9523,7 @@ This filter uses VCGLib and remains distinct from the separately available **Ori
 
 - **TargetFaceNum** (*int*, default: `@selOrFaceCountHalf`) — Desired final number of faces.
 - **TargetPerc** (*double*, default: `0.0`) — Desired final size as percentage of initial size.
-- **QualityThr** (*double*, default: `0.3`) — Quality threshold for penalizing bad shaped faces.
+- **QualityThr** (*double*, default: `0.3`) — Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.
 - **PreserveBoundary** (*bool*, default: `False`) — Try to preserve mesh boundaries.
 - **BoundaryWeight** (*double*, default: `1.0`) — Boundary importance during simplification.
 - **PreserveNormal** (*bool*, default: `False`) — Try to avoid face flipping effects.
@@ -9211,7 +9560,7 @@ Simplifies a textured mesh with VCGLib's attribute-aware quadric edge-collapse i
 
 - **TargetFaceNum** (*int*, default: `@selOrFaceCountHalf`) — Desired final number of faces.
 - **TargetPerc** (*double*, default: `0.0`) — Desired final size as percentage of initial size.
-- **QualityThr** (*double*, default: `0.3`) — Quality threshold for penalizing bad shaped faces.
+- **QualityThr** (*double*, default: `0.3`) — Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.
 - **Extratcoordw** (*double*, default: `1.0`) — Additional weight for extra texture coordinates.
 - **PreserveBoundary** (*bool*, default: `False`) — Try to preserve mesh boundaries.
 - **BoundaryWeight** (*double*, default: `1.0`) — Boundary importance during simplification.
@@ -9261,7 +9610,7 @@ Simplify only meshes generated by Marching Cubes, preserving the grid structure.
 ```{py:function} ms.simplify_marching_cubes_mesh_by_edge_collapse(**params)
 :module: _meshlab
 
-A simplification/cleaning algorithm that works only on meshes generated by Marching Cubes. It detects the grid spacing automatically and collapses redundant edges while preserving the bounding box.
+A simplification/cleaning algorithm that works only on meshes generated by Marching Cubes. It detects the grid spacing automatically and collapses redundant edges while preserving the bounding box. It refuses a mesh not produced by Marching Cubes: one where fewer than half the faces have an edge lying on a grid cell face (both ends sharing a coordinate exactly), or where it finds no grid spacing.
 
 **Parameters:**
 
@@ -9464,7 +9813,7 @@ Apply Catmull-Clark subdivision.
 ```{py:function} ms.subdivide_by_catmull_clark(**params)
 :module: _meshlab
 
-Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits
+Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -9487,6 +9836,8 @@ Apply Doo-Sabin subdivision.
 :module: _meshlab
 
 Apply the DooSabin Subdivision Surfaces. It is a Dual approximating refinement scheme that creates a new face for each vertex, edge and face. On a pure quad mesh it will add non quad face for each extraordinarhy vertex in the mesh (e.g. in a cube it will add a triangular face for each corner. On the other hand after a refinement step all the vertices will have degree 4.
+
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
 
 **Parameters:**
 
@@ -9667,7 +10018,7 @@ This MeshLab port vendors the upstream TextureDefrag reference implementation fr
 
 Turn off *Resample textures* to treat this as a parametrization operation instead: the layer comes back with the reorganized UV layout and no texture images, and in that mode it accepts a layer that has a parametrization but no texture yet.
 
-Implementation note: the original reference code used OpenGL to rasterize the new texture atlas. MeshLab isolates that step behind the original `RenderTexture` boundary; this first integration uses an internal image renderer so the algorithm can run from the filter framework without requiring an OpenGL context. The renderer boundary is intentionally narrow so a QRhi backend can replace it cleanly.
+Implementation note: the original reference code used OpenGL to rasterize the new texture atlas. MeshLab does not call that step (`RenderTexture`); the images are carried onto the new atlas by MeshLab's shared texture resampler, which moves every map of every material, copies texels that moved by quarter turns and whole texels exactly and samples the rest bilinearly, so the filter needs no graphics context.
 
 **References:**
 
@@ -10667,6 +11018,8 @@ Note that MeshLab's own STL reader (*TrueForm OBJ/STL*) already welds on import,
 
 Competing implementation: *Remove Duplicate Vertices* and *Merge Close Vertices* do the same with vcglib.
 
+Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.
+
 **Parameters:**
 
 - **tolerance** (*absperc*, default: `0.0`) — Weld vertices within this distance. Zero welds only exactly coincident ones.
@@ -10782,9 +11135,9 @@ Fills every **closed** boundary rim of at most **Max Hole Size** border edges, i
 
 Each hole goes down a ladder of methods, the first that succeeds winning: a rim of up to five vertices is triangulated exhaustively; a larger one is read as a height field over the plane its rim spans and sampled so that the patch **continues the surface around it**; where that refuses and the rim is planar it is lidded in its plane; and otherwise the triangulation with the best worst angle, then the least area, is chosen from a Delaunay tetrahedralization of the rim. The patch is then refined toward **Min Quality** and, with **Fairing**, smoothed against its neighbourhood; only the vertices a patch adds ever move.
 
-**Split Border Edges** lets the fill split the original edges along the rim where a patch needs it. The faces carrying a split edge are rebuilt, so they lose per-face and wedge attributes such as texture coordinates; turn it off to leave every original face untouched, at the cost of refusing a hole that can only be filled by splitting.
+**Split Border Edges** lets the fill split the original edges along the rim where a patch needs it. The faces carrying a split edge are rebuilt, and take the attributes of the face each replaces; turn it off to leave every original face untouched, at the cost of refusing a hole that can only be filled by splitting.
 
-All other vertices and faces keep their attributes; added vertices carry position only. A hole that cannot be filled is left open and named in the log with the reason.
+All other vertices and faces keep their attributes. The patch's vertices and faces take theirs -- colors, scalars, the stored ones included, and texture coordinates -- from the closest point of the surface around the hole. A hole that cannot be filled is left open and named in the log with the reason.
 
 Open rims are never filled: an open rim is either a **flap** hanging from an edge three faces share or a pinched boundary, and *Measure Mesh Health (TrueForm)* counts both. Compare with *Close Holes*, which uses vcglib's ear-cutting fill.
 
@@ -10794,7 +11147,7 @@ Open rims are never filled: an open rim is either a **flap** hanging from an edg
 - **selectNewFaces** (*bool*, default: `True`) — Replace the face selection with the faces the fill created.
 - **minQuality** (*double*, default: `0.3`) — Triangle quality the patch is refined toward, 1 being equilateral. 0 disables refinement.
 - **fairing** (*bool*, default: `True`) — Smooth each refined patch against its neighbourhood.
-- **splitBorderEdges** (*bool*, default: `True`) — Allow the fill to split original edges along the rim. Rebuilt faces lose their per-face and wedge attributes.
+- **splitBorderEdges** (*bool*, default: `True`) — Allow the fill to split original edges along the rim. Rebuilt faces take the attributes of the faces they replace.
 ```
 
 ---

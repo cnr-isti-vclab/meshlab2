@@ -3,10 +3,10 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="MeshSet" href="api/meshset.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Python Scripting" href="python_scripting.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>MeshLab 0.1 documentation</title>
+        <title>MeshLab 2026.12.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="#"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="#"><div class="brand">MeshLab 2026.12.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="#">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/filters.html">Filters</a></li>
@@ -250,7 +251,7 @@
 This documentation covers the embedded Python environment and the public
 <code class="docutils literal notranslate"><span class="pre">pymeshlab2</span></code> facade backed by the private <code class="docutils literal notranslate"><span class="pre">_meshlab</span></code> module.</p>
 <p>For a practical overview of the in-app Python environment, see
-<a class="reference external" href="python_scripting.md">Python scripting</a>.</p>
+<a class="reference internal" href="python_scripting.html"><span class="doc">Python Scripting</span></a>.</p>
 <p>The documentation is shared on purpose: the core Python API is the
 <code class="docutils literal notranslate"><span class="pre">pymeshlab2.MeshSet</span></code> interface and the filter set built on top of it. MeshLab
 adds desktop-specific conveniences such as the predefined live <code class="docutils literal notranslate"><span class="pre">ms</span></code> object and
@@ -258,6 +259,22 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <div class="toctree-wrapper compound">
 <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="python_scripting.html">Python Scripting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#predefined-names">Predefined Names</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#console-and-script-editor">Console and Script Editor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#running-scripts-from-the-command-line">Running Scripts from the Command Line</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#mcp-server">MCP Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#available-module-objects">Available Module Objects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#meshset-basics">MeshSet Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#listing-filters">Listing Filters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#running-filters">Running Filters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#filter-parameters">Filter Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#filter-results">Filter Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#snapshot-examples">Snapshot Examples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#minimal-useful-scripts">Minimal Useful Scripts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="python_scripting.html#caveats">Caveats</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="api/meshset.html">MeshSet</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="api/meshset.html#methods">Methods</a></li>
 </ul>
@@ -347,6 +364,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-point-cloud-planes-by-efficient-ransac-cgal">Compute Point Cloud Planes by Efficient RANSAC (CGAL)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-shape-diameter-function">Compute Shape Diameter Function</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-signed-distance-to-mesh-trueform">Compute Signed Distance to Mesh (TrueForm)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-sphere-accessibility">Compute Sphere Accessibility</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-uv-distortion">Compute UV Distortion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-vertex-scalar-by-expression">Compute Vertex Scalar by Expression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-compute-vertex-scalar-from-camera">Compute Vertex Scalar from Camera</a></li>
@@ -418,8 +436,10 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reconstruct-surface-by-scale-space">Reconstruct Surface by Scale Space</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reconstruct-surface-by-screened-poisson">Reconstruct Surface by Screened Poisson</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reconstruct-surface-by-smooth-signed-distance">Reconstruct Surface by Smooth Signed Distance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reconstruct-surface-by-tangent-planes-hoppe">Reconstruct Surface by Tangent Planes (Hoppe)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reconstruct-surface-by-volumetric-merging">Reconstruct Surface by Volumetric Merging</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reconstruct-surface-by-voronoi-filtering">Reconstruct Surface by Voronoi Filtering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reconstruct-surface-by-zippering">Reconstruct Surface by Zippering</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-trim-surface-by-scalar-isovalue">Trim Surface by Scalar Isovalue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-mesh-elements">Sample Mesh Elements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-sample-offset-surface-recursively">Sample Offset Surface Recursively</a></li>
@@ -525,6 +545,8 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-estimate-radius-from-density">Estimate Radius from Density</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-face-scalar-histogram">Measure Face Scalar Histogram</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-face-scalar-statistics">Measure Face Scalar Statistics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-raster-image-difference">Measure Raster Image Difference</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-texture-difference">Measure Texture Difference</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-vertex-scalar-histogram">Measure Vertex Scalar Histogram</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-vertex-scalar-statistics">Measure Vertex Scalar Statistics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-abstract-domain">Measure Abstract Domain</a></li>
@@ -535,6 +557,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-texel-coverage">Measure Texel Coverage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-texture-seam-discrepancy">Measure Texture Seam Color Discrepancy</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-measure-uv-mapping">Measure UV Mapping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-reorder-faces-for-vertex-cache-hoppe">Reorder Faces for Vertex Cache (Hoppe)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-mesh-csg-expression-trueform">Mesh CSG Expression (TrueForm)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-mesh-difference-geogram">Mesh Difference (geogram)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-mesh-difference-libigl">Mesh Difference (libigl)</a></li>
@@ -567,8 +590,10 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-by-abstract-domain">Remesh by Abstract Domain</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-by-centroidal-voronoi-tessellation-geogram">Remesh by Centroidal Voronoi Tessellation (geogram)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-by-edge-flipping-trueform">Remesh by Edge Flipping (TrueForm)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-by-intrinsic-delaunay-sampling-rematching">Remesh by Intrinsic Delaunay Sampling (ReMatching)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-isotropically-trueform">Remesh Isotropically (TrueForm)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-isotropically-vcglib">Remesh Isotropically (vcglib)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-surface-by-mesh-optimization-hoppe">Remesh Surface by Mesh Optimization (Hoppe)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-to-quads-instant-meshes">Remesh to Quads (Instant Meshes)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-to-quads-quadwild-bimdf">Remesh to Quads (QuadWild-BiMDF)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/filters.html#filter-remesh-uniformly-by-volumetric-resampling">Remesh Uniformly by Volumetric Resampling</a></li>
@@ -772,12 +797,12 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="api/meshset.html">
+          <a class="next-page" href="python_scripting.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">MeshSet</div>
+                <div class="title">Python Scripting</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -806,7 +831,7 @@ the <code class="docutils literal notranslate"><span class="pre">mlgui</span></c
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="_static/documentation_options.js?v=86653950"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

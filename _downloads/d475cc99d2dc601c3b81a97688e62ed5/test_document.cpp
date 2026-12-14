@@ -44,6 +44,9 @@
 #include <E57SimpleReader.h>
 #include <E57SimpleWriter.h>
 #endif
+#if __has_include(<lib3mf_implicit.hpp>)
+#include <lib3mf_implicit.hpp>
+#endif
 
 namespace {
 
@@ -154,6 +157,9 @@ private slots:
     void processMemoryInfoReportsCurrentProcess();
     void openDialogFilterContainsKnownFormats();
     void saveAndLoad3MFRoundTrip();
+    void threeMFVertexColorsRoundTrip();
+    void threeMFCornerColorsThatDisagreeBecomeFaceColors();
+    void threeMFScenesRoundTripVisibleLayers();
     void textFormatsIgnoreTheNumericLocale();
     void trueFormRoundTripsObjAndStl();
     void stlOpensWithDuplicateVerticesMerged();
@@ -2185,8 +2191,8 @@ void DocumentTests::theDocumentFolderComesFromTheFirstFileThenTheProject()
 
     QCOMPARE(doc.displayPath(root.filePath(QStringLiteral("a/sub/x.png"))), QDir::toNativeSeparators(QStringLiteral("sub/x.png")));
     QCOMPARE(doc.displayPath(b), QDir::toNativeSeparators(QStringLiteral("../b/second.ply")));
-    const QString far = QDir::rootPath() + QStringLiteral("far/away.ply");
-    QCOMPARE(doc.displayPath(far), QDir::toNativeSeparators(far));
+    const QString farPath = QDir::rootPath() + QStringLiteral("far/away.ply");
+    QCOMPARE(doc.displayPath(farPath), QDir::toNativeSeparators(farPath));
 
     QString error;
     QVERIFY2(doc.saveMeshLabProject(root.filePath(QStringLiteral("c/p.mlp")), { false, true, true }, &error),
@@ -3995,6 +4001,182 @@ void DocumentTests::saveAndLoad3MFRoundTrip()
     QCOMPARE(result.face[1].cC(), vcg::Color4b(0, 0, 255, 128));
 }
 
+// 3MF colors the corners of a triangle, so vertex colors are written as every corner taking its
+// vertex's color, and read back exactly: the writer used to write face colors only, and a layer
+// colored per vertex came back white.
+void DocumentTests::threeMFVertexColorsRoundTrip()
+{
+    VCGMesh mesh;
+    for (const auto &p : { VCGMesh::CoordType(0, 0, 0), VCGMesh::CoordType(1, 0, 0), VCGMesh::CoordType(0, 1, 0),
+                           VCGMesh::CoordType(1, 1, 0) })
+        vcg::tri::Allocator<VCGMesh>::AddVertex(mesh, p);
+    vcg::tri::Allocator<VCGMesh>::AddFace(mesh, size_t(0), size_t(1), size_t(2));
+    vcg::tri::Allocator<VCGMesh>::AddFace(mesh, size_t(1), size_t(3), size_t(2));
+    const vcg::Color4b colors[] = { { 255, 0, 0, 255 }, { 0, 255, 0, 255 }, { 0, 0, 255, 128 }, { 10, 20, 30, 255 } };
+    for (int i = 0; i < 4; ++i)
+        mesh.vert[size_t(i)].C() = colors[i];
+
+    using M = vcg::tri::io::Mask;
+    Document source;
+    const int index = source.addMesh(mesh, QStringLiteral("colored"), M::IOM_VERTCOLOR);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("colored.3mf"));
+    QCOMPARE(source.saveMesh(index, path), 0);
+
+    Document loaded;
+    QCOMPARE(loaded.loadMesh(path), 0);
+    const Document::MeshEntry &entry = loaded.mesh(0);
+    QVERIFY(entry.ioMask & M::IOM_VERTCOLOR);
+    QVERIFY(!(entry.ioMask & M::IOM_FACECOLOR));
+    QCOMPARE(entry.mesh.VN(), 4);
+    for (int i = 0; i < 4; ++i)
+        QCOMPARE(entry.mesh.vert[size_t(i)].cC(), colors[i]);
+}
+
+// When a vertex has one color on one triangle and another on the next, no layer can hold that:
+// the triangles keep the average of their corners as face colors, rather than the first corner
+// as they used to, and the vertices are not colored.
+void DocumentTests::threeMFCornerColorsThatDisagreeBecomeFaceColors()
+{
+#if !__has_include(<lib3mf_implicit.hpp>)
+    QSKIP("This build has no lib3mf.");
+#else
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("corners.3mf"));
+    {
+        const auto wrapper = Lib3MF::CWrapper::loadLibrary();
+        const auto model = wrapper->CreateModel();
+        const auto colors = model->AddColorGroup();
+        const Lib3MF_uint32 red = colors->AddColor({ 255, 0, 0, 255 });
+        const Lib3MF_uint32 green = colors->AddColor({ 0, 255, 0, 255 });
+        const Lib3MF_uint32 blue = colors->AddColor({ 0, 0, 255, 255 });
+        const auto object = model->AddMeshObject();
+        // Two triangles sharing the edge 1-2; vertex 1 is green on the first and red on the second.
+        const std::vector<Lib3MF::sPosition> vertices = { { { 0, 0, 0 } }, { { 1, 0, 0 } }, { { 0, 1, 0 } },
+                                                          { { 1, 1, 0 } } };
+        const std::vector<Lib3MF::sTriangle> triangles = { { { 0, 1, 2 } }, { { 1, 3, 2 } } };
+        object->SetGeometry(vertices, triangles);
+        const Lib3MF_uint32 group = colors->GetUniqueResourceID();
+        object->SetObjectLevelProperty(group, red);
+        const std::vector<Lib3MF::sTriangleProperties> properties = { { group, { red, green, blue } },
+                                                                      { group, { red, red, blue } } };
+        object->SetAllTriangleProperties(properties);
+        model->AddBuildItem(object.get(), wrapper->GetIdentityTransform());
+        model->QueryWriter("3mf")->WriteToFile(path.toStdString());
+    }
+
+    Document loaded;
+    QCOMPARE(loaded.loadMesh(path), 0);
+    const Document::MeshEntry &entry = loaded.mesh(0);
+    using M = vcg::tri::io::Mask;
+    QVERIFY(entry.ioMask & M::IOM_FACECOLOR);
+    QVERIFY(!(entry.ioMask & M::IOM_VERTCOLOR));
+    QCOMPARE(entry.mesh.face[0].cC(), vcg::Color4b(85, 85, 85, 255));
+    QCOMPARE(entry.mesh.face[1].cC(), vcg::Color4b(170, 0, 85, 255));
+#endif
+}
+
+// A 3MF file's build items are layers: Export Visible Layers writes one object and build item per
+// visible layer, named by it and placed by its matrix, and Import Layers reads them back as they
+// were -- the open used to merge every item, and the export refused the format. An image two
+// layers use is stored once. Opened, the file is still one layer with every item placed.
+void DocumentTests::threeMFScenesRoundTripVisibleLayers()
+{
+    const auto makeQuad = [](VCGMesh &quad, bool textured) {
+        for (const auto &p : { VCGMesh::CoordType(0, 0, 0), VCGMesh::CoordType(2, 0, 0), VCGMesh::CoordType(0, 3, 0),
+                               VCGMesh::CoordType(2, 3, 0) })
+            vcg::tri::Allocator<VCGMesh>::AddVertex(quad, p);
+        vcg::tri::Allocator<VCGMesh>::AddFace(quad, size_t(0), size_t(1), size_t(2));
+        vcg::tri::Allocator<VCGMesh>::AddFace(quad, size_t(1), size_t(3), size_t(2));
+        if (!textured)
+            return;
+        quad.face.EnableWedgeTexCoord();
+        for (VCGFace &f : quad.face)
+            for (int corner = 0; corner < 3; ++corner) {
+                f.WT(corner).U() = f.cP(corner).X() / 2.0f;
+                f.WT(corner).V() = f.cP(corner).Y() / 3.0f;
+                f.WT(corner).N() = 0;
+            }
+    };
+    VCGMesh quad, colored;
+    makeQuad(quad, true);
+    makeQuad(colored, false);
+    colored.face[0].C() = vcg::Color4b(255, 0, 0, 255);
+    colored.face[1].C() = vcg::Color4b(0, 0, 255, 255);
+    QImage checker(4, 4, QImage::Format_RGBA8888);
+    checker.fill(Qt::yellow);
+    checker.setPixelColor(0, 0, Qt::black);
+
+    using M = vcg::tri::io::Mask;
+    Document source;
+    source.addMesh(quad, QStringLiteral("Left"), M::IOM_WEDGTEXCOORD);
+    source.addMesh(quad, QStringLiteral("Right"), M::IOM_WEDGTEXCOORD);
+    source.addMesh(colored, QStringLiteral("Painted"), M::IOM_FACECOLOR);
+    source.addMesh(quad, QStringLiteral("Hidden"), M::IOM_VERTCOORD | M::IOM_FACEINDEX);
+    for (int i = 0; i < 2; ++i)
+        TextureAssociationUtils::resetTextureAssociations(source.mesh(i),
+            { TextureAssociationUtils::makeTextureAssetFromImage(checker, QStringLiteral("checker.png")) });
+    source.mesh(1).transform.translate(10, 0, 0);
+    source.mesh(2).transform.rotate(90, 0, 0, 1);
+    source.mesh(2).transform.translate(0, 0, 5);
+    source.setMeshVisible(3, false);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("scene.3mf"));
+    QVERIFY(source.savesScenes(path));
+    QString error;
+    QVERIFY2(source.exportVisibleLayers(path, &error) == 0, qPrintable(error));
+
+    Document imported;
+    QVERIFY2(imported.importLayers(path, &error) == 0, qPrintable(error));
+    QCOMPARE(imported.meshCount(), 3);
+    const QStringList names = { QStringLiteral("Left"), QStringLiteral("Right"), QStringLiteral("Painted") };
+    for (int i = 0; i < 3; ++i) {
+        QCOMPARE(imported.mesh(i).name, names[i]);
+        QVERIFY(qFuzzyCompare(imported.mesh(i).transform, source.mesh(i).transform));
+        QCOMPARE(imported.mesh(i).mesh.FN(), 2);
+        QVERIFY((imported.mesh(i).mesh.vert[3].cP() - VCGMesh::CoordType(2, 3, 0)).Norm() < 1e-6f);
+    }
+    for (int i = 0; i < 2; ++i) {
+        const Document::MeshEntry &entry = imported.mesh(i);
+        QVERIFY(entry.ioMask & M::IOM_WEDGTEXCOORD);
+        QCOMPARE(entry.mesh.face[1].cWT(1).U(), 1.0f);
+        QImage image;
+        QVERIFY2(TextureAssociationUtils::loadAssociatedTextureImage(entry, 0, image, error), qPrintable(error));
+        QCOMPARE(image.pixelColor(0, 0), QColor(Qt::black));
+        QCOMPARE(image.pixelColor(1, 1), QColor(Qt::yellow));
+    }
+    QVERIFY(imported.mesh(2).ioMask & M::IOM_FACECOLOR);
+    QCOMPARE(imported.mesh(2).mesh.face[1].cC(), vcg::Color4b(0, 0, 255, 255));
+    QVERIFY(imported.undo());
+    QCOMPARE(imported.meshCount(), 0);
+
+#if __has_include(<lib3mf_implicit.hpp>)
+    {
+        const auto wrapper = Lib3MF::CWrapper::loadLibrary();
+        const auto model = wrapper->CreateModel();
+        model->QueryReader("3mf")->ReadFromFile(path.toStdString());
+        int textures = 0;
+        for (auto it = model->GetTexture2Ds(); it->MoveNext();)
+            ++textures;
+        QCOMPARE(textures, 1);
+    }
+#endif
+
+    // Opened, the scene is one layer, every item placed by its transform.
+    Document flat;
+    QCOMPARE(flat.loadMesh(path), 0);
+    QCOMPARE(flat.meshCount(), 1);
+    QCOMPARE(flat.mesh(0).mesh.FN(), 6);
+    bool movedCorner = false;
+    for (const VCGVertex &v : flat.mesh(0).mesh.vert)
+        movedCorner |= (v.cP() - VCGMesh::CoordType(12, 3, 0)).Norm() < 1e-5f;
+    QVERIFY(movedCorner);
+}
+
 // TrueForm is a second, independent OBJ/STL reader-writer. It exists precisely so a file
 // one parser rejects can be opened by another, so the test forces it to be the reader for
 // both extensions rather than accepting whichever plugin happens to be registered first.
@@ -5536,7 +5718,7 @@ void writeSurveyGrid(const QString &path, bool byPose)
 }
 #endif
 
-// The grid measured in docs/design/proposals/las_support.md §2: read without an origin, its
+// The grid measured in docs/design/history/las_support.md §2: read without an origin, its
 // 10,000 points came back as 4 columns and 1 row, up to 99 mm off. With one, every point is
 // where the file puts it, to well under 0.01 mm, and a save writes the true coordinates back.
 void DocumentTests::e57FarFromZeroKeepsItsPrecision()
@@ -5598,8 +5780,8 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
 
     // A file near zero sets none.
     {
-        const QString near = dir.filePath(QStringLiteral("near.e57"));
-        e57::Writer writer(near.toStdString(), e57::WriterOptions{});
+        const QString nearPath = dir.filePath(QStringLiteral("near.e57"));
+        e57::Writer writer(nearPath.toStdString(), e57::WriterOptions{});
         e57::Data3D scan;
         scan.guid = "near";
         scan.pointCount = 2;
@@ -5613,17 +5795,17 @@ void DocumentTests::e57FarFromZeroKeepsItsPrecision()
         writer.WriteData3DData(scan, points);
         writer.Close();
         Document doc;
-        QCOMPARE(doc.loadMesh(near), 0);
+        QCOMPARE(doc.loadMesh(nearPath), 0);
         QVERIFY(!doc.origin().has_value());
         QVERIFY(std::abs(doc.mesh(0).mesh.vert[1].cP()[0] - 2.0f) < 1e-6);
 
         // Nor does a far one joining it: the document, whose layer is in the file's
         // coordinates, could hold it only to a quarter of a meter, so it is refused, saying
         // why, and the document is as it was.
-        const QString far = dir.filePath(QStringLiteral("far.e57"));
-        writeSurveyGrid(far, false);
+        const QString farPath = dir.filePath(QStringLiteral("far.e57"));
+        writeSurveyGrid(farPath, false);
         QString why;
-        QVERIFY(doc.loadMesh(far, &why) != 0);
+        QVERIFY(doc.loadMesh(farPath, &why) != 0);
         QVERIFY2(why.contains(QStringLiteral("File > New")), qPrintable(why));
         QCOMPARE(doc.meshCount(), 1);
         QVERIFY(!doc.origin().has_value());
@@ -5729,7 +5911,7 @@ int lasGridIndex(const vcg::Point3d &origin, const vcg::Point3f &p, double *erro
 } // namespace
 #endif
 
-// LAS (docs/design/proposals/las_support.md §4, §5): the survey grid, far from zero, keeps
+// LAS (docs/design/data_model.md#las-and-laz): the survey grid, far from zero, keeps
 // every point to the file's precision through load, save as LAZ and load again, with its
 // fields. LAS 1.2 is written back as 1.2; the 1.4 file's classifications above 31 need 1.4.
 void DocumentTests::lasFarFromZeroKeepsItsPrecision()
@@ -6638,15 +6820,15 @@ void DocumentTests::materialsRoundTripThroughGltfAndUsd()
         const Document::MeshEntry &entry = loaded.mesh(0);
         QCOMPARE(int(entry.materialSet.entries.size()), 1);
         const MeshIOMaterialSlot &back = entry.materialSet.entries[0];
-        const auto near = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
-        QVERIFY2(near(back.baseColorFactor[0], 0.5f) && near(back.baseColorFactor[1], 0.25f)
-                && near(back.baseColorFactor[2], 1.0f) && near(back.baseColorFactor[3], 0.75f), qPrintable(name));
-        QVERIFY2(near(back.roughnessFactor, 0.6f) && near(back.metallicFactor, 0.7f), qPrintable(name));
-        QVERIFY2(near(back.normalScale, 0.5f), qPrintable(name));
-        QVERIFY2(near(back.emissiveFactor[0], 1.0f) && near(back.emissiveFactor[1], 0.5f)
-                && near(back.emissiveFactor[2], 0.0f), qPrintable(name));
+        const auto approx = [](float a, float b) { return std::abs(a - b) < 1e-3f; };
+        QVERIFY2(approx(back.baseColorFactor[0], 0.5f) && approx(back.baseColorFactor[1], 0.25f)
+                && approx(back.baseColorFactor[2], 1.0f) && approx(back.baseColorFactor[3], 0.75f), qPrintable(name));
+        QVERIFY2(approx(back.roughnessFactor, 0.6f) && approx(back.metallicFactor, 0.7f), qPrintable(name));
+        QVERIFY2(approx(back.normalScale, 0.5f), qPrintable(name));
+        QVERIFY2(approx(back.emissiveFactor[0], 1.0f) && approx(back.emissiveFactor[1], 0.5f)
+                && approx(back.emissiveFactor[2], 0.0f), qPrintable(name));
         QCOMPARE(back.alphaMode, MeshIOAlphaMode::Mask);
-        QVERIFY2(near(back.alphaCutoff, 0.3f), qPrintable(name));
+        QVERIFY2(approx(back.alphaCutoff, 0.3f), qPrintable(name));
         QCOMPARE(back.roughnessTexture.channel, C::G);
         QCOMPARE(back.metallicTexture.channel, C::B);
         QCOMPARE(back.occlusionTexture.channel, C::R);
@@ -6903,7 +7085,8 @@ void DocumentTests::savingWritesTheTexturesNoFileHolds()
     MeshIOSaveOptions options;
     options.mask = vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEINDEX
         | vcg::tri::io::Mask::IOM_WEDGTEXCOORD;
-    for (const QString &ext : { QStringLiteral("ply"), QStringLiteral("obj"), QStringLiteral("gltf") }) {
+    for (const QString &ext : { QStringLiteral("ply"), QStringLiteral("obj"), QStringLiteral("gltf"),
+                                QStringLiteral("3mf") }) {
         QVERIFY(QDir(dir.path()).mkpath(ext));
         const QString path = dir.filePath(ext + QStringLiteral("/saved.") + ext);
         Document saving;

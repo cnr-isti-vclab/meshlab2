@@ -1,10 +1,12 @@
 # LLM Integration
 
 This document maps the option space for driving MeshLab from a large language
-model and says which path we would take. **Nothing described here is
-implemented, and none of it is scheduled.** It exists to make the design choices
-explicit before any code is written, and to name which of MeshLab's existing
-mechanisms are already load-bearing for this purpose.
+model and says which path we would take. Step 1 of the [staging](#staging), a
+headless MCP server over `pymeshlab2`, exists as `python -m pymeshlab2.mcp`
+([Python Scripting](../../python_scripting.md#mcp-server) says how to connect a
+client to it); everything after it is a plan. The document makes the design
+choices explicit and names which of MeshLab's existing mechanisms are load-bearing
+for this purpose.
 
 See also: [Architecture](../architecture.md) (layers and ownership),
 [Python Scripting](../../python_scripting.md) (the `ms` / `pymeshlab2` surface),
@@ -25,8 +27,8 @@ MeshLab is closer to being model-drivable than it looks. The relevant assets:
 | Pre-flight validation | `Document::validateFilterInvocation()`; `FilterInfo::applicable` / `applicabilityError` | Lets a caller be told *why* a filter cannot run, in a form it can act on, before running it. |
 | Structured results | `MeshFilterRunResult` — `success`, `errorMessage`, `infoMessages`, `newMeshIndices`, `outputValues` | The observation half of an act/observe loop. |
 | Declared input requirements | `requireFaces`, `requireVertices`, `requireEdges`, `requireVertexQuality`, `requireFaceQuality`, `requireEdgeQuality`, `requireVertexColor`, `requireFaceColor`, `requireTextureCoordinates`, `requirePerVertexTexCoords`, `requirePerWedgeTexCoords`, `requireTextures` | Machine-checkable preconditions — a caller can repair state instead of guessing. |
-| **20 measurement / information filters** | `Measurement/*` categories | `get_info`, `compute_geometric_measures`, `compute_topological_measures`, vertex/face quality stats and histograms, `compute_hausdorff_distance`, `compute_chamfer_distance`. This is the sensor set: it is what makes *self-checking* possible rather than open-loop guessing. |
-| Offscreen rendering | `MeshSet::render_snapshot()`, `MlGui::save_snapshot()`, `HeadlessRenderContext` | Visual feedback for a multimodal model. |
+| **20 measurement / information filters** | `Measurement/*` categories | `measure_mesh_summary`, `measure_geometric_properties`, `measure_topological_properties`, vertex/face scalar statistics and histograms, `measure_hausdorff_distance`, `measure_chamfer_distance_trueform`. This is the sensor set: it is what makes *self-checking* possible rather than open-loop guessing. |
+| Offscreen rendering | `MeshSet::render_snapshot()`, `MlGui::save_snapshot()`, `HeadlessRenderContext` | Visual feedback for a multimodal model. In the application's interpreter only: the wheel is built without it. |
 | Scale-relative parameter types | `absperc` (97 parameters), `@bboxDiag` expressions | Directly addresses the hardest grounding problem (see below). |
 | Reproducibility | `ScriptAction` (`filterKey`, `params`, `pythonCall`, `compactPythonCall`), `UndoActionRecord`, undo-graph Python export | Audit trail, single-step rollback, and a replayable transcript, all free. |
 | Seed discipline | `randomSeed` declared by 52 filters across 13 plugins, resolved via `FilterParams::getRandomSeed()` | Randomized filters can be made deterministic on demand. |
@@ -38,8 +40,12 @@ MeshLab is closer to being model-drivable than it looks. The relevant assets:
   *live* document from outside the process requires new plumbing plus thread
   marshalling onto the GUI thread, and has to interact correctly with the
   existing "block UI while filters run" behaviour.
-- **The wheel is not on PyPI**, and there are no Linux wheels. An out-of-tree
-  server is easy to install only once `pip install pymeshlab2` works.
+- **The wheel is not on PyPI**, and there are no Linux wheels. The server is easy
+  to install only once `pip install pymeshlab2` works.
+- **The wheel can neither render nor undo.** `render_snapshot()` is compiled out of
+  the standalone module (`PYMESHLAB_STANDALONE`), and `MeshSet` exposes no undo,
+  although the `Document` under it keeps an undo graph. These are what a
+  `render_view` and an `undo` tool need.
 
 ## The catalogue comes from the build
 
@@ -52,18 +58,20 @@ a build without an optional dependency drops that plugin's filters.
 
 ## Feeding filter knowledge to the client
 
-The client learns about filters only through what the server sends it, and the
-whole catalogue is too large to send at once: the manifests total 1.1 MB, around
-300k tokens, and even a one-line index of names and short descriptions is around
-16k tokens, beyond what a small local model can spend before it starts working. So
-the knowledge goes in layers, each pulled only when needed:
+The client learns about filters only through what the server sends it. The full
+descriptors total about 970 KB of JSON, a quarter of a million tokens: too much to
+send at once even to a model with a 512k context. A one-line index of names and short
+descriptions is about 16k tokens, which a long-context model reads once without
+strain and a small one cannot afford. So the knowledge goes in layers, each pulled
+only when needed, and the index is one of them:
 
 1. **Orientation, sent once.** The descriptions of the fixed tools, plus the
    server's `instructions` (MCP sends them when the client connects): what MeshLab
    is, the `Verb Object [(Backend)]` naming grammar, the 11 categories, that
    parameters scale with the mesh (`absperc`, the bounding box), and to measure
    before and after changing anything. A few hundred tokens, written by hand.
-2. **Discovery, per question.** `search_filters` returns a few ranked matches:
+2. **Discovery, per question.** `list_filters` returns the index, whole or for one
+   category, for a model that can hold it. `search_filters` returns a few ranked matches:
    name, `pythonName`, short description, categories, tags, and whether each can
    run on the current document and if not why. Search runs in the server.
    Lexical matching over names, tags and descriptions comes first, expanded with
@@ -91,10 +99,12 @@ are only as good as the descriptors; layers 1 and 5 are written for the purpose.
 An MCP server is a program the client starts and talks to, usually over
 stdin/stdout. It does not need a new native executable:
 
-- **Headless.** A Python module over `pymeshlab2`, using the official `mcp`
-  Python SDK, shipped as an optional extra of the wheel (`pip install
-  pymeshlab2[mcp]`) and started as `python -m pymeshlab2.mcp`. Everything native
-  is already in the wheel.
+- **Headless.** A module of the wheel, started as `python -m pymeshlab2.mcp`.
+  MCP over stdio is newline-delimited JSON-RPC, and a server with tools alone
+  needs four of its methods, so the protocol is written in the module rather than
+  taken from the `mcp` package, which would add an HTTP stack and a validation
+  library to the wheel's dependencies. Filters print to stdout from C++, so the
+  server moves that file descriptor onto stderr and keeps the protocol on a copy.
 - **Live document.** A mode of the existing executable (`MeshLab --mcp`), or a
   `QLocalServer` inside the running application with a small stdio shim
   forwarding MCP messages to it, so edits are visible and land in the undo graph.
@@ -179,22 +189,29 @@ The use case should drive the three axes above, not the reverse.
 
 ## Likely interface shape
 
-If an agentic integration is built, the tool surface should be small and fixed,
-with the filter set reached through discovery rather than enumeration:
+The tool surface is small and fixed, with the filter set reached through discovery
+rather than enumeration. The headless server has the first seven; the last two wait
+for the wheel to render and undo:
 
 ```
         model
           │
-   ┌──────┴───────────────────────────────────────────┐
-   │  search_filters(query)      → ranked descriptors │  MeshSet::list_filters()
-   │  describe_filter(name)      → full param schema  │  MeshSet::filter_descriptor()
-   │  apply_filter(name, params) → FilterRunResult    │  Document::runFilter
-   │  get_document_state()       → layers, bbox, caps │  Document
-   │  measure(kind)              → outputValues       │  Measurement/* filters
-   │  render_view(state, w, h)   → PNG                │  HeadlessRenderContext
-   │  undo() / redo()                                 │  DocumentUndoManager
-   └──────────────────────────────────────────────────┘
+   ┌──────┴────────────────────────────────────────────────┐
+   │  list_filters(category)        → one-line index        │  MeshSet::list_filters()
+   │  search_filters(query)         → ranked matches        │  MeshSet::filter_descriptor()
+   │  describe_filter(name)         → full param schema     │  MeshSet::filter_descriptor()
+   │  apply_filter(name, params)    → result + document     │  Document::runFilter
+   │  get_document_state()          → layers, counts, bbox  │  MeshSet, Mesh
+   │  load_mesh(path) / save_mesh(path)                     │  MeshSet
+   │  render_view(state, w, h)      → PNG          (later)  │  HeadlessRenderContext
+   │  undo() / redo()                              (later)  │  DocumentUndoManager
+   └────────────────────────────────────────────────────────┘
 ```
+
+Measuring needs no tool of its own: the measurement filters run through
+`apply_filter`, whose result carries their messages and output values, and every
+`apply_filter` result carries the document's state after the run, so one call is a
+whole act/observe step.
 
 `get_document_state()` is not optional garnish: it is what supplies scale,
 element counts, and available attributes, without which parameter choices are
@@ -228,9 +245,10 @@ Ordered by risk and by what each step unblocks. Descriptor and naming quality
 is the standing prerequisite for all of them: whichever path is taken, its
 quality bounds everything downstream.
 
-1. **Headless tool server** over `pymeshlab2`, out of tree. Find out
-   empirically where a model goes wrong before designing around assumptions.
-   Enumerates filters from the live `MeshSet` and reports the wheel's version.
+1. **Headless tool server** over `pymeshlab2` — exists, as `pymeshlab2.mcp`. What
+   remains of this step is using it: run real tasks through Claude and through a
+   local long-context model, and find out empirically where each goes wrong before
+   designing around assumptions; then the task benchmark under Hard parts.
    Publishing the wheel to PyPI makes it installable by anyone.
 2. **Sensor and vision tools** in the same server, closing the act/observe loop.
 3. **`QLocalServer` bridge** so the same server can attach to a running GUI

@@ -51,7 +51,8 @@ plugins/filter_foo/
       "outputDomain": "ModifyCurrentMesh",  // Information | ModifyCurrentMesh | NewMeshes
       "inputRequirements": { "requireVertices": true, "requireFaces": true },
       "inputPrepare": ["FF", "FNorm"],      // topology/normals the framework builds for you
-      "outputModifies": ["VG", "FN"],       // which mesh attributes you change (see below)
+      "outputModifies": ["VG", "FN"],       // which mesh attributes you compute (see below)
+      "outputDrops": [],                    // which ones a change of connectivity removes
       "parameters": [
         {
           "id": "amount", "label": "Amount", "type": "double", "group": "main",
@@ -65,8 +66,10 @@ plugins/filter_foo/
 ```
 
 The default `MeshFilterPlugin::filters()` loads this from the Qt resource
-`:/filters/<pluginId>/filters.json`, so the `CMakeLists.txt` PREFIX must match
-`pluginId`.
+`:/filters/<pluginId>/filters.json`, where `<pluginId>` is what the C++ `pluginId()`
+returns, so the `CMakeLists.txt` PREFIX must match it. The manifest's own `"pluginId"`
+key is not read by the loader: it records the same id for a reader of the file, and
+should agree with the C++ one.
 
 Parameter types are matched **exactly, in lower case**. An unrecognised string
 falls through to `string` silently, so `absPerc` is a bug rather than a synonym:
@@ -103,13 +106,46 @@ make a texture for every index no face uses -- after one such run, the old textu
 It then asks the view to show the texture, with a `Texture` visualization hint.
 
 An `absperc` is a **length**, as an absolute value or as a percentage of its range
-(`@bboxDiag` and the other bound tokens). Its absolute half is labelled with the
+(`@bboxDiag` and the other [bound tokens](#bound-tokens)). Its absolute half is labelled with the
 document's unit (`Document::unit()`, "mm", "m", ...) once the user has set one, and
 "abs" while it is unknown, so declare as `absperc` only what really is a length in the
 layer's coordinates -- not a count, an angle or a ratio.
 
-Every parameter also carries `label`, `help` and `group` — all 1433 declared
-parameters do. Each distinct `group` becomes one section of the form, in order
+#### Bound tokens
+
+A default, `min` or `max` written as a string beginning with `@` is a token that
+`FilterDescriptorLoader` resolves against the current layer each time the descriptors are
+built (`resolveToken`); a `min` or `max` given by a token is marked as coming from the mesh.
+An unknown token is left as it is. The tokens:
+
+| Token | Value |
+| --- | --- |
+| `@bboxDiag` | the current layer's bounding-box diagonal |
+| `@bboxDiag01`, `@bboxDiag001`, `@bboxDiag0001`, `@bboxDiag00001`, `@bboxDiag0005`, `@bboxDiag002`, `@bboxDiag003`, `@bboxDiag005` | 1%, 0.1%, 0.01%, 0.001%, 0.5%, 2%, 3%, 5% of it |
+| `@bboxDiagTenth`, `@bboxDiagFifth`, `@bboxDiagHalf`, `@bboxDiag5x` | a tenth, a fifth, half, five times it |
+| `@negBboxDiag`, `@negBboxDiag01`, `@negBboxDiag001`, `@negBboxDiagTenth`, `@negBboxDiagHalf` | the same, negated |
+| `@pointSpacing`, `@pointSpacing<N>x` | the point spacing, or a whole multiple of it (`@pointSpacing2x`) |
+| `@qualityVMin`, `@qualityVMax`, `@qualityVMid`, `@qualityFMin`, `@qualityFMax` | the range of the current vertex or face scalar, and the vertex range's midpoint |
+| `@hasSelectedFaces`, `@hasSelectedVerts`, `@hasSelectedEdges` | whether the layer has a selection of that kind |
+| `@faceCount`, `@faceCountHalf`, `@selOrFaceCountHalf` | the face count, half of it, half the selected faces (or of all faces when none is selected); at least 1 |
+| `@hardwareThreads` | the machine's thread count |
+| `@currentMeshIndex`, `@otherMeshIndex` | the current layer, and the first layer that is not it (the current one when there is no other) |
+| `@documentUnit` | the document's length unit, as its script id (defaults only) |
+
+**`@pointSpacing`** is the average distance from a vertex to its six nearest neighbors (CGAL's
+`compute_average_spacing` "one ring"), estimated from 10,000 vertices taken at a fixed stride
+and queried against a vcglib `KdTree` of all of them: within 0.8% of querying every vertex on
+1M and 10M points. Building the tree is the whole cost, about 0.14 s per million points, so
+the value is computed only when a descriptor uses the token and is cached on the layer
+(`MeshEntry::pointSpacing`, valid for the `geometryRevision` it was computed at), because the
+descriptors are rebuilt whenever a menu or the search is. A layer of fewer than seven vertices
+gets a hundredth of its diagonal. A point-cloud length -- a neighbor radius, a cell size --
+defaults to a multiple of it rather than to a fraction of the diagonal, which fits only clouds
+of average density. The token is not a percentage, so an `absperc` parameter shows it as an
+absolute value, and the help says "default: 2 x the point spacing".
+
+Every parameter also carries `label`, `help` and `group`; a parameter without a
+`group` falls into `main`. Each distinct `group` becomes one section of the form, in order
 of first appearance, and headings only appear once there is more than one group.
 The name is cosmetic except for one rule: **a group whose name begins with
 `advanced` is hidden behind the advanced toggle**, which is why `advanced.tree`
@@ -130,6 +166,16 @@ filter runs if the name is not a set, or the set has no layer left (and says, wh
 no sets at all, how to make one). In the filter, `doc.indexOfVisibilitySet(name)` finds it
 and `doc.visibilitySetMeshIndices(index)` gives its layers in document order.
 *Align Sets by RANSAC Feature Matching (Open3D)* and *Align Sets by Fast Global Registration (Open3D)* take two.
+
+An alignment filter does not decide on its own which layers move and which are the
+reference: `AlignmentLayers` (`src/plugins/alignmentlayers.h`) is the policy the Open3D and
+OpenGR aligners share, so their dialogs mean the same thing. A filter that aligns layers onto
+a reference reads it with `AlignmentLayers::reference`: the layer the `referenceMesh`
+parameter names or, where the filter offers it and `useAllVisibleAsReference` is on, every
+other visible layer with vertices. A filter that aligns one set onto another reads both with
+`AlignmentLayers::sets` (parameters `movingSet` and `referenceSet`). Both refuse, with the
+message, a reference that is missing or is one of the moving layers, and leave out layers
+without vertices, which have nothing to align.
 
 `point3f` parameters take an optional `point3fRole`, which decides what the
 editor's preset combo offers beside the three spin boxes:
@@ -265,6 +311,55 @@ link or a "Reference:" line there). Naming the authors in prose -- "the method o
 et al." -- is fine. A paper another manifest already declares is copied with the same id
 and identical fields: `docs/generate_api.py` refuses an id defined two ways.
 
+### Writing the help: it is the filter's documentation for people and for models
+
+**Write the help rich.** The descriptor's texts are not decoration of a dialog: they are
+the only documentation a filter has, and three kinds of readers get nothing else.
+
+- **People in the application** read `shortDescription` in the browser and tooltips,
+  `longDescriptionMarkdown` in the help box, and each parameter's `help` under its row.
+- **Python users** get the same texts in the generated API documentation (`docs/generate_api.py`).
+- **Models driving MeshLab through its MCP server** (`python/pymeshlab2/mcp.py`) choose and
+  call filters from these texts alone. `list_filters` and `search_filters` show the
+  `shortDescription`. `describe_filter` returns `longDescriptionMarkdown` with every
+  parameter's `help` and every enum option's `help` (`MeshSetCore::filterDescriptor`). The
+  search (`FilterPresentation::search`) ranks the name, the aliases and the tags first, then
+  the words of both descriptions. A model cannot open the dialog, try a slider or look at
+  the result: what the help leaves out, it guesses. A thin help is a filter that gets called
+  with the wrong values, or not found at all.
+
+A long description should answer, in this order and in paragraphs, whichever of these apply:
+
+1. **What it does**, in one opening sentence in the user's terms, specific enough to tell it
+   from its siblings.
+2. **What it needs and what it refuses**: required attributes (normals, texture, selection,
+   manifoldness), input sizes or formats, and the conditions under which it stops with a message.
+3. **The method**: the algorithm, its formula where one exists, conventions, units and ranges,
+   and the **direction of every number** (is higher better or worse?). Name the authors in prose
+   and declare the paper in `references`, not in the text.
+4. **How to choose the parameters**: typical values, what raising or lowering each one does,
+   and how the cost grows (time and memory with the mesh or image size).
+5. **What changes in the document**: layers created or modified, attributes written and under
+   which name, selections, visibility sets. Or say that nothing changes.
+6. **Output values**: every key the filter puts in `outputValues`, with its meaning and unit.
+   Python scripts and MCP clients read these keys and nothing else of the result, so a key
+   that is not documented is a key nobody can use. Keep the list in step with the code.
+7. **When to use it, and how it differs** from the other filters that do a similar job. Several
+   backends of one algorithm are deliberate (AGENTS.md), so the help is where a reader learns
+   which one to try first and what each does differently.
+8. **Limitations**: what it does not do, and where its results are only estimates.
+
+Parameter `help` says what the value controls, its unit or convention, what its extremes mean,
+what raising or lowering it does, the meaning of the empty or zero value when there is one, and
+any interaction with other parameters. An enum gives each option its own `help`. The
+`shortDescription` is one specific sentence: "Compare two images" does not tell a searcher, or a
+model reading a list of 400 summaries, which of the image filters it is looking at.
+
+Write what the code does, not what it was meant to do, and change the help in the same commit
+as the behaviour. `plugins/filter_image_comparison/filters.json` is a worked example: inputs and
+validity, both metrics with their formulas and directions, every output value, the files
+written, and what is not touched.
+
 ### Descriptions and formulas
 
 `longDescriptionMarkdown` is the single source for both the in-app help and the
@@ -278,6 +373,10 @@ for inline formulas or `$$...$$` for a centered formula:
 Because this is JSON, every LaTeX backslash must be escaped as `\\`. Keep
 formulas to standard LaTeX math commands supported by both JKQTMathText and
 MathJax; links and ordinary formatting should remain Markdown rather than HTML.
+`test_filter_descriptors.cpp` parses every formula of the long description with the help's
+own parser (`MathMarkdownRenderer::unrenderableFormulas`), because one it rejects is shown
+as raw LaTeX and nothing else notices. Standard is not enough: JKQTMathText has no
+`\lVert`/`\rVert`, so write a norm as `\|x\|`. Parameter help is plain text, not drawn as math.
 
 **`\n` is not one of those backslashes.** It is JSON's own escape for a newline, and
 doubling it writes the two characters `\n` into the text, which the help box then shows
@@ -432,7 +531,7 @@ up front, or with a `success = false` result that says why.
   | color | `VC` | `FC` | `EC` |
   | scalar (quality) | `VQ` | `FQ` | `EQ` |
   | texcoords | `VT` | `WT` (per wedge) | — |
-  | named attributes | `VA` | `FA` | — |
+  | named attributes | `VA` | `FA` | `EA` |
   | selection | `VS` | `FS` | `ES` |
 
   The edge codes refer to the real `VCGEdge` elements of a polyline layer, not to
@@ -447,6 +546,26 @@ up front, or with a `success = false` result that says why.
   Declaring a selection code is what makes the framework append the
   `Selection now contains …` line to a filter's log output, so a filter that marks
   face edges and declares only `FS` will report the wrong counts.
+- **Say what a change of connectivity does to the rest** ([Attribute
+  Preservation](proposals/attribute_preservation.md)). `outputModifies` lists what the filter
+  *computes*. Every other attribute the layer has must come through a filter that adds,
+  removes or rebuilds elements in one of two ways:
+  - **kept or carried** — surviving elements hold their values and new ones get values derived
+    from the input. This is the default, and nothing is declared. Build new elements so that
+    they are carried: vcglib's `VertexInterpolator` (normal, color, scalar, texture coordinate
+    and float attributes of a new vertex), `Allocator::CopyPerVertexAttributes` /
+    `CopyPerFaceAttributes` next to `ImportData` when an element is duplicated, and
+    `replaceCarryingAttributes` (`src/core/attributecarry.h`) when an external algorithm
+    returns a new surface with no record of where its elements came from;
+  - **dropped** — listed in `outputDrops`, from `VC VQ VT VA VS FC FQ FA FS WT`, never a
+    code also in `outputModifies` (tier 1 checks both rules). The framework removes them after
+    a successful run, clearing the flag, disabling the storage, deleting the stored scalars and
+    clearing the selection. The panel and `describe_filter` show them as *Removes:*.
+
+  The third outcome — the layer still claims an attribute whose values do not come from the
+  input (reset, or left as the allocation found them) — is a bug. The smoke tier's
+  `keepsOrDropsAttributes` runs every in-place `FV` filter on layers whose every attribute is a
+  function of position, and fails on it.
 - **Name the scalars you write** in `scalarOutputs`, one entry per `VQ`, `FQ` or `EQ`, keyed
   `vertex`, `face`, `edge` ([Named Scalars](data_model.md#named-scalars)):
 

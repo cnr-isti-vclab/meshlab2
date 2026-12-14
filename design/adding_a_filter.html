@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Adding a Filter Plugin - MeshLab 0.1 documentation</title>
+        <title>Adding a Filter Plugin - MeshLab 2026.12.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">MeshLab 2026.12.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/meshset.html">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/filters.html">Filters</a></li>
@@ -293,7 +294,8 @@ one filter, so the two compose.</p>
 <span class="w">      </span><span class="nt">"outputDomain"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ModifyCurrentMesh"</span><span class="p">,</span><span class="w">  </span><span class="c1">// Information | ModifyCurrentMesh | NewMeshes</span>
 <span class="w">      </span><span class="nt">"inputRequirements"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"requireVertices"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"requireFaces"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
 <span class="w">      </span><span class="nt">"inputPrepare"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"FF"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FNorm"</span><span class="p">],</span><span class="w">      </span><span class="c1">// topology/normals the framework builds for you</span>
-<span class="w">      </span><span class="nt">"outputModifies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"VG"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FN"</span><span class="p">],</span><span class="w">       </span><span class="c1">// which mesh attributes you change (see below)</span>
+<span class="w">      </span><span class="nt">"outputModifies"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"VG"</span><span class="p">,</span><span class="w"> </span><span class="s2">"FN"</span><span class="p">],</span><span class="w">       </span><span class="c1">// which mesh attributes you compute (see below)</span>
+<span class="w">      </span><span class="nt">"outputDrops"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w">                    </span><span class="c1">// which ones a change of connectivity removes</span>
 <span class="w">      </span><span class="nt">"parameters"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">        </span><span class="p">{</span>
 <span class="w">          </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"amount"</span><span class="p">,</span><span class="w"> </span><span class="nt">"label"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Amount"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"double"</span><span class="p">,</span><span class="w"> </span><span class="nt">"group"</span><span class="p">:</span><span class="w"> </span><span class="s2">"main"</span><span class="p">,</span>
@@ -307,8 +309,10 @@ one filter, so the two compose.</p>
 </pre></div>
 </div>
 <p>The default <code class="docutils literal notranslate"><span class="pre">MeshFilterPlugin::filters()</span></code> loads this from the Qt resource
-<code class="docutils literal notranslate"><span class="pre">:/filters/&lt;pluginId&gt;/filters.json</span></code>, so the <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> PREFIX must match
-<code class="docutils literal notranslate"><span class="pre">pluginId</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">:/filters/&lt;pluginId&gt;/filters.json</span></code>, where <code class="docutils literal notranslate"><span class="pre">&lt;pluginId&gt;</span></code> is what the C++ <code class="docutils literal notranslate"><span class="pre">pluginId()</span></code>
+returns, so the <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> PREFIX must match it. The manifest’s own <code class="docutils literal notranslate"><span class="pre">&quot;pluginId&quot;</span></code>
+key is not read by the loader: it records the same id for a reader of the file, and
+should agree with the C++ one.</p>
 <p>Parameter types are matched <strong>exactly, in lower case</strong>. An unrecognised string
 falls through to <code class="docutils literal notranslate"><span class="pre">string</span></code> silently, so <code class="docutils literal notranslate"><span class="pre">absPerc</span></code> is a bug rather than a synonym:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nb">bool</span>  <span class="nb">int</span>  <span class="n">double</span>  <span class="n">absperc</span>  <span class="n">enum</span>  <span class="n">color</span>  <span class="n">point3f</span>  <span class="n">string</span>  <span class="n">mesh</span>
@@ -338,12 +342,73 @@ faces past the old ones with <code class="docutils literal notranslate"><span cl
 make a texture for every index no face uses – after one such run, the old textures’ indices.
 It then asks the view to show the texture, with a <code class="docutils literal notranslate"><span class="pre">Texture</span></code> visualization hint.</p>
 <p>An <code class="docutils literal notranslate"><span class="pre">absperc</span></code> is a <strong>length</strong>, as an absolute value or as a percentage of its range
-(<code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag</span></code> and the other bound tokens). Its absolute half is labelled with the
+(<code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag</span></code> and the other <a class="reference internal" href="#bound-tokens"><span class="xref myst">bound tokens</span></a>). Its absolute half is labelled with the
 document’s unit (<code class="docutils literal notranslate"><span class="pre">Document::unit()</span></code>, “mm”, “m”, …) once the user has set one, and
 “abs” while it is unknown, so declare as <code class="docutils literal notranslate"><span class="pre">absperc</span></code> only what really is a length in the
 layer’s coordinates – not a count, an angle or a ratio.</p>
-<p>Every parameter also carries <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">help</span></code> and <code class="docutils literal notranslate"><span class="pre">group</span></code> — all 1433 declared
-parameters do. Each distinct <code class="docutils literal notranslate"><span class="pre">group</span></code> becomes one section of the form, in order
+<section id="bound-tokens">
+<h4>Bound tokens<a class="headerlink" href="#bound-tokens" title="Link to this heading">¶</a></h4>
+<p>A default, <code class="docutils literal notranslate"><span class="pre">min</span></code> or <code class="docutils literal notranslate"><span class="pre">max</span></code> written as a string beginning with <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> is a token that
+<code class="docutils literal notranslate"><span class="pre">FilterDescriptorLoader</span></code> resolves against the current layer each time the descriptors are
+built (<code class="docutils literal notranslate"><span class="pre">resolveToken</span></code>); a <code class="docutils literal notranslate"><span class="pre">min</span></code> or <code class="docutils literal notranslate"><span class="pre">max</span></code> given by a token is marked as coming from the mesh.
+An unknown token is left as it is. The tokens:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Token</p></th>
+<th class="head"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag</span></code></p></td>
+<td><p>the current layer’s bounding-box diagonal</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag01</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag0001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag00001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag0005</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag002</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag003</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag005</span></code></p></td>
+<td><p>1%, 0.1%, 0.01%, 0.001%, 0.5%, 2%, 3%, 5% of it</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagTenth</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagFifth</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiagHalf</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;bboxDiag5x</span></code></p></td>
+<td><p>a tenth, a fifth, half, five times it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiag</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiag01</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiag001</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiagTenth</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;negBboxDiagHalf</span></code></p></td>
+<td><p>the same, negated</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing&lt;N&gt;x</span></code></p></td>
+<td><p>the point spacing, or a whole multiple of it (<code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing2x</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;qualityVMin</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityVMax</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityVMid</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityFMin</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;qualityFMax</span></code></p></td>
+<td><p>the range of the current vertex or face scalar, and the vertex range’s midpoint</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedFaces</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedVerts</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedEdges</span></code></p></td>
+<td><p>whether the layer has a selection of that kind</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;faceCount</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;faceCountHalf</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;selOrFaceCountHalf</span></code></p></td>
+<td><p>the face count, half of it, half the selected faces (or of all faces when none is selected); at least 1</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hardwareThreads</span></code></p></td>
+<td><p>the machine’s thread count</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;otherMeshIndex</span></code></p></td>
+<td><p>the current layer, and the first layer that is not it (the current one when there is no other)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;documentUnit</span></code></p></td>
+<td><p>the document’s length unit, as its script id (defaults only)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong><code class="docutils literal notranslate"><span class="pre">&#64;pointSpacing</span></code></strong> is the average distance from a vertex to its six nearest neighbors (CGAL’s
+<code class="docutils literal notranslate"><span class="pre">compute_average_spacing</span></code> “one ring”), estimated from 10,000 vertices taken at a fixed stride
+and queried against a vcglib <code class="docutils literal notranslate"><span class="pre">KdTree</span></code> of all of them: within 0.8% of querying every vertex on
+1M and 10M points. Building the tree is the whole cost, about 0.14 s per million points, so
+the value is computed only when a descriptor uses the token and is cached on the layer
+(<code class="docutils literal notranslate"><span class="pre">MeshEntry::pointSpacing</span></code>, valid for the <code class="docutils literal notranslate"><span class="pre">geometryRevision</span></code> it was computed at), because the
+descriptors are rebuilt whenever a menu or the search is. A layer of fewer than seven vertices
+gets a hundredth of its diagonal. A point-cloud length – a neighbor radius, a cell size –
+defaults to a multiple of it rather than to a fraction of the diagonal, which fits only clouds
+of average density. The token is not a percentage, so an <code class="docutils literal notranslate"><span class="pre">absperc</span></code> parameter shows it as an
+absolute value, and the help says “default: 2 x the point spacing”.</p>
+<p>Every parameter also carries <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">help</span></code> and <code class="docutils literal notranslate"><span class="pre">group</span></code>; a parameter without a
+<code class="docutils literal notranslate"><span class="pre">group</span></code> falls into <code class="docutils literal notranslate"><span class="pre">main</span></code>. Each distinct <code class="docutils literal notranslate"><span class="pre">group</span></code> becomes one section of the form, in order
 of first appearance, and headings only appear once there is more than one group.
 The name is cosmetic except for one rule: <strong>a group whose name begins with
 <code class="docutils literal notranslate"><span class="pre">advanced</span></code> is hidden behind the advanced toggle</strong>, which is why <code class="docutils literal notranslate"><span class="pre">advanced.tree</span></code>
@@ -362,6 +427,15 @@ filter runs if the name is not a set, or the set has no layer left (and says, wh
 no sets at all, how to make one). In the filter, <code class="docutils literal notranslate"><span class="pre">doc.indexOfVisibilitySet(name)</span></code> finds it
 and <code class="docutils literal notranslate"><span class="pre">doc.visibilitySetMeshIndices(index)</span></code> gives its layers in document order.
 <em>Align Sets by RANSAC Feature Matching (Open3D)</em> and <em>Align Sets by Fast Global Registration (Open3D)</em> take two.</p>
+<p>An alignment filter does not decide on its own which layers move and which are the
+reference: <code class="docutils literal notranslate"><span class="pre">AlignmentLayers</span></code> (<code class="docutils literal notranslate"><span class="pre">src/plugins/alignmentlayers.h</span></code>) is the policy the Open3D and
+OpenGR aligners share, so their dialogs mean the same thing. A filter that aligns layers onto
+a reference reads it with <code class="docutils literal notranslate"><span class="pre">AlignmentLayers::reference</span></code>: the layer the <code class="docutils literal notranslate"><span class="pre">referenceMesh</span></code>
+parameter names or, where the filter offers it and <code class="docutils literal notranslate"><span class="pre">useAllVisibleAsReference</span></code> is on, every
+other visible layer with vertices. A filter that aligns one set onto another reads both with
+<code class="docutils literal notranslate"><span class="pre">AlignmentLayers::sets</span></code> (parameters <code class="docutils literal notranslate"><span class="pre">movingSet</span></code> and <code class="docutils literal notranslate"><span class="pre">referenceSet</span></code>). Both refuse, with the
+message, a reference that is missing or is one of the moving layers, and leave out layers
+without vertices, which have nothing to align.</p>
 <p><code class="docutils literal notranslate"><span class="pre">point3f</span></code> parameters take an optional <code class="docutils literal notranslate"><span class="pre">point3fRole</span></code>, which decides what the
 editor’s preset combo offers beside the three spin boxes:</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -498,6 +572,55 @@ link or a “Reference:” line there). Naming the authors in prose – “the m
 et al.” – is fine. A paper another manifest already declares is copied with the same id
 and identical fields: <code class="docutils literal notranslate"><span class="pre">docs/generate_api.py</span></code> refuses an id defined two ways.</p>
 </section>
+</section>
+<section id="writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models">
+<h3>Writing the help: it is the filter’s documentation for people and for models<a class="headerlink" href="#writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models" title="Link to this heading">¶</a></h3>
+<p><strong>Write the help rich.</strong> The descriptor’s texts are not decoration of a dialog: they are
+the only documentation a filter has, and three kinds of readers get nothing else.</p>
+<ul class="simple">
+<li><p><strong>People in the application</strong> read <code class="docutils literal notranslate"><span class="pre">shortDescription</span></code> in the browser and tooltips,
+<code class="docutils literal notranslate"><span class="pre">longDescriptionMarkdown</span></code> in the help box, and each parameter’s <code class="docutils literal notranslate"><span class="pre">help</span></code> under its row.</p></li>
+<li><p><strong>Python users</strong> get the same texts in the generated API documentation (<code class="docutils literal notranslate"><span class="pre">docs/generate_api.py</span></code>).</p></li>
+<li><p><strong>Models driving MeshLab through its MCP server</strong> (<code class="docutils literal notranslate"><span class="pre">python/pymeshlab2/mcp.py</span></code>) choose and
+call filters from these texts alone. <code class="docutils literal notranslate"><span class="pre">list_filters</span></code> and <code class="docutils literal notranslate"><span class="pre">search_filters</span></code> show the
+<code class="docutils literal notranslate"><span class="pre">shortDescription</span></code>. <code class="docutils literal notranslate"><span class="pre">describe_filter</span></code> returns <code class="docutils literal notranslate"><span class="pre">longDescriptionMarkdown</span></code> with every
+parameter’s <code class="docutils literal notranslate"><span class="pre">help</span></code> and every enum option’s <code class="docutils literal notranslate"><span class="pre">help</span></code> (<code class="docutils literal notranslate"><span class="pre">MeshSetCore::filterDescriptor</span></code>). The
+search (<code class="docutils literal notranslate"><span class="pre">FilterPresentation::search</span></code>) ranks the name, the aliases and the tags first, then
+the words of both descriptions. A model cannot open the dialog, try a slider or look at
+the result: what the help leaves out, it guesses. A thin help is a filter that gets called
+with the wrong values, or not found at all.</p></li>
+</ul>
+<p>A long description should answer, in this order and in paragraphs, whichever of these apply:</p>
+<ol class="arabic simple">
+<li><p><strong>What it does</strong>, in one opening sentence in the user’s terms, specific enough to tell it
+from its siblings.</p></li>
+<li><p><strong>What it needs and what it refuses</strong>: required attributes (normals, texture, selection,
+manifoldness), input sizes or formats, and the conditions under which it stops with a message.</p></li>
+<li><p><strong>The method</strong>: the algorithm, its formula where one exists, conventions, units and ranges,
+and the <strong>direction of every number</strong> (is higher better or worse?). Name the authors in prose
+and declare the paper in <code class="docutils literal notranslate"><span class="pre">references</span></code>, not in the text.</p></li>
+<li><p><strong>How to choose the parameters</strong>: typical values, what raising or lowering each one does,
+and how the cost grows (time and memory with the mesh or image size).</p></li>
+<li><p><strong>What changes in the document</strong>: layers created or modified, attributes written and under
+which name, selections, visibility sets. Or say that nothing changes.</p></li>
+<li><p><strong>Output values</strong>: every key the filter puts in <code class="docutils literal notranslate"><span class="pre">outputValues</span></code>, with its meaning and unit.
+Python scripts and MCP clients read these keys and nothing else of the result, so a key
+that is not documented is a key nobody can use. Keep the list in step with the code.</p></li>
+<li><p><strong>When to use it, and how it differs</strong> from the other filters that do a similar job. Several
+backends of one algorithm are deliberate (AGENTS.md), so the help is where a reader learns
+which one to try first and what each does differently.</p></li>
+<li><p><strong>Limitations</strong>: what it does not do, and where its results are only estimates.</p></li>
+</ol>
+<p>Parameter <code class="docutils literal notranslate"><span class="pre">help</span></code> says what the value controls, its unit or convention, what its extremes mean,
+what raising or lowering it does, the meaning of the empty or zero value when there is one, and
+any interaction with other parameters. An enum gives each option its own <code class="docutils literal notranslate"><span class="pre">help</span></code>. The
+<code class="docutils literal notranslate"><span class="pre">shortDescription</span></code> is one specific sentence: “Compare two images” does not tell a searcher, or a
+model reading a list of 400 summaries, which of the image filters it is looking at.</p>
+<p>Write what the code does, not what it was meant to do, and change the help in the same commit
+as the behaviour. <code class="docutils literal notranslate"><span class="pre">plugins/filter_image_comparison/filters.json</span></code> is a worked example: inputs and
+validity, both metrics with their formulas and directions, every output value, the files
+written, and what is not touched.</p>
+</section>
 <section id="descriptions-and-formulas">
 <h3>Descriptions and formulas<a class="headerlink" href="#descriptions-and-formulas" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">longDescriptionMarkdown</span></code> is the single source for both the in-app help and the
@@ -508,7 +631,11 @@ for inline formulas or <code class="docutils literal notranslate"><span class="p
 </div>
 <p>Because this is JSON, every LaTeX backslash must be escaped as <code class="docutils literal notranslate"><span class="pre">\\</span></code>. Keep
 formulas to standard LaTeX math commands supported by both JKQTMathText and
-MathJax; links and ordinary formatting should remain Markdown rather than HTML.</p>
+MathJax; links and ordinary formatting should remain Markdown rather than HTML.
+<code class="docutils literal notranslate"><span class="pre">test_filter_descriptors.cpp</span></code> parses every formula of the long description with the help’s
+own parser (<code class="docutils literal notranslate"><span class="pre">MathMarkdownRenderer::unrenderableFormulas</span></code>), because one it rejects is shown
+as raw LaTeX and nothing else notices. Standard is not enough: JKQTMathText has no
+<code class="docutils literal notranslate"><span class="pre">\lVert</span></code>/<code class="docutils literal notranslate"><span class="pre">\rVert</span></code>, so write a norm as <code class="docutils literal notranslate"><span class="pre">\|x\|</span></code>. Parameter help is plain text, not drawn as math.</p>
 <p><strong><code class="docutils literal notranslate"><span class="pre">\n</span></code> is not one of those backslashes.</strong> It is JSON’s own escape for a newline, and
 doubling it writes the two characters <code class="docutils literal notranslate"><span class="pre">\n</span></code> into the text, which the help box then shows
 to the reader:</p>
@@ -686,7 +813,7 @@ out (<code class="docutils literal notranslate"><span class="pre">FilterPresenta
 <tr class="row-odd"><td><p>named attributes</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">VA</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FA</span></code></p></td>
-<td><p>—</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">EA</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>selection</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">VS</span></code></p></td>
@@ -706,6 +833,28 @@ transform).</p>
 <p>Declaring a selection code is what makes the framework append the
 <code class="docutils literal notranslate"><span class="pre">Selection</span> <span class="pre">now</span> <span class="pre">contains</span> <span class="pre">…</span></code> line to a filter’s log output, so a filter that marks
 face edges and declares only <code class="docutils literal notranslate"><span class="pre">FS</span></code> will report the wrong counts.</p>
+</li>
+<li><p><strong>Say what a change of connectivity does to the rest</strong> (<a class="reference internal" href="proposals/attribute_preservation.html"><span class="std std-doc">Attribute
+Preservation</span></a>). <code class="docutils literal notranslate"><span class="pre">outputModifies</span></code> lists what the filter
+<em>computes</em>. Every other attribute the layer has must come through a filter that adds,
+removes or rebuilds elements in one of two ways:</p>
+<ul class="simple">
+<li><p><strong>kept or carried</strong> — surviving elements hold their values and new ones get values derived
+from the input. This is the default, and nothing is declared. Build new elements so that
+they are carried: vcglib’s <code class="docutils literal notranslate"><span class="pre">VertexInterpolator</span></code> (normal, color, scalar, texture coordinate
+and float attributes of a new vertex), <code class="docutils literal notranslate"><span class="pre">Allocator::CopyPerVertexAttributes</span></code> /
+<code class="docutils literal notranslate"><span class="pre">CopyPerFaceAttributes</span></code> next to <code class="docutils literal notranslate"><span class="pre">ImportData</span></code> when an element is duplicated, and
+<code class="docutils literal notranslate"><span class="pre">replaceCarryingAttributes</span></code> (<code class="docutils literal notranslate"><span class="pre">src/core/attributecarry.h</span></code>) when an external algorithm
+returns a new surface with no record of where its elements came from;</p></li>
+<li><p><strong>dropped</strong> — listed in <code class="docutils literal notranslate"><span class="pre">outputDrops</span></code>, from <code class="docutils literal notranslate"><span class="pre">VC</span> <span class="pre">VQ</span> <span class="pre">VT</span> <span class="pre">VA</span> <span class="pre">VS</span> <span class="pre">FC</span> <span class="pre">FQ</span> <span class="pre">FA</span> <span class="pre">FS</span> <span class="pre">WT</span></code>, never a
+code also in <code class="docutils literal notranslate"><span class="pre">outputModifies</span></code> (tier 1 checks both rules). The framework removes them after
+a successful run, clearing the flag, disabling the storage, deleting the stored scalars and
+clearing the selection. The panel and <code class="docutils literal notranslate"><span class="pre">describe_filter</span></code> show them as <em>Removes:</em>.</p></li>
+</ul>
+<p>The third outcome — the layer still claims an attribute whose values do not come from the
+input (reset, or left as the allocation found them) — is a bug. The smoke tier’s
+<code class="docutils literal notranslate"><span class="pre">keepsOrDropsAttributes</span></code> runs every in-place <code class="docutils literal notranslate"><span class="pre">FV</span></code> filter on layers whose every attribute is a
+function of position, and fails on it.</p>
 </li>
 <li><p><strong>Name the scalars you write</strong> in <code class="docutils literal notranslate"><span class="pre">scalarOutputs</span></code>, one entry per <code class="docutils literal notranslate"><span class="pre">VQ</span></code>, <code class="docutils literal notranslate"><span class="pre">FQ</span></code> or <code class="docutils literal notranslate"><span class="pre">EQ</span></code>, keyed
 <code class="docutils literal notranslate"><span class="pre">vertex</span></code>, <code class="docutils literal notranslate"><span class="pre">face</span></code>, <code class="docutils literal notranslate"><span class="pre">edge</span></code> (<a class="reference internal" href="data_model.html#named-scalars"><span class="std std-ref">Named Scalars</span></a>):</p>
@@ -913,7 +1062,11 @@ them for developer-only tracing, never for anything a user is meant to read.</p>
 <li><a class="reference internal" href="#">Adding a Filter Plugin</a><ul>
 <li><a class="reference internal" href="#what-a-filter-is">What a filter is</a></li>
 <li><a class="reference internal" href="#anatomy-of-a-plugin">Anatomy of a plugin</a><ul>
-<li><a class="reference internal" href="#filters-json-the-declaration">1. <code class="docutils literal notranslate"><span class="pre">filters.json</span></code> (the declaration)</a></li>
+<li><a class="reference internal" href="#filters-json-the-declaration">1. <code class="docutils literal notranslate"><span class="pre">filters.json</span></code> (the declaration)</a><ul>
+<li><a class="reference internal" href="#bound-tokens">Bound tokens</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#writing-the-help-it-is-the-filter-s-documentation-for-people-and-for-models">Writing the help: it is the filter’s documentation for people and for models</a></li>
 <li><a class="reference internal" href="#descriptions-and-formulas">Descriptions and formulas</a></li>
 <li><a class="reference internal" href="#the-plugin-class">2. The plugin class</a></li>
 <li><a class="reference internal" href="#wiring-three-edits">3–5. Wiring (three edits)</a></li>
@@ -933,7 +1086,7 @@ them for developer-only tracing, never for anything a user is meant to read.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../_static/documentation_options.js?v=86653950"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

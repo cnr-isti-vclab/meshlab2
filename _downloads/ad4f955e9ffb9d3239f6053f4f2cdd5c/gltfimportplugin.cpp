@@ -1392,7 +1392,7 @@ private:
         // time a target's primitive uses the material, so that a layer keeps only its own; a
         // face's texture index is its material's slot. A material with no base color texture has
         // no slot: its faces take its base color factor as their color, and their slot is -1
-        // (docs/design/proposals/usd_support.md §6). Each base color asset sits at its slot's
+        // (docs/design/data_model.md#materials-and-usd). Each base color asset sits at its slot's
         // index, as Document::loadMesh pairs mesh.textures[i] with textureAssets[i]; the other
         // channels' embedded images are appended after, once each (Target::finish).
         const auto finite = [](double v, double lo) { return std::isfinite(v) && v >= lo; };
@@ -2016,16 +2016,10 @@ public:
         // The asset a reference names, and the file that holds its image (empty when none does).
         auto assetOf = [&](const MeshIOMaterialTextureRef &ref, int fallbackIndex, int *assetIndex)
             -> std::pair<const MeshIOTextureAsset *, QString> {
-            int index = ref.assetIndex >= 0 ? ref.assetIndex : fallbackIndex;
-            const MeshIOTextureAsset *asset = textureContext && textureContext->textureAssets && index >= 0
-                    && index < int(textureContext->textureAssets->size())
-                ? &textureContext->textureAssets->at(size_t(index)) : nullptr;
+            const MeshIOTextureSource source = textureSourceToSave(ref, fallbackIndex, mesh, textureContext);
             if (assetIndex)
-                *assetIndex = asset ? index : -1;
-            QString path = asset ? asset->sourcePath.trimmed() : ref.filePath.trimmed();
-            if (path.isEmpty() && fallbackIndex >= 0 && fallbackIndex < int(mesh.textures.size()))
-                path = QString::fromStdString(mesh.textures[size_t(fallbackIndex)]);
-            return { asset, QFileInfo(path).isFile() ? path : QString() };
+                *assetIndex = source.assetIndex;
+            return { source.asset, source.filePath };
         };
         auto imageOf = [&](const MeshIOMaterialTextureRef &ref) -> QImage {
             const auto [asset, path] = assetOf(ref, -1, nullptr);

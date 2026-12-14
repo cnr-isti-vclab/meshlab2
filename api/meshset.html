@@ -3,10 +3,10 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="MlGui" href="mlgui.html"><link rel="prev" title="MeshLab Python API" href="../index.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="MlGui" href="mlgui.html"><link rel="prev" title="Python Scripting" href="../python_scripting.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>MeshSet - MeshLab 0.1 documentation</title>
+        <title>MeshSet - MeshLab 2026.12.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">MeshLab 0.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">MeshLab 2026.12.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">MeshLab 0.1 documentation</span>
+  <span class="sidebar-brand-text">MeshLab 2026.12.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -192,6 +192,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
 <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../python_scripting.html">Python Scripting</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">MeshSet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mlgui.html">MlGui</a></li>
 <li class="toctree-l1"><a class="reference internal" href="filters.html">Filters</a></li>
@@ -321,7 +322,7 @@ on load, so float positions keep their precision: add it to get true positions.<
 <dt class="sig sig-object py" id="meshlab.MeshSet.export_visible_layers">
 <span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">export_visible_layers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.export_visible_layers" title="Link to this definition">¶</a></dt>
 <dd><p>export_visible_layers(self, path: str) -&gt; None</p>
-<p>Writes the visible layers into one scene file (USD), each with its matrix and label.</p>
+<p>Writes the visible layers into one scene file (USD, 3MF), each with its matrix and label.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -341,9 +342,9 @@ on load, so float positions keep their precision: add it to get true positions.<
 <dt class="sig sig-object py" id="meshlab.MeshSet.import_layers">
 <span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">import_layers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.import_layers" title="Link to this definition">¶</a></dt>
 <dd><p>import_layers(self, path: str, \*\*options) -&gt; None</p>
-<p>Reads every mesh, point cloud and polyline of a scene file (USD) as a layer of its own,
-placed by its matrix and named by its label. Keyword arguments are the format’s load
-options, as for load_new_mesh.</p>
+<p>Reads every mesh, point cloud and polyline of a scene file (USD, glTF, FBX, PTX, 3MF)
+as a layer of its own, placed by its matrix and named by its label. Keyword arguments
+are the format’s load options, as for load_new_mesh.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -443,6 +444,14 @@ by id (STL: mergeDuplicateVertices=True); an unknown one or a bad value raises.<
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="meshlab.MeshSet.search_filters">
+<span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">search_filters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.search_filters" title="Link to this definition">¶</a></dt>
+<dd><p>search_filters(self, query: str) -&gt; list[_meshlab.FilterInfo]</p>
+<p>The filters matching a query, best first, as the filter panel finds and ranks
+them: every word must match, and search aliases apply (decimate finds Simplify).</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="meshlab.MeshSet.set_current_mesh">
 <span class="sig-prename descclassname"><span class="pre">MeshSet.</span></span><span class="sig-name descname"><span class="pre">set_current_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">...</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.MeshSet.set_current_mesh" title="Link to this definition">¶</a></dt>
 <dd><p>set_current_mesh(self, index: int) -&gt; None</p>
@@ -485,14 +494,14 @@ by id (STL: mergeDuplicateVertices=True); an unknown one or a bad value raises.<
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="../index.html">
+          <a class="prev-page" href="../python_scripting.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Home</div>
+                <div class="title">Python Scripting</div>
                 
               </div>
             </a>
@@ -557,6 +566,7 @@ by id (STL: mergeDuplicateVertices=True); an unknown one or a bad value raises.<
 <li><a class="reference internal" href="#meshlab.MeshSet.save_current_mesh"><code class="docutils literal notranslate"><span class="pre">MeshSet.save_current_mesh()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.save_current_mesh_texture"><code class="docutils literal notranslate"><span class="pre">MeshSet.save_current_mesh_texture()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.save_project"><code class="docutils literal notranslate"><span class="pre">MeshSet.save_project()</span></code></a></li>
+<li><a class="reference internal" href="#meshlab.MeshSet.search_filters"><code class="docutils literal notranslate"><span class="pre">MeshSet.search_filters()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.set_current_mesh"><code class="docutils literal notranslate"><span class="pre">MeshSet.set_current_mesh()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.set_current_mesh_visibility"><code class="docutils literal notranslate"><span class="pre">MeshSet.set_current_mesh_visibility()</span></code></a></li>
 <li><a class="reference internal" href="#meshlab.MeshSet.set_current_raster"><code class="docutils literal notranslate"><span class="pre">MeshSet.set_current_raster()</span></code></a></li>
@@ -574,7 +584,7 @@ by id (STL: mergeDuplicateVertices=True); an unknown one or a bad value raises.<
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=2709fde1"></script>
+</div><script src="../_static/documentation_options.js?v=86653950"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -3,7 +3,7 @@
 Getting started
 ===============
 
-Open the Python console in MeshLab (Window > Python Console). The predefined
+Open the Python console in MeshLab (View > Python Console, Ctrl+\\). The predefined
 ``ms`` variable holds a :ref:`MeshSet <meshset-api>` object linked to the
 current document. In the desktop app, ``mlgui`` gives access to the current
 view state and snapshot helpers.

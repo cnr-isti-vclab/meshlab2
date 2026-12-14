@@ -16,6 +16,19 @@
       "page": "35-57",
       "issued": { "date-parts": [[2003]] },
       "DOI": "10.1007/978-3-662-05105-4_2"
+    },
+    {
+      "id": "miller1994accessibility",
+      "type": "paper-conference",
+      "title": "Efficient Algorithms for Local and Global Accessibility Shading",
+      "author": [
+        { "family": "Miller", "given": "Gavin" }
+      ],
+      "container-title": "Proceedings of the 21st Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '94)",
+      "publisher": "ACM",
+      "page": "319-326",
+      "issued": { "date-parts": [[1994]] },
+      "DOI": "10.1145/192161.192244"
     }
   ],
   "filters": [
@@ -587,6 +600,83 @@
             "area": "area",
             "polygonal_planarity_max": "polygonal_planarity_max",
             "polygonal_planarity_relative": "polygonal_planarity_relative"
+          }
+        }
+      }
+    },
+    {
+      "id": "compute_sphere_accessibility",
+      "categories": ["Attribute/Scalar"],
+      "name": "Compute Sphere Accessibility",
+      "pythonName": "compute_sphere_accessibility",
+      "referenceIds": ["miller1994accessibility"],
+      "shortDescription": "Computes for every face the radius of the largest sphere that touches it from outside without entering the surface.",
+      "longDescriptionMarkdown": "For every face, finds the radius of the largest sphere tangent to the face at its barycenter, on the side its normal points to, that contains no other face barycenter. Small values mark narrow concavities, crevices and the bottom of engraved detail; faces that nothing limits within **Maximum Radius**, such as those on convex or open regions, get that radius. The value is a length in the layer's coordinates and is stored in **face scalar**; the view switches to show it.\n\nThe radius of the sphere tangent at a face barycenter $x$ with normal $n$ and passing through another barycenter $p$ is $$r = \\frac{\\|p - x\\|^2}{2\\, n \\cdot (p - x)},$$ and the result is the smallest such radius over the barycenters on the normal side.\n\n- **Local** looks only at the faces within **Ring** face rings of each face. It is fast, but misses surfaces that face each other from farther away, so it is never below the global value; more rings bring it closer, at a cost that grows with the faces in the rings.\n- **Global** looks at every face of the layer through a kd-tree, starting from the local value. It is exact, and on a 168k-face scan it takes a few seconds.\n\nThe result depends on the face orientation: on a mesh whose normals point inward, the inside of the object is measured.",
+      "tags": [
+        "quality",
+        "face",
+        "accessibility",
+        "concavity",
+        "cavity"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": ["FF", "FMark", "FNorm", "BBox"],
+      "parameters": [
+        {
+          "id": "mode",
+          "label": "Mode",
+          "help": "Which face barycenters can limit each face's sphere: those nearby, or all of them.",
+          "group": "main",
+          "type": "enum",
+          "default": "global",
+          "enumOptions": [
+            {
+              "id": "local",
+              "label": "Local",
+              "help": "Only the faces within Ring face rings: fast, but it can overestimate the radius."
+            },
+            {
+              "id": "global",
+              "label": "Global",
+              "help": "Every face of the layer: exact, and slower."
+            }
+          ]
+        },
+        {
+          "id": "ring",
+          "label": "Ring",
+          "help": "How far Local mode looks, in rings of adjacent faces around each face. More rings catch surfaces farther away and cost more time.",
+          "group": "main",
+          "type": "int",
+          "default": 6,
+          "min": 1,
+          "max": 100,
+          "enabledWhen": "mode=local"
+        },
+        {
+          "id": "maxRadius",
+          "label": "Maximum Radius",
+          "help": "The largest radius reported: faces that nothing limits within it get this value. A smaller cap leaves only the concavities narrower than it with their own value, and makes Global mode faster.",
+          "group": "main",
+          "type": "absperc",
+          "default": "@bboxDiagTenth",
+          "min": "@bboxDiag00001",
+          "max": "@bboxDiag"
+        }
+      ],
+      "outputModifies": [
+        "FQ"
+      ],
+      "scalarOutputs": {
+        "face": {
+          "parameter": "mode",
+          "names": {
+            "local": "local_sphere_accessibility",
+            "global": "sphere_accessibility"
           }
         }
       }

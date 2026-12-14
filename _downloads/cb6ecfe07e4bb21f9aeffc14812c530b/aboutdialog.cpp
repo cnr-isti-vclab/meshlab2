@@ -98,6 +98,8 @@ const ThirdPartyEntry kGeometryLibraries[] = {
 };
 
 const ThirdPartyEntry kFocusedPackages[] = {
+    { "ZipPack", "https://graphics.stanford.edu/software/zippack/",
+      QT_TR_NOOP("Stanford mesh zippering and consensus geometry for aligned range scans.") },
     { "PoissonRecon", "https://github.com/mkazhdan/PoissonRecon",
       QT_TR_NOOP("Screened Poisson and SSD surface reconstruction.") },
     { "OpenGR", "https://github.com/STORM-IRIT/OpenGR",
@@ -122,9 +124,15 @@ const ThirdPartyEntry kFocusedPackages[] = {
       QT_TR_NOOP("Automatic UV atlas generation and packing.") },
     { "BPA", "https://github.com/bernhardmgruber/bpa",
       QT_TR_NOOP("Gruber's ball-pivoting surface reconstruction.") },
+    { "Mesh Processing Library", "https://github.com/hhoppe/Mesh-processing-library",
+      QT_TR_NOOP("Hoppe's reference implementations: surface reconstruction from unorganized "
+                 "points, mesh optimization and face reordering for the vertex cache.") },
     { "Open3D", "https://www.open3d.org",
       QT_TR_NOOP("Point-cloud preparation, ball-pivoting reconstruction and the ICP "
                  "family of registrations.") },
+    { "ReMatching", "https://github.com/filthynobleman/rematching-blender-plugin",
+      QT_TR_NOOP("Remeshing to a vertex count by geodesic farthest-point sampling, keeping "
+                 "the topology.") },
     { "Isoparametrization", "https://github.com/cnr-isti-vclab/meshlab",
       QT_TR_NOOP("Abstract-domain parametrization and remeshing, from the original "
                  "MeshLab.") },

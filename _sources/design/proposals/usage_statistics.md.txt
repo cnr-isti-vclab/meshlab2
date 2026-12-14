@@ -616,11 +616,12 @@ exactly what everyone's payloads became.
    hosting provider keeps transient access logs as any web server does. The address is
    ours, so this is reversible with a DNS change.
 
-5. **Country is deferred.** §3.6 assumed a CDN edge deriving it from the transient IP
-   for nothing. Shared PHP has no geolocation, so it needs a MaxMind GeoLite2 database
-   and a monthly refresh. Nothing already written changes when it arrives: the census
-   table has no country column, and §3.6's rule — its own table, no join key — is what
-   that column must never be.
+5. **Country is counted, per §3.6.** §3.6 assumed a CDN edge deriving it from the
+   transient IP for nothing; on shared PHP it comes from DB-IP's free country table,
+   looked up in memory and refreshed by hand. It has its own table, `countries(month,
+   country, n)`, with no join key and crossed with nothing — by month rather than by day,
+   so it cannot be lined up against the daily census at low volumes.
+   `release_process.md` has the mechanics.
 
 6. **Whether country may ever be crossed with behaviour.** Assumed no: the marginal
    distribution in §3.6 is free, but a join needs country inside the envelope, which

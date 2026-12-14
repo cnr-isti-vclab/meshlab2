@@ -21,7 +21,7 @@ a store and a few estimators, not a new source of data:
 | `ScriptAction` | `src/core/document_undo_types.h:38` | `kind`, `filterKey`, `params`, `filePaths`, `pythonCall`, `compactPythonCall` — the reproducible `pymeshlab2` equivalent of an action, already built for every undo node |
 | Filter timing | `Document::runFilter`, `src/core/document_filters.cpp:48` | elapsed ms for every run from every entry point, already measured and already written to the log |
 | Session parameter memory | `MeshFilterPanel::forgetRememberedParameters()`, `src/ui/meshfilterpanel.h:41` | the panel already remembers parameters — for one session, as one value, with no statistics |
-| Search ranking | `SearchRank`, `src/ui/filterpresentation.h:29` | a lexicographic `(level, inexact, position, nameWords)` tuple that one more key extends |
+| Search ranking | `SearchRank`, `src/core/filterpresentation.h:29` | a lexicographic `(level, inexact, position, nameWords)` tuple that one more key extends |
 | Scale-relative parameters | `resolveToken`, `src/plugins/filterdescriptorloader.cpp:393` | the `@bboxDiag`, face-count and quality-range token families: the existing way a value is expressed relative to the mesh rather than in absolute units |
 
 So the work is: persist what `ScriptAction` already holds, count it, and feed four places

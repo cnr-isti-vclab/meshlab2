@@ -6,6 +6,13 @@ The maps await approval before any test or build definition moves. The refreshed
 baseline is commit `a40b2a88e3acebb691cc812890c523187b132a50`, with a clean worktree
 at the beginning of the follow-up audit.
 
+Refresh 2026-12-10: the root CMake helper and smoke timeout have landed,
+and new tests and plugins have been added. The original mapping is retained as
+an auditable snapshot; its [current additions and reconciliation](testing_split_map.md#2026-12-10-additions)
+are required reading before any move. The worktree contained unrelated in-flight
+changes when this refresh began, including `tests/test_filters.cpp`; counts
+below describe that worktree, not a clean commit.
+
 ## Recommendation
 
 Keep Qt Test, CTest, pytest, and the application's GPU probes. Organize tests by
@@ -34,7 +41,25 @@ shared support and build orchestration stay together. Directories do not dictate
 executable boundaries. Document constructs the static plugin registry, so merely
 moving a source into a plugin folder does not make it independently linkable.
 
-## Measured inventory
+## Current inventory (2026-12-10)
+
+- Root CMake defines `meshlab2_add_test()` and 26 C++ suites. This Release
+  build registers 28 CTest entries, including two script-mode cases; no labels
+  are set. The smoke entry has a 2,400 s CTest timeout and a
+  `QTEST_FUNCTION_TIMEOUT=1800000` environment value. These are configuration
+  facts, not newly measured execution times.
+- `test_filters.cpp` has 22,898 lines and 317 out-of-class definitions;
+  `test_document.cpp` has 7,229 lines and 140. Together, 457 = 419 previously
+  mapped + 38 additions. Current line numbers and new ownership proposals are
+  in the split map. The original helper map needs a fresh audit before moving.
+- The 26 C++ suites include the new `test_renderoverlaypanel.cpp`,
+  `test_updatecheck.cpp`, and `test_environmentmap.cpp`. Five pytest modules
+  and 13 GPU probes now exist. No fixtures or files have moved under this plan.
+
+## Historical inventory (2026-11-30)
+
+The counts, line numbers and CMake observations in this section and the initial
+file map below are the original snapshot, superseded by the refresh above.
 
 - Root `CMakeLists.txt:647–1100` contains the test setup; there is no
   `tests/CMakeLists.txt`. Tests and Qt Test discovery are not gated by
@@ -116,8 +141,10 @@ wheel's existing all-manifests parity check. Keep generated reports under the
 build/artifact directory; the committed creation HTML report should be reviewed
 for retirement, not regenerated in source by routine verification.
 
-## Organization map: intact suites and deferred splits
+## Historical organization map: intact suites and deferred splits
 
+This is the 2026-11-30 file map; the current reconciliation and three new suites
+are in [the additions](testing_split_map.md#2026-12-10-additions).
 Each name below is relative to `tests/` unless stated otherwise. For intact
 suites, filenames and CTest names stay the same. Group membership comes from the linked
 sources and assertions, not from the filename alone. Directory membership says
@@ -142,20 +169,20 @@ Totals: **23 C++ suites = 21 intact + 2 to split**, with the intact suites
 accounted for as **1 + 3 + 7 + 9 + 1**; **2 support files**;
 **18 Python entry files = 1 app + 5 wheel/API + 12 GPU**. Moving only the intact
 suites/support/app script changes paths for **24 files = 21 + 2 + 1**, plus one
-CMake block, and preserves the current 25 CTest registrations. The subsequent
+CMake block, and preserves the then-current 25 CTest registrations. The subsequent
 split changes source composition; executable grouping is a separate decision.
 No fixtures are moved.
 
 The implementation must update references in CMake, AGENTS.md, design docs and
 scripts. Moving CMake must preserve absolute fixture paths, the root `.qsb`
-location, report destinations, and settings isolation. Keep one small helper
-for repetitive target/CTest setup, with explicit libraries and dependencies per
-suite; do not make every test link MeshLab2Plugins.
+location, report destinations, and settings isolation. Reuse the existing `meshlab2_add_test` helper and keep explicit libraries and
+dependencies per suite; do not make every test link MeshLab2Plugins.
 
 ## Detailed split by ownership
 
-The [detailed mapping](testing_split_map.md) assigns every method in the two large
-suites, with source links, target paths, evidence and a disposition. Its totals
+The [historical detailed mapping](testing_split_map.md) assigns every method in
+the two large suites at its baseline, with source links, target paths, evidence
+and a disposition. Its historical totals
 are **417 ordinary test methods + 1 benchmark + 1 data factory = 419 definitions**,
 plus **2 inline lifecycle hooks**. It also maps **79 free helper functions**:
 78 retained and one unused helper proposed for removal after approval.
@@ -175,7 +202,7 @@ plus **2 inline lifecycle hooks**. It also maps **79 free helper functions**:
   performance from a tiny fixture or enforce machine-specific timing thresholds
   as ordinary correctness assertions.
 
-These are proposed destinations, not an approved migration. The map has 61
+These are proposed destinations, not an approved migration. The historical map has 61
 destination source paths, including the existing descriptor suite; it does not
 propose 61 new executables. Keep the existing aggregate linkage where needed,
 then measure before choosing per-plugin processes. Preserve assertions and
@@ -209,6 +236,69 @@ only where they are actually shared; do not build a general mesh-fixture framewo
 5. **General geometry.** Keep MeshLab integration regressions here; library-level
    algorithm fixes belong in vcglib under its own rules. Do not turn its samples
    into a second MeshLab testing framework.
+
+## Choosing tests during development
+
+Choose checks by **changed behavior and dependencies**, not by a fixed rule
+that every edit runs every test. Record the change scope, selected checks,
+configuration, skips, and what was not run. When a change crosses boundaries,
+run the union of the relevant rows. A local targeted pass is evidence for its
+scope; the full matrix on a known revision remains a separate integration gate.
+
+| Change | Development checks | Widen when |
+|---|---|---|
+| Isolated filter plugin implementation | Its affected behavioral tests, a targeted smoke ladder and degenerate row for each changed SingleMesh filter; descriptor suite if manifests/registration change. Test default and relevant non-default parameters, error/cancel and undo for changes that affect them. | Shared helpers, Document contracts, output domains, registration, libraries or other plugins change; use the corresponding rows below. |
+| New filter plugin | Descriptor suite; changed filters' smoke rows (or creation suite for None → NewMeshes); plugin behavior tests and build/registration checks. For other input domains run representative behavior/refusal tests; the SingleMesh sweep does not cover them. | Dependencies or configuration change: test enabled and disabled builds and third-party metadata as appropriate. |
+| I/O plugin | Plugin's format regressions and affected load/save/project integration; include independent inputs and round trips for changed capabilities. | Shared dispatch, masks, origin, material or project behavior changes: run affected Document and cross-format tests. |
+| Document, filter dispatch, undo, shared mesh or plugin interface | Affected core and integration contracts, relevant plugin tests; for broadly used filter execution or snapshot changes run descriptor, creation and full smoke sweeps plus behavior suites. | GPU invalidation, Python, persistence or UI signals are affected: add those checks. |
+| Widget or per-view interaction | Affected offscreen Qt widget/layout tests and document/view integration tests. | A shader, GPU resource or screen-only behavior changes: add relevant real-GPU probes or documented manual interaction. |
+| Render state, shader, QRhi cache or backend | CPU render-state/interface tests and relevant GPU probes on affected backends; record device/API. | Cross-view resource lifetime or platform-specific paths change: exercise multiple views and relevant platforms. |
+| Python binding or facade | Relevant pytest cases and script-mode checks; compare owned vs borrowed document behavior where applicable. | Packaging, plugin inventory or helpers change: test the repaired wheel and packaged helpers on affected platforms. |
+| Test harness, fixtures, registration, CMake, dependencies, vcglib shared primitive | The affected tests and configuration(s), plus all consumers of the changed contract or fixture. Registration/build changes require registry/descriptor/third-party checks and enabled/disabled configuration coverage as applicable. | Consumer set cannot be bounded confidently: run the full appropriate suite. |
+| Documentation only | Check links, examples and generated artifacts that depend on the edited material. For the normative vocabulary, run descriptor checks because they parse it at runtime. | Executable examples, generated documentation, or runtime-read files changed: run their consumers. |
+
+**Commands available today.** CTest selects whole registered executables; it
+cannot select individual Qt Test functions with `ctest -R`. In the configured
+build, use the test executable directly for a function or data row, for example:
+
+```bash
+QT_QPA_PLATFORM=offscreen build-release/MeshLab2FilterDescriptorTests
+QT_QPA_PLATFORM=offscreen build-release/MeshLab2FilterTests functionName
+QT_QPA_PLATFORM=offscreen build-release/MeshLab2FilterSmokeTests 'runsOrRefuses:filter_id' 'survivesDegenerateInput:filter_id'
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-release --output-on-failure --no-tests=error -R '^MeshLab2ParameterFormTests$'
+```
+
+Replace `filter_id` and `functionName` with actual tags/functions from the built
+binary (`-datatags` / `-functions`); check both smoke data functions list the
+row first. Use the executable path/layout of the selected build on each platform.
+For targeted smoke, retain the CTest environment by setting
+`QTEST_FUNCTION_TIMEOUT=1800000` when needed. A row failing or skipped is not a
+pass; selecting an absent plugin/filter is not evidence that it works. Keep
+Qt Test settings isolation and scratch-directory behavior. For creation rows,
+inspect `-datatags` and invoke `runWithDefaults:filter_id`; direct execution uses
+the current working directory for its report, so run from a scratch/build
+location rather than overwriting the tracked report.
+
+**Proposed selection after the split.** Add orthogonal CTest labels for component
+(e.g. `plugin.filter_meshing`), contract (`descriptor`, `smoke`, `behavior`),
+and requirements (`gpu`, `dataset`, `wheel`, `slow`). A plugin selection must
+include its behavior and applicable shared contract rows, not just its folder.
+Discover filter IDs from the built registry and verify membership against
+manifests; fail an empty selection. Avoid a manually maintained second filter
+inventory. Select rows at runtime or create CTest entries per row only if startup,
+link cost, parallel resource use and platform limits justify it. Never select
+both aggregate and constituent rows in the same lane. CTest labels select CTest
+entries, so grouping several plugins into one executable by itself cannot give
+per-plugin selection; register filtered invocations or use Qt Test selectors.
+
+**Integration cadence.** Before handover, run the tests justified by the change;
+run the full headless CTest suite for broad/uncertain shared changes and at a
+chosen integration point or CI gate, rather than after every isolated edit.
+Full-data, repaired-wheel and real-GPU runs are separate lanes because their
+requirements differ. A green run with optional skips is not proof of those
+lanes. CI must report which revision, enabled plugins, datasets and backends ran.
+The existing Linux packaging workflow runs CTest, while the separate macOS
+workflow is manual; do not assume macOS/Windows or GPU coverage from Linux green.
 
 ## Execution and rollout
 
@@ -287,4 +377,13 @@ interactions, or algorithm benchmarks. No application/test implementation,
 CMake file or fixture was changed. The maps need approval before implementation.
 Built-binary `-functions` discovery matched all 289 executable FilterTests
 functions and 129 DocumentTests functions against the map. CTest still registers
-25 entries, and the final `cmake --build build-release -j 4` succeeded.
+25 entries at that time, and the final `cmake --build build-release -j 4` succeeded.
+
+On 2026-12-10 the existing Release binary's descriptor suite reported 472 passed,
+and the two targeted `measure_mesh_summary` smoke rows passed (4 Qt Test passes
+including setup/cleanup, 0 failures, 0 skips). These binaries were not rebuilt
+for this refresh, so these checks validate the selection mechanism, not the
+current uncommitted source. Full tests and performance timings were not rerun.
+The final release rebuild could not be started: the required `pgrep -fl ninja`
+check returned `sysmond service not found` / `Cannot get process list`, so there
+was no evidence that the shared build tree was idle.

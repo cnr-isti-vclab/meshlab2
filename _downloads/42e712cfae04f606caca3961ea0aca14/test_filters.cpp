@@ -16,6 +16,7 @@
 #include <map>
 #include <set>
 #include <vcg/complex/algorithms/bitquad_support.h>
+#include <numeric>
 #include <random>
 
 #include "camerashot.h"
@@ -439,6 +440,7 @@ private slots:
     void filterApplicabilityReflectsDocumentState();
     void basicFiltersRunOnLoadedMesh();
     void planarSectionSurfaceUsesCpuTessellator();
+    void zipperingMergesAlignedScansAndRefinesTheirGeometry();
     void basReliefCreatesAClosedPlate();
     void basReliefFitsTheCurrentMeshFromTheCameraEye();
     void filterCallbacksHandleCancelAtFixedProgress();
@@ -478,6 +480,11 @@ private slots:
     void dooSabinHonoursItsIterations();
     void rasterProjectionSkipsTheDepthTestWhenAsked();
     void poissonReadsTheLayerAndLeavesItAlone();
+    void poissonKeepsColorOnlyWhenTheInputHasIt();
+    void poissonDensityIsFinite();
+    void volumetricMergingMergesTwoScans();
+    void quadricSimplificationReachesItsTargetWithoutQualityPenalty();
+    void simplificationSaysWhenItStopsShort();
     void curvatureDirectionsRemoveUnreferencedVerticesOnlyWhenAsked();
     void polygonFaceCountCacheTracksFilterChanges();
     void triangleSubdivisionDropsThePolygonStructure();
@@ -541,6 +548,7 @@ private slots:
     void cgalPointSetProcessingStage2();
     void cgalPointSetProcessingStage3();
     void openGRAlignsRangeMaps();
+    void reMatchingRemeshKeepsTopology();
     void filtersMakingTexturesAddOneOnEachRun();
     void open3dFeatureMatchingCanUseAllVisibleLayersAsReference();
     void open3dFeatureMatchingCanEstimateItsQualityWithIcp();
@@ -604,6 +612,7 @@ private slots:
     void removeTexturesKeepsTheUvsUnlessAsked();
     void removeTexturesCanTakeOne();
     void faceQualityFiltersAreSplit();
+    void sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere();
     void quasiConformalAndUvScalingTellShapeFromDensity();
     void texelDensityCountsTexelsPerUnit();
     void measureReportsFaceDefectsOrientationAndBoundaryLength();
@@ -736,6 +745,13 @@ private slots:
     void cameraTransformsMoveVisibleLayersOnce();
     void bothBallPivotingsInterpolateTheirInputPoints();
     void ballPivotingRebuildsAfterDeletingTheInitialFaces();
+    void hoppeReconstructsAClosedSphereFromPoints();
+    void hoppeReconstructionPlacesLayersByTheirMatrices();
+    void hoppeMeshOptimizationFitsAReconstruction();
+    void hoppeMeshOptimizationSimplifiesToItsOwnVertices();
+    void hoppeMeshOptimizationSplitsVerticesWhereBoundariesTouch();
+    void hoppeReorderKeepsTheFacesAndLowersCacheMisses();
+    void hoppeReorderRefusesANonManifoldMesh();
     void trueFormNonManifoldVertexSelectionFindsThePinch();
     void trueFormMeshHealthReportsTheStructuralFacts();
     void trueFormVertexSplitSeparatesTheFansItCan();
@@ -947,6 +963,76 @@ void FilterTests::filterApplicabilityReflectsDocumentState()
     QVERIFY(hasMeshInfoApplicable);
     QVERIFY(hasNormalizeApplicable);
     QVERIFY(hasDuplicateApplicable);
+}
+
+void FilterTests::zipperingMergesAlignedScansAndRefinesTheirGeometry()
+{
+    Document doc;
+    const QString key = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_zippering"));
+    if (key.isEmpty())
+        QSKIP("Zippering plugin is disabled.");
+
+    // Two slightly displaced scans of the same curved surface overlap in world space.
+    constexpr int size = 22;
+    constexpr float step = 0.01f;
+    QMatrix4x4 movingTransform;
+    movingTransform.translate(0.107f, 0.002f, 0.0015f);
+    for (int scan = 0; scan < 2; ++scan) {
+        const float dx = scan ? 0.107f : 0.0f;
+        const float dy = scan ? 0.002f : 0.0f;
+        std::array<float, size * size> heights;
+        for (int row = 0; row < size; ++row)
+            for (int column = 0; column < size; ++column)
+                heights[row * size + column] =
+                    0.03f * std::sin(10.0f * (step * column + dx)) *
+                    std::sin(9.0f * (step * row + dy));
+        VCGMesh mesh;
+        vcg::tri::Grid(mesh, size, size, step * (size - 1), step * (size - 1), heights.data());
+        vcg::tri::Clean<VCGMesh>::FlipMesh(mesh);
+        QCOMPARE(doc.addMesh(mesh, QStringLiteral("Scan %1").arg(scan + 1)), scan);
+    }
+    doc.setMeshTransform(1, movingTransform);
+
+    QVariantMap params{{QStringLiteral("sampleSpacing"), double(step)}};
+    const auto clipped = doc.runFilter(key, params);
+    QVERIFY2(clipped.success, qPrintable(clipped.errorMessage));
+    QCOMPARE(clipped.newMeshIndices.size(), 1);
+    const int clippedIndex = clipped.newMeshIndices.front();
+    {
+        VCGMesh &mesh = doc.mesh(clippedIndex).mesh;
+        // A joined mesh has less area to tessellate than the two overlapping patches.
+        QVERIFY(mesh.FN() < doc.mesh(0).mesh.FN() + doc.mesh(1).mesh.FN());
+        QVERIFY(mesh.bbox.max.X() > 0.31f);
+        VCGMeshFFAdjScope topology(mesh);
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(mesh);
+        QCOMPARE(vcg::tri::Clean<VCGMesh>::CountConnectedComponents(mesh), 1);
+        QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldEdgeFF(mesh), 0);
+    }
+
+    doc.setMeshVisible(clippedIndex, false);
+    params.insert(QStringLiteral("consensusGeometry"), true);
+    const auto refined = doc.runFilter(key, params);
+    QVERIFY2(refined.success, qPrintable(refined.errorMessage));
+    QCOMPARE(refined.newMeshIndices.size(), 1);
+    const VCGMesh &before = doc.mesh(clippedIndex).mesh;
+    const VCGMesh &after = doc.mesh(refined.newMeshIndices.front()).mesh;
+    QCOMPARE(after.VN(), before.VN());
+    QCOMPARE(after.FN(), before.FN());
+    for (size_t i = 0; i < before.face.size(); ++i)
+        for (int corner = 0; corner < 3; ++corner)
+            QCOMPARE(vcg::tri::Index(after, after.face[i].cV(corner)),
+                     vcg::tri::Index(before, before.face[i].cV(corner)));
+    float movement = 0.0f;
+    for (size_t i = 0; i < before.vert.size(); ++i)
+        movement = std::max(movement, (after.vert[i].cP() - before.vert[i].cP()).Norm());
+    QVERIFY(movement > 1e-5f);
+    QCOMPARE(doc.meshTransform(1), movingTransform);
+
+    doc.setMeshVisible(refined.newMeshIndices.front(), false);
+    doc.setMeshVisible(1, false);
+    const auto insufficient = doc.runFilter(key, {});
+    QVERIFY(!insufficient.success);
+    QCOMPARE(doc.meshCount(), 4);
 }
 
 void FilterTests::basReliefCreatesAClosedPlate()
@@ -3333,6 +3419,256 @@ void FilterTests::poissonReadsTheLayerAndLeavesItAlone()
     QVERIFY(!std::get<0>(none));
     QVERIFY(error.contains(QStringLiteral("normal")));
     QVERIFY(std::get<1>(none));
+}
+
+// Preserve vertex colors is on by default, and used to apply to layers that have no vertex color:
+// their vcg default white was fed to the solver, and the output vertices no sample reaches (weight
+// 0 in PoissonRecon's color data) came out black -- a black patch on the range maps of
+// two_finely_aligned.mlp. Color is kept only when every input has it; with it, the output's
+// colors are the input's where the samples are.
+void FilterTests::poissonKeepsColorOnlyWhenTheInputHasIt()
+{
+    Document probe;
+    const QString filterKey = filterKeyForId(probe, QStringLiteral("reconstruct_surface_by_screened_poisson"));
+    QVERIFY(!filterKey.isEmpty());
+
+    // An open cap of oriented points (z > 0.3 of the unit sphere), so the reconstruction's
+    // closed surface has a large part that no sample is near.
+    VCGMesh cloud;
+    const int samples = 1500;
+    for (int i = 0; i < samples; ++i) {
+        const float z = 1.0f - 2.0f * (float(i) + 0.5f) / float(samples);
+        if (z < 0.3f)
+            break;
+        const float r = std::sqrt(1.0f - z * z);
+        const float angle = 2.3999632f * float(i);
+        const vcg::Point3f p(r * std::cos(angle), r * std::sin(angle), z);
+        vcg::tri::Allocator<VCGMesh>::AddVertex(cloud, p, p);
+        cloud.vert.back().C() = vcg::Color4b(200, 40, 40, 255);
+    }
+
+    const auto run = [&](int mask) {
+        Document doc;
+        doc.addMesh(cloud, QStringLiteral("cloud"), mask);
+        MeshFilterParameterValues params;   // Preserve vertex colors left at its default, on
+        params.insert(QStringLiteral("depth"), 5);
+        params.insert(QStringLiteral("fullDepth"), 3);
+        const MeshFilterRunResult result = doc.runFilter(filterKey, params);
+        if (!result.success || doc.meshCount() != 2)
+            return std::make_tuple(false, false, 0);
+        const Document::MeshEntry &out = doc.mesh(1);
+        int black = 0;
+        for (const VCGVertex &v : out.mesh.vert)
+            if (!v.IsD() && v.cC()[0] == 0 && v.cC()[1] == 0 && v.cC()[2] == 0)
+                ++black;
+        return std::make_tuple(true, (out.ioMask & vcg::tri::io::Mask::IOM_VERTCOLOR) != 0, black);
+    };
+
+    const auto bare = run(vcg::tri::io::Mask::IOM_VERTNORMAL);
+    QVERIFY(std::get<0>(bare));
+    QVERIFY(!std::get<1>(bare));   // no color in, no color out
+
+    const auto colored = run(vcg::tri::io::Mask::IOM_VERTNORMAL | vcg::tri::io::Mask::IOM_VERTCOLOR);
+    QVERIFY(std::get<0>(colored));
+    QVERIFY(std::get<1>(colored));
+    qDebug("colored cap: %d black output vertices", std::get<2>(colored));
+}
+
+// The density of a reconstructed vertex used to be NaN on about 2% of the vertices of real scans
+// (1,261 of 63,687 on two_finely_aligned.mlp): the barycenter PoissonRecon adds to a coplanar
+// polygon was built from a default-constructed vertex whose weight was never initialized, and a NaN
+// or an inf left on the stack survived its `*= 0` (see the filter's UPSTREAM.md). Flat
+// axis-aligned faces make such polygons by the hundred, so a box of oriented points exercises it.
+void FilterTests::poissonDensityIsFinite()
+{
+    Document probe;
+    const QString filterKey = filterKeyForId(probe, QStringLiteral("reconstruct_surface_by_screened_poisson"));
+    QVERIFY(!filterKey.isEmpty());
+
+    VCGMesh box;
+    const int n = 40;
+    for (int axis = 0; axis < 3; ++axis)
+        for (const float side : { -1.0f, 1.0f })
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n; ++j) {
+                    vcg::Point3f p, normal(0, 0, 0);
+                    p[axis] = side;
+                    p[(axis + 1) % 3] = -1.0f + 2.0f * (float(i) + 0.5f) / float(n);
+                    p[(axis + 2) % 3] = -1.0f + 2.0f * (float(j) + 0.5f) / float(n);
+                    normal[axis] = side;
+                    vcg::tri::Allocator<VCGMesh>::AddVertex(box, p, normal);
+                }
+
+    Document doc;
+    doc.addMesh(box, QStringLiteral("box"), vcg::tri::io::Mask::IOM_VERTNORMAL);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("depth"), 7);
+    const MeshFilterRunResult result = doc.runFilter(filterKey, params);
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QCOMPARE(doc.meshCount(), 2);
+    int nonFinite = 0, count = 0;
+    for (const VCGVertex &v : doc.mesh(1).mesh.vert)
+        if (!v.IsD()) {
+            ++count;
+            if (!std::isfinite(v.cQ()))
+                ++nonFinite;
+        }
+    qDebug("box: %d vertices, %d with a non-finite density", count, nonFinite);
+    QVERIFY(count > 1000);
+    QCOMPARE(nonFinite, 0);
+}
+
+// Volumetric Merging (PlyMC) on two overlapping range-map-like patches in millimetres, with its
+// defaults. Three defects stopped it on real scans:
+// - Voxel Side, documented as a percentage of the diagonal, was read as an absolute 0.01: on a
+//   scan in millimetres a grid too large to index ("vector"). It is an absperc, 1% by default.
+// - ImporterVMI read padded attributes with the wrong stride, past the end of its buffer, and
+//   every input goes through a VMI temporary file with such an attribute: a crash, or garbage.
+// - The filter changed the process's working directory and left it on the deleted temporary
+//   directory when it failed.
+// A voxel far too fine is refused with a message rather than overflowing the block index.
+void FilterTests::volumetricMergingMergesTwoScans()
+{
+    Document probe;
+    const QString filterKey = filterKeyForId(probe, QStringLiteral("reconstruct_surface_by_volumetric_merging"));
+    if (filterKey.isEmpty())
+        QSKIP("The PlyMC plugin is not available in this build.");
+
+    // A gently curved 200 x 200 mm patch, sampled every 4 mm; the second scan is the same
+    // surface shifted by 60 mm, so the two overlap over two thirds of their extent.
+    const auto patch = [](VCGMesh &m, float shift) {
+        const int n = 51;
+        for (int j = 0; j < n; ++j)
+            for (int i = 0; i < n; ++i) {
+                const float x = shift + 4.0f * float(i), y = 4.0f * float(j);
+                vcg::tri::Allocator<VCGMesh>::AddVertex(m, vcg::Point3f(x, y, 20.0f * std::sin(x / 80.0f)));
+            }
+        for (int j = 0; j + 1 < n; ++j)
+            for (int i = 0; i + 1 < n; ++i) {
+                const int a = j * n + i;
+                vcg::tri::Allocator<VCGMesh>::AddFace(m, a, a + 1, a + n + 1);
+                vcg::tri::Allocator<VCGMesh>::AddFace(m, a, a + n + 1, a + n);
+            }
+        vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(m);
+    };
+    VCGMesh first, second;
+    patch(first, 0.0f);
+    patch(second, 60.0f);
+
+    Document doc;
+    doc.addMesh(first, QStringLiteral("scan"), vcg::tri::io::Mask::IOM_VERTNORMAL);
+    doc.addMesh(second, QStringLiteral("scan"), vcg::tri::io::Mask::IOM_VERTNORMAL);   // same name on purpose
+    const QString cwd = QDir::currentPath();
+
+    const MeshFilterRunResult result = doc.runFilter(filterKey, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QCOMPARE(QDir::currentPath(), cwd);
+    QCOMPARE(doc.meshCount(), 3);
+    const VCGMesh &merged = doc.mesh(2).mesh;
+    QVERIFY(merged.FN() > 1000);
+    vcg::Box3f box;
+    for (const VCGVertex &v : merged.vert)
+        if (!v.IsD())
+            box.Add(v.cP());
+    qDebug("merged: %d vertices, %d faces, x %.1f..%.1f, y %.1f..%.1f", merged.VN(), merged.FN(),
+           box.min[0], box.max[0], box.min[1], box.max[1]);
+    // It spans both scans: x from 0 to 260 mm, y from 0 to 200, within a few voxels (1% of
+    // the 330 mm diagonal) of the borders.
+    QVERIFY(box.min[0] < 15.0f && box.max[0] > 245.0f);
+    QVERIFY(box.min[1] < 15.0f && box.max[1] > 185.0f);
+
+    // A voxel of a micrometre asks for some 10^14 blocks: refused, and the directory kept.
+    MeshFilterParameterValues tiny;
+    tiny.insert(QStringLiteral("voxSize"), 0.001);
+    const MeshFilterRunResult refused = doc.runFilter(filterKey, tiny);
+    QVERIFY(!refused.success);
+    QVERIFY2(refused.errorMessage.contains(QStringLiteral("too fine")), qPrintable(refused.errorMessage));
+    QCOMPARE(QDir::currentPath(), cwd);
+}
+
+// A Quality Threshold of 0 means no penalty for badly shaped faces. vcglib clamped each
+// collapse's face quality to the threshold and divided the cost by it: with 0, every collapse
+// cost infinity and the default sphere (1280 faces) stopped at 1086 whatever the target.
+void FilterTests::quadricSimplificationReachesItsTargetWithoutQualityPenalty()
+{
+    Document doc;
+    const QString sphereKey = filterKeyForId(doc, QStringLiteral("create_sphere"));
+    const QString simplifyKey = filterKeyForId(doc, QStringLiteral("simplify_by_quadric_edge_collapse_vcglib"));
+    QVERIFY(!sphereKey.isEmpty() && !simplifyKey.isEmpty());
+    QVERIFY2(doc.runFilter(sphereKey, {}).success, "create_sphere failed");
+    QCOMPARE(doc.mesh(0).mesh.FN(), 1280);
+
+    for (const int target : { 640, 100 }) {
+        Document run;
+        run.addMesh(doc.mesh(0).mesh, QStringLiteral("sphere"));
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("QualityThr"), 0.0);
+        params.insert(QStringLiteral("TargetFaceNum"), target);
+        const MeshFilterRunResult result = run.runFilter(simplifyKey, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        QCOMPARE(run.mesh(0).mesh.FN(), target);
+    }
+}
+
+// A simplification that cannot reach its target must say so, or a user or an agent takes the
+// result for what was asked. Preserve Topology keeps a closed sphere from collapsing below a
+// few faces; TrueForm's feature protection at 30 degrees holds the gargoyle scan near 8,500
+// faces whatever the proportion. Reaching the target reports the count and nothing more.
+void FilterTests::simplificationSaysWhenItStopsShort()
+{
+    const auto stoppedShort = [](const MeshFilterRunResult &result) {
+        return result.infoMessages.join(QLatin1Char('\n')).contains(QStringLiteral("Stopped at"));
+    };
+
+    Document doc;
+    const QString sphereKey = filterKeyForId(doc, QStringLiteral("create_sphere"));
+    const QString quadricKey = filterKeyForId(doc, QStringLiteral("simplify_by_quadric_edge_collapse_vcglib"));
+    QVERIFY(!sphereKey.isEmpty() && !quadricKey.isEmpty());
+    QVERIFY2(doc.runFilter(sphereKey, {}).success, "create_sphere failed");
+
+    for (const int target : { 640, 1 }) {
+        Document run;
+        run.addMesh(doc.mesh(0).mesh, QStringLiteral("sphere"));
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("TargetFaceNum"), target);
+        params.insert(QStringLiteral("PreserveTopology"), true);
+        const MeshFilterRunResult result = run.runFilter(quadricKey, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        const QString messages = result.infoMessages.join(QLatin1Char('\n'));
+        QVERIFY2(messages.contains(QStringLiteral("Output: %1 faces.").arg(run.mesh(0).mesh.FN())),
+                 qPrintable(messages));
+        if (target == 640) {
+            QCOMPARE(run.mesh(0).mesh.FN(), 640);
+            QVERIFY2(!stoppedShort(result), qPrintable(messages));
+        } else {
+            QVERIFY(run.mesh(0).mesh.FN() > 1);
+            QVERIFY2(stoppedShort(result) && messages.contains(QStringLiteral("Preserve Topology")),
+                     qPrintable(messages));
+        }
+    }
+
+    const QString decimateKey = filterKeyForId(doc, QStringLiteral("simplify_by_decimation_trueform"));
+    if (decimateKey.isEmpty())
+        QSKIP("TrueForm filter plugin is not available in this build.");
+    for (const double featureAngle : { -1.0, 30.0 }) {
+        Document run;
+        QCOMPARE(run.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/gargoyle_small/gargoyle.ply")), 0);
+        QCOMPARE(run.mesh(0).mesh.FN(), 20000);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("targetProportion"), 0.25);
+        params.insert(QStringLiteral("featureAngle"), featureAngle);
+        const MeshFilterRunResult result = run.runFilter(decimateKey, params);
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        const QString messages = result.infoMessages.join(QLatin1Char('\n'));
+        if (featureAngle < 0) {
+            QCOMPARE(run.mesh(0).mesh.FN(), 5000);
+            QVERIFY2(!stoppedShort(result), qPrintable(messages));
+        } else {
+            QVERIFY(run.mesh(0).mesh.FN() > 8000);
+            QVERIFY2(stoppedShort(result) && messages.contains(QStringLiteral("protected as features")),
+                     qPrintable(messages));
+        }
+    }
 }
 
 void FilterTests::polygonFaceCountCacheTracksFilterChanges()
@@ -8019,7 +8355,7 @@ void FilterTests::adaptiveUnsharpMaskAmplifiesItsBand()
     QVERIFY(byDefault.infoMessages.join(QLatin1Char(' ')).contains(QStringLiteral("Warning: the Feature Size")));
 }
 
-// CGAL Point Set Processing, stage 1 (docs/design/proposals/cgal_point_set_processing.md), on two
+// CGAL point set processing (@pointSpacing: docs/design/adding_a_filter.md#bound-tokens), on two
 // clouds whose answers are known: the unit sphere sampled at 5000 points with Gaussian noise of
 // 0.01 along the radius, and the cube [-1, 1]³ sampled at 6000 points on its faces.
 // - @pointSpacing resolves to the average distance to six neighbors, and is kept on the layer.
@@ -8612,6 +8948,66 @@ void FilterTests::cgalPointSetProcessingStage3()
 // overlap 0.5, accuracy twice the point spacing, 0.43% of the diagonal): Super4PCS 2.2% of the
 // diagonal in 2.9 s, 4PCS 4.1% in 5.2 s; over seeds 1 to 5 Super4PCS landed within 2 to 4% and 3PCS
 // within 1.5 to 4.6% in 3 to 5 s. At 200 samples, OpenGR's default, every run failed (5% to 87%).
+void FilterTests::reMatchingRemeshKeepsTopology()
+{
+    Document doc;
+    const QString key = filterKeyForId(doc, QStringLiteral("remesh_by_intrinsic_delaunay_sampling_rematching"));
+    if (key.isEmpty())
+        QSKIP("ReMatching filter plugin is not available in this build.");
+    // A torus of 24000 vertices whose scalar and color follow its height: without resampling every
+    // output vertex is an input vertex, so both must still follow it, exactly.
+    VCGMesh torus;
+    vcg::tri::Torus(torus, 3.f, 1.f, 240, 100);
+    const auto shade = [](float z) { return (unsigned char)(128 + 100 * z); };
+    for (VCGVertex &v : torus.vert) {
+        v.Q() = v.P()[2];
+        v.C() = vcg::Color4b(shade(v.P()[2]), 0, 0, 255);
+    }
+    std::vector<float> depth;
+    for (const VCGVertex &v : torus.vert)
+        depth.push_back(-v.P()[2]);
+    MeshScalars::store(torus, MeshScalars::Element::Vertex, "depth", depth);
+    doc.setCurrentMeshIndex(doc.addMesh(torus, QStringLiteral("torus"),
+                                        vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_VERTQUALITY
+                                            | vcg::tri::io::Mask::IOM_VERTCOLOR));
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("targetVertexCount"), 1000);
+    params.insert(QStringLiteral("randomSeed"), 7);
+    const MeshFilterRunResult r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+
+    VCGMesh out;
+    vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopy(out, doc.mesh(doc.currentMeshIndex()).mesh);
+    // About the target: the refinement only adds samples, and here the clean-up removes none.
+    QVERIFY2(out.VN() >= 1000 && out.VN() < 1100, qPrintable(QString::number(out.VN())));
+    QCOMPARE(r.outputValues.value(QStringLiteral("vertexCount")).toInt(), out.VN());
+    // The topology is the torus's: one closed, manifold component of genus 1.
+    out.face.EnableFFAdjacency();
+    vcg::tri::UpdateTopology<VCGMesh>::FaceFace(out);
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldEdgeFF(out), 0);
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldVertexFF(out, false, false), 0);
+    QVERIFY(vcg::tri::Clean<VCGMesh>::IsWaterTight(out));
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::CountConnectedComponents(out), 1);
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::MeshGenus(out), 1);
+    for (const VCGVertex &v : out.vert) {
+        QCOMPARE(v.cQ(), v.cP()[2]);
+        QCOMPARE(v.cC()[0], shade(v.cP()[2]));
+    }
+    // A stored scalar follows as well, under its name.
+    const std::vector<float> outDepth =
+        MeshScalars::storedValues(doc.mesh(doc.currentMeshIndex()).mesh, MeshScalars::Element::Vertex, "depth");
+    QCOMPARE(int(outDepth.size()), out.VN());
+    for (int i = 0; i < out.VN(); ++i)
+        QCOMPARE(outDepth[size_t(i)], -out.vert[size_t(i)].cP()[2]);
+
+    // The seed decides the result: the same seed gives the same mesh.
+    Document again;
+    again.setCurrentMeshIndex(again.addMesh(torus, QStringLiteral("torus"), vcg::tri::io::Mask::IOM_VERTCOORD));
+    QVERIFY(again.runFilter(key, params).success);
+    QCOMPARE(again.mesh(again.currentMeshIndex()).mesh.VN(), out.VN());
+    QCOMPARE(again.mesh(again.currentMeshIndex()).mesh.FN(), out.FN());
+}
+
 void FilterTests::openGRAlignsRangeMaps()
 {
     Document probe;
@@ -9506,16 +9902,16 @@ void FilterTests::newMeshFiltersReportTheirLayers()
         if (info.descriptor.id.contains(QStringLiteral("quadwild")))
             continue;
 
-        // Four filters whose default parameters are sized for real meshes rather than
+        // Three filters whose default parameters are sized for real meshes rather than
         // for the input, so they cost the same on a box as on a scan: measured at 60 s,
-        // 31 s, 22 s and 12 s respectively, together four fifths of the sweep. The
-        // contract being checked here is about the return value and does not depend on
-        // the algorithm running at full resolution.
+        // 31 s and 22 s respectively. The contract being checked here is about the return
+        // value and does not depend on the algorithm running at full resolution.
+        // (Volumetric Merging was the fourth, at 12 s, only because its voxel was an
+        // absolute 0.01 rather than 1% of the diagonal; it takes part again.)
         static const QSet<QString> kTooSlowForASweep = {
             QStringLiteral("remesh_to_quads_instant_meshes"),
             QStringLiteral("reconstruct_surface_by_marching_cubes_rimls"),
             QStringLiteral("reconstruct_surface_by_marching_cubes_apss"),
-            QStringLiteral("reconstruct_surface_by_volumetric_merging"),
         };
         if (kTooSlowForASweep.contains(info.descriptor.id))
             continue;
@@ -12253,6 +12649,110 @@ void FilterTests::removeTexturesCanTakeOne()
     }
 }
 
+namespace {
+// Above every value on the unit sphere (its diagonal is 2 sqrt 3), so nothing is capped but the
+// faces that nothing limits. At namespace scope because MSVC refuses a local variable as the
+// default argument of the lambda that uses it (C2587).
+constexpr double kAboveEveryValue = 10.0;
+} // namespace
+
+// Sphere accessibility on a unit sphere. Seen from inside (faces flipped, normals inward) the
+// largest sphere that touches a face without crossing the surface is the sphere itself, so every
+// face gets about 1: a little less, since the barycenters lie inside the true sphere. Seen from
+// outside nothing limits a face, and every face gets the cap. Local looks at fewer barycenters
+// than Global, so it is never below it; more rings can only lower it, and rings that reach every
+// face give Global. A cap below every value replaces them all, and the default cap is a tenth of
+// the bounding-box diagonal.
+void FilterTests::sphereAccessibilityMeasuresTheRadiusOfAConcaveSphere()
+{
+    // A cap of 0 leaves the parameter at its default.
+    const auto run = [](bool inward, const QString &mode, std::vector<float> &values, QString &name, float &diag,
+                        int ring = 6, double maxRadius = kAboveEveryValue) {
+        Document doc;
+        VCGMesh sphere;
+        vcg::tri::Sphere(sphere, 3);
+        if (inward)
+            for (VCGFace &face : sphere.face)
+                std::swap(face.V(1), face.V(2));
+        const int index = doc.addMesh(sphere, QStringLiteral("Unit sphere"));
+        doc.setCurrentMeshIndex(index);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("mode"), mode);
+        params.insert(QStringLiteral("ring"), ring);
+        if (maxRadius > 0.0)
+            params.insert(QStringLiteral("maxRadius"), maxRadius);
+        const MeshFilterRunResult result =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("compute_sphere_accessibility")), params);
+        if (!result.success)
+            return false;
+        const Document::MeshEntry &entry = doc.mesh(index);
+        values.clear();
+        for (const VCGFace &face : entry.mesh.face)
+            values.push_back(face.cQ());
+        name = MeshScalars::currentName(entry, MeshScalars::Element::Face);
+        diag = entry.mesh.bbox.Diag();
+        return true;
+    };
+
+    std::vector<float> global, local;
+    QString name;
+    float diag = 0.0f;
+
+    QVERIFY(run(true, QStringLiteral("global"), global, name, diag));
+    QCOMPARE(name, QStringLiteral("sphere_accessibility"));
+    const auto [globalMin, globalMax] = std::minmax_element(global.begin(), global.end());
+    QVERIFY2(*globalMin > 0.85f && *globalMax <= 1.0f,
+             qPrintable(QStringLiteral("inward global radius in [%1, %2], expected about 1")
+                            .arg(*globalMin).arg(*globalMax)));
+
+    QVERIFY(run(true, QStringLiteral("local"), local, name, diag));
+    QCOMPARE(name, QStringLiteral("local_sphere_accessibility"));
+    QCOMPARE(local.size(), global.size());
+    for (size_t i = 0; i < local.size(); ++i)
+        QVERIFY2(local[i] >= global[i],
+                 qPrintable(QStringLiteral("face %1: local %2 below global %3").arg(i).arg(local[i]).arg(global[i])));
+
+    std::vector<float> narrow, wide;
+    QVERIFY(run(true, QStringLiteral("local"), narrow, name, diag, 2));
+    QVERIFY(run(true, QStringLiteral("local"), wide, name, diag, 100));   // more rings than the sphere has
+    for (size_t i = 0; i < wide.size(); ++i) {
+        QVERIFY2(narrow[i] >= local[i] && local[i] >= wide[i],
+                 qPrintable(QStringLiteral("face %1: 2 rings %2, 6 rings %3, 100 rings %4, expected non-increasing")
+                                .arg(i).arg(narrow[i]).arg(local[i]).arg(wide[i])));
+        QVERIFY2(std::abs(wide[i] - global[i]) <= 1e-5f * global[i],
+                 qPrintable(QStringLiteral("face %1: local over every face %2, global %3")
+                                .arg(i).arg(wide[i]).arg(global[i])));
+    }
+
+    for (const QString &mode : { QStringLiteral("global"), QStringLiteral("local") }) {
+        QVERIFY(run(false, mode, global, name, diag));
+        for (size_t i = 0; i < global.size(); ++i)
+            QVERIFY2(global[i] == float(kAboveEveryValue),
+                     qPrintable(QStringLiteral("%1, outward face %2: %3, expected the cap %4")
+                                    .arg(mode).arg(i).arg(global[i]).arg(kAboveEveryValue)));
+
+        QVERIFY(run(false, mode, global, name, diag, 6, 0.0));
+        for (size_t i = 0; i < global.size(); ++i)
+            QVERIFY2(std::abs(global[i] - 0.1f * diag) <= 1e-6f * diag,
+                     qPrintable(QStringLiteral("%1, outward face %2: %3 under the default cap, expected "
+                                               "a tenth of the diagonal %4")
+                                    .arg(mode).arg(i).arg(global[i]).arg(diag)));
+    }
+
+    // Every inward value is above 0.85 and every outward one is the cap, so a cap of 0.5
+    // is what every face gets, in both modes and from both sides.
+    for (const bool inward : { true, false }) {
+        for (const QString &mode : { QStringLiteral("global"), QStringLiteral("local") }) {
+            QVERIFY(run(inward, mode, global, name, diag, 6, 0.5));
+            for (size_t i = 0; i < global.size(); ++i)
+                QVERIFY2(global[i] == 0.5f,
+                         qPrintable(QStringLiteral("%1, %2 face %3: %4 under a cap of 0.5")
+                                        .arg(mode, inward ? QStringLiteral("inward") : QStringLiteral("outward"))
+                                        .arg(i).arg(global[i])));
+        }
+    }
+}
+
 void FilterTests::faceQualityFiltersAreSplit()
 {
     Document doc;
@@ -12518,6 +13018,7 @@ void FilterTests::measureReportsFaceDefectsOrientationAndBoundaryLength()
 
     MeshFilterRunResult r = topology();
     QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("duplicate_vertices")).toInt(), 0);
     QCOMPARE(r.outputValues.value(QStringLiteral("duplicate_faces")).toInt(), 0);
     QCOMPARE(r.outputValues.value(QStringLiteral("zero_area_faces")).toInt(), 0);
     QCOMPARE(r.outputValues.value(QStringLiteral("degenerate_faces")).toInt(), 0);
@@ -12538,6 +13039,22 @@ void FilterTests::measureReportsFaceDefectsOrientationAndBoundaryLength()
     QVERIFY(std::abs(number(r, "boundary_length") - 24.0) < 1e-3);
     QVERIFY(std::abs(number(r, "normalized_surface_area") - 1.0) < 1e-5);
     QVERIFY(std::abs(number(r, "normalized_boundary_length") - 4.0) < 1e-5);
+
+    // One face cut loose at a vertex, on a copy of it in the same place: the disk looks whole
+    // but has gained a boundary there, and the copy is what tells the two apart.
+    VCGMesh unwelded;
+    makeOpenDiskMesh(unwelded);
+    auto copy = vcg::tri::Allocator<VCGMesh>::AddVertices(unwelded, 1);
+    copy->P() = unwelded.vert[0].P();
+    VCGFace &cut = *std::find_if(unwelded.face.begin(), unwelded.face.end(), [&](const VCGFace &f) {
+        return f.cV(0) == &unwelded.vert[0];
+    });
+    cut.V(0) = &*copy;
+    doc.setCurrentMeshIndex(doc.addMesh(unwelded, QStringLiteral("unwelded")));
+    r = topology();
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("duplicate_vertices")).toInt(), 1);
+    QCOMPARE(r.outputValues.value(QStringLiteral("unreferenced_vertices")).toInt(), 0);
 
     // The same face twice: three faces meet on two edges, so the mesh is non-manifold and has
     // no orientation to speak of, but the duplicate is counted.
@@ -12657,7 +13174,7 @@ void FilterTests::measureUvMappingCountsIslandsEdgesAndDistortionInTexels()
 // the vertices, since a seam is held differently by each. Then the same square with the second
 // face mirrored in its own island, which is not a fold at all.
 // A texture filter makes a texture and writes no file: saving the mesh does
-// (docs/design/history/project_persistence.md). They used to write theirs while running, under a default name
+// (docs/design/adding_a_filter.md, "A filter that makes a texture writes no file"). They used to write theirs while running, under a default name
 // next to the layer's file, so a scan whose texture was called texture.png lost it to Transfer
 // Color from Vertex to Texture run with defaults, and undo left the file changed. Now the new
 // texture is named after the layer, nothing in the folder changes, and overwriting a texture
@@ -20724,6 +21241,282 @@ void FilterTests::ballPivotingRebuildsAfterDeletingTheInitialFaces()
     QVERIFY(doc.mesh(0).mesh.FN() > 0);
 }
 
+// Hoppe's Mesh Processing Library (plugins/filter_hoppe), called in process.
+
+// The vertices of the unit icosphere, as unorganized points: the 1992 reconstruction gives back a closed
+// genus-0 surface, in a new layer, whose vertices lie on the sphere.
+void FilterTests::hoppeReconstructsAClosedSphereFromPoints()
+{
+    Document doc;
+    QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString key = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_tangent_planes_hoppe"));
+    if (key.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    doc.setCurrentMeshIndex(0);
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("samplingDistance"), 0.25);   // The icosphere's edges are about 0.15 long.
+    const MeshFilterRunResult r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(doc.meshCount(), 2);
+    QCOMPARE(r.newMeshIndices, QList<int>{1});
+    QCOMPARE(doc.mesh(0).mesh.FN(), 1280);   // The input is left as it was.
+
+    const VCGMesh &m = doc.mesh(1).mesh;
+    QVERIFY(m.FN() > 500);
+    QCOMPARE(r.outputValues.value(QStringLiteral("faceCount")).toInt(), m.FN());
+    QCOMPARE(m.FN(), 2 * m.VN() - 4);   // Closed, genus 0.
+    std::map<std::pair<const VCGVertex *, const VCGVertex *>, int> edgeUses;
+    for (const VCGFace &f : m.face)
+        for (int k = 0; k < 3; ++k)
+            ++edgeUses[std::minmax(f.cV(k), f.cV((k + 1) % 3))];
+    for (const auto &[edge, uses] : edgeUses)
+        QCOMPARE(uses, 2);
+    float worst = 0.f;
+    for (const VCGVertex &v : m.vert)
+        worst = std::max(worst, std::abs(v.cP().Norm() - 1.f));
+    QVERIFY2(worst < 0.05f, qPrintable(QString::number(worst)));
+}
+
+// Like the other reconstructors, the tangent-plane reconstruction reads each layer where it stands, through its
+// matrix, and builds the new layer in world space; Merge All Visible Layers takes every visible layer's points and
+// none of a hidden one's.
+void FilterTests::hoppeReconstructionPlacesLayersByTheirMatrices()
+{
+    Document doc;
+    for (int i = 0; i < 3; ++i)
+        QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString key = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_tangent_planes_hoppe"));
+    if (key.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    // Layer 0 at the origin; layer 1 rotated (which a sphere does not show) and moved to x = 5; layer 2, hidden,
+    // at x = -5.
+    QMatrix4x4 moved;
+    moved.translate(5.f, 0.f, 0.f);
+    moved.rotate(40.f, 0.f, 1.f, 1.f);
+    doc.setMeshTransform(1, moved);
+    QMatrix4x4 hidden;
+    hidden.translate(-5.f, 0.f, 0.f);
+    doc.setMeshTransform(2, hidden);
+    doc.setMeshVisible(2, false);
+
+    // Counts the vertices of a layer on the unit sphere around each center, and those on none of them.
+    const auto onSpheres = [&](int layer, const std::vector<vcg::Point3f> &centers) {
+        std::vector<int> counts(centers.size() + 1, 0);
+        for (const VCGVertex &v : doc.mesh(layer).mesh.vert) {
+            size_t c = 0;
+            while (c < centers.size() && std::abs(vcg::Distance(v.cP(), centers[c]) - 1.f) >= 0.05f)
+                ++c;
+            ++counts[c];
+        }
+        return counts;
+    };
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("samplingDistance"), 0.25);
+    doc.setCurrentMeshIndex(1);
+    MeshFilterRunResult r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.newMeshIndices, QList<int>{3});
+    QVERIFY(doc.mesh(3).transform.isIdentity());
+    std::vector<int> counts = onSpheres(3, {vcg::Point3f(5.f, 0.f, 0.f)});
+    QVERIFY(counts[0] > 250);
+    QCOMPARE(counts[1], 0);
+
+    params.insert(QStringLiteral("visibleLayer"), true);
+    doc.setMeshVisible(3, false);
+    r = doc.runFilter(key, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.newMeshIndices, QList<int>{4});
+    QVERIFY(doc.mesh(4).transform.isIdentity());
+    counts = onSpheres(4, {vcg::Point3f(0.f, 0.f, 0.f), vcg::Point3f(5.f, 0.f, 0.f), vcg::Point3f(-5.f, 0.f, 0.f)});
+    QVERIFY(counts[0] > 250);
+    QVERIFY(counts[1] > 250);
+    QCOMPARE(counts[2], 0);
+    QCOMPARE(counts[3], 0);
+}
+
+// The paper's pipeline (1992-93): the icosphere's vertices reconstructed by tangent planes, then the dense mesh
+// optimized against those points. Fewer vertices, still closed and of genus 0, close to the points, and the same
+// result for the same seed.
+void FilterTests::hoppeMeshOptimizationFitsAReconstruction()
+{
+    Document doc;
+    QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString recon = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_tangent_planes_hoppe"));
+    const QString optimize = filterKeyForId(doc, QStringLiteral("remesh_surface_by_mesh_optimization_hoppe"));
+    if (recon.isEmpty() || optimize.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    doc.setCurrentMeshIndex(0);
+    MeshFilterParameterValues reconParams;
+    reconParams.insert(QStringLiteral("samplingDistance"), 0.25);
+    QVERIFY(doc.runFilter(recon, reconParams).success);
+    QCOMPARE(doc.meshCount(), 2);
+    const int denseVertices = doc.mesh(1).mesh.VN();
+
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("points"), 0);
+    params.insert(QStringLiteral("randomSeed"), 12345);
+    QVector<int> vertexCounts;
+    for (int run = 0; run < 2; ++run) {
+        if (run == 1) {
+            QVERIFY(doc.undo());
+            QCOMPARE(doc.mesh(1).mesh.VN(), denseVertices);
+        }
+        doc.setCurrentMeshIndex(1);
+        const MeshFilterRunResult r = doc.runFilter(optimize, params);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        const VCGMesh &m = doc.mesh(1).mesh;
+        qDebug("mesh optimization: %d -> %d vertices, rms %g, max %g", denseVertices, m.VN(),
+               r.outputValues.value(QStringLiteral("rmsDistance")).toDouble(),
+               r.outputValues.value(QStringLiteral("maxDistance")).toDouble());
+        QVERIFY(m.VN() < denseVertices);
+        QCOMPARE(m.FN(), 2 * m.VN() - 4);   // Still closed, genus 0.
+        QCOMPARE(r.outputValues.value(QStringLiteral("vertexCount")).toInt(), m.VN());
+        QVERIFY(r.outputValues.value(QStringLiteral("rmsDistance")).toDouble() < 0.02);   // Unit sphere.
+        vertexCounts << m.VN();
+    }
+    QCOMPARE(vertexCounts[0], vertexCounts[1]);   // The same seed repeats the run.
+}
+
+// Simplification, the other use: the icosphere fitted to its own vertices keeps fewer of them, and stays closed.
+void FilterTests::hoppeMeshOptimizationSimplifiesToItsOwnVertices()
+{
+    Document doc;
+    QVERIFY(doc.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const QString optimize = filterKeyForId(doc, QStringLiteral("remesh_surface_by_mesh_optimization_hoppe"));
+    if (optimize.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    doc.setCurrentMeshIndex(0);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("schedule"), QStringLiteral("simplify"));
+    params.insert(QStringLiteral("representationEnergy"), 1e-4);
+    params.insert(QStringLiteral("randomSeed"), 1);
+    const MeshFilterRunResult r = doc.runFilter(optimize, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    const VCGMesh &m = doc.mesh(0).mesh;
+    qDebug("simplification: 642 -> %d vertices, rms %g", m.VN(), r.outputValues.value(QStringLiteral("rmsDistance")).toDouble());
+    QVERIFY(m.VN() < 642);
+    QCOMPARE(m.FN(), 2 * m.VN() - 4);
+}
+
+// Two square sheets touching at one corner: a vertex shared by two boundary loops, as tangent-plane
+// reconstruction leaves where the surface meets the edge of the data. Meshfit stops on such a vertex; the filter
+// splits it first, one copy per sheet, as Hoppe's own pipeline does (Filtermesh -fixvertices).
+void FilterTests::hoppeMeshOptimizationSplitsVerticesWhereBoundariesTouch()
+{
+    Document probe;
+    const QString optimize = filterKeyForId(probe, QStringLiteral("remesh_surface_by_mesh_optimization_hoppe"));
+    if (optimize.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    constexpr int n = 8;   // Quads per side.
+    VCGMesh sheets;
+    for (const float sign : {-1.f, 1.f}) {
+        const size_t base = sheets.vert.size();
+        auto vi = vcg::tri::Allocator<VCGMesh>::AddVertices(sheets, size_t((n + 1) * (n + 1)));
+        for (int j = 0; j <= n; ++j)
+            for (int i = 0; i <= n; ++i, ++vi)
+                vi->P() = vcg::Point3f(sign * float(i) / n, sign * float(j) / n, 0.f);
+        const auto at = [&](int i, int j) { return &sheets.vert[base + size_t(j * (n + 1) + i)]; };
+        auto fi = vcg::tri::Allocator<VCGMesh>::AddFaces(sheets, size_t(2 * n * n));
+        for (int j = 0; j < n; ++j)
+            for (int i = 0; i < n; ++i) {
+                fi->V(0) = at(i, j); fi->V(1) = at(i + 1, j); fi->V(2) = at(i + 1, j + 1); ++fi;
+                fi->V(0) = at(i, j); fi->V(1) = at(i + 1, j + 1); fi->V(2) = at(i, j + 1); ++fi;
+            }
+    }
+    QCOMPARE(vcg::tri::Clean<VCGMesh>::RemoveDuplicateVertex(sheets), 1);   // The corner at the origin.
+    vcg::tri::Allocator<VCGMesh>::CompactEveryVector(sheets);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sheets);
+
+    Document doc;
+    QVERIFY(doc.addMesh(sheets, QStringLiteral("sheets")) == 0);
+    doc.setCurrentMeshIndex(0);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("schedule"), QStringLiteral("simplify"));
+    params.insert(QStringLiteral("randomSeed"), 1);
+    const MeshFilterRunResult r = doc.runFilter(optimize, params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("splitVertices")).toInt(), 1);
+    QVERIFY(doc.mesh(0).mesh.FN() > 0);
+    QVERIFY(doc.mesh(0).mesh.FN() < 4 * n * n);
+}
+
+// The faces of the icosphere, shuffled, each with its own color: reordering keeps every face with its color and
+// vertices, and cuts the simulated cache misses of the shuffle to close to the paper's.
+void FilterTests::hoppeReorderKeepsTheFacesAndLowersCacheMisses()
+{
+    Document source;
+    QVERIFY(source.loadMesh(QStringLiteral(TEST_SOURCE_DIR "/tests/sample_mesh/sphere_1.2kv.ply")) >= 0);
+    const VCGMesh &sphere = source.mesh(0).mesh;
+    std::vector<int> order(size_t(sphere.FN()));
+    std::iota(order.begin(), order.end(), 0);
+    std::mt19937 rng(7);
+    std::shuffle(order.begin(), order.end(), rng);
+    VCGMesh shuffled;
+    auto vi = vcg::tri::Allocator<VCGMesh>::AddVertices(shuffled, sphere.vert.size());
+    for (const VCGVertex &v : sphere.vert)
+        (vi++)->P() = v.cP();
+    auto fi = vcg::tri::Allocator<VCGMesh>::AddFaces(shuffled, order.size());
+    std::set<std::array<int, 4>> before;   // Each face's vertices from its smallest index, and its color.
+    const auto key = [](const VCGMesh &m, const VCGFace &f) {
+        std::array<int, 3> v;
+        for (int k = 0; k < 3; ++k)
+            v[size_t(k)] = int(vcg::tri::Index(m, f.cV(k)));
+        std::rotate(v.begin(), std::min_element(v.begin(), v.end()), v.end());
+        return std::array<int, 4>{v[0], v[1], v[2], int(f.cC()[0]) | int(f.cC()[1]) << 8};
+    };
+    for (size_t k = 0; k < order.size(); ++k, ++fi) {
+        const VCGFace &f = sphere.face[size_t(order[k])];
+        for (int j = 0; j < 3; ++j)
+            fi->V(j) = &shuffled.vert[size_t(vcg::tri::Index(sphere, f.cV(j)))];
+        fi->C() = vcg::Color4b(order[k] & 0xff, order[k] >> 8, 0, 255);
+        before.insert(key(shuffled, *fi));
+    }
+
+    Document doc;
+    doc.addMesh(shuffled, QStringLiteral("shuffled"),
+                vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEINDEX | vcg::tri::io::Mask::IOM_FACECOLOR);
+    const QString filter = filterKeyForId(doc, QStringLiteral("reorder_faces_for_vertex_cache_hoppe"));
+    if (filter.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    const MeshFilterRunResult r = doc.runFilter(filter, {});
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+
+    const VCGMesh &m = doc.mesh(0).mesh;
+    QCOMPARE(m.FN(), int(order.size()));
+    std::set<std::array<int, 4>> after;
+    for (const VCGFace &f : m.face)
+        after.insert(key(m, f));
+    QVERIFY(before == after);
+    const double acmrBefore = r.outputValues.value(QStringLiteral("acmrBefore")).toDouble();
+    const double acmrAfter = r.outputValues.value(QStringLiteral("acmrAfter")).toDouble();
+    qDebug("ACMR %.3f -> %.3f", acmrBefore, acmrAfter);
+    QVERIFY(acmrBefore > 2.0);   // A random order misses nearly every corner.
+    QVERIFY(acmrAfter < 0.8);    // About 0.6 in the paper for a 16-entry FIFO cache.
+}
+
+// Three triangles on one edge: the method walks across edges and refuses, saying why, and the mesh is unchanged.
+void FilterTests::hoppeReorderRefusesANonManifoldMesh()
+{
+    VCGMesh fan;
+    auto vi = vcg::tri::Allocator<VCGMesh>::AddVertices(fan, 5);
+    const float corners[5][3] = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}};
+    for (const auto &c : corners)
+        (vi++)->P() = VCGMesh::CoordType(c[0], c[1], c[2]);
+    for (int third : {2, 3, 4})
+        vcg::tri::Allocator<VCGMesh>::AddFace(fan, &fan.vert[0], &fan.vert[1], &fan.vert[size_t(third)]);
+    Document doc;
+    doc.addMesh(fan, QStringLiteral("fan"), vcg::tri::io::Mask::IOM_VERTCOORD | vcg::tri::io::Mask::IOM_FACEINDEX);
+    const QString filter = filterKeyForId(doc, QStringLiteral("reorder_faces_for_vertex_cache_hoppe"));
+    if (filter.isEmpty())
+        QSKIP("The Hoppe plugin is not available in this build.");
+    const MeshFilterRunResult r = doc.runFilter(filter, {});
+    QVERIFY(!r.success);
+    QVERIFY2(r.errorMessage.contains(QStringLiteral("manifold")), qPrintable(r.errorMessage));
+    QCOMPARE(doc.mesh(0).mesh.FN(), 3);
+}
+
 void FilterTests::abstractDomainIndexesRegionsOnFaces()
 {
     Document doc;
@@ -21027,7 +21820,7 @@ QRgb colorAt(const QImage &image, const vcg::Point2f &uv)
 }
 
 // Triangle Mapping and xatlas give a layer new coordinates; its textures follow them, every map
-// of its material (docs/design/proposals/texture_resampling.md): at each face's centroid the new
+// of its material (docs/design/data_model.md#parametrization-and-resampling): at each face's centroid the new
 // base color is what the old one was there, the normal map and the factors are kept. With
 // Resample textures off, the textures, which no longer fit, are removed, and the log says so.
 void FilterTests::parametrizationFiltersCarryTheirTextures()

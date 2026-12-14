@@ -552,7 +552,7 @@
         {
           "id": "QualityThr",
           "label": "Quality threshold",
-          "help": "Quality threshold for penalizing bad shaped faces.",
+          "help": "Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.",
           "group": "advanced",
           "type": "double",
           "default": 0.3,
@@ -694,7 +694,7 @@
         {
           "id": "QualityThr",
           "label": "Quality threshold",
-          "help": "Quality threshold for penalizing bad shaped faces.",
+          "help": "Collapses that make faces of a quality (aspect ratio, 0 to 1) lower than this are penalized, in proportion to how bad the faces are. 0 penalizes none and accepts any face shape; higher values keep better-shaped triangles.",
           "group": "main",
           "type": "double",
           "default": 0.3,
@@ -2381,7 +2381,7 @@
       "name": "Subdivide by Catmull-Clark",
       "pythonName": "subdivide_by_catmull_clark",
       "shortDescription": "Apply Catmull-Clark subdivision.",
-      "longDescriptionMarkdown": "Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits",
+      "longDescriptionMarkdown": "Apply a number of iteration of the classical Catmull-Clark Subdivision Surfaces. If the mesh is triangle based (no <a href='https://stackoverflow.com/questions/59392193'>faux edges</a>) it generates a quad mesh, otherwise it honores it the faux-edge bits Colors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.",
       "tags": [
         "meshing"
       ],
@@ -2445,7 +2445,7 @@
       "name": "Subdivide by Doo-Sabin",
       "pythonName": "subdivide_by_doo_sabin",
       "shortDescription": "Apply Doo-Sabin subdivision.",
-      "longDescriptionMarkdown": "Apply the DooSabin Subdivision Surfaces. It is a Dual approximating refinement scheme that creates a new face for each vertex, edge and face. On a pure quad mesh it will add non quad face for each extraordinarhy vertex in the mesh (e.g. in a cube it will add a triangular face for each corner. On the other hand after a refinement step all the vertices will have degree 4.",
+      "longDescriptionMarkdown": "Apply the DooSabin Subdivision Surfaces. It is a Dual approximating refinement scheme that creates a new face for each vertex, edge and face. On a pure quad mesh it will add non quad face for each extraordinarhy vertex in the mesh (e.g. in a cube it will add a triangular face for each corner. On the other hand after a refinement step all the vertices will have degree 4.\n\nColors, scalars (the current one and the stored ones) and texture coordinates are carried onto the result from the closest point of the surface it replaces; selection is cleared.",
       "tags": [
         "meshing"
       ],
