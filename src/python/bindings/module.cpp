@@ -9,6 +9,8 @@
 #include <QVector3D>
 #include <QMetaType>
 
+#include <algorithm>
+
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/vector.h>
@@ -191,6 +193,28 @@ NB_MODULE(_meshlab, m)
              "bounding box arrives in model units.")
         .def("apply_filter",       &MeshSetCore::applyFilter,
              nb::arg("filter"), nb::arg("params") = nb::dict())
+        // ms.<python_name>(**params) is apply_filter(python_name, params), the form the
+        // application's script export writes. Python consults __getattr__ only once
+        // normal lookup fails, so a bound method always wins over a filter of its name.
+        .def("__getattr__",
+             [](nb::handle self, const std::string &name) -> nb::object {
+                 const auto names = nb::cast<const MeshSetCore &>(self).filterList();
+                 if (std::find(names.begin(), names.end(), name) == names.end())
+                     throw nb::attribute_error(
+                         ("'MeshSet' object has no attribute '" + name + "'").c_str());
+                 return nb::cpp_function([self = nb::borrow(self), name](nb::kwargs params) {
+                     return nb::cast<const MeshSetCore &>(self).applyFilter(name, params);
+                 });
+             },
+             nb::arg("name"))
+        .def("__dir__",
+             [](nb::handle self) {
+                 nb::list out = nb::borrow<nb::list>(
+                     nb::module_::import_("builtins").attr("object").attr("__dir__")(self));
+                 for (const std::string &name : nb::cast<const MeshSetCore &>(self).filterList())
+                     out.append(nb::str(name.c_str()));
+                 return out;
+             })
 #if !defined(PYMESHLAB_STANDALONE)
         .def("render_snapshot",    &MeshSetCore::renderSnapshot,
              nb::arg("render_state_json"), nb::arg("width"), nb::arg("height"))

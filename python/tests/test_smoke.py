@@ -51,6 +51,20 @@ def test_basic_filter_on_sample_mesh():
 
 
 @pytest.mark.smoke
+def test_filters_are_callable_as_methods():
+    # The form the application's script export writes: ms.<python_name>(**params).
+    ms = mod.MeshSet()
+    result = ms.create_hexahedron(size=2.0)
+
+    assert result.new_mesh_indices == [0]
+    assert ms.current_mesh().vertex_number() == 8
+    assert "create_hexahedron" in dir(ms)
+    assert not hasattr(ms, "no_such_filter")
+    with pytest.raises(RuntimeError, match="sizee"):
+        ms.create_hexahedron(sizee=2.0)
+
+
+@pytest.mark.smoke
 def test_raster_api_is_available():
     ms = mod.MeshSet()
 

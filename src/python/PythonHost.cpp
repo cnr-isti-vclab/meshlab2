@@ -210,10 +210,9 @@ void PythonHost::setupConsole(Document *doc)
     Py_XDECREF(static_cast<PyObject *>(m_console));
     m_console = console;
 
-    // Dynamically add one method per filter to the MeshSet class, mirroring
-    // legacy PyMeshLab's approach.  Each method delegates to apply_filter() using
-    // the filter's python_name as the resolution key.
-    static const char *kBindFiltersCode = R"python(
+    // Expose _meshlab as the pymeshlab2 package, as the wheel does; ms.<filter>(...) comes
+    // with MeshSet itself.
+    static const char *kPackageFacadeCode = R"python(
 import sys
 import types
 
@@ -230,23 +229,10 @@ pymeshlab2.filter_categories = _qml.filter_categories
 pymeshlab2.__all__ = ["Mesh", "MeshSet", "FilterInfo", "FilterRunResult", "MlGui",
                       "filter_categories"]
 sys.modules["pymeshlab2"] = pymeshlab2
-
-def _bind_filter_methods():
-    def _make_filter(python_name):
-        def _filter(self, **kwargs):
-            return self.apply_filter(python_name, kwargs)
-        _filter.__name__ = python_name
-        return _filter
-    for _fi in ms.list_filters():
-        _name = _fi.python_name
-        if _name and not hasattr(_qml.MeshSet, _name):
-            setattr(_qml.MeshSet, _name, _make_filter(_name))
-_bind_filter_methods()
-del _bind_filter_methods
 )python";
-    if (PyRun_SimpleString(kBindFiltersCode) != 0) {
+    if (PyRun_SimpleString(kPackageFacadeCode) != 0) {
         PyErr_Print();
-        // Non-fatal: the console still works, just without per-filter methods.
+        // Non-fatal: the console still works through _meshlab and the ms global.
     }
 
     // Discard any setup noise captured before the user types anything.
