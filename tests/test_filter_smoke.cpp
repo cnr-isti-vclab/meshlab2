@@ -604,6 +604,8 @@ const QHash<QString, QString> &attributeSweepExempt()
         { QStringLiteral("convert_to_pure_triangles"), QStringLiteral("needs a polygonal mesh") },
         { QStringLiteral("embed_polyline_in_surface"), QStringLiteral("needs a polyline layer") },
         { QStringLiteral("flip_edges_by_curvature"), QStringLiteral("no flip improves the fixtures at the defaults") },
+        { QStringLiteral("simplify_marching_cubes_mesh_by_edge_collapse"),
+          QStringLiteral("refuses every fixture: none lies on a marching-cubes grid") },
     };
     return table;
 }

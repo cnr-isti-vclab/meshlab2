@@ -82,6 +82,10 @@ MeshFilterRunResult PlyMCFilterPlugin::runFilter(
         float cellSize = 0;
         for (size_t i = 0; i < zSet.size() - 1; ++i)
             cellSize = std::max(zSet[i + 1] - zSet[i], cellSize);
+        // One grid level found is no spacing at all: a zero error target makes MCSimplify collapse until its
+        // time budget runs out, so the result would depend on the machine's speed.
+        if (cellSize <= 0.0f)
+            return fail(QObject::tr("Cannot detect MC grid spacing. Not an MC mesh."));
 
         float absErr = (cellError > 0.0f) ? cellError * cellSize : cellSize / 4.0f;
         doc.writeLog(QObject::tr("MC cell size: %1, error: %2 (cell unit: %3)")
