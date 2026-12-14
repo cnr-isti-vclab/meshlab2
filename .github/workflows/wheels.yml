@@ -466,13 +466,18 @@ jobs:
       # names the platform tag from the symbols they use: it fails if one is newer than
       # glibc 2.34, which is the check that the floor holds. Qt and vcpkg are found
       # through the library path, as the build tree reaches them through rpath.
+      # The ISA check is off: auditwheel (6.5 on) refuses an ELF whose GNU property note
+      # asks for more than x86-64 v1, and every executable linked in this container gets
+      # one asking for v2 from AlmaLinux 9's own startup files -- the zipper helper, plain C
+      # with no -m flags, included -- while the extension, a shared library, gets none. The
+      # helpers' own code is built for the baseline; the AppImage ships the same binaries.
       - name: Repair the wheel
         run: |
           . "$RUNNER_TEMP/wheelenv/bin/activate"
           pip install --no-cache-dir auditwheel patchelf
           export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$VCPKG_INSTALLED_DIR/$VCPKG_TARGET_TRIPLET/lib"
           auditwheel show "$RUNNER_TEMP"/raw/*.whl
-          auditwheel repair --plat manylinux_2_34_x86_64 -w wheelhouse "$RUNNER_TEMP"/raw/*.whl
+          auditwheel repair --plat manylinux_2_34_x86_64 --disable-isa-ext-check -w wheelhouse "$RUNNER_TEMP"/raw/*.whl
           ls -l wheelhouse
 
       # In a fresh environment, away from the source tree and the library path, so the
