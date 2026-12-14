@@ -9195,15 +9195,15 @@ Replaces the current layer's mesh with one of the same topological type that fit
 
 **Two uses.** *Reconstruction*, the paper's second phase: the current layer is a dense initial mesh, typically from **Reconstruct Surface by Tangent Planes (Hoppe)**, and *Points* is the layer of the scanned points it came from. *Simplification*: leave *Points* on the current layer, and the mesh is simplified to fit its own vertices.
 
-**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary; it refuses a non-manifold one, saying where. Points from a layer with a different layer matrix are brought into the mesh's frame. Normals of the points, when present, are passed on but not required.
+**What it needs.** A triangle mesh that is an oriented 2-manifold, possibly with boundary; it refuses a non-manifold edge, saying where. A vertex where two boundaries or two fans of faces meet, which tangent-plane reconstruction leaves where the surface reaches the edge of the data, is split first, one copy per fan, as Hoppe's own pipeline does; the log says how many. Points from a layer with a different layer matrix are brought into the mesh's frame. Normals of the points, when present, are passed on but not required.
 
 **The method.** It minimizes E = E_dist + E_rep + E_spring. E_dist is the sum of squared distances from the points to the mesh; E_rep = c_rep times the number of vertices, so every vertex must pay for itself in fit; E_spring, springs of constant kappa on the edges, keeps the optimization well behaved and is lowered along a schedule (1e-2 down to 1e-8) as the mesh settles. At each step the vertex positions are refitted by least squares, and random edges are tried for a collapse, a split or a swap, kept when E decreases.
 
 **Choosing the parameters.** *Representation Energy* (c_rep) sets the trade between fit and size, in units of the squared bounding-box size: raising it gives fewer vertices and a looser fit, lowering it a closer fit with more vertices; 1e-5 (the default, the program's) suits most scans, 1e-4 simplifies hard, 1e-6 keeps detail. *Schedule*: *Reconstruct* adds a global fit before the schedule and is the paper's; *Simplify* runs the schedule alone; *Quick* and *Zippy* are shorter and faster, at some cost in energy. Time grows with the number of points and the number of edges tried; thousands of points take seconds, a million minutes.
 
-**What changes in the document.** The current layer's mesh is replaced: new vertices, new faces, normals recomputed. Per-vertex and per-face data (colors, scalars, texture coordinates, selections) do not carry over, since the connectivity is new. The points layer is left as it is.
+**What changes in the document.** The current layer's mesh is replaced: new vertices, new faces, normals recomputed. Per-vertex and per-face colors, scalars and texture coordinates are carried over from the closest point of the original surface, since the connectivity is new and the method keeps no record of where each vertex came from. The points layer is left as it is.
 
-**Output values.** `vertexCount` and `faceCount` of the result; `rmsDistance` and `maxDistance`, from the points to the result, in the points' units.
+**Output values.** `vertexCount` and `faceCount` of the result; `rmsDistance` and `maxDistance`, from the points to the result, in the points' units; `splitVertices`, the input vertices split before fitting.
 
 **Randomness.** The edges tried are chosen at random: *Random Seed* 0 draws a fresh seed, which the log reports; give it back to repeat a run exactly.
 
