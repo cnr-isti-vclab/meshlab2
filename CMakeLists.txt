@@ -18,10 +18,15 @@ project(MeshLab2 LANGUAGES C CXX)
 # each static archive once, in command-line order, and leaves symbols undefined. A link
 # group makes it rescan the archives until nothing new resolves. Only the library list is
 # wrapped, so the rest of CMake's link rule stays whatever this CMake version defines.
+# Modules need it as much as executables: a shared object may link with symbols left
+# undefined, so the Python extension built without the group and failed only on import.
 if(UNIX AND NOT APPLE)
-    string(REPLACE "<LINK_LIBRARIES>"
-        "-Wl,--start-group <LINK_LIBRARIES> -Wl,--end-group"
-        CMAKE_CXX_LINK_EXECUTABLE "${CMAKE_CXX_LINK_EXECUTABLE}")
+    foreach(rule CMAKE_CXX_LINK_EXECUTABLE CMAKE_CXX_CREATE_SHARED_MODULE
+                 CMAKE_CXX_CREATE_SHARED_LIBRARY)
+        string(REPLACE "<LINK_LIBRARIES>"
+            "-Wl,--start-group <LINK_LIBRARIES> -Wl,--end-group"
+            ${rule} "${${rule}}")
+    endforeach()
 endif()
 
 # geogram is the first vcpkg dependency that is a shared library (its port
