@@ -62,6 +62,21 @@ MeshFilterRunResult PlyMCFilterPlugin::runFilter(
         float cellError = float(p.getDouble(QStringLiteral("cellError"), 0.25f));
         bool preserveBB = p.getBool(QStringLiteral("preserveBB"), false);
 
+        // Every MC triangle has an edge on a cell face, whose ends share one coordinate exactly: all faces of a
+        // marching-cubes mesh do, a scan or an analytic sphere almost none. The spacing below needs only two
+        // such faces, which any mesh can show by coincidence.
+        int onCellFace = 0;
+        for (const auto &f : m.face) {
+            if (f.IsD()) continue;
+            for (int k = 0; k < 3; ++k) {
+                const auto &a = f.cP(k), &b = f.cP((k + 1) % 3);
+                if (a[0] == b[0] || a[1] == b[1] || a[2] == b[2]) { ++onCellFace; break; }
+            }
+        }
+        if (2 * onCellFace < m.FN())
+            return fail(QObject::tr("Not an MC mesh: only %1 of %2 faces have an edge on a grid cell face.")
+                            .arg(onCellFace).arg(m.FN()));
+
         // Detect MC grid spacing
         std::vector<float> zSet;
         for (const auto &f : m.face) {
