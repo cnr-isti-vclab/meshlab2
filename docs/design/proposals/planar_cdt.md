@@ -1,8 +1,9 @@
 # Planar constrained Delaunay triangulation (replacing ear clipping)
 
-Status: **in progress**. Phases 1–3 are done (2026-12-17): every planar tessellator in
-`planar_polygon_tessellation.h` builds the constrained Delaunay triangulation directly, and
-no ear clipping is left. Phase 4 (speed) is not implemented.
+Status: **done** (2026-12-17). Every planar tessellator in `planar_polygon_tessellation.h`
+builds the constrained Delaunay triangulation directly, no ear clipping is left, and phase 4
+made the builder and the refinement faster. One option was left open: real neighbour arrays
+for the refinement (see "Phase 4 as built").
 
 ## Why
 
@@ -23,14 +24,16 @@ Measured on 2026-12-17 against Triangle 1.6, with the benchmark in
 `/private/tmp/claude-501/s/728084984490/scratchpad/tribench/` (scratchpad, may be gone; its
 design is summarised under Verification):
 
-| Input | vcg ear clipping | Triangle |
-|---|---|---|
-| 10k-vertex polygon | 0.72 s | 16 ms |
-| 30k-vertex polygon | 6.4 s | 89 ms |
-| 100k-vertex polygon | over 60 s | 0.76 s |
-| 400 square holes | 7.8 s | 0.9 ms |
-| 50 round holes (1856 points) | 9.8 s | 1 ms |
-| 1600 square holes, or 200 round holes | over 60 s | 4 ms |
+| Input | vcg ear clipping | vcg CDT builder (after phase 4) | Triangle |
+|---|---|---|---|
+| 10k-vertex polygon | 0.72 s | 17 ms | 16 ms |
+| 30k-vertex polygon | 6.4 s | 57 ms | 89 ms |
+| 100k-vertex polygon | over 60 s | 0.22 s | 0.76 s |
+| 400 square holes | 7.8 s | 0.9 ms | 0.9 ms |
+| 50 round holes (1856 points) | 9.8 s | 0.8 ms | 1 ms |
+| 1600 square holes, or 200 round holes | over 60 s | 3.3 ms, or 3.0 ms | 4 ms |
+
+(The CDT column was added after phase 4, from the run recorded under "Phase 4 as built".)
 
 It is also the reason the isosurface filters could not use the planar caps (see
 `planar-tessellator-does-not-scale` in the session memory: one Perlin-noise face with 178
@@ -135,6 +138,9 @@ exact predicate instead of an epsilon.
      vertices, and keep the triangle arrays in one allocation.
    - Make the exact predicates allocation-free (fixed-size expansions), which is what
      cocircular input pays for (8 ms for a 1000-point circle, Triangle 1.3 ms).
+
+   *Done 2026-12-17, with a hash table instead of neighbour arrays for the refinement; see
+   "Phase 4 as built" below.*
 
 ## Verification
 
@@ -289,4 +295,84 @@ about 1.5 s more triangulating (phase 4).
 triangle was sized from the x coordinate alone. At x = 0 it collapsed onto the point, and the
 point location walked forever. Since phase 2, a contour of four copies of one point hung
 `TessellatePlanarContours2`. It is now sized from both coordinates, or 1 at the origin.
+
+## Phase 4 as built (2026-12-17)
+
+**Builder.**
+- **Legalization by triangle.** After a point goes in, only the edges facing it can be
+  illegal, and flipping one gives two triangles that have the point again. So the queue holds
+  triangles, not vertex pairs, and nothing is looked up by walking a vertex's fan (de Berg et
+  al., 9.3). Constraint recovery keeps the edge-based legalization.
+- **One triangle array** (vertices, neighbours, constraint counts together) instead of three.
+- **A core on flat input,** `ConstrainedDelaunayLoops(points, loop ends, ...)`, behind both
+  the contour and the polygon entry points. The input is moved into the builder rather than
+  copied. Without repeated points (the usual case) the merge maps are not built. The region
+  is appended straight to the output. A polygon now costs 8 heap allocations, not 29.
+- **An asymmetric enclosing triangle.** The old one was mirror-symmetric about the input's
+  centre, so two input points at one height on either side of it were exactly cocircular with
+  two enclosing vertices. That sent one incircle test per polygon face to the exact fallback.
+- **Allocation-free exact predicates.** `Expansion<N>` is a fixed-capacity array on the stack,
+  sized by the operations that make it (an incircle's sum is at most 1536 components, about
+  40 KB of stack at worst). Zeros are still dropped, so few components are used.
+
+**Strict polygons, a phase-3 bug.** `TessellatePlanarPolygon2` used to judge simplicity by
+the result: n−2 triangles on all n corners. A polygon crossing itself through a vertex that
+lies on two of its other edges passes that check. The builder splits both edges there, and by
+coincidence the even-odd region still has n−2 triangles, covering the wrong area. A fuzz of
+300 000 random small-integer polygons found 72 non-simple ones accepted, 21 with a wrong
+region. The builder now records whether it split a segment, and
+`ConstrainedDelaunayLoops(..., simple = true)` refuses repeated points and splits outright. With
+crossings already refused, that accepts exactly the simple polygons. The fuzz now agrees with
+a brute-force exact simplicity test on every case. The used-corner array went with it.
+
+**Refinement: a flat hash table, not neighbour arrays.** `FlipTriangulation`'s directed-edge
+map and the refinement's boundary maps were `std::unordered_map` and `std::unordered_set`,
+which allocate a node on every edge written. About 65% of the refinement went to them.
+`EdgeMap` is an open-addressing table in one array, with backward-shift deletion. Output is
+bit-identical, since nothing iterates the maps.
+
+Neighbour arrays were the plan, but `FlipTriangulation` exposes a generic `Set(t, a, b, c)`,
+a journal with `Undo()`, and is shared with CoMEmbed through `FlipToConstrainedDelaunay`.
+Keeping twins current needs specific flip and split operations and an undo log of every array
+write, about 150 lines rewritten. The table now dominates through cache misses, so that
+rewrite is what is left if the refinement must get closer to Triangle.
+
+Measured (Release, Apple M3 Max, the benchmark above, run alone; phase 3 → phase 4):
+
+| Input | phase 3 | phase 4 | Triangle |
+|---|---|---|---|
+| 10k-vertex polygon | 23 ms | 17 ms | 17 ms |
+| 100k-vertex polygon | 0.31 s | 0.22 s | 0.77 s |
+| circle of 1000 cocircular points | 8.0 ms | 2.5 ms | 1.4 ms |
+| circle of 10 000 cocircular points | 92 ms | 25 ms | 6.4 ms |
+| 1600 square holes | 9.0 ms | 3.3 ms | 3.6 ms |
+| 200 round holes (6656 points) | 4.3 ms | 3.0 ms | 3.6 ms |
+| refine 30°, circle of 10 000 | 250 ms | 141 ms | 24 ms |
+| refine 30° + boundary, star 3000 | 1.97 s | 0.89 s | 1.56 s |
+| refine 30°, 200 round holes | 55 ms | 36 ms | 8.8 ms |
+
+Per polygon, in `TessellatePlanarPolygon3`:
+
+| Vertices | ear clipping | phase 3 | phase 4 |
+|---|---|---|---|
+| 4 | 0.18 µs | 0.06 µs | 0.06 µs |
+| 5 | 0.21 µs | 1.5 µs | 0.61 µs |
+| 8 | 0.30–0.39 µs | 2.3 µs | 0.95 µs |
+| 20 | 1.0 µs | 5.6 µs | 2.6 µs |
+| 64 | 9.3 µs | 22 µs | 9.1 µs |
+| 200 | 76 µs | 91 µs | 47 µs |
+
+Small polygons still cost about three times what ear clipping did. What remains is the
+algorithm itself: inserting into an enclosing triangle, incircle tests, the flood. A million
+hexagons now spend about 0.5 s more than before phase 3, down from 1.5 s.
+
+**Checks.**
+- The benchmark's exact checker accepts every output; statuses are unchanged.
+- The refinement adds slightly different point counts on some inputs. It starts from a
+  different but equally valid CDT where the input has cocircular ties, because the enclosing
+  triangle moved.
+- The contour fuzz is clean (3000 runs).
+- 2 million random quads: the direct path agrees with the strict general path.
+- The polygon fuzz agrees with the brute-force simplicity test (above).
+- The capping sweep on bunny70k, Shepard_1M and Ruth_1M is identical to phase 3.
 
