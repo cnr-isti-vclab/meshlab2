@@ -127,6 +127,8 @@ const ThirdPartyEntry kFocusedPackages[] = {
     { "Mesh Processing Library", "https://github.com/hhoppe/Mesh-processing-library",
       QT_TR_NOOP("Hoppe's reference implementations: surface reconstruction from unorganized "
                  "points, mesh optimization and face reordering for the vertex cache.") },
+    { "Unfolding", "https://github.com/LZaw/Unfolding",
+      QT_TR_NOOP("Zawallich's tabu search for unfolding a mesh into a single paper-craft net.") },
     { "Open3D", "https://www.open3d.org",
       QT_TR_NOOP("Point-cloud preparation, ball-pivoting reconstruction and the ICP "
                  "family of registrations.") },

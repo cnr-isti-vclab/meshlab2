@@ -1,0 +1,86 @@
+option(MESHLAB2_PLUGIN_FILTER_UNFOLDING "Build the rigid unfolding filter (Zawallich's tabu search)" ON)
+
+if (NOT MESHLAB2_PLUGIN_FILTER_UNFOLDING)
+    message(STATUS "Skipping filter_unfolding - plugin disabled")
+    return()
+endif()
+
+find_package(Eigen3 CONFIG QUIET)
+if (NOT TARGET Eigen3::Eigen)
+    message(STATUS "Skipping filter_unfolding - Eigen3 not found")
+    return()
+endif()
+
+# The part of LZaw/Unfolding the tabu search needs: the Steepest Edge unfolder, the unfold tree,
+# the 2D layout and its collision detector, and the tabu solver. Left out: the surface flows, the
+# other solvers, the GUI and the command line. See UPSTREAM.md.
+set(_unfolding_upstream
+    Collisions/Detector/CollisionDetector
+    Collisions/Solver/2D/CollisionSolver2DBase
+    Collisions/Solver/2D/TabuSolver
+    Collisions/Solver/CollisionSolverBase
+    Datastructures/Matrices/LaplaceMatrix
+    Datastructures/Matrices/MassMatrix
+    Datastructures/Mesh/DualGraph
+    Datastructures/Mesh/DualGraphNode
+    Datastructures/Mesh/FaceList
+    Datastructures/Mesh/Mesh
+    Datastructures/Mesh/MeshIO
+    Datastructures/Mesh/OriginalMesh
+    Datastructures/Mesh/UnfoldMesh
+    Datastructures/Polygon/Polygon2D
+    Datastructures/Polygon/PolygonList
+    Datastructures/Unfolding/UnfoldTree
+    Datastructures/Unfolding/UnfoldTreeList
+    Datastructures/Unfolding/UnfoldTreeListIO
+    Model/Model2D
+    SVG/SVGWriter
+    Unfolding/BFSUnfolder
+    Unfolding/DFSUnfolder
+    Unfolding/MSTDiffUnfolder
+    Unfolding/MSTQuotientUnfolder
+    Unfolding/MSTUnfolder
+    Unfolding/SteepestEdgeUnfolder
+    Unfolding/Unfolder
+    Unfolding/WeightedSteepestEdgeUnfolder
+    Util/DDGUtil
+    Util/FileUtil
+    Util/PolygonUtil)
+list(TRANSFORM _unfolding_upstream PREPEND upstream/src/)
+list(TRANSFORM _unfolding_upstream APPEND .cpp)
+
+add_library(MeshLab2PluginFilterUnfolding STATIC
+    unfoldingfilterplugin.h
+    unfoldingfilterplugin.cpp
+    ${_unfolding_upstream}
+)
+
+target_include_directories(MeshLab2PluginFilterUnfolding
+    PUBLIC
+        ${MESHLAB2_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/upstream/src
+)
+
+# UNFOLDING_NO_LIBIGL: no file reading, writing or decimation through libigl (a patch, see UPSTREAM.md).
+# UNFOLDING_EXACT_OVERLAP: faces collide when their interiors overlap (vcglib), not only when their
+#   edges cross (a patch, see UPSTREAM.md).
+target_compile_definitions(MeshLab2PluginFilterUnfolding PRIVATE
+    UNFOLDING_NO_LIBIGL UNFOLDING_EXACT_OVERLAP)
+
+# Nothing here needs moc, and scanning the vendored tree for it costs build time.
+set_target_properties(MeshLab2PluginFilterUnfolding PROPERTIES AUTOMOC OFF)
+
+target_link_libraries(MeshLab2PluginFilterUnfolding
+    PUBLIC
+        MeshLab2Core
+        Qt6::Core
+    PRIVATE
+        Eigen3::Eigen
+)
+
+qt_add_resources(MeshLab2PluginFilterUnfolding "filter_unfolding_descriptors"
+    PREFIX "/filters/meshlab2.filter.unfolding"
+    FILES filters.json
+)

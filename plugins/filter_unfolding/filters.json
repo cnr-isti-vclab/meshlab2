@@ -1,0 +1,98 @@
+{
+  "pluginId": "meshlab2.filter.unfolding",
+  "provenance": {
+    "project": "Unfolding (Lars Zawallich)",
+    "repository": "https://github.com/LZaw/Unfolding",
+    "license": "Permissive grant in the upstream README (no license file): use as you like, cite the papers in scientific work",
+    "integration": "plugins/filter_unfolding/upstream"
+  },
+  "references": [
+    {
+      "id": "zawallich2024tabu",
+      "type": "article-journal",
+      "title": "Unfolding Polyhedra via Tabu Search",
+      "author": [
+        { "family": "Zawallich", "given": "Lars" }
+      ],
+      "container-title": "The Visual Computer",
+      "issued": { "date-parts": [[2024]] },
+      "DOI": "10.1007/s00371-024-03395-2",
+      "URL": "https://github.com/LZaw/Unfolding"
+    }
+  ],
+  "filters": [
+    {
+      "id": "parametrize_by_rigid_unfolding",
+      "categories": ["Parametrization/UV Creation"],
+      "referenceIds": ["zawallich2024tabu"],
+      "name": "Parametrize by Rigid Unfolding",
+      "pythonName": "parametrize_by_rigid_unfolding",
+      "shortDescription": "Unfold a triangle mesh into a paper-craft net: every face keeps its exact shape, cut along mesh edges into one piece if possible, otherwise into as few overlap-free pieces as the search finds.",
+      "longDescriptionMarkdown": "Unfolds the current mesh into the plane the way a paper model is cut out: every face is laid flat with its true edge lengths and hinged to a neighbor along a shared edge, so the UV layout has **zero distortion** and the faces form one connected piece (a *net*) wherever the search finds one. It writes the layout as per-wedge texture coordinates.\n\n**Input.** A triangle mesh that is edge- and vertex-manifold, coherently oriented, with no faces of zero area; closed or open. Meshes of up to about 2,000 faces are the intended size: a paper model rarely needs more, and the search time grows quickly with the face count (on closed models, about 1 s at 500 faces, 5-10 s at 1,000, up to a minute at 2,000; at 5,000 faces a minute is usually not enough). The filter stops with a message on non-manifold input, inconsistent orientation, degenerate faces, or, with *Allow Multiple Pieces* off, a mesh made of several connected components.\n\n**Method.** The tabu search of Zawallich, run from the author's code. A first net comes from the Steepest Edge unfolder, which cuts the edges that best follow one direction across the surface; convex shapes such as spheres and platonic solids are usually overlap-free already. While faces of the net overlap, the search moves one subtree at a time onto another neighbor of its root face, choosing the move that most reduces the number of overlapping face pairs and forbidding recent moves (the tabu list); it re-roots the tree at random to leave local minima. MeshLab replaces the original collision test, which only looked for crossing edges and missed overlaps near vertices and faces inside others, with an exact test of the triangles' interiors: faces that only touch along an edge or at a vertex do not overlap.\n\nIf the search ends without a single overlap-free net (the time budget runs out) and *Allow Multiple Pieces* is on, the best net found is cut into pieces: for every pair of faces that still overlap, the hinge halfway along the path between them is cut, until no piece overlaps itself. The pieces keep their shape and are packed side by side. Each connected component of the mesh is unfolded on its own and is at least one piece.\n\n**Parameters.** *Time Budget* bounds the search (wall-clock seconds over all components); a longer budget finds a single net on harder models, and does not matter for those Steepest Edge already unfolds. *Random Seed* fixes the search's random choices, so a run repeats on the same machine; 0 draws a new seed each time, reported in the log. *Atlas Size* and *Gutter* only set how the pieces are placed in the unit square: the gutter, in texels of an atlas of that size, separates the pieces, and the layout is scaled so that everything fits.\n\n**Result.** The current layer gets per-wedge texture coordinates; every face's UV triangle is congruent to the face itself, scaled by one common factor (`uv_scale`) and only rotated or translated, never mirrored. Cut edges are where the two faces' UV corners differ. With *Resample Textures* on, the layer's textures are resampled onto the new layout; off, they are removed. Geometry and connectivity are not changed.\n\n**Output values.** `pieces`: number of pieces in the layout (1 means a single net). `single_net`: whether every connected component unfolded into one piece without cuts beyond the mesh's own. `overlapping_pairs_after_search`: face pairs still overlapping when the search stopped, before any extra cut (0 when the search succeeded). `extra_cuts`: hinges cut to separate them. `iterations`: tabu search steps over all components. `search_seconds`: wall-clock time of the search. `uv_scale`: UV units per unit of length on the mesh; multiply a UV length by its inverse to get the length on the surface.\n\n**When to use it.** For paper models and any use that needs an exactly isometric layout as one large piece. *Parametrize by Trivial Per-Triangle Layout* (Isometric) is also distortion-free, but cuts every edge; the atlas parametrizers (xatlas, Voronoi, and the others) make few large charts but stretch them.\n\n**Limitations.** A single net is not guaranteed to exist for every mesh, and the search gives up when the budget runs out. The halfway cut is a simple rule and does not minimize the number of pieces. The packing is by oriented bounding rectangles of the pieces' convex hulls, so concave pieces leave space unused. Paper export (cut and fold lines, glue tabs) is not part of this filter.",
+      "tags": ["texture", "uv", "parametrization", "unfolding", "papercraft", "net", "isometric", "developable", "paper model"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireFaces": true },
+      "inputPrepare": ["FF", "WTex"],
+      "outputModifies": ["WT", "TX"],
+      "parameters": [
+        {
+          "id": "allowMultiplePieces",
+          "label": "Allow Multiple Pieces",
+          "type": "bool",
+          "group": "main",
+          "default": true,
+          "help": "When the search does not find a single overlap-free net within the time budget, cut the best net found into overlap-free pieces instead of failing; also allows a mesh of several connected components. Off: the filter succeeds only with one piece and leaves the mesh unchanged otherwise."
+        },
+        {
+          "id": "timeBudget",
+          "label": "Time Budget (s)",
+          "type": "double",
+          "group": "main",
+          "default": 60.0,
+          "min": 0.0,
+          "max": 3600.0,
+          "decimals": 1,
+          "help": "Wall-clock seconds the tabu search may take, over all connected components. 0 skips the search and keeps the Steepest Edge net, cut into pieces where it overlaps. Raise it for models of more than a few hundred faces that do not unfold in one piece; it does not matter when the first net is already overlap-free."
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random Seed",
+          "type": "int",
+          "group": "advanced",
+          "default": 0,
+          "min": 0,
+          "help": "Seed of the search's random choices (re-rooting, the face to move). The same seed repeats a run on the same platform, as long as the search ends before the time budget; 0 draws a new seed, reported in the log."
+        },
+        {
+          "id": "textureSize",
+          "label": "Atlas Size",
+          "type": "int",
+          "group": "advanced",
+          "default": 1024,
+          "min": 16,
+          "max": 32768,
+          "help": "Side, in texels, of the square atlas the pieces are placed in. It sets the resolution at which the gutter is measured and the size of resampled textures; the UVs come back normalized to the unit square either way."
+        },
+        {
+          "id": "gutter",
+          "label": "Gutter (pixels)",
+          "type": "int",
+          "group": "advanced",
+          "default": 4,
+          "min": 0,
+          "max": 256,
+          "help": "Empty texels kept between pieces, and half of it at the atlas border, so that bilinear filtering does not bleed from one piece into another."
+        },
+        {
+          "id": "resampleTextures",
+          "label": "Resample Textures",
+          "type": "bool",
+          "group": "advanced",
+          "default": true,
+          "help": "If the layer has textures, carry every map of every material onto the new layout, into images of *Atlas Size*, so the model looks the same. Off: the old textures, which no longer fit the new coordinates, are removed."
+        }
+      ]
+    }
+  ]
+}

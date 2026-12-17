@@ -1,6 +1,6 @@
 # Mesh Unfolding for Papercraft
 
-Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author's solver built headless and measured) done 2026-12-17, see the Stage 0 record; implementation pending. Target: meshes up to about 2,000 faces.
+Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author's solver built headless and measured) and Stage 1 (*Parametrize by Rigid Unfolding*, in `filter_unfolding`) done 2026-12-17, see their records; Stages 2 and 3 pending. Target: meshes up to about 2,000 faces.
 
 MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user's option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.
 
@@ -125,6 +125,61 @@ An exact pairwise clip of all face pairs confirms real positive-area overlaps in
 - Open meshes and a seed need adding.
 - Checking every net with `overwrittenTexels`, as the acceptance column requires, would have caught every defect found here.
 
+## Stage 1 record (2026-12-17)
+
+**Filter.** *Parametrize by Rigid Unfolding* (`parametrize_by_rigid_unfolding`, Parametrization/UV Creation) in the new plugin `filter_unfolding`. Parameters: *Allow Multiple Pieces*, *Time Budget* (60 s, wall clock), *Random Seed*, *Atlas Size* and *Gutter* for placing pieces, *Resample Textures*. Output values: `pieces`, `single_net`, `overlapping_pairs_after_search`, `extra_cuts`, `iterations`, `search_seconds`, `uv_scale`.
+
+**What went where.** The plan put the search itself in vcglib, with the author's solver as a fallback backend. Stage 0 showed the search can be taken as it is, and the repository has had no commit since May 2024, so it is vendored instead, as `plugins/filter_unfolding/upstream/` (63 files of `1e0fd1f`; subset, licence and patches in its `UPSTREAM.md`). What is new and general went to vcglib:
+- `TriangleTriangleOverlap2D` (`vcg/space/intersection2.h`): whether two triangles' interiors overlap, by separating axes with a tolerance; contact along an edge or at a vertex is not an overlap, containment is.
+- `Triangle2Net` (`vcg/space/triangle2_net.h`): the overlapping pairs of a set of triangles by a sweep over their bounding boxes, and the multi-piece fallback, which cuts the hinge halfway along the tree path between each overlapping pair until no piece overlaps itself.
+
+**Patches to the solver**, each closing a Stage 0 limit:
+- The collision test calls `TriangleTriangleOverlap2D`.
+- Open meshes: a boundary edge is no longer looked up as a hinge.
+- A stop check, asked between steps and on every rung of a step, carries the wall-clock budget, the progress bar and cancellation.
+- Faces that the steepest-edge cuts separate from the root, common on open meshes, are attached only to a face already in the tree, with the transformation the right way round. Upstream could close a rootless cycle, on which the search looped forever, and laid those faces out with the wrong shape.
+- libigl is not needed; output goes to standard error.
+
+The seed is `std::srand` under a global lock, because the solver keeps its state in static members. A seed repeats a run on one platform (tested), not across C libraries.
+
+**The adapter**, in order:
+1. Refuse faces with no area, non-manifold input and inconsistent orientation.
+2. Split the mesh into connected components and unfold each one.
+3. Read every face's placed triangle and its hinge.
+4. Recheck overlaps with `Triangle2Net::OverlappingPairs`. If any are left, split the net, or with one piece required, refuse with *No net found within the search budget*.
+5. Mirror back any piece laid out mirrored.
+6. Pack the pieces' convex hulls with `uvpacker` (oriented rectangles, gutter in texels) at one common scale.
+7. Write per-wedge UVs, resample textures, and mark the geometry changed.
+
+**Tests.** `FilterTests::rigidUnfoldingLaysOutCongruentPieces` checks the layouts for:
+- a cube;
+- an open half sphere;
+- a 256-face torus without search (17 pieces, from 250 overlapping pairs), refused when one piece is required, and searched (one net after 141 steps, 0.02 s, then repeated exactly with the same seed);
+- two cubes (refused when one piece is required, otherwise 2 pieces).
+
+Every layout is checked with measures that share no code with the filter:
+- every edge at one common scale, to 10⁻⁴;
+- no mirrored face, everything inside the unit square;
+- *Select Overlapping UV Faces* at 4096² finds nothing;
+- *Measure UV Mapping* counts exactly `pieces` islands, with `nfolds` 0.
+
+The descriptor and smoke tests pass; the filter runs on the bare rung in about 40 ms.
+
+**End to end**, through `--script` on the Stage 0 meshes (seed 1, 60 s, one piece required first; multiple pieces allowed when that fails), measured afterwards at 4096²:
+
+| Mesh | Faces | Result | Search | Stage 0 (same budget) |
+| --- | --- | --- | --- | --- |
+| Tetrahedron, dodecahedron, sphere | 4–1,280 | 1 net | none needed | 1 net |
+| Torus | 576 | 1 net | 379 steps, 0.2 s | 0.2–0.4 s |
+| Gargoyle | 1,000 | 1 net | 875 steps, 2.6 s | 5–8 s |
+| Bunny (closed) | 1,018 | 1 net | 1,227 steps, 2.9 s | 1.7–6.8 s, 4 overlapping pairs left |
+| Bunny (closed) | 2,032 | 1 net | 4,504 steps, 38 s | 37–59 s, 14 overlapping pairs left |
+| Bunny (open) | 1,000 | 1 net | 720 steps, 1.5 s | crashed |
+| Bunny (open) | 2,000 | 1 net | 4,680 steps, 50 s | crashed |
+| Gargoyle | 5,000 | refused after 60.1 s with 3,032 pairs left; with pieces allowed, 301 pieces | 60.0 s | budget overrun to 92 s |
+
+Every layout produced has one island per piece (*Measure UV Mapping*), `nfolds` 0, `overwrittenTexels` 0 and no face found by *Select Overlapping UV Faces*. The 301 pieces of the 5,000-face gargoyle show the limit of the halfway cut: it separates each pair but does not minimize the count, a candidate for later work.
+
 ## Stages and verification
 
 | Stage | Deliverable | Acceptance |
@@ -140,7 +195,7 @@ Use a tetrahedron and triangulated cube for dimensional and fold checks, an open
 
 ## Open decisions
 
-1. Confirm which upstream components to vendor after the headless build and license review.
-2. Choose the default search budget and seed policy from the benchmarks. Preserve a repeatable seed for tests and scripted runs.
+1. ~~Confirm which upstream components to vendor after the headless build and license review.~~ Settled in Stage 1: the tabu search and its unfold core, vendored (see the Stage 1 record and `plugins/filter_unfolding/UPSTREAM.md`).
+2. ~~Choose the default search budget and seed policy from the benchmarks.~~ Stage 1 uses 60 s and the project's `randomSeed` convention (0 draws a seed, reported in the log); revisit the budget once the Thingi10k subset is benchmarked.
 3. ~~Settle the durable representation of cut, fold and seam data.~~ Proposed answer: none beyond per-wedge UVs and the 3D mesh (see Representation). Confirm before Stage 2.
 4. Decide how the SVG export converts the common scale to physical units: input units with a stated unit, or a scale chosen in the export options.

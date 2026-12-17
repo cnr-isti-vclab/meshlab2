@@ -116,6 +116,9 @@
 #if MESHLAB2_PLUGIN_FILTER_HOPPE_ENABLED
 #include "plugins/filter_hoppe/hoppefilterplugin.h"
 #endif
+#if MESHLAB2_PLUGIN_FILTER_UNFOLDING_ENABLED
+#include "plugins/filter_unfolding/unfoldingfilterplugin.h"
+#endif
 #if MESHLAB2_PLUGIN_FILTER_XATLAS_ENABLED
 #include "plugins/filter_xatlas/xatlasfilterplugin.h"
 #endif
@@ -253,6 +256,9 @@ void registerBuiltinMeshFilterPlugins(MeshFilterPluginManager &pluginManager)
 #endif
 #if MESHLAB2_PLUGIN_FILTER_HOPPE_ENABLED
     registerHoppeFilterPlugin(pluginManager);
+#endif
+#if MESHLAB2_PLUGIN_FILTER_UNFOLDING_ENABLED
+    registerUnfoldingFilterPlugin(pluginManager);
 #endif
 #if MESHLAB2_PLUGIN_FILTER_XATLAS_ENABLED
     registerXAtlasFilterPlugin(pluginManager);
