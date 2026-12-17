@@ -579,8 +579,35 @@
 </div>
 <p>Every layout produced has one island per piece (<em>Measure UV Mapping</em>), <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> 0, <code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span></code> 0 and no face found by <em>Select Overlapping UV Faces</em>. The 301 pieces of the 5,000-face gargoyle show the limit of the halfway cut: it separates each pair but does not minimize the count, a candidate for later work.</p>
 </section>
-<section id="stages-and-verification">
-<h2>Stages and verification<a class="headerlink" href="#stages-and-verification" title="Link to this heading">¶</a></h2>
+<section id="stage-2-design-2026-12-17">
+<h2>Stage 2 design (2026-12-17)<a class="headerlink" href="#stage-2-design-2026-12-17" title="Link to this heading">¶</a></h2>
+<p>Turning a UV layout into a paper pattern does not depend on how the layout was made, so Stage 2 is split from the unfolding:</p>
+<ul class="simple">
+<li><p><strong>Geometry, in vcglib</strong> (<code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/parametrization/uv_pattern.h</span></code>), for any mesh with per-wedge UVs:</p>
+<ul>
+<li><p>every side of every face is classified as a mesh border (cut, no partner), a seam (cut, with the partner side across the same 3D edge) or a fold (inside a chart, with its signed dihedral angle);</p></li>
+<li><p>seam pairs get matched labels;</p></li>
+<li><p>each chart gets its UV-per-3D-length scale and its stretch, so a true-size export can tell an isometric chart from a distorted one;</p></li>
+<li><p>glue tabs: a trapezoid outside one side of each seam pair, tried full size, then shorter, then on the partner side, and dropped (and reported) when it overlaps its own chart or another tab on every try.</p></li>
+</ul>
+</li>
+<li><p><strong>Page packing at a fixed scale, in vcglib</strong> (<code class="docutils literal notranslate"><span class="pre">RectPacker</span></code>, <code class="docutils literal notranslate"><span class="pre">PolyPacker</span></code>): the charts with their tabs, at true size, on as few pages of a given size as the existing multi-container packer (<code class="docutils literal notranslate"><span class="pre">PackIntMulti</span></code>) needs.</p></li>
+<li><p><strong>SVG writing, in MeshLab</strong>: <em>Export UV Layout (SVG)</em>, with the drawing conventions (line styles, label font, page margins).</p></li>
+<li><p>The printed side is the outside of the surface (faces counter-clockwise in UV). A convex edge, with a positive dihedral angle, is folded away from the viewer: a mountain fold; a concave one is a valley fold.</p></li>
+</ul>
+<p><strong>2a record (2026-12-17).</strong> In vcglib:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">tri::UVPattern</span></code> (<code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/parametrization/uv_pattern.h</span></code>): <code class="docutils literal notranslate"><span class="pre">Analyse</span></code> and <code class="docutils literal notranslate"><span class="pre">PlaceTabs</span></code>, reusing <code class="docutils literal notranslate"><span class="pre">UpdateTopology::IsTexCoordSeam</span></code>, <code class="docutils literal notranslate"><span class="pre">UV_Utils::PerWedgeCharts</span></code> and <code class="docutils literal notranslate"><span class="pre">face::DihedralAngleRad</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RectPacker::PackOnPages</span></code> and <code class="docutils literal notranslate"><span class="pre">PolyPacker::PackOnPagesAsObjectOrientedRect</span></code>: about 40 lines over <code class="docutils literal notranslate"><span class="pre">PackIntMulti</span></code>, which already packed at a fixed scale into a given number of containers. The page count goes up from the area bound until everything fits.</p></li>
+</ul>
+<p>Checked standalone (clang, <code class="docutils literal notranslate"><span class="pre">-Wall</span> <span class="pre">-Wextra</span></code>, no new warnings):</p>
+<ul class="simple">
+<li><p>On a unit cube unfolded by hand into a cross: 1 chart, 7 seam pairs with matched labels and equal lengths, 11 folds of which the 5 hinges are convex at 90 degrees, scale 1 and no stretch.</p></li>
+<li><p>On the same net with its top removed: 4 border sides.</p></li>
+<li><p>Tabs at 0.3 and 1.5 times the edge: 7 placed, none overlapping the chart or each other.</p></li>
+<li><p>Twenty 60 mm squares on A4 with 5 mm spacing: 2 pages, every square inside its page and the spacing apart. A piece longer than the page returns 0 pages.</p></li>
+</ul>
+<p>The fallbacks (half height, partner side, no tab) were not reached by the cross net, which has no concave notch deep enough; they are left for the 2b test on real unfolded nets.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -598,19 +625,31 @@
 <td><p>The vcglib overlap test and unfolding search, the single-net search and the multi-piece fallback, written as per-wedge UVs by the filter.</p></td>
 <td><p>Each input face appears once. Corresponding edge lengths agree with one common scale to a scale-aware tolerance, as in the isometric per-triangle test. <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> and <code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span></code> are zero at the stated resolution, and the packed pieces are disjoint. Single-net success has exactly one connected piece. A single-net timeout reports <strong>No net found within the search budget</strong>. With multiple pieces allowed, it returns the best multi-piece layout found instead. The piece count is reported against the per-triangle baseline, in which every face is its own piece.</p></td>
 </tr>
-<tr class="row-even"><td><p>2. Paper patterns</p></td>
-<td><p>SVG cut and fold lines, matched seam labels, and optional glue tabs. Fixed-scale page packing in vcglib, to be added.</p></td>
-<td><p>Check dimensions after export at a defined unit scale, correspondence of paired seam labels, and clearance of tabs and patterns on the chosen page. Fold a sample to verify the sign convention and assembly cues.</p></td>
+<tr class="row-even"><td><p>2a. Pattern geometry (vcglib)</p></td>
+<td><p>For any mesh with per-wedge UVs: charts, paired seam edges with matched labels, fold edges with signed dihedral angles, glue tabs with clearance, and true-size packing on pages. See the Stage 2 design.</p></td>
+<td><p>Pairing and labels checked on a cube and an open mesh; tabs never overlap their chart or each other; a tab that fits neither side is reported; packed pages at the requested size with no two charts overlapping.</p></td>
 </tr>
-<tr class="row-odd"><td><p>3a. Single-net approximation</p></td>
+<tr class="row-odd"><td><p>2b. Export UV Layout (SVG)</p></td>
+<td><p>A general filter for any UV layout, not only unfolded ones: texture space or true size (mesh unit and 1:N ratio), one SVG per page in millimetres.</p></td>
+<td><p>Dimensions after export match the 3D edge lengths at the stated scale; seam labels pair up; tabs and pieces stay on their page. Fold a sample to verify the mountain and valley convention.</p></td>
+</tr>
+<tr class="row-even"><td><p>2c. Cuts as edge selection</p></td>
+<td><p><em>Parametrize by Rigid Unfolding</em> writes its cuts to the face-edge selection, and gains a mode that unfolds along the selected edges with no search.</p></td>
+<td><p>The written selection reproduces the layout’s seams. Unfolding along a given cut set adds and reports only the cuts the angle defect needs, and reports overlaps.</p></td>
+</tr>
+<tr class="row-odd"><td><p>2d. Interactive edge selection on triangle meshes</p></td>
+<td><p>Revisit the 2026-11-27 decision that kept edge selection to polylines, so cuts can be picked in the viewer. Needs the data-model question settled first: triangle sides have no identity, and any selection filter overwrites the face-edge bits.</p></td>
+<td><p>Separate design note before code.</p></td>
+</tr>
+<tr class="row-even"><td><p>3a. Single-net approximation</p></td>
 <td><p>Surface Flows, as a second backend. Its code is in the Tabu Search repository and builds on the same unfolding core, so it is a port of the same size as Stage 1 once that core exists.</p></td>
 <td><p>Measure 3D deviation from the input, edge-length error relative to the returned 3D mesh, overlap and runtime.</p></td>
 </tr>
-<tr class="row-even"><td><p>3b. Panel segmentation</p></td>
+<tr class="row-odd"><td><p>3b. Panel segmentation</p></td>
 <td><p>EvoDevelop’s partitions. Blocked only on redistribution permission from the authors. The code exists and its port boundary is described above.</p></td>
 <td><p>Verify source face correspondence and seam preservation. Measure patch count, total cut length and runtime.</p></td>
 </tr>
-<tr class="row-odd"><td><p>3c. Panel deformation and flattening</p></td>
+<tr class="row-even"><td><p>3c. Panel deformation and flattening</p></td>
 <td><p>No reference implementation exists: the released EvoDevelop code stops at segmentation. This is the one stage written from the paper alone, so its acceptance cannot include agreement with an upstream output. Fit a piecewise developable 3D surface using the selected patch boundaries, then generate planar charts. Compare the full pipeline with strip-based approximation.</p></td>
 <td><p>Measure 3D deviation from the input. Verify 2D edge lengths against the deformed 3D mesh, agreement of paired seams and zero positive-area overlap within each panel. Report piece count, total cut length and runtime.</p></td>
 </tr>
@@ -624,8 +663,8 @@
 <ol class="arabic simple">
 <li><p>~~Confirm which upstream components to vendor after the headless build and license review.~~ Settled in Stage 1: the tabu search and its unfold core, vendored (see the Stage 1 record and <code class="docutils literal notranslate"><span class="pre">plugins/filter_unfolding/UPSTREAM.md</span></code>).</p></li>
 <li><p>~~Choose the default search budget and seed policy from the benchmarks.~~ Stage 1 uses 60 s and the project’s <code class="docutils literal notranslate"><span class="pre">randomSeed</span></code> convention (0 draws a seed, reported in the log); revisit the budget once the Thingi10k subset is benchmarked.</p></li>
-<li><p>~~Settle the durable representation of cut, fold and seam data.~~ Proposed answer: none beyond per-wedge UVs and the 3D mesh (see Representation). Confirm before Stage 2.</p></li>
-<li><p>Decide how the SVG export converts the common scale to physical units: input units with a stated unit, or a scale chosen in the export options.</p></li>
+<li><p>~~Settle the durable representation of cut, fold and seam data.~~ Decided 2026-12-17: the export derives cuts, folds and seams from per-wedge UVs and the 3D mesh, so it works on any layout. Cuts as an editable set are the face-edge selection, the input and output of unfolding (2c), and picking them by hand is 2d.</p></li>
+<li><p>~~Decide how the SVG export converts the common scale to physical units.~~ Decided 2026-12-17: the mesh unit (mm, cm, m, inch) and a scale ratio 1:N, in the export’s options.</p></li>
 </ol>
 </section>
 </section>
@@ -685,7 +724,7 @@
 </li>
 <li><a class="reference internal" href="#stage-0-record-2026-12-17">Stage 0 record (2026-12-17)</a></li>
 <li><a class="reference internal" href="#stage-1-record-2026-12-17">Stage 1 record (2026-12-17)</a></li>
-<li><a class="reference internal" href="#stages-and-verification">Stages and verification</a></li>
+<li><a class="reference internal" href="#stage-2-design-2026-12-17">Stage 2 design (2026-12-17)</a></li>
 <li><a class="reference internal" href="#open-decisions">Open decisions</a></li>
 </ul>
 </li>
