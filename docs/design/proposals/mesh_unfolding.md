@@ -1,6 +1,6 @@
 # Mesh Unfolding for Papercraft
 
-Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Implementation and benchmarks are pending.
+Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author's solver built headless and measured) done 2026-12-17, see the Stage 0 record; implementation pending. Target: meshes up to about 2,000 faces.
 
 MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user's option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.
 
@@ -73,6 +73,57 @@ The search and the acceptance check need different tests:
 
 - **During the search**, the solver needs to know *which pairs* of faces overlap, because a cut goes on the path between them. It re-checks after every move, thousands of times per run. That requires a pairwise 2D triangle overlap test behind a spatial grid, updated incrementally as subtrees move. It must catch containment as well as crossing edges, and it must not count contact along an edge or at a vertex. The two copies of a cut edge can lie exactly against each other, which is legal.
 - **After the search**, use the existing TexMetro measures as an independent check, which shares no code with the search: `nfolds == 0` (*Measure UV Mapping*) and `overwrittenTexels == 0` (*Measure Texel Coverage*). Rasterize at a resolution tied to the cutting tolerance at the printed scale, for example 0.1 mm. An overlap below one texel is then below what scissors or a plotter can resolve. Confirm that the shared-edge rule also holds for the coincident copies of a cut edge, which share a position but not a topological edge. Between packed pieces, `texelClashes` is governed by the packing gap.
+
+## Stage 0 record (2026-12-17)
+
+**Target size.** Meshes up to about 2,000 faces. Paper models do not need more, and the search does not reach a net within a minute beyond that.
+
+**Build.** [LZaw/Unfolding](https://github.com/LZaw/Unfolding) at `1e0fd1f` (2024-05-17), built headless (`WITH_FRONTEND=OFF`, Release) on macOS arm64 with Apple clang:
+- libigl at its pinned submodule commit `79dc4f6` (2022-01-09), header-only. The vcpkg libigl 2.6.0 does not fit: `decimate` changed signature, and the port does not install `raytri.c`.
+- vcpkg's Eigen 3.4 in place of the pinned Eigen.
+- Homebrew `libomp` for OpenMP.
+- Spectra is needed only by the GUI.
+
+The repository has no LICENSE file. Its README grants use of its own code "as you like", asks for a citation of the fitting paper in scientific work, and leaves the submodules to their own licenses.
+
+**Patches.** None to the algorithm. Two to `main-cli.cpp`:
+- **A bug fix.** The README's `TU` method is mapped to solver 4, which prints *Method not supported yet*. The tabu solver is case 3, so as published the command line never runs the tabu search.
+- **A measurement dump.** The 2D layout is written as per-wedge UVs, so that MeshLab can check the net.
+
+**What the code is.** About 2,200 lines cover the tabu search: the tabu solver, the collision detector, the unfold tree, and the Steepest Edge unfolder. libigl is used only to read and write meshes, and for `decimate` in the approximation flows.
+
+**Limits found:**
+- **Open meshes are not accepted.** A mesh with holes crashes on load with an uncaught `std::out_of_range`.
+- **No repeatable seed.** The solver calls `srand(time(nullptr))`, so two runs started in the same second repeat each other, and runs cannot be reproduced.
+- **The time budget is not strict.** One 60 s run took 92 s.
+- **The collision test is not exact.** `Polygon2D::intersects` reports two faces as colliding only when an edge of one crosses an edge of the other, after each edge is shortened by 1/1024 at both ends. It has no containment test, and it misses overlap near a vertex.
+
+**Baseline.** Tabu search (`TU`), 3 runs per mesh, 60 s budget. The meshes were generated with MeshLab. The bunny and gargoyle were simplified with quadric edge collapse, and the bunny's holes were closed. Thingi10k is not available locally.
+
+| Mesh | Faces | Initial collisions | Solved | Time |
+| --- | --- | --- | --- | --- |
+| Platonic solids, spheres | 4–5,120 | 0 | 3/3 | < 0.1 s: Steepest Edge alone is overlap-free |
+| Bunny (closed) | 510 | 729–1,096 | 3/3 | 0.4–0.9 s |
+| Torus | 576 | 578–755 | 3/3 | 0.2–0.4 s |
+| Gargoyle | 1,000 | 2,400–2,792 | 3/3 | 5–8 s |
+| Bunny (closed) | 1,018 | 1,186–1,733 | 3/3 | 1.7–6.8 s |
+| Bunny (closed) | 2,032 | 2,892–4,576 | 3/3 | 37–59 s |
+| Gargoyle | 5,000 | 14,820–18,039 | 0/3 | budget exceeded |
+| Bunny (closed) | 5,058 | 7,243–8,843 | 0/3 | budget exceeded |
+
+**Independent check of the solved nets.** One run per mesh was checked with the TexMetro measures, the UVs normalized to the net's extent and measured at 4096²:
+- All 12 nets are one chart.
+- `nfolds` is 0.
+- 2D edge lengths match 3D to a relative 3·10⁻⁴.
+- `overwrittenTexels` is 0, except on the two larger bunnies: 2 texels at 1,018 faces and 43 at 2,032.
+
+An exact pairwise clip of all face pairs confirms real positive-area overlaps in those two nets, all partial and none contained: 4 pairs at 1,018 faces, and 14 pairs at 2,032, the largest 22.8 texel², about 1% of the face. The torus, the 1,000-face gargoyle and the spheres are exactly clean. So the solver's *Successfully solved* does not guarantee an overlap-free net on concave models, which is the blind spot of its collision test.
+
+**Consequences for Stage 1:**
+- The search can be taken as it is.
+- The collision test must be replaced by an exact one with containment, as proposed above.
+- Open meshes and a seed need adding.
+- Checking every net with `overwrittenTexels`, as the acceptance column requires, would have caught every defect found here.
 
 ## Stages and verification
 
