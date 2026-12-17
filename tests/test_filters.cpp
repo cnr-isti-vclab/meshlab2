@@ -659,6 +659,8 @@ private slots:
     void structuredReferencesRenderCitations();
     void toolIconsResolveFromResources();
     void quadPairingChoosesGoodDiagonals();
+    void quadPairingKeepsPairsConsistentOnOddMeshes();
+    void quadPairingLeavesDistortedPairsAsTriangles();
     void voronoiAtlasKeepsSelectionAndColorAlone();
     void textureIslandMergeCanSkipResampling();
     void packUvChartsRunsEveryAlgorithm();
@@ -22618,6 +22620,136 @@ void FilterTests::quadPairingChoosesGoodDiagonals()
              qPrintable(QStringLiteral("mean quad quality %1; the quality-driven pairing "
                                        "is not being applied").arg(mean)));
     QCOMPARE(unpaired, 0);
+}
+
+// An open mesh with an odd face count gets one border edge split before the flip pass,
+// and the face split there is usually already half of a quad. The split used to leave the
+// faux flag on the edge index that had moved to the new face: a one-sided pairing that
+// sent MakePureByFlip through an out-of-range FFp index and crashed on the Stanford bunny.
+// Dropping each border triangle in turn puts every kind of border face under the split,
+// including faces with two border edges, whose side-edge self-loop the split also got wrong.
+void FilterTests::quadPairingKeepsPairsConsistentOnOddMeshes()
+{
+    constexpr int kSide = 7;
+    const int cells = (kSide - 1) * (kSide - 1);
+    for (int skip = 0; skip < 2 * cells; ++skip) {
+        const int cell = skip / 2, ci = cell % (kSide - 1), cj = cell / (kSide - 1);
+        if (ci != 0 && cj != 0 && ci != kSide - 2 && cj != kSide - 2)
+            continue; // an interior triangle would open a hole, not shorten the border
+        VCGMesh mesh;
+        vcg::tri::Allocator<VCGMesh>::AddVertices(mesh, kSide * kSide);
+        for (int j = 0; j < kSide; ++j)
+            for (int i = 0; i < kSide; ++i)
+                mesh.vert[std::size_t(j * kSide + i)].P() = vcg::Point3f(float(i), float(j), 0.0f);
+        for (int t = 0; t < 2 * cells; ++t) {
+            if (t == skip)
+                continue;
+            const int c = t / 2, i = c % (kSide - 1), j = c / (kSide - 1);
+            const int a = j * kSide + i, b = a + 1, d = a + kSide, e = d + 1;
+            if (t % 2 == 0)
+                vcg::tri::Allocator<VCGMesh>::AddFace(mesh, a, b, e);
+            else
+                vcg::tri::Allocator<VCGMesh>::AddFace(mesh, a, e, d);
+        }
+        vcg::tri::Clean<VCGMesh>::RemoveUnreferencedVertex(mesh);
+        vcg::tri::Allocator<VCGMesh>::CompactEveryVector(mesh);
+        vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
+
+        Document doc;
+        const int index = doc.addMesh(mesh, QStringLiteral("Grid"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        const QString key = filterKeyForId(doc, QStringLiteral("convert_to_quads_by_triangle_pairing"));
+        QVERIFY(!key.isEmpty());
+        const MeshFilterRunResult r = doc.runFilter(key, {});
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+
+        VCGMesh &out = doc.mesh(index).mesh;
+        VCGMeshFFAdjScope ffAdj(out); // see quadPairingChoosesGoodDiagonals
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(out);
+        QCOMPARE(out.FN() % 2, 0);
+        // Dropping a corner triangle leaves its neighbour joined to the grid by a vertex
+        // alone: two edge-connected parts of odd size, which no flip can pair completely.
+        // The filter then says so; anywhere else every triangle must end up in a quad.
+        const bool reportedDominant = !r.infoMessages.isEmpty();
+        int unpaired = 0;
+        for (VCGFace &f : out.face) {
+            if (f.IsD())
+                continue;
+            int faux = 0;
+            for (int k = 0; k < 3; ++k) {
+                if (!f.IsF(k))
+                    continue;
+                ++faux;
+                QVERIFY2(f.FFp(k)->IsF(f.FFi(k)),
+                         qPrintable(QStringLiteral("one-sided pairing after dropping triangle %1").arg(skip)));
+            }
+            QVERIFY2(faux <= 1, qPrintable(QStringLiteral("face with %1 faux edges after dropping "
+                                                          "triangle %2").arg(faux).arg(skip)));
+            unpaired += faux == 0;
+        }
+        QVERIFY2(unpaired == 0 || reportedDominant,
+                 qPrintable(QStringLiteral("%1 unpaired triangles, unreported, after dropping "
+                                           "triangle %2").arg(unpaired).arg(skip)));
+    }
+}
+
+// An icosphere pairs into rhombus-like quads of quality about 0.5, so a threshold above
+// that must turn many of them back into triangles, and none below it may survive.
+void FilterTests::quadPairingLeavesDistortedPairsAsTriangles()
+{
+    constexpr float kMinQuality = 0.6f;
+    auto run = [](double minQuality, VCGMesh &out, QStringList &messages) {
+        VCGMesh mesh;
+        vcg::tri::Sphere<VCGMesh>(mesh, 3);
+        Document doc;
+        const int index = doc.addMesh(mesh, QStringLiteral("Sphere"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        const QString key = filterKeyForId(doc, QStringLiteral("convert_to_quads_by_triangle_pairing"));
+        QVERIFY(!key.isEmpty());
+        const MeshFilterRunResult r = doc.runFilter(
+            key, {{QStringLiteral("minQuadQuality"), minQuality}});
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        messages = r.infoMessages;
+        vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopy(out, doc.mesh(index).mesh);
+    };
+    // Counts quads and unpaired triangles; worst holds the lowest quad quality found.
+    auto census = [](VCGMesh &m, int &quads, int &tris, float &worst) {
+        m.face.EnableFFAdjacency();
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(m);
+        quads = tris = 0;
+        worst = 1.0f;
+        for (VCGFace &f : m.face) {
+            if (f.IsD())
+                continue;
+            int k = 0;
+            while (k < 3 && !f.IsF(k))
+                ++k;
+            if (k == 3) {
+                ++tris;
+            } else if (&f < f.FFp(k)) {
+                ++quads;
+                worst = std::min(worst, vcg::tri::BitQuad<VCGMesh>::quadQuality(&f, k));
+            }
+        }
+    };
+
+    VCGMesh all, filtered;
+    QStringList allMessages, filteredMessages;
+    run(0.0, all, allMessages);
+    run(kMinQuality, filtered, filteredMessages);
+    int allQuads, allTris, keptQuads, keptTris;
+    float allWorst, keptWorst;
+    census(all, allQuads, allTris, allWorst);
+    census(filtered, keptQuads, keptTris, keptWorst);
+
+    QCOMPARE(allTris, 0);
+    QVERIFY2(allWorst < kMinQuality, "fixture too regular: nothing for the threshold to reject");
+    QVERIFY2(keptWorst >= kMinQuality,
+             qPrintable(QStringLiteral("a quad of quality %1 survived").arg(keptWorst)));
+    QVERIFY(keptQuads > 0);
+    QCOMPARE(keptTris, 2 * (allQuads - keptQuads)); // the triangulation itself is unchanged
+    QVERIFY(allMessages.isEmpty());
+    QVERIFY(filteredMessages.join(QLatin1Char(' ')).contains(QStringLiteral("minimum quality")));
 }
 
 // A bowtie has no non-manifold edge at all — every edge is carried by exactly one face —

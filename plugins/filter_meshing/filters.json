@@ -2549,7 +2549,7 @@
       "name": "Convert to Quads by Triangle Pairing",
       "pythonName": "convert_to_quads_by_triangle_pairing",
       "shortDescription": "Pair triangles into quads.",
-      "longDescriptionMarkdown": "Converts a triangle mesh into a quad mesh by merging pairs of adjacent triangles.\n\nPairs are chosen by **quad quality** -- how close to a square the merged pair would be -- so the diagonals that were introduced when a quad mesh was triangulated are the ones removed again. Triangles that no good partner leaves over are then resolved by edge flipping, which can reach a pure quad mesh at the cost of some quality; if any remain unpaired the result is quad dominant and the filter says so.\n\nAn odd triangle count cannot become pure quads, so one triangle is split first to make the count even.",
+      "longDescriptionMarkdown": "Converts a triangle mesh into a quad mesh by merging pairs of adjacent triangles.\n\nPairs are chosen by **quad quality** -- how close to a square the merged pair would be -- so the diagonals that were introduced when a quad mesh was triangulated are the ones removed again. Triangles that no good partner leaves over are then resolved by edge flipping, which can reach a pure quad mesh at the cost of some quality; if any remain unpaired the result is quad dominant and the filter says so.\n\nAn odd triangle count cannot become pure quads, so one triangle is split first to make the count even.\n\n**Minimum quad quality** leaves badly shaped pairs as triangles: any quad scoring below it is split back along its diagonal after pairing, trading a pure quad result for better-shaped quads.",
       "tags": [
         "meshing"
       ],
@@ -2558,7 +2558,19 @@
       "inputRequirements": {
         "requireFaces": true
       },
-      "parameters": [],
+      "parameters": [
+        {
+          "id": "minQuadQuality",
+          "label": "Minimum quad quality",
+          "help": "Quads whose quality is below this are left as two triangles. Quality is the mean over the four corners of 1 - |cos(angle)|: 1 for a square or any rectangle, 0.5 for a 60/120 degree rhombus, 0 for a degenerate quad. It measures angles only, so a long thin rectangle still scores 1. 0 keeps every pair, which gives a pure quad mesh whenever one is reachable.",
+          "group": "main",
+          "type": "double",
+          "default": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "decimals": 3
+        }
+      ],
       "outputModifies": [
         "FP"
       ],

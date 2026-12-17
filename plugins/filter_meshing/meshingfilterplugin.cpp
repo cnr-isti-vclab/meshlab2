@@ -2156,16 +2156,27 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             // Whatever the pairing pass could not match is resolved by flipping; it is a
             // no-op when the pairing already covered every triangle.
             const bool pure = vcg::tri::BitQuadCreation<VCGMesh>::MakePureByFlip(mesh, 100);
+            // The flip pass pairs whatever it can reach, however distorted; the threshold
+            // is applied once at the end so that it also covers those pairs.
+            const double minQuality = params.getDouble(QStringLiteral("minQuadQuality"));
+            const int rejected = minQuality > 0.0
+                ? vcg::tri::BitQuadCreation<VCGMesh>::SplitLowQualityQuads(mesh, float(minQuality))
+                : 0;
             vcg::tri::UpdateNormal<VCGMesh>::PerBitQuadFaceNormalized(mesh);
             vcg::tri::UpdateNormal<VCGMesh>::PerVertexFromCurrentFaceNormal(mesh);
             vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
             markGeometry(ci, QObject::tr("Applied tri-to-quad pairing on '%1'").arg(entry.name));
+            QStringList messages;
             if (!pure) {
-                return success(true, { QObject::tr(
+                messages << QObject::tr(
                     "Some triangles could not be paired into quads; the result is quad "
-                    "dominant rather than pure quad.") });
+                    "dominant rather than pure quad.");
             }
-            return success(true);
+            if (rejected > 0) {
+                messages << QObject::tr("%n quad(s) below the minimum quality were left as "
+                                        "triangles.", nullptr, rejected);
+            }
+            return success(true, messages);
         }
 
         if (filterId == QString::fromLatin1(kIdQuadDominant)) {
