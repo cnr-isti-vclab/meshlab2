@@ -5,6 +5,8 @@
 #include "textureresampling.h"
 #include "uvpacker.h"
 #include <vcg/complex/algorithms/clean.h>
+#include <vcg/complex/algorithms/parametrization/rigid_unfolding.h>
+#include <vcg/complex/algorithms/update/selection.h>
 #include <vcg/space/triangle2_net.h>
 #include <wrap/callback.h>
 #include <wrap/io_trimesh/io_mask.h>
@@ -30,6 +32,7 @@ namespace {
 constexpr QLatin1StringView kFilterUnfold("parametrize_by_rigid_unfolding");
 using Mask = vcg::tri::io::Mask;
 using Net = vcg::Triangle2Net<double>;
+using Unfolding = vcg::tri::RigidUnfolding<VCGMesh>;
 using Clock = std::chrono::steady_clock;
 
 MeshFilterRunResult fail(const QString &message)
@@ -143,6 +146,7 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     if (mesh.FN() <= 0)
         return fail(QObject::tr("'%1' has no faces to unfold.").arg(entry.name));
 
+    const bool alongSelection = params.getEnum(QStringLiteral("cuts")) == QStringLiteral("selected_edges");
     const bool allowPieces = params.getBool(QStringLiteral("allowMultiplePieces"), true);
     const double budget = params.getDouble(QStringLiteral("timeBudget"), 60.0);
     const int textureSize = params.getInt(QStringLiteral("textureSize"), 1024);
@@ -169,7 +173,7 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     std::vector<int> faceComponent;
     const int componentCount =
         vcg::tri::Clean<VCGMesh>::ConnectedComponents(mesh, componentSizes, &faceComponent);
-    if (componentCount > 1 && !allowPieces)
+    if (componentCount > 1 && !allowPieces && !alongSelection)
         return fail(QObject::tr("A single net needs a single connected component, and '%1' has %2; "
                                 "turn on Allow Multiple Pieces.").arg(entry.name).arg(componentCount));
 
@@ -182,80 +186,113 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     std::vector<Net::Triangle2x> triangles(faceCount);
     std::vector<int> parent(faceCount, -1);
 
-    const RandomSeed seed = params.getRandomSeed();
-    vcg::CallBackPos *cb = doc.progressCallback();
-    const Clock::time_point start = Clock::now();
-    const Clock::time_point deadline =
-        start + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(budget));
-    unsigned long iterations = 0;
-    try {
-        std::lock_guard<std::mutex> lock(solverMutex());
-        for (int c = 0; c < componentCount; ++c) {
-            // The component as arrays, its vertices renumbered from 0.
-            std::vector<int> faceOf, vertexIndex(mesh.vert.size(), -1);
-            std::vector<const VCGVertex *> vertices;
-            FaceList faces;
-            for (size_t k = 0; k < faceCount; ++k) {
-                const VCGFace &f = mesh.face[size_t(liveFaces[k])];
-                if (faceComponent[size_t(liveFaces[k])] != c)
-                    continue;
-                std::vector<unsigned int> corners(3);
-                for (int j = 0; j < 3; ++j) {
-                    int &vi = vertexIndex[size_t(vcg::tri::Index(mesh, f.cV(j)))];
-                    if (vi < 0) {
-                        vi = int(vertices.size());
-                        vertices.push_back(f.cV(j));
-                    }
-                    corners[size_t(j)] = unsigned(vi);
-                }
-                faces.push_back(corners);
-                faceOf.push_back(int(k));
-            }
-            Eigen::MatrixXd positions(Eigen::Index(vertices.size()), 3);
-            for (size_t v = 0; v < vertices.size(); ++v)
-                for (int j = 0; j < 3; ++j)
-                    positions(Eigen::Index(v), j) = double(vertices[v]->cP()[j]);
-
-            std::srand(seed.value + unsigned(c));
-            const UnfoldedComponent unfolded = unfoldComponent(positions, faces, deadline, [&](size_t overlaps) {
-                if (cb == nullptr)
-                    return true;
-                const double elapsed = std::chrono::duration<double>(Clock::now() - start).count();
-                const int percent = budget > 0 ? std::clamp(int(100 * elapsed / budget), 0, 99) : 99;
-                return (*cb)(percent, QObject::tr("Unfolding: %1 overlapping face pairs left")
-                                          .arg(qulonglong(overlaps)).toUtf8().constData());
-            });
-            if (unfolded.canceled)
-                return fail(QObject::tr("Operation canceled."));
-            iterations += unfolded.iterations;
-            for (size_t i = 0; i < faceOf.size(); ++i) {
-                triangles[size_t(faceOf[i])] = unfolded.triangles[i];
-                parent[size_t(faceOf[i])] = unfolded.parent[i] < 0 ? -1 : faceOf[size_t(unfolded.parent[i])];
-            }
-        }
-    } catch (const std::exception &e) {
-        return fail(QObject::tr("The unfolding failed: %1").arg(QString::fromLocal8Bit(e.what())));
-    }
-    const double searchSeconds = std::chrono::duration<double>(Clock::now() - start).count();
-
-    // The overlap test of the search, run again on the final layout: the tolerance is the one
-    // the patched solver uses, 1e-7 of a face, here of the mean edge length.
+    // The tolerance of the overlap test the patched solver uses, 1e-7 of a face, here of the
+    // mean edge length; the layout keeps the mesh's lengths, so it serves in the plane too.
     double edgeSum = 0;
-    for (const Net::Triangle2x &t : triangles)
+    for (const int i : liveFaces)
         for (int k = 0; k < 3; ++k)
-            edgeSum += (t.P((k + 1) % 3) - t.P(k)).Norm();
+            edgeSum += vcg::Distance(mesh.face[size_t(i)].cP(k), mesh.face[size_t(i)].cP((k + 1) % 3));
     const double tolerance = 1e-7 * edgeSum / double(3 * faceCount);
-    std::vector<int> component(faceCount);
-    for (size_t k = 0; k < faceCount; ++k)
-        component[k] = faceComponent[size_t(liveFaces[k])];
-    const size_t overlapsAfterSearch = Net::OverlappingPairs(triangles, tolerance, &component).size();
-    if (overlapsAfterSearch > 0 && !allowPieces)
+    // Two sides of an edge closer than this are one fold. The solver's layout drifts by a few
+    // 1e-7 of an edge along a chain of faces (3.6e-7 on a 16 x 8 torus), while a real cut opens
+    // by the angle defect times the distance to its vertex: 1e-5 of an edge keeps them apart.
+    const double foldTolerance = 100 * tolerance;
+    // RigidUnfolding indexes faces as mesh.face does, deleted ones included.
+    const auto byFaceIndex = [&](const auto &perLive, auto fill) {
+        std::vector<std::decay_t<decltype(fill)>> all(mesh.face.size(), fill);
+        for (size_t k = 0; k < faceCount; ++k)
+            all[size_t(liveFaces[k])] = perLive[k];
+        return all;
+    };
+
+    const RandomSeed seed = params.getRandomSeed();
+    unsigned long iterations = 0;
+    double searchSeconds = 0;
+    int closingCuts = 0;
+    const size_t selectedEdges = vcg::tri::UpdateSelection<VCGMesh>::FaceEdgeCount(mesh);
+    if (alongSelection) {
+        std::vector<Net::Triangle2x> all;
+        std::vector<int> allParent, liveIndex(mesh.face.size(), -1);
+        try {
+            closingCuts = Unfolding::UnfoldAlongSelectedFaceEdges(mesh, all, allParent, foldTolerance);
+        } catch (const std::exception &e) {
+            return fail(QObject::tr("The unfolding failed: %1").arg(QString::fromLocal8Bit(e.what())));
+        }
+        for (size_t k = 0; k < faceCount; ++k)
+            liveIndex[size_t(liveFaces[k])] = int(k);
+        for (size_t k = 0; k < faceCount; ++k) {
+            triangles[k] = all[size_t(liveFaces[k])];
+            const int p = allParent[size_t(liveFaces[k])];
+            parent[k] = p < 0 ? -1 : liveIndex[size_t(p)];
+        }
+    } else {
+        vcg::CallBackPos *cb = doc.progressCallback();
+        const Clock::time_point start = Clock::now();
+        const Clock::time_point deadline =
+            start + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(budget));
+        try {
+            std::lock_guard<std::mutex> lock(solverMutex());
+            for (int c = 0; c < componentCount; ++c) {
+                // The component as arrays, its vertices renumbered from 0.
+                std::vector<int> faceOf, vertexIndex(mesh.vert.size(), -1);
+                std::vector<const VCGVertex *> vertices;
+                FaceList faces;
+                for (size_t k = 0; k < faceCount; ++k) {
+                    const VCGFace &f = mesh.face[size_t(liveFaces[k])];
+                    if (faceComponent[size_t(liveFaces[k])] != c)
+                        continue;
+                    std::vector<unsigned int> corners(3);
+                    for (int j = 0; j < 3; ++j) {
+                        int &vi = vertexIndex[size_t(vcg::tri::Index(mesh, f.cV(j)))];
+                        if (vi < 0) {
+                            vi = int(vertices.size());
+                            vertices.push_back(f.cV(j));
+                        }
+                        corners[size_t(j)] = unsigned(vi);
+                    }
+                    faces.push_back(corners);
+                    faceOf.push_back(int(k));
+                }
+                Eigen::MatrixXd positions(Eigen::Index(vertices.size()), 3);
+                for (size_t v = 0; v < vertices.size(); ++v)
+                    for (int j = 0; j < 3; ++j)
+                        positions(Eigen::Index(v), j) = double(vertices[v]->cP()[j]);
+
+                std::srand(seed.value + unsigned(c));
+                const UnfoldedComponent unfolded = unfoldComponent(positions, faces, deadline, [&](size_t overlaps) {
+                    if (cb == nullptr)
+                        return true;
+                    const double elapsed = std::chrono::duration<double>(Clock::now() - start).count();
+                    const int percent = budget > 0 ? std::clamp(int(100 * elapsed / budget), 0, 99) : 99;
+                    return (*cb)(percent, QObject::tr("Unfolding: %1 overlapping face pairs left")
+                                              .arg(qulonglong(overlaps)).toUtf8().constData());
+                });
+                if (unfolded.canceled)
+                    return fail(QObject::tr("Operation canceled."));
+                iterations += unfolded.iterations;
+                for (size_t i = 0; i < faceOf.size(); ++i) {
+                    triangles[size_t(faceOf[i])] = unfolded.triangles[i];
+                    parent[size_t(faceOf[i])] = unfolded.parent[i] < 0 ? -1 : faceOf[size_t(unfolded.parent[i])];
+                }
+            }
+        } catch (const std::exception &e) {
+            return fail(QObject::tr("The unfolding failed: %1").arg(QString::fromLocal8Bit(e.what())));
+        }
+        searchSeconds = std::chrono::duration<double>(Clock::now() - start).count();
+    }
+
+    // Overlaps inside each piece of the net (the search's pieces are the connected components).
+    std::vector<int> pieceOf;
+    Net::LabelPieces(parent, pieceOf);
+    const size_t overlapsAfterSearch = Net::OverlappingPairs(triangles, tolerance, &pieceOf).size();
+    if (overlapsAfterSearch > 0 && !allowPieces && !alongSelection)
         return fail(QObject::tr("No net found within the search budget: %1 pair(s) of faces still overlap. "
                                 "Raise the Time Budget or turn on Allow Multiple Pieces.")
                         .arg(qulonglong(overlapsAfterSearch)));
     const int rootsBefore = int(std::count(parent.begin(), parent.end(), -1));
-    std::vector<int> pieceOf;
-    const int pieceCount = Net::SplitOverlappingNet(triangles, parent, tolerance, pieceOf);
+    // Along a selection the pieces are the user's, kept as they are, overlaps and all.
+    const int pieceCount = alongSelection ? rootsBefore
+                                          : Net::SplitOverlappingNet(triangles, parent, tolerance, pieceOf);
 
     // A piece laid out mirrored (the solver's projection basis may flip it) is mirrored back,
     // so the UV triangles keep the faces' orientation.
@@ -290,6 +327,13 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
         return fail(QObject::tr("The %1 piece(s) do not fit an atlas of %2 texels with a gutter of %3; "
                                 "raise the Atlas Size or lower the Gutter.").arg(pieceCount).arg(textureSize).arg(gutter));
 
+    // The layout's cuts replace the face-edge selection, and the corners that meet across a fold,
+    // equal up to rounding, are made exactly equal so that the UVs show a fold there.
+    std::vector<Net::Triangle2x> all = byFaceIndex(triangles, Net::Triangle2x());
+    const int cutEdges = Unfolding::WeldAndSelectCuts(mesh, all, byFaceIndex(pieceOf, -1), foldTolerance);
+    for (size_t k = 0; k < faceCount; ++k)
+        triangles[k] = all[size_t(liveFaces[k])];
+
     const TextureResampling::ParametrizationChange textures =
         TextureResampling::beginParametrizationChange(entry, params.getBool(QStringLiteral("resampleTextures"), true));
     mesh.face.EnableWedgeTexCoord();
@@ -313,23 +357,35 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     doc.markMeshGeometryChanged(meshIndex,
         QObject::tr("Unfolded '%1' into %2 piece(s).").arg(entry.name).arg(pieceCount));
 
-    const bool singleNet = overlapsAfterSearch == 0;
+    const bool singleNet = overlapsAfterSearch == 0 && pieceCount == componentCount;
     MeshFilterRunResult result;
     result.success = true;
     result.documentModified = true;
     result.infoMessages
         << (pieceCount == 1
                 ? QObject::tr("Unfolded '%1' into a single net.").arg(entry.name)
-                : QObject::tr("Unfolded '%1' into %2 pieces.").arg(entry.name).arg(pieceCount))
-        << QObject::tr("Tabu search: %1 step(s) in %2 s.").arg(iterations).arg(searchSeconds, 0, 'f', 2);
-    if (!singleNet)
+                : QObject::tr("Unfolded '%1' into %2 pieces.").arg(entry.name).arg(pieceCount));
+    if (alongSelection) {
+        result.infoMessages << QObject::tr("Laid out along %1 selected edge(s); %2 more cut(s) where the surface "
+                                           "does not close flat.").arg(qulonglong(selectedEdges)).arg(closingCuts);
+        if (overlapsAfterSearch > 0)
+            result.infoMessages << QObject::tr("%1 pair(s) of faces overlap in the layout; select more edges to cut "
+                                                  "them apart.").arg(qulonglong(overlapsAfterSearch));
+    } else {
+        result.infoMessages << QObject::tr("Tabu search: %1 step(s) in %2 s.").arg(iterations).arg(searchSeconds, 0, 'f', 2)
+                            << seed.message();
+    }
+    if (!alongSelection && overlapsAfterSearch > 0)
         result.infoMessages << QObject::tr("%1 pair(s) of faces still overlapped after the search; %2 extra cut(s) separated them.")
                                    .arg(qulonglong(overlapsAfterSearch)).arg(pieceCount - rootsBefore);
-    result.infoMessages << seed.message() << textureInfo;
+    result.infoMessages << QObject::tr("The %1 cut edge(s) are now the face-edge selection.").arg(cutEdges)
+                        << textureInfo;
     result.outputValues["pieces"] = pieceCount;
     result.outputValues["single_net"] = singleNet;
     result.outputValues["overlapping_pairs_after_search"] = qlonglong(overlapsAfterSearch);
     result.outputValues["extra_cuts"] = pieceCount - rootsBefore;
+    result.outputValues["closing_cuts"] = closingCuts;
+    result.outputValues["cut_edges"] = cutEdges;
     result.outputValues["iterations"] = qlonglong(iterations);
     result.outputValues["search_seconds"] = searchSeconds;
     result.outputValues["uv_scale"] = double(transforms.front().sca) * double(toUnit);

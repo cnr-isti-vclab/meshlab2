@@ -671,6 +671,7 @@ private slots:
     void parametrizationFiltersCarryTheirTextures();
     void isometricPerTriangleLayoutKeepsEveryFaceShape();
     void rigidUnfoldingLaysOutCongruentPieces();
+    void rigidUnfoldingCutsRoundTripThroughEdgeSelection();
     void exportUvLayoutDrawsAFoldablePattern();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
@@ -22027,6 +22028,106 @@ void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
         QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 2);
         QVERIFY(r.outputValues.value(QStringLiteral("single_net")).toBool());
         checkLayout(doc, index, r);
+    }
+}
+
+// Parametrize by Rigid Unfolding leaves its cuts as the face-edge selection, exactly the UV seams,
+// and with Cuts set to Selected Edges lays the mesh out along a selection with no search: fed its
+// own cuts it adds none, along no cut at all it adds only those where the surface does not close
+// flat, and along every edge it lays each face out on its own.
+void FilterTests::rigidUnfoldingCutsRoundTripThroughEdgeSelection()
+{
+    const auto unfold = [](Document &doc, const QString &cuts) {
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("cuts"), cuts);
+        params.insert(QStringLiteral("timeBudget"), 0.0);
+        params.insert(QStringLiteral("allowMultiplePieces"), true);
+        params.insert(QStringLiteral("randomSeed"), 1);
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_rigid_unfolding")), params);
+    };
+    const auto value = [](const MeshFilterRunResult &r, const char *key) {
+        return r.outputValues.value(QString::fromLatin1(key)).toInt();
+    };
+    // Every face congruent to its UV triangle at uv_scale, and the selection exactly the UV seams.
+    const auto checkCutsAreSeams = [&](VCGMesh &m, const MeshFilterRunResult &r) {
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        const double scale = r.outputValues.value(QStringLiteral("uv_scale")).toDouble();
+        m.face.EnableFFAdjacency();
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(m);
+        int selectedSides = 0;
+        for (const VCGFace &f : m.face)
+            for (int i = 0; i < 3; ++i) {
+                const double ratio = double((f.cWT((i + 1) % 3).P() - f.cWT(i).P()).Norm())
+                    / double((f.cP((i + 1) % 3) - f.cP(i)).Norm());
+                QVERIFY2(std::abs(ratio / scale - 1) < 1e-4, "a face is not congruent to its UV triangle");
+                if (vcg::face::IsBorder(f, i)) {
+                    QVERIFY(!f.IsFaceEdgeS(i));
+                    continue;
+                }
+                QCOMPARE(f.IsFaceEdgeS(i), vcg::tri::UpdateTopology<VCGMesh>::IsTexCoordSeam(f, i));
+                selectedSides += f.IsFaceEdgeS(i) ? 1 : 0;
+            }
+        QCOMPARE(selectedSides, 2 * value(r, "cut_edges"));
+    };
+    const auto selection = [](const VCGMesh &m) {
+        std::vector<bool> bits;
+        for (const VCGFace &f : m.face)
+            for (int i = 0; i < 3; ++i)
+                bits.push_back(f.IsFaceEdgeS(i));
+        return bits;
+    };
+
+    VCGMesh torus;
+    vcg::tri::Torus(torus, 3.0f, 1.0f, 16, 8);
+    {
+        // The first net, cut into pieces where it overlaps, then laid out again along its own cuts.
+        Document doc;
+        const int index = doc.addMesh(torus, QStringLiteral("Torus"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        const MeshFilterRunResult searched = unfold(doc, QStringLiteral("search"));
+        checkCutsAreSeams(doc.mesh(index).mesh, searched);
+        QVERIFY(value(searched, "pieces") > 1);
+        QCOMPARE(value(searched, "closing_cuts"), 0);
+        const std::vector<bool> cuts = selection(doc.mesh(index).mesh);
+
+        const MeshFilterRunResult along = unfold(doc, QStringLiteral("selected_edges"));
+        checkCutsAreSeams(doc.mesh(index).mesh, along);
+        QCOMPARE(value(along, "pieces"), value(searched, "pieces"));
+        QCOMPARE(value(along, "cut_edges"), value(searched, "cut_edges"));
+        QCOMPARE(value(along, "closing_cuts"), 0);
+        QCOMPARE(value(along, "extra_cuts"), 0);
+        QCOMPARE(value(along, "overlapping_pairs_after_search"), 0);
+        QVERIFY(selection(doc.mesh(index).mesh) == cuts);
+    }
+    {
+        // Along no cut at all: one piece, cut only where it does not close, which on a torus is a
+        // tree of cuts through every curved vertex and around both handles.
+        Document doc;
+        const int index = doc.addMesh(torus, QStringLiteral("Torus"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        const MeshFilterRunResult r = unfold(doc, QStringLiteral("selected_edges"));
+        checkCutsAreSeams(doc.mesh(index).mesh, r);
+        QCOMPARE(value(r, "pieces"), 1);
+        QVERIFY(value(r, "closing_cuts") > 0);
+        QCOMPARE(value(r, "cut_edges"), value(r, "closing_cuts"));
+        qInfo("torus along no cut: %d closing cuts, %d overlapping pairs", value(r, "closing_cuts"),
+              value(r, "overlapping_pairs_after_search"));
+    }
+    {
+        // Along every edge of a cube: twelve separate faces, nothing added.
+        Document doc;
+        VCGMesh cube;
+        vcg::tri::Hexahedron(cube);
+        for (VCGFace &f : cube.face)
+            for (int i = 0; i < 3; ++i)
+                f.SetFaceEdgeS(i);
+        const int index = doc.addMesh(cube, QStringLiteral("Cube"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        const MeshFilterRunResult r = unfold(doc, QStringLiteral("selected_edges"));
+        checkCutsAreSeams(doc.mesh(index).mesh, r);
+        QCOMPARE(value(r, "pieces"), 12);
+        QCOMPARE(value(r, "cut_edges"), 18);
+        QCOMPARE(value(r, "closing_cuts"), 0);
     }
 }
 
