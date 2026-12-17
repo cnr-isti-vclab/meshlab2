@@ -205,6 +205,26 @@ Checked standalone (clang, `-Wall -Wextra`, no new warnings):
 
 The fallbacks (half height, partner side, no tab) were not reached by the cross net, which has no concave notch deep enough; they are left for the 2b test on real unfolded nets.
 
+**2b record (2026-12-17).** *Export UV Layout to SVG* (`export_uv_layout_to_svg`, `Parametrization`, in `filter_texture`; the drawing is `uvlayoutsvg.{h,cpp}`). It reads the layer through `UvLayerUtils::buildUvLayer`, so per-vertex UVs work too, and merges duplicate vertices so that their seams find their partners. Nothing in the document changes. The details:
+- Lines: cuts solid black, mountain folds red dash-dot, valley folds blue dashed, as three paths with the ids `cut`, `mountain` and `valley`. Folds under 1 degree are not drawn. A clockwise chart swaps mountain and valley, since its printed side is the inside.
+- True size: the document unit (millimetres when it is not set) and 1:N. Each chart is drawn at its own mean scale, and the log warns above 1% stretch. Pages are A4 by default with 10 mm margins. A piece that fits only turned by a quarter is turned. A piece that does not fit at all is refused with its length.
+- Texture space: the UV square fills the page, one page per texture, with no tabs.
+- Tab bases are mountain folds. Labels sit inside the piece, at most half their side's length tall.
+- Packing needed one fix in vcglib: `RectPacker::PackOnPages` now turns a rectangle by a quarter when only that way it fits.
+
+Checked by `FilterTests::exportUvLayoutDrawsAFoldablePattern`, which reads the SVG back:
+- The unfolded cube at 20 mm:
+  - every line is a side or a diagonal at its length within 0.01 mm;
+  - the hinges are all mountain folds, with no valley;
+  - 14 cut sides, and 7 seam numbers, each appearing twice;
+  - every line is inside the margins.
+- With 6 mm tabs, placed tabs plus `missing_tabs` add up to 7.
+- At 1:0.4 the 206 mm net is turned to fit A4; in metres it is refused.
+- A 17-piece torus on 100 mm pages spreads over 3 files (`_1`, `_2`, `_3`), has valley folds, and its 142 numbers pair up.
+- 13 of its seam pairs get no tab, so the no-tab fallback that the cube net cannot reach is now exercised.
+
+Not checked: a sheet printed and folded by hand, which is still the acceptance test for the mountain and valley convention.
+
 
 | Stage | Deliverable | Acceptance |
 | --- | --- | --- |

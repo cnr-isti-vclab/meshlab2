@@ -11,6 +11,8 @@ add_library(MeshLab2PluginFilterTexture STATIC
     rastering.h
     texture_packer.hpp
     texture_packer.cpp
+    uvlayoutsvg.h
+    uvlayoutsvg.cpp
 )
 
 target_include_directories(MeshLab2PluginFilterTexture

@@ -9,6 +9,9 @@
 #include "textureassociationutils.h"
 #include "textureresampling.h"
 #include "texture_packer.hpp"
+#include "uvlayer.h"
+#include "uvlayoutsvg.h"
+#include "lengthunit.h"
 #include <vcg/complex/append.h>
 #include <vcg/complex/algorithms/clean.h>
 #include <vcg/complex/algorithms/attribute_seam.h>
@@ -51,6 +54,7 @@ constexpr QLatin1StringView kFilterTransferToTexture("transfer_vertex_attributes
 constexpr QLatin1StringView kFilterTextureToTexture("transfer_texture_from_another_layer");
 constexpr QLatin1StringView kFilterObjectToTangentNormal("convert_object_space_normal_map_to_tangent_space");
 constexpr QLatin1StringView kFilterPackTextures("pack_texture_images");
+constexpr QLatin1StringView kFilterExportUvLayoutSvg("export_uv_layout_to_svg");
 
 using Mask = vcg::tri::io::Mask;
 namespace Tex = TextureAssociationUtils;
@@ -607,6 +611,59 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         result.outputValues["min_length_ratio"] = st.minRatio;
         result.outputValues["max_length_ratio"] = st.maxRatio;
         result.outputValues["average_length_error"] = st.avgError;
+        return result;
+    }
+
+    if (filterId == QString::fromLatin1(kFilterExportUvLayoutSvg)) {
+        const QString path = params.getFileSave(QStringLiteral("output_file")).trimmed();
+        if (path.isEmpty())
+            return fail(QObject::tr("No SVG output file selected."));
+        UvLayoutSvg::Options options;
+        options.trueSize = params.getEnum(QStringLiteral("size")) == QStringLiteral("true_size");
+        const QString unitId = params.getEnum(QStringLiteral("mesh_unit"));
+        LengthUnit unit = unitId == QStringLiteral("document") ? doc.unit() : LengthUnits::fromScriptId(unitId);
+        QStringList notes;
+        if (options.trueSize && unit == LengthUnit::Unknown) {
+            unit = LengthUnit::Millimeter;
+            notes << QObject::tr("The document unit is not set: the coordinates were taken as millimetres.");
+        }
+        options.mmPerUnit = LengthUnits::metersPer(unit) * 1000.0;
+        options.ratio = params.getDouble(QStringLiteral("scale_ratio"));
+        options.pageMm = QSizeF(params.getDouble(QStringLiteral("page_width")), params.getDouble(QStringLiteral("page_height")));
+        options.marginMm = params.getDouble(QStringLiteral("margin"));
+        options.spacingMm = params.getDouble(QStringLiteral("spacing"));
+        options.tabMm = params.getDouble(QStringLiteral("tab_depth"));
+        options.labelMm = params.getDouble(QStringLiteral("label_size"));
+        options.minFoldDeg = params.getDouble(QStringLiteral("min_fold_angle"));
+
+        UvLayerUtils::UvLayer layer;
+        QString error = UvLayerUtils::buildUvLayer(entry, 0, 0, layer, false, true);
+        UvLayoutSvg::Report report;
+        if (error.isEmpty())
+            error = UvLayoutSvg::write(layer.mesh, path, options, report);
+        if (!error.isEmpty())
+            return fail(error);
+
+        MeshFilterRunResult result;
+        result.success = true;
+        result.documentModified = false;
+        result.infoMessages = notes;
+        result.infoMessages << QObject::tr("Exported %1 piece(s) with %2 seam pair(s) on %3 page(s): %4.")
+            .arg(report.pieces).arg(report.seamPairs).arg(report.files.size()).arg(report.files.join(QStringLiteral(", ")));
+        if (report.missingTabs > 0)
+            result.infoMessages << QObject::tr("%1 seam pair(s) have no glue tab: none fitted on either side.").arg(report.missingTabs);
+        if (report.skippedFaces > 0)
+            result.infoMessages << QObject::tr("%1 face(s) without UV area or 3D size were not drawn.").arg(report.skippedFaces);
+        if (options.trueSize && report.maxStretch > 0.01)
+            result.infoMessages << QObject::tr("The layout is not isometric: edges depart up to %1% from their piece's scale, "
+                                               "so the pieces will not fold back exactly into the mesh.")
+                                       .arg(report.maxStretch * 100, 0, 'f', 1);
+        result.outputValues["files"] = report.files;
+        result.outputValues["pages"] = qlonglong(report.files.size());
+        result.outputValues["pieces"] = qlonglong(report.pieces);
+        result.outputValues["seam_pairs"] = qlonglong(report.seamPairs);
+        result.outputValues["missing_tabs"] = qlonglong(report.missingTabs);
+        result.outputValues["max_stretch"] = report.maxStretch;
         return result;
     }
 
