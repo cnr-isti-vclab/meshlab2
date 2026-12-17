@@ -1283,7 +1283,12 @@ void DocumentTests::planarPolygonTessellationHandlesConcavity()
         { { 0, 100, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 } },
         { { 0, 0, 0 }, { 3, 0, 0 }, { 3, 3, 0 }, { 2, 3, 0 },
           { 2, 1, 0 }, { 1, 1, 0 }, { 1, 3, 0 }, { 0, 3, 0 } },
-        { { 0, 1, 0 }, { 2, 1, 0 }, { 2, 0, 0 }, { 1, 0, 0 }, { 0, 0, 0 } }
+        { { 0, 1, 0 }, { 2, 1, 0 }, { 2, 0, 0 }, { 1, 0, 0 }, { 0, 0, 0 } },
+        // Clockwise, as a quad (the direct path) and as an octagon (the general one): the
+        // triangles keep the winding.
+        { { 1, 0, 0 }, { 0, 1, 0 }, { -1, 0, 0 }, { 0, 100, 0 } },
+        { { 0, 3, 0 }, { 1, 3, 0 }, { 1, 1, 0 }, { 2, 1, 0 },
+          { 2, 3, 0 }, { 3, 3, 0 }, { 3, 0, 0 }, { 0, 0, 0 } }
     };
 
     for (const auto &polygon : polygons) {
@@ -1332,6 +1337,38 @@ void DocumentTests::planarPolygonTessellationHandlesConcavity()
     QVERIFY(vcg::TessellatePlanarPolygon3(nonPlanarQuad, projectedTriangles, &usedFallback));
     QVERIFY(!usedFallback);
     QCOMPARE(projectedTriangles.size(), size_t(6));
+
+    // The Delaunay diagonal: the short one of this flat rhombus, for a quad and for the same
+    // shape with a collinear fifth point, which takes the general path.
+    for (const std::vector<vcg::Point2d> &rhombus : {
+             std::vector<vcg::Point2d>{ { 0, 0 }, { 4, -1 }, { 8, 0 }, { 4, 1 } },
+             std::vector<vcg::Point2d>{ { 0, 0 }, { 4, -1 }, { 8, 0 }, { 4, 1 }, { 2, 0.5 } } }) {
+        std::vector<int> tris;
+        QVERIFY(vcg::TessellatePlanarPolygon2(rhombus, tris));
+        bool shortDiagonal = false;
+        for (size_t i = 0; i < tris.size(); ++i)
+            shortDiagonal = shortDiagonal || (tris[i] == 1 && tris[i - i % 3 + (i % 3 + 1) % 3] == 3)
+                || (tris[i] == 3 && tris[i - i % 3 + (i % 3 + 1) % 3] == 1);
+        QVERIFY(shortDiagonal);
+    }
+
+    // A polygon passing twice through one point, and one with a vertex on another of its
+    // edges, are not simple: their triangulation could not use every corner as a vertex of
+    // its own, so they are refused and the 3D entry point falls back to a fan.
+    for (const std::vector<vcg::Point3d> &touching : {
+             std::vector<vcg::Point3d>{ { 0, 0, 0 }, { 2, 0, 0 }, { 1, 1, 0 }, { 2, 2, 0 }, { 0, 2, 0 }, { 1, 1, 0 } },
+             std::vector<vcg::Point3d>{ { 0, 0, 0 }, { 4, 0, 0 }, { 4, 4, 0 }, { 2, 0, 0 }, { 0, 4, 0 } } }) {
+        std::vector<vcg::Point2d> flat;
+        for (const vcg::Point3d &q : touching) flat.push_back({ q.X(), q.Y() });
+        std::vector<int> tris = { 17 };
+        QVERIFY(!vcg::TessellatePlanarPolygon2(flat, tris));
+        QCOMPARE(tris, std::vector<int>({ 17 }));
+        tris.clear();
+        usedFallback = false;
+        QVERIFY(vcg::TessellatePlanarPolygon3(touching, tris, &usedFallback));
+        QVERIFY(usedFallback);
+        QCOMPARE(tris.size(), 3 * (touching.size() - 2));
+    }
 
     const std::vector<vcg::Point3d> selfIntersecting = {
         { 0, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 }, { 1, 0, 0 }
@@ -1485,6 +1522,7 @@ void DocumentTests::planarContoursAcceptTouchingInput()
     const std::vector<Contours> refused = {
         { { { 0, 0 }, { 2, 2 }, { 2, 0 }, { 0, 2 } } },                                     // a bowtie
         { { { 0, 0 }, { 2, 0 }, { 2, 2 }, { 0, 2 } }, { { 1, 1 }, { 3, 1 }, { 3, 3 }, { 1, 3 } } },   // overlapping squares
+        { { { 0, -2 }, { 0, -2 }, { 0, -2 }, { 0, -2 } } },   // one point: no region (this once hung)
     };
     for (const Contours &c : refused) {
         tris = { 17 };
