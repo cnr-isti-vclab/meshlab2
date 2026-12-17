@@ -21,6 +21,7 @@
 #include <vcg/complex/algorithms/update/selection.h>
 #include <vcg/complex/algorithms/update/topology.h>
 #include <vcg/complex/algorithms/update/texture.h>
+#include <vcg/space/triangle2_packer.h>
 #include <wrap/io_trimesh/io_mask.h>
 #include <QDir>
 #include <QFileInfo>
@@ -730,7 +731,8 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         const int pixelBorder = params.getInt(QStringLiteral("border"));
         const QString methodId = params.getEnum(QStringLiteral("method"));
         const bool advanced = (methodId == QStringLiteral("space_optimizing"));
-        if (!advanced && methodId != QStringLiteral("basic"))
+        const bool isometric = (methodId == QStringLiteral("isometric"));
+        if (!advanced && !isometric && methodId != QStringLiteral("basic"))
             return fail(QObject::tr("Unsupported parametrization method '%1'.").arg(methodId));
 
         if (textDim <= 0)
@@ -745,7 +747,36 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         const TextureResampling::ParametrizationChange textures =
             TextureResampling::beginParametrizationChange(entry, params.getBool(QStringLiteral("resampleTextures"), true));
 
-        if (advanced) {
+        if (isometric) {
+            // Each face is its own chart, laid flat with its true edge lengths; the packer then
+            // rotates the charts and scales all of them by one factor, so no face is distorted.
+            if (pixelBorder >= textDim)
+                return fail(QObject::tr("Inter-Triangle border is too much."));
+            using Packer = vcg::Triangle2Packer<float>;
+            std::vector<Packer::Triangle2x> tris;
+            std::vector<VCGFace *> faces;
+            tris.reserve(size_t(mesh.FN()));
+            faces.reserve(size_t(mesh.FN()));
+            for (VCGFace &f : mesh.face) {
+                if (f.IsD())
+                    continue;
+                const vcg::Point3f e1 = f.cP(1) - f.cP(0), e2 = f.cP(2) - f.cP(0);
+                const float len = e1.Norm();
+                const float x = len > 0 ? (e1 * e2) / len : 0.0f;
+                const float y = len > 0 ? (e1 ^ e2).Norm() / len : 0.0f;
+                tris.push_back({ vcg::Point2f(0, 0), vcg::Point2f(len, 0), vcg::Point2f(x, y) });
+                faces.push_back(&f);
+            }
+            std::vector<vcg::Similarity2f> transforms;
+            if (Packer::Pack(tris, float(textDim), float(pixelBorder), transforms, cb) <= 0)
+                return fail(QObject::tr("Every face is degenerate to a point: there is nothing to lay out."));
+            for (size_t i = 0; i < faces.size(); ++i)
+                for (int k = 0; k < 3; ++k) {
+                    const vcg::Point2f uv = transforms[i] * tris[i][size_t(k)] / float(textDim);
+                    faces[i]->WT(k) = VCGFace::TexCoordType(uv.X(), uv.Y());
+                    faces[i]->WT(k).N() = 0;
+                }
+        } else if (advanced) {
             const float border = float(pixelBorder) / float(textDim);
             double maxArea = -1.0;
             double minArea = DBL_MAX;
@@ -936,7 +967,8 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         result.success = true;
         result.documentModified = true;
         result.infoMessages = {
-            advanced
+            isometric ? QObject::tr("Generated isometric triangle-by-triangle UVs.")
+            : advanced
                 ? QObject::tr("Generated space-optimizing triangle-by-triangle UVs.")
                 : QObject::tr("Generated basic triangle-by-triangle UVs.")
         };

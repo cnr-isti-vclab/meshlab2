@@ -664,6 +664,7 @@ private slots:
     void packUvChartsRunsEveryAlgorithm();
     void packUvChartsWorksWithoutATexture();
     void parametrizationFiltersCarryTheirTextures();
+    void isometricPerTriangleLayoutKeepsEveryFaceShape();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
     void transferBySameFacesCarriesEveryMap();
@@ -21823,6 +21824,52 @@ QRgb colorAt(const QImage &image, const vcg::Point2f &uv)
 // of its material (docs/design/data_model.md#parametrization-and-resampling): at each face's centroid the new
 // base color is what the old one was there, the normal map and the factors are kept. With
 // Resample textures off, the textures, which no longer fit, are removed, and the log says so.
+// The isometric per-triangle layout: every UV edge is its 3D edge times one common scale, no
+// face is mirrored, everything lies in the unit square, and no two faces share a texel.
+void FilterTests::isometricPerTriangleLayoutKeepsEveryFaceShape()
+{
+    Document doc;
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 3);
+    // Unequal triangles, so a per-face scale would show.
+    for (auto &v : sphere.vert)
+        v.P().X() *= 2.0f;
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sphere);
+    const int index = doc.addMesh(sphere, QStringLiteral("Sphere"), vcg::tri::io::Mask::IOM_VERTCOORD);
+    doc.setCurrentMeshIndex(index);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("method"), QStringLiteral("isometric"));
+    params.insert(QStringLiteral("textdim"), 1024);
+    params.insert(QStringLiteral("border"), 2);
+    const MeshFilterRunResult r =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_trivial_per_triangle_layout")), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+
+    const VCGMesh &m = doc.mesh(index).mesh;
+    double scale = 0;
+    for (const VCGFace &f : m.face) {
+        QVERIFY(!f.IsD());
+        const vcg::Point2f u1 = f.cWT(1).P() - f.cWT(0).P(), u2 = f.cWT(2).P() - f.cWT(0).P();
+        QVERIFY2((u1 ^ u2) > 0, "a face is mirrored or collapsed in UV");
+        for (int k = 0; k < 3; ++k) {
+            const vcg::Point2f uv = f.cWT(k).P();
+            QVERIFY(uv.X() >= 0 && uv.X() <= 1 && uv.Y() >= 0 && uv.Y() <= 1);
+            const double ratio = double((f.cWT((k + 1) % 3).P() - uv).Norm())
+                / double((f.cP((k + 1) % 3) - f.cP(k)).Norm());
+            if (scale == 0)
+                scale = ratio;
+            QVERIFY2(std::abs(ratio / scale - 1) < 1e-4,
+                     qPrintable(QStringLiteral("edge scale %1 against %2").arg(ratio).arg(scale)));
+        }
+    }
+
+    MeshFilterParameterValues overlap;
+    overlap.insert(QStringLiteral("textureWidth"), 1024);
+    overlap.insert(QStringLiteral("textureHeight"), 1024);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_overlapping_uv_faces")), overlap).success);
+    QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(doc.mesh(index).mesh)), 0);
+}
+
 void FilterTests::parametrizationFiltersCarryTheirTextures()
 {
     for (const QString id : { QStringLiteral("parametrize_by_trivial_per_triangle_layout"),

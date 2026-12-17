@@ -307,8 +307,8 @@
       "categories": ["Parametrization/UV Creation"],
       "name": "Parametrize by Trivial Per-Triangle Layout",
       "pythonName": "parametrize_by_trivial_per_triangle_layout",
-      "shortDescription": "Generate a triangle-by-triangle parametrization using either equal-size or space-optimizing layout.",
-      "longDescriptionMarkdown": "Builds a trivial triangle-by-triangle parametrization.\\\nTwo methods are provided, the first maps all triangles into equal sized triangles, while the second one adapt the size of the triangles in texture space to their original size.",
+      "shortDescription": "Give every triangle its own UV chart: equal-size, area-proportional, or isometric (zero distortion).",
+      "longDescriptionMarkdown": "Builds a trivial triangle-by-triangle parametrization: every face becomes a chart of its own, so every edge is a texture seam.\n\nThree methods are provided:\n\n- **Basic** maps every face onto the same right isosceles triangle, half of one cell of a regular grid.\n- **Space-optimizing** does the same with cells whose size follows the face area, in powers of two. Shapes are still not preserved.\n- **Isometric** lays each face flat with its true edge lengths and packs all of them with one common scale, so the map has **zero distortion**: no angle or area changes, up to that scale, which sets the texel density. The faces are turned so that their longest edge lies horizontal and laid out on shelves, pointing alternately up and down so that neighbours interlock, with *Inter-Triangle border* pixels between any two and along the edge of the texture. It takes a fraction of a second for a hundred thousand faces and covers roughly 60-75% of the texture, less when the border is large compared with the faces. *Quads per line* does not apply to it.\n\nUse the isometric method when the texture must sample the surface uniformly -- baking, measurements, or as a reference against which to compare other parametrizations -- and the number of seams does not matter. Measure the result with *Compute UV Distortion*.",
       "tags": [
         "texture",
         "uv",
@@ -324,7 +324,7 @@
         {
           "id": "sidedim",
           "label": "Quads per line",
-          "help": "Indicates how many triangles have to be put on each line (every quad contains two triangles)\nLeave 0 for automatic calculation.",
+          "help": "Indicates how many triangles have to be put on each line (every quad contains two triangles)\nLeave 0 for automatic calculation. Not used by the isometric method.",
           "group": "main",
           "type": "int",
           "default": 0,
@@ -354,7 +354,7 @@
         {
           "id": "method",
           "label": "Method",
-          "help": "Choose space optimizing to map smaller faces into smaller triangles in parametrizazion domain.",
+          "help": "Basic: every face the same size. Space-optimizing: smaller faces get smaller triangles. Isometric: every face keeps its true shape and relative size (zero distortion).",
           "group": "main",
           "type": "enum",
           "default": "space_optimizing",
@@ -366,6 +366,10 @@
             {
               "id": "space_optimizing",
               "label": "Space-optimizing"
+            },
+            {
+              "id": "isometric",
+              "label": "Isometric"
             }
           ]
         },
