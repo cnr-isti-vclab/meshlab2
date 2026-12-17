@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 462 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 463 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -8134,6 +8134,39 @@ Arguments accepted are first and second vertex attributes:</p>
 
 <hr class="docutils" />
 </section>
+<section id="filter-export-uv-layout-to-svg">
+<span id="export-uv-layout-to-svg"></span><h2>Export UV Layout to SVG<a class="headerlink" href="#filter-export-uv-layout-to-svg" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Parametrization</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.texture</p>
+<p>Export the UV layout as a printable paper pattern: pieces to cut, fold lines, matched seam labels and glue tabs, in SVG pages.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.export_uv_layout_to_svg">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">export_uv_layout_to_svg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.export_uv_layout_to_svg" title="Link to this definition">¶</a></dt>
+<dd><p>Writes the UV layout of the current mesh as a pattern to print, cut out, fold and glue back into the shape: one SVG file per page, sized in millimetres. Each UV chart is a piece. It works on any UV layout, per wedge or per vertex: <em>Parametrize by Rigid Unfolding</em> makes layouts that fold back exactly, and any other parametrization can be exported as well, for a texture-painting template or a sewing pattern.</p>
+<p><strong>What is drawn.</strong> Every side of every triangle is one of three kinds. A side on the border of the mesh, and a <em>seam</em> (an edge whose two sides lie in different places of the UV layout), is a cut, drawn solid black. The two copies of a seam carry the same number, so the pieces can be matched when gluing. A side inside a chart is a fold, drawn red dash-dot for a mountain fold and blue dashed for a valley fold. The printed side is the outside of the surface: a convex edge is a mountain fold, a concave one a valley fold (a chart laid out clockwise in UV shows the inside, and has the two swapped). Folds flatter than <em>Minimum Fold Angle</em> are not drawn, so a flat region triangulated into many faces prints as one panel.</p>
+<p><strong>Glue tabs.</strong> At true size, one copy of each seam pair gets a trapezoidal tab outside it, <em>Tab Depth</em> deep, with its base drawn as a mountain fold. A tab is tried full depth, then half depth, then on the other copy, and is left out when every try would overlap its own piece or another tab; the log and <code class="docutils literal notranslate"><span class="pre">missing_tabs</span></code> count those pairs.</p>
+<p><strong>Size.</strong> With <em>True Size</em>, every piece is drawn at the mesh’s own size at the scale 1:<em>Scale Ratio</em>, given the unit the coordinates are in (the document unit, or millimetres if none is set), and the pieces with their tabs are packed on as few pages as they need, <em>Spacing</em> apart; each piece is turned to its least bounding rectangle, and a quarter more when only that way it fits the page. Each chart is drawn at its own mean scale (its UV length over its 3D length), so a layout that is not isometric still prints at the right overall size, but its edges do not match their 3D lengths: the log warns when an edge departs more than 1% from its piece’s scale, and <code class="docutils literal notranslate"><span class="pre">max_stretch</span></code> gives the largest departure. A piece that does not fit inside the margins stops the filter with its length: raise the scale ratio or the page size. With <em>Texture Space</em>, the UV square is drawn as it is, filling the page inside the margins, one page per texture, with no packing and no tabs: a template for painting the texture.</p>
+<p><strong>Needs and refuses.</strong> Texture coordinates and faces. Every edge must be shared by at most two faces, since a non-manifold edge cannot be folded from paper. Faces whose chart has no UV area (faces without a texture, or collapsed UVs) are left out and counted in the log.</p>
+<p><strong>Files.</strong> One page is written to the chosen file; more pages are written beside it, with <code class="docutils literal notranslate"><span class="pre">_1</span></code>, <code class="docutils literal notranslate"><span class="pre">_2</span></code>, … before the suffix, replacing files of those names. The cut, mountain and valley lines are three paths with the ids <code class="docutils literal notranslate"><span class="pre">cut</span></code>, <code class="docutils literal notranslate"><span class="pre">mountain</span></code> and <code class="docutils literal notranslate"><span class="pre">valley</span></code>, so a cutting plotter can be given one at a time. Nothing in the document changes.</p>
+<p><strong>Output values.</strong> <code class="docutils literal notranslate"><span class="pre">files</span></code>: the SVG files written. <code class="docutils literal notranslate"><span class="pre">pages</span></code>: their number. <code class="docutils literal notranslate"><span class="pre">pieces</span></code>: the charts drawn. <code class="docutils literal notranslate"><span class="pre">seam_pairs</span></code>: the seams drawn, each counted once. <code class="docutils literal notranslate"><span class="pre">missing_tabs</span></code>: seam pairs with no tab on either side. <code class="docutils literal notranslate"><span class="pre">max_stretch</span></code>: the largest relative difference between an edge’s length on paper and its 3D length at its piece’s scale (0 for an unfolded mesh).</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>output_file</strong> (<em>file_save</em>, default: ``) — The SVG file to write. With several pages, the pages are written beside it with _1, _2, … before the suffix.</p></li>
+<li><p><strong>size</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">true_size</span></code>) — How the layout is sized on paper.</p></li>
+<li><p><strong>mesh_unit</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">document</span></code>) — The unit the mesh coordinates are in, for True Size. Document uses the document’s unit, and millimetres when it is not set.</p></li>
+<li><p><strong>scale_ratio</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — The pieces are drawn at 1:N of the mesh’s size: 1 is life size, 10 a tenth, 0.5 twice as large. Raise it when a piece does not fit on the page.</p></li>
+<li><p><strong>page_width</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">210.0</span></code>) — Width of each page in millimetres; 210 is A4, 215.9 US Letter.</p></li>
+<li><p><strong>page_height</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">297.0</span></code>) — Height of each page in millimetres; 297 is A4, 279.4 US Letter.</p></li>
+<li><p><strong>margin</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">10.0</span></code>) — Empty border kept on every side of the page, in millimetres, where most printers cannot print.</p></li>
+<li><p><strong>spacing</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">3.0</span></code>) — Least gap between two pieces (with their tabs), in millimetres, so that they can be cut apart. True Size only.</p></li>
+<li><p><strong>tab_depth</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">6.0</span></code>) — Depth of the glue tabs on paper, in millimetres; 0 draws no tabs. Deeper tabs glue better but fit less often in the notches of a piece. True Size only.</p></li>
+<li><p><strong>label_size</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">3.0</span></code>) — Height of the seam numbers, in millimetres; 0 draws no labels. A number on a side shorter than twice this height is drawn at half the side length, so that the numbers of a small face stay apart.</p></li>
+<li><p><strong>min_fold_angle</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Folds whose dihedral angle is smaller than this, in degrees, are not drawn: the faces on the two sides are nearly coplanar.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-pack-uv-charts-geogram">
 <span id="pack-uv-charts-geogram"></span><h2>Pack UV Charts (geogram)<a class="headerlink" href="#filter-pack-uv-charts-geogram" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Parametrization/Atlas</span> <span class="pre">Packing</span></code></p>
@@ -12378,6 +12411,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-subdivide-by-midpoint">Subdivide by Midpoint</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.subdivide_by_midpoint"><code class="docutils literal notranslate"><span class="pre">ms.subdivide_by_midpoint()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-export-uv-layout-to-svg">Export UV Layout to SVG</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.export_uv_layout_to_svg"><code class="docutils literal notranslate"><span class="pre">ms.export_uv_layout_to_svg()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-pack-uv-charts-geogram">Pack UV Charts (geogram)</a><ul>

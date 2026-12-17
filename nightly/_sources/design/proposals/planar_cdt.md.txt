@@ -1,9 +1,8 @@
 # Planar constrained Delaunay triangulation (replacing ear clipping)
 
-Status: **in progress**. Phases 1 and 2 are done (2026-12-17): the contour tessellators
-(`TessellatePlanarContours2`/`3`) build the constrained Delaunay triangulation directly and
-accept touching input. Phases 3 and 4 are not implemented: `TessellatePlanarPolygon2`/`3`
-still ear-clip.
+Status: **in progress**. Phases 1–3 are done (2026-12-17): every planar tessellator in
+`planar_polygon_tessellation.h` builds the constrained Delaunay triangulation directly, and
+no ear clipping is left. Phase 4 (speed) is not implemented.
 
 ## Why
 
@@ -125,9 +124,17 @@ exact predicate instead of an epsilon.
    delete the ear clipping and the bridging.
    - `loadConcavePolygonFormatsPreserveFauxEdges` and the polygon import tests pin counts,
      not particular diagonals; this needs checking when the phase starts.
-4. **Speed (optional).** Replace `FlipTriangulation`'s `unordered_map` edge index with a
-   neighbour array (three ints per triangle), which both the builder and the refinement
-   would use. Today the refinement is 10–30× slower than Triangle at the same point count.
+
+   *Done 2026-12-17; see "Phase 3 as built" below.*
+4. **Speed (optional).**
+   - Replace `FlipTriangulation`'s `unordered_map` edge index with a neighbour array, as
+     the builder now has, for the refinement. Today the refinement is 10–30× slower than
+     Triangle at the same point count.
+   - Make the builder cheaper on small polygons (5–20 vertices, now 1.5–6 µs each, 5–8×
+     the ear clipper's): legalize by triangle and edge instead of looking edges up by their
+     vertices, and keep the triangle arrays in one allocation.
+   - Make the exact predicates allocation-free (fixed-size expansions), which is what
+     cocircular input pays for (8 ms for a 1000-point circle, Triangle 1.3 ms).
 
 ## Verification
 
@@ -236,3 +243,50 @@ Measured (Release, Apple M3 Max, the benchmark above):
   ones running into the scans' own holes), no non-manifold edges added, and identical
   overlap. The sweep total on Ruth_1M went from 19.9 s to 14.3 s. The Buddha 500k model is
   no longer on disk.
+
+## Phase 3 as built (2026-12-17)
+
+`TessellatePlanarPolygon2` is the builder on one contour, with the polygon contract kept
+strict. Importers and `polygon_support.h` turn every triangle corner into a face corner, and
+mark faux edges by whether two corners are consecutive. So the result must be n−2 triangles
+using all n corners. Anything else is refused, and `TessellatePlanarPolygon3` falls back to
+its fan as before:
+- a polygon passing twice through one point leaves a corner unused;
+- a vertex on another edge splits that edge, giving n−1 triangles and a T-junction with the
+  neighbouring face.
+
+The input's winding is kept: the exact turn at the lowest vertex decides whether the
+counterclockwise output is flipped. `PointInTriangle`, the last helper only the ear clipper
+used, is gone.
+
+**Quads take a direct path,** since they are most polygon faces and the general builder
+costs 2 µs even on four points. The exact turn at each corner decides:
+- all four the same way: convex, and the diagonal comes from the incircle filter alone;
+  within rounding of cocircular (every rectangle) both diagonals are Delaunay, and the
+  shorter one is taken, so grid quads never reach the exact expansion;
+- one the other way: reflex, and the diagonal starts there;
+- anything else (a zero, or two each way as in a bowtie): the general path.
+
+On 2 million random quads with small integer coordinates (collinear, repeated, crossing and
+cocircular cases in quantity), the direct path accepted and refused exactly what the general
+path did, and chose the same diagonal except on 7923 exactly cocircular quads.
+
+Per polygon, in `TessellatePlanarPolygon3`, Release, Apple M3 Max:
+
+| Vertices | ear clipping (before) | now |
+|---|---|---|
+| 4 | 0.18 µs | 0.06 µs |
+| 5 | 0.21 µs | 1.5 µs |
+| 8 | 0.30–0.39 µs | 2.3 µs |
+| 20 | 1.0 µs | 5.6 µs |
+| 64 | 9.3 µs | 22 µs |
+| 200 | 76 µs | 91 µs |
+
+A mesh of a million quads imports faster than before. One of a million hexagons spends
+about 1.5 s more triangulating (phase 4).
+
+**A bug found on the way.** For input with no extent (all points one point), the enclosing
+triangle was sized from the x coordinate alone. At x = 0 it collapsed onto the point, and the
+point location walked forever. Since phase 2, a contour of four copies of one point hung
+`TessellatePlanarContours2`. It is now sized from both coordinates, or 1 at the origin.
+

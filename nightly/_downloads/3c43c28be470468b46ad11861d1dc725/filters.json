@@ -1074,6 +1074,188 @@
           "max": 256
         }
       ]
+    },
+    {
+      "id": "export_uv_layout_to_svg",
+      "categories": [
+        "Parametrization"
+      ],
+      "name": "Export UV Layout to SVG",
+      "pythonName": "export_uv_layout_to_svg",
+      "shortDescription": "Export the UV layout as a printable paper pattern: pieces to cut, fold lines, matched seam labels and glue tabs, in SVG pages.",
+      "longDescriptionMarkdown": "Writes the UV layout of the current mesh as a pattern to print, cut out, fold and glue back into the shape: one SVG file per page, sized in millimetres. Each UV chart is a piece. It works on any UV layout, per wedge or per vertex: *Parametrize by Rigid Unfolding* makes layouts that fold back exactly, and any other parametrization can be exported as well, for a texture-painting template or a sewing pattern.\n\n**What is drawn.** Every side of every triangle is one of three kinds. A side on the border of the mesh, and a *seam* (an edge whose two sides lie in different places of the UV layout), is a cut, drawn solid black. The two copies of a seam carry the same number, so the pieces can be matched when gluing. A side inside a chart is a fold, drawn red dash-dot for a mountain fold and blue dashed for a valley fold. The printed side is the outside of the surface: a convex edge is a mountain fold, a concave one a valley fold (a chart laid out clockwise in UV shows the inside, and has the two swapped). Folds flatter than *Minimum Fold Angle* are not drawn, so a flat region triangulated into many faces prints as one panel.\n\n**Glue tabs.** At true size, one copy of each seam pair gets a trapezoidal tab outside it, *Tab Depth* deep, with its base drawn as a mountain fold. A tab is tried full depth, then half depth, then on the other copy, and is left out when every try would overlap its own piece or another tab; the log and `missing_tabs` count those pairs.\n\n**Size.** With *True Size*, every piece is drawn at the mesh's own size at the scale 1:*Scale Ratio*, given the unit the coordinates are in (the document unit, or millimetres if none is set), and the pieces with their tabs are packed on as few pages as they need, *Spacing* apart; each piece is turned to its least bounding rectangle, and a quarter more when only that way it fits the page. Each chart is drawn at its own mean scale (its UV length over its 3D length), so a layout that is not isometric still prints at the right overall size, but its edges do not match their 3D lengths: the log warns when an edge departs more than 1% from its piece's scale, and `max_stretch` gives the largest departure. A piece that does not fit inside the margins stops the filter with its length: raise the scale ratio or the page size. With *Texture Space*, the UV square is drawn as it is, filling the page inside the margins, one page per texture, with no packing and no tabs: a template for painting the texture.\n\n**Needs and refuses.** Texture coordinates and faces. Every edge must be shared by at most two faces, since a non-manifold edge cannot be folded from paper. Faces whose chart has no UV area (faces without a texture, or collapsed UVs) are left out and counted in the log.\n\n**Files.** One page is written to the chosen file; more pages are written beside it, with `_1`, `_2`, ... before the suffix, replacing files of those names. The cut, mountain and valley lines are three paths with the ids `cut`, `mountain` and `valley`, so a cutting plotter can be given one at a time. Nothing in the document changes.\n\n**Output values.** `files`: the SVG files written. `pages`: their number. `pieces`: the charts drawn. `seam_pairs`: the seams drawn, each counted once. `missing_tabs`: seam pairs with no tab on either side. `max_stretch`: the largest relative difference between an edge's length on paper and its 3D length at its piece's scale (0 for an unfolded mesh).",
+      "tags": [
+        "uv",
+        "parametrization",
+        "export",
+        "svg",
+        "papercraft",
+        "pattern",
+        "unfolding",
+        "print"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "Information",
+      "inputRequirements": {
+        "requireVertices": true,
+        "requireFaces": true,
+        "requireTextureCoordinates": true
+      },
+      "parameters": [
+        {
+          "id": "output_file",
+          "label": "SVG File",
+          "help": "The SVG file to write. With several pages, the pages are written beside it with _1, _2, ... before the suffix.",
+          "group": "main",
+          "type": "file_save",
+          "default": "",
+          "fileDialogTitle": "Export UV Layout",
+          "fileNameFilters": [
+            "SVG files (*.svg)",
+            "All files (*)"
+          ],
+          "fileDefaultSuffix": "svg"
+        },
+        {
+          "id": "size",
+          "label": "Size",
+          "help": "How the layout is sized on paper.",
+          "group": "main",
+          "type": "enum",
+          "default": "true_size",
+          "enumOptions": [
+            {
+              "id": "true_size",
+              "label": "True Size",
+              "help": "Each piece at the mesh's size at 1:Scale Ratio, packed on as many pages as needed, with glue tabs."
+            },
+            {
+              "id": "texture_space",
+              "label": "Texture Space",
+              "help": "The UV square as it is, filling the page, one page per texture; no tabs."
+            }
+          ]
+        },
+        {
+          "id": "mesh_unit",
+          "label": "Mesh Unit",
+          "help": "The unit the mesh coordinates are in, for True Size. Document uses the document's unit, and millimetres when it is not set.",
+          "group": "main",
+          "type": "enum",
+          "default": "document",
+          "enumOptions": [
+            {
+              "id": "document",
+              "label": "Document Unit",
+              "help": "The unit set for the document (Set Unit); millimetres if none is set."
+            },
+            {
+              "id": "mm",
+              "label": "Millimeters"
+            },
+            {
+              "id": "cm",
+              "label": "Centimeters"
+            },
+            {
+              "id": "m",
+              "label": "Meters"
+            },
+            {
+              "id": "in",
+              "label": "Inches"
+            }
+          ]
+        },
+        {
+          "id": "scale_ratio",
+          "label": "Scale Ratio (1:N)",
+          "help": "The pieces are drawn at 1:N of the mesh's size: 1 is life size, 10 a tenth, 0.5 twice as large. Raise it when a piece does not fit on the page.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 1e-06,
+          "max": 1000000.0,
+          "decimals": 6
+        },
+        {
+          "id": "page_width",
+          "label": "Page Width (mm)",
+          "help": "Width of each page in millimetres; 210 is A4, 215.9 US Letter.",
+          "group": "main",
+          "type": "double",
+          "default": 210.0,
+          "min": 1.0,
+          "max": 10000.0,
+          "decimals": 2
+        },
+        {
+          "id": "page_height",
+          "label": "Page Height (mm)",
+          "help": "Height of each page in millimetres; 297 is A4, 279.4 US Letter.",
+          "group": "main",
+          "type": "double",
+          "default": 297.0,
+          "min": 1.0,
+          "max": 10000.0,
+          "decimals": 2
+        },
+        {
+          "id": "margin",
+          "label": "Margin (mm)",
+          "help": "Empty border kept on every side of the page, in millimetres, where most printers cannot print.",
+          "group": "main",
+          "type": "double",
+          "default": 10.0,
+          "min": 0.0,
+          "max": 1000.0,
+          "decimals": 2
+        },
+        {
+          "id": "spacing",
+          "label": "Spacing (mm)",
+          "help": "Least gap between two pieces (with their tabs), in millimetres, so that they can be cut apart. True Size only.",
+          "group": "main",
+          "type": "double",
+          "default": 3.0,
+          "min": 0.0,
+          "max": 1000.0,
+          "decimals": 2
+        },
+        {
+          "id": "tab_depth",
+          "label": "Tab Depth (mm)",
+          "help": "Depth of the glue tabs on paper, in millimetres; 0 draws no tabs. Deeper tabs glue better but fit less often in the notches of a piece. True Size only.",
+          "group": "main",
+          "type": "double",
+          "default": 6.0,
+          "min": 0.0,
+          "max": 100.0,
+          "decimals": 2
+        },
+        {
+          "id": "label_size",
+          "label": "Label Size (mm)",
+          "help": "Height of the seam numbers, in millimetres; 0 draws no labels. A number on a side shorter than twice this height is drawn at half the side length, so that the numbers of a small face stay apart.",
+          "group": "main",
+          "type": "double",
+          "default": 3.0,
+          "min": 0.0,
+          "max": 100.0,
+          "decimals": 2
+        },
+        {
+          "id": "min_fold_angle",
+          "label": "Minimum Fold Angle (deg)",
+          "help": "Folds whose dihedral angle is smaller than this, in degrees, are not drawn: the faces on the two sides are nearly coplanar.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0,
+          "min": 0.0,
+          "max": 180.0,
+          "decimals": 2
+        }
+      ]
     }
   ]
 }

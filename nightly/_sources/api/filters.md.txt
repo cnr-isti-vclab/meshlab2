@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 462 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 463 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -9953,6 +9953,50 @@ Defined on triangle meshes: a polygonal mesh (one with faux edges) is subdivided
 
 - **Iterations** (*int*, default: `3`) — Number of times the model is subdivided.
 - **Threshold** (*absperc*, default: `@bboxDiag01`) — All edges longer than this threshold are refined.
+```
+
+---
+
+(filter-export-uv-layout-to-svg)=
+
+## Export UV Layout to SVG
+
+**Categories:** `Parametrization`
+
+**Plugin:** meshlab2.filter.texture
+
+Export the UV layout as a printable paper pattern: pieces to cut, fold lines, matched seam labels and glue tabs, in SVG pages.
+
+```{py:function} ms.export_uv_layout_to_svg(**params)
+:module: _meshlab
+
+Writes the UV layout of the current mesh as a pattern to print, cut out, fold and glue back into the shape: one SVG file per page, sized in millimetres. Each UV chart is a piece. It works on any UV layout, per wedge or per vertex: *Parametrize by Rigid Unfolding* makes layouts that fold back exactly, and any other parametrization can be exported as well, for a texture-painting template or a sewing pattern.
+
+**What is drawn.** Every side of every triangle is one of three kinds. A side on the border of the mesh, and a *seam* (an edge whose two sides lie in different places of the UV layout), is a cut, drawn solid black. The two copies of a seam carry the same number, so the pieces can be matched when gluing. A side inside a chart is a fold, drawn red dash-dot for a mountain fold and blue dashed for a valley fold. The printed side is the outside of the surface: a convex edge is a mountain fold, a concave one a valley fold (a chart laid out clockwise in UV shows the inside, and has the two swapped). Folds flatter than *Minimum Fold Angle* are not drawn, so a flat region triangulated into many faces prints as one panel.
+
+**Glue tabs.** At true size, one copy of each seam pair gets a trapezoidal tab outside it, *Tab Depth* deep, with its base drawn as a mountain fold. A tab is tried full depth, then half depth, then on the other copy, and is left out when every try would overlap its own piece or another tab; the log and `missing_tabs` count those pairs.
+
+**Size.** With *True Size*, every piece is drawn at the mesh's own size at the scale 1:*Scale Ratio*, given the unit the coordinates are in (the document unit, or millimetres if none is set), and the pieces with their tabs are packed on as few pages as they need, *Spacing* apart; each piece is turned to its least bounding rectangle, and a quarter more when only that way it fits the page. Each chart is drawn at its own mean scale (its UV length over its 3D length), so a layout that is not isometric still prints at the right overall size, but its edges do not match their 3D lengths: the log warns when an edge departs more than 1% from its piece's scale, and `max_stretch` gives the largest departure. A piece that does not fit inside the margins stops the filter with its length: raise the scale ratio or the page size. With *Texture Space*, the UV square is drawn as it is, filling the page inside the margins, one page per texture, with no packing and no tabs: a template for painting the texture.
+
+**Needs and refuses.** Texture coordinates and faces. Every edge must be shared by at most two faces, since a non-manifold edge cannot be folded from paper. Faces whose chart has no UV area (faces without a texture, or collapsed UVs) are left out and counted in the log.
+
+**Files.** One page is written to the chosen file; more pages are written beside it, with `_1`, `_2`, ... before the suffix, replacing files of those names. The cut, mountain and valley lines are three paths with the ids `cut`, `mountain` and `valley`, so a cutting plotter can be given one at a time. Nothing in the document changes.
+
+**Output values.** `files`: the SVG files written. `pages`: their number. `pieces`: the charts drawn. `seam_pairs`: the seams drawn, each counted once. `missing_tabs`: seam pairs with no tab on either side. `max_stretch`: the largest relative difference between an edge's length on paper and its 3D length at its piece's scale (0 for an unfolded mesh).
+
+**Parameters:**
+
+- **output_file** (*file_save*, default: ``) — The SVG file to write. With several pages, the pages are written beside it with _1, _2, ... before the suffix.
+- **size** (*enum*, default: `true_size`) — How the layout is sized on paper.
+- **mesh_unit** (*enum*, default: `document`) — The unit the mesh coordinates are in, for True Size. Document uses the document's unit, and millimetres when it is not set.
+- **scale_ratio** (*double*, default: `1.0`) — The pieces are drawn at 1:N of the mesh's size: 1 is life size, 10 a tenth, 0.5 twice as large. Raise it when a piece does not fit on the page.
+- **page_width** (*double*, default: `210.0`) — Width of each page in millimetres; 210 is A4, 215.9 US Letter.
+- **page_height** (*double*, default: `297.0`) — Height of each page in millimetres; 297 is A4, 279.4 US Letter.
+- **margin** (*double*, default: `10.0`) — Empty border kept on every side of the page, in millimetres, where most printers cannot print.
+- **spacing** (*double*, default: `3.0`) — Least gap between two pieces (with their tabs), in millimetres, so that they can be cut apart. True Size only.
+- **tab_depth** (*double*, default: `6.0`) — Depth of the glue tabs on paper, in millimetres; 0 draws no tabs. Deeper tabs glue better but fit less often in the notches of a piece. True Size only.
+- **label_size** (*double*, default: `3.0`) — Height of the seam numbers, in millimetres; 0 draws no labels. A number on a side shorter than twice this height is drawn at half the side length, so that the numbers of a small face stay apart.
+- **min_fold_angle** (*double*, default: `1.0`) — Folds whose dihedral angle is smaller than this, in degrees, are not drawn: the faces on the two sides are nearly coplanar.
 ```
 
 ---

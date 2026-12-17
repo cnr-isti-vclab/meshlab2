@@ -608,6 +608,30 @@
 <li><p>Twenty 60 mm squares on A4 with 5 mm spacing: 2 pages, every square inside its page and the spacing apart. A piece longer than the page returns 0 pages.</p></li>
 </ul>
 <p>The fallbacks (half height, partner side, no tab) were not reached by the cross net, which has no concave notch deep enough; they are left for the 2b test on real unfolded nets.</p>
+<p><strong>2b record (2026-12-17).</strong> <em>Export UV Layout to SVG</em> (<code class="docutils literal notranslate"><span class="pre">export_uv_layout_to_svg</span></code>, <code class="docutils literal notranslate"><span class="pre">Parametrization</span></code>, in <code class="docutils literal notranslate"><span class="pre">filter_texture</span></code>; the drawing is <code class="docutils literal notranslate"><span class="pre">uvlayoutsvg.{h,cpp}</span></code>). It reads the layer through <code class="docutils literal notranslate"><span class="pre">UvLayerUtils::buildUvLayer</span></code>, so per-vertex UVs work too, and merges duplicate vertices so that their seams find their partners. Nothing in the document changes. The details:</p>
+<ul class="simple">
+<li><p>Lines: cuts solid black, mountain folds red dash-dot, valley folds blue dashed, as three paths with the ids <code class="docutils literal notranslate"><span class="pre">cut</span></code>, <code class="docutils literal notranslate"><span class="pre">mountain</span></code> and <code class="docutils literal notranslate"><span class="pre">valley</span></code>. Folds under 1 degree are not drawn. A clockwise chart swaps mountain and valley, since its printed side is the inside.</p></li>
+<li><p>True size: the document unit (millimetres when it is not set) and 1:N. Each chart is drawn at its own mean scale, and the log warns above 1% stretch. Pages are A4 by default with 10 mm margins. A piece that fits only turned by a quarter is turned. A piece that does not fit at all is refused with its length.</p></li>
+<li><p>Texture space: the UV square fills the page, one page per texture, with no tabs.</p></li>
+<li><p>Tab bases are mountain folds. Labels sit inside the piece, at most half their side’s length tall.</p></li>
+<li><p>Packing needed one fix in vcglib: <code class="docutils literal notranslate"><span class="pre">RectPacker::PackOnPages</span></code> now turns a rectangle by a quarter when only that way it fits.</p></li>
+</ul>
+<p>Checked by <code class="docutils literal notranslate"><span class="pre">FilterTests::exportUvLayoutDrawsAFoldablePattern</span></code>, which reads the SVG back:</p>
+<ul class="simple">
+<li><p>The unfolded cube at 20 mm:</p>
+<ul>
+<li><p>every line is a side or a diagonal at its length within 0.01 mm;</p></li>
+<li><p>the hinges are all mountain folds, with no valley;</p></li>
+<li><p>14 cut sides, and 7 seam numbers, each appearing twice;</p></li>
+<li><p>every line is inside the margins.</p></li>
+</ul>
+</li>
+<li><p>With 6 mm tabs, placed tabs plus <code class="docutils literal notranslate"><span class="pre">missing_tabs</span></code> add up to 7.</p></li>
+<li><p>At 1:0.4 the 206 mm net is turned to fit A4; in metres it is refused.</p></li>
+<li><p>A 17-piece torus on 100 mm pages spreads over 3 files (<code class="docutils literal notranslate"><span class="pre">_1</span></code>, <code class="docutils literal notranslate"><span class="pre">_2</span></code>, <code class="docutils literal notranslate"><span class="pre">_3</span></code>), has valley folds, and its 142 numbers pair up.</p></li>
+<li><p>13 of its seam pairs get no tab, so the no-tab fallback that the cube net cannot reach is now exercised.</p></li>
+</ul>
+<p>Not checked: a sheet printed and folded by hand, which is still the acceptance test for the mountain and valley convention.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>

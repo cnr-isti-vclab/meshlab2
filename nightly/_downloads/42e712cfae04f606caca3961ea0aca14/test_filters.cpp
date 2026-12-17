@@ -6,6 +6,8 @@
 #include <QJsonObject>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QLineF>
+#include <QXmlStreamReader>
 #include <QFileInfo>
 #include <QDirIterator>
 #include <QRegularExpression>
@@ -669,6 +671,7 @@ private slots:
     void parametrizationFiltersCarryTheirTextures();
     void isometricPerTriangleLayoutKeepsEveryFaceShape();
     void rigidUnfoldingLaysOutCongruentPieces();
+    void exportUvLayoutDrawsAFoldablePattern();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
     void transferBySameFacesCarriesEveryMap();
@@ -22025,6 +22028,154 @@ void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
         QVERIFY(r.outputValues.value(QStringLiteral("single_net")).toBool());
         checkLayout(doc, index, r);
     }
+}
+
+// Export UV Layout to SVG (plugins/filter_texture/uvlayoutsvg.cpp) on unfolded meshes. The SVG is
+// read back: at true size every drawn line is an edge of the mesh at its length in millimetres, a
+// cube folds only by mountain folds, each seam number appears on both of its copies, and every line
+// stays inside the page margins. A piece too large for the page is refused with its length.
+void FilterTests::exportUvLayoutDrawsAFoldablePattern()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    struct Drawing { QHash<QString, QList<QLineF>> lines; QHash<QString, int> labels; };
+    const auto readSvg = [](const QString &file, Drawing &drawing) {
+        QFile in(file);
+        QVERIFY2(in.open(QIODevice::ReadOnly), qPrintable(file));
+        QXmlStreamReader xml(&in);
+        while (xml.readNextStartElement() || !xml.atEnd()) {
+            if (!xml.isStartElement())
+                continue;
+            if (xml.name() == QStringLiteral("path")) {
+                const QString id = xml.attributes().value(QStringLiteral("id")).toString();
+                const QStringList tokens = xml.attributes().value(QStringLiteral("d")).toString()
+                    .split(QRegularExpression(QStringLiteral("[ML ]")), Qt::SkipEmptyParts);
+                QCOMPARE(tokens.size() % 4, 0);
+                for (int i = 0; i < tokens.size(); i += 4)
+                    drawing.lines[id].push_back(QLineF(tokens[i].toDouble(), tokens[i + 1].toDouble(),
+                                                       tokens[i + 2].toDouble(), tokens[i + 3].toDouble()));
+            } else if (xml.name() == QStringLiteral("text")) {
+                ++drawing.labels[xml.readElementText()];
+            }
+        }
+        QVERIFY2(!xml.hasError(), qPrintable(xml.errorString()));
+    };
+    const auto exportSvg = [&](Document &doc, const QString &name, MeshFilterParameterValues params) {
+        params.insert(QStringLiteral("output_file"), dir.filePath(name));
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("export_uv_layout_to_svg")), params);
+    };
+    const auto insidePage = [](const Drawing &drawing) {
+        for (const QList<QLineF> &lines : drawing.lines)
+            for (const QLineF &l : lines)
+                for (const QPointF &p : { l.p1(), l.p2() })
+                    if (p.x() < 10 - 1e-3 || p.x() > 200 + 1e-3 || p.y() < 10 - 1e-3 || p.y() > 287 + 1e-3)
+                        return false;
+        return true;
+    };
+    // With no search budget and pieces allowed, the first net is cut into pieces where it overlaps.
+    const auto unfold = [](Document &doc, const VCGMesh &mesh, double budget) {
+        const int index = doc.addMesh(mesh, QStringLiteral("Unfold"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("timeBudget"), budget);
+        params.insert(QStringLiteral("allowMultiplePieces"), true);
+        params.insert(QStringLiteral("randomSeed"), 1);
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_rigid_unfolding")), params);
+    };
+
+    // The cube of side 2, in centimetres: sides of 20 mm and face diagonals of 28.28 mm.
+    Document doc;
+    VCGMesh cube;
+    vcg::tri::Hexahedron(cube);
+    QVERIFY(unfold(doc, cube, 10.0).success);
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("mesh_unit"), QStringLiteral("cm"));
+    params.insert(QStringLiteral("tab_depth"), 0.0);
+    MeshFilterRunResult r = exportSvg(doc, QStringLiteral("cube.svg"), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("pages")).toInt(), 1);
+    QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+    QCOMPARE(r.outputValues.value(QStringLiteral("seam_pairs")).toInt(), 7);
+    QVERIFY(r.outputValues.value(QStringLiteral("max_stretch")).toDouble() < 1e-4);
+    Drawing plain;
+    readSvg(dir.filePath(QStringLiteral("cube.svg")), plain);
+    QVERIFY(plain.lines.value(QStringLiteral("valley")).isEmpty());
+    const QList<QLineF> hinges = plain.lines.value(QStringLiteral("mountain"));
+    QVERIFY(!hinges.isEmpty());
+    for (const QLineF &l : hinges)
+        QVERIFY2(std::abs(l.length() - 20) < 0.01, qPrintable(QString::number(l.length())));
+    for (const QLineF &l : plain.lines.value(QStringLiteral("cut")))
+        QVERIFY2(std::abs(l.length() - 20) < 0.01 || std::abs(l.length() - 20 * std::sqrt(2.0)) < 0.01,
+                 qPrintable(QString::number(l.length())));
+    // The 12 faces: 18 edges, 11 kept as hinges or flat diagonals, 7 cut twice.
+    QCOMPARE(int(plain.lines.value(QStringLiteral("cut")).size()), 14);
+    QCOMPARE(int(plain.labels.size()), 7);
+    for (const int copies : plain.labels)
+        QCOMPARE(copies, 2);
+    QVERIFY(insidePage(plain));
+
+    // With glue tabs: each placed tab adds its base as a mountain fold and three cut sides.
+    params.insert(QStringLiteral("tab_depth"), 6.0);
+    r = exportSvg(doc, QStringLiteral("tabs.svg"), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    Drawing tabbed;
+    readSvg(dir.filePath(QStringLiteral("tabs.svg")), tabbed);
+    const int tabs = int(tabbed.lines.value(QStringLiteral("mountain")).size() - hinges.size());
+    QCOMPARE(tabs + r.outputValues.value(QStringLiteral("missing_tabs")).toInt(), 7);
+    QVERIFY(tabs > 0);
+    QCOMPARE(int(tabbed.lines.value(QStringLiteral("cut")).size()), 14 - tabs + 3 * tabs);
+    QVERIFY(insidePage(tabbed));
+
+    // At 2.5 times the size the net is 206 mm long, wider than A4 inside its margins but not
+    // taller: it is turned a quarter to fit.
+    params.insert(QStringLiteral("scale_ratio"), 0.4);
+    r = exportSvg(doc, QStringLiteral("turned.svg"), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("pages")).toInt(), 1);
+    Drawing turned;
+    readSvg(dir.filePath(QStringLiteral("turned.svg")), turned);
+    QVERIFY(insidePage(turned));
+    params.insert(QStringLiteral("scale_ratio"), 1.0);
+
+    // In metres the cube is 2 m wide, and its net does not fit on A4.
+    params.insert(QStringLiteral("mesh_unit"), QStringLiteral("m"));
+    r = exportSvg(doc, QStringLiteral("large.svg"), params);
+    QVERIFY(!r.success);
+    QVERIFY2(r.errorMessage.contains(QStringLiteral("does not fit")), qPrintable(r.errorMessage));
+
+    // In texture space, the layout as it is, on one page.
+    params.insert(QStringLiteral("size"), QStringLiteral("texture_space"));
+    r = exportSvg(doc, QStringLiteral("texture.svg"), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(r.outputValues.value(QStringLiteral("pages")).toInt(), 1);
+
+    // A torus cut into pieces, with no search: its inner ring is concave, so it has valley folds
+    // too, and its pieces spread over small pages named after the file.
+    Document torusDoc;
+    VCGMesh torus;
+    vcg::tri::Torus(torus, 3.0f, 1.0f, 16, 8);
+    QVERIFY(unfold(torusDoc, torus, 0.0).success);
+    MeshFilterParameterValues torusParams;
+    torusParams.insert(QStringLiteral("mesh_unit"), QStringLiteral("mm"));
+    torusParams.insert(QStringLiteral("scale_ratio"), 0.25);
+    torusParams.insert(QStringLiteral("page_width"), 100.0);
+    torusParams.insert(QStringLiteral("page_height"), 100.0);
+    r = exportSvg(torusDoc, QStringLiteral("torus.svg"), torusParams);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    const QStringList files = r.outputValues.value(QStringLiteral("files")).toStringList();
+    qInfo("torus: %d pieces, %d seam pairs, %d pages, %d without tab", r.outputValues.value(QStringLiteral("pieces")).toInt(),
+          r.outputValues.value(QStringLiteral("seam_pairs")).toInt(), int(files.size()),
+          r.outputValues.value(QStringLiteral("missing_tabs")).toInt());
+    QVERIFY(files.size() > 1);
+    QVERIFY(files.first().endsWith(QStringLiteral("torus_1.svg")));
+    Drawing torusDrawing;
+    for (const QString &file : files)
+        readSvg(file, torusDrawing);
+    QVERIFY(!torusDrawing.lines.value(QStringLiteral("valley")).isEmpty());
+    QVERIFY(!torusDrawing.lines.value(QStringLiteral("mountain")).isEmpty());
+    QCOMPARE(int(torusDrawing.labels.size()), r.outputValues.value(QStringLiteral("seam_pairs")).toInt());
+    for (const int copies : torusDrawing.labels)
+        QCOMPARE(copies, 2);
 }
 
 void FilterTests::parametrizationFiltersCarryTheirTextures()
