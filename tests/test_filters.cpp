@@ -661,6 +661,7 @@ private slots:
     void quadPairingChoosesGoodDiagonals();
     void quadPairingKeepsPairsConsistentOnOddMeshes();
     void quadPairingLeavesDistortedPairsAsTriangles();
+    void quadMeasuresReportKnownShapes();
     void voronoiAtlasKeepsSelectionAndColorAlone();
     void textureIslandMergeCanSkipResampling();
     void packUvChartsRunsEveryAlgorithm();
@@ -22750,6 +22751,106 @@ void FilterTests::quadPairingLeavesDistortedPairsAsTriangles()
     QCOMPARE(keptTris, 2 * (allQuads - keptQuads)); // the triangulation itself is unchanged
     QVERIFY(allMessages.isEmpty());
     QVERIFY(filteredMessages.join(QLatin1Char(' ')).contains(QStringLiteral("minimum quality")));
+}
+
+// A grid of identical parallelograms, sides 2 and 1 with 60/120 degree corners, has every
+// quad measure known in closed form. Pairing recovers them exactly (each cell's quad beats
+// any pair across cells), so the quad measure and the per-face polygon scalars must report
+// those values. Planarity runs too: it walks the polygons through FF adjacency, which the
+// face scalar filter did not prepare, and crashed on any polygonal mesh.
+void FilterTests::quadMeasuresReportKnownShapes()
+{
+    constexpr int kSide = 6;
+    VCGMesh mesh;
+    vcg::tri::Allocator<VCGMesh>::AddVertices(mesh, kSide * kSide);
+    for (int j = 0; j < kSide; ++j)
+        for (int i = 0; i < kSide; ++i)
+            mesh.vert[std::size_t(j * kSide + i)].P() =
+                vcg::Point3f(2.0f * i + 0.5f * j, std::sqrt(3.0f) / 2.0f * j, 0.0f);
+    for (int j = 0; j < kSide - 1; ++j)
+        for (int i = 0; i < kSide - 1; ++i) {
+            const int a = j * kSide + i, b = a + 1, d = a + kSide, c = d + 1;
+            vcg::tri::Allocator<VCGMesh>::AddFace(mesh, a, b, c);
+            vcg::tri::Allocator<VCGMesh>::AddFace(mesh, a, c, d);
+        }
+    vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
+
+    Document doc;
+    const int index = doc.addMesh(mesh, QStringLiteral("Grid"), vcg::tri::io::Mask::IOM_VERTCOORD);
+    doc.setCurrentMeshIndex(index);
+    const auto run = [&doc](const char *id, const MeshFilterParameterValues &p) {
+        const QString key = filterKeyForId(doc, QLatin1String(id));
+        if (key.isEmpty())
+            return MeshFilterRunResult{};
+        return doc.runFilter(key, p);
+    };
+    QVERIFY(run("convert_to_quads_by_triangle_pairing", {}).success);
+
+    const MeshFilterRunResult m = run("measure_topological_properties_for_quad_mesh", {});
+    QVERIFY2(m.success, qPrintable(m.errorMessage));
+    const float kSin60 = std::sqrt(3.0f) / 2.0f;
+    QCOMPARE(m.outputValues.value("quads_number").toInt(), 25);
+    QCOMPARE(m.outputValues.value("triangles_number").toInt(), 0);
+    QCOMPARE(m.outputValues.value("irregular_vertices").toInt(), 0);
+    QCOMPARE(m.outputValues.value("irregular_border_vertices").toInt(), 4); // the corners
+    const auto near = [&m](const char *name, float expected) {
+        const float v = m.outputValues.value(QLatin1String(name)).toFloat();
+        return std::abs(v - expected) < 1e-3f;
+    };
+    QVERIFY(near("scaled_jacobian_min", kSin60));
+    QVERIFY(near("scaled_jacobian_max", kSin60));
+    QVERIFY(near("right_angle_discrepancy_max", 30.0f));
+    QVERIFY(near("edge_length_ratio_avg", 0.5f));
+    QVERIFY(near("fold_angle_max", 0.0f));
+
+    const std::pair<const char *, float> expected[] = {
+        {"polygon_scaled_jacobian", kSin60},
+        {"polygon_angle_deviation", 30.0f},
+        {"polygon_edge_length_ratio", 0.5f},
+        {"polygon_fold_angle", 0.0f},
+        {"polygonal_planarity_max", 0.0f},
+    };
+    for (const auto &[metric, value] : expected) {
+        const MeshFilterRunResult r = run("compute_face_scalar_from_geometry",
+                                          {{QStringLiteral("metric"), QLatin1String(metric)}});
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        for (const VCGFace &f : doc.mesh(index).mesh.face)
+            if (!f.IsD())
+                QVERIFY2(std::abs(f.cQ() - value) < 1e-3f,
+                         qPrintable(QStringLiteral("%1: %2, expected %3").arg(metric).arg(f.cQ()).arg(value)));
+    }
+
+    // A quad dissolved back into its two triangles is counted, not a failure, and the
+    // triangles get the triangle form of the measure: a sliver of the 2:1 parallelogram,
+    // well below the quads' value but still positive.
+    VCGMesh &out = doc.mesh(index).mesh;
+    {
+        VCGMeshFFAdjScope ffAdj(out);
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(out);
+        bool dissolved = false;
+        for (VCGFace &f : out.face)
+            for (int k = 0; k < 3 && !dissolved; ++k)
+                if (!f.IsD() && f.IsF(k)) {
+                    f.FFp(k)->ClearF(f.FFi(k));
+                    f.ClearF(k);
+                    dissolved = true;
+                }
+    }
+    doc.markMeshGeometryChanged(index);
+    const MeshFilterRunResult mixed = run("measure_topological_properties_for_quad_mesh", {});
+    QVERIFY2(mixed.success, qPrintable(mixed.errorMessage));
+    QCOMPARE(mixed.outputValues.value("quads_number").toInt(), 24);
+    QCOMPARE(mixed.outputValues.value("triangles_number").toInt(), 2);
+    QVERIFY(run("compute_face_scalar_from_geometry",
+                {{QStringLiteral("metric"), QStringLiteral("polygon_scaled_jacobian")}}).success);
+    int triangles = 0;
+    for (const VCGFace &f : out.face) {
+        if (f.IsD() || f.IsAnyF())
+            continue;
+        ++triangles;
+        QVERIFY2(f.cQ() > 0.0f && f.cQ() < kSin60, qPrintable(QString::number(f.cQ())));
+    }
+    QCOMPARE(triangles, 2);
 }
 
 // A bowtie has no non-manifold edge at all — every edge is carried by exactly one face —

@@ -15,6 +15,7 @@
 #include <vcg/complex/algorithms/parametrization/uv_utils.h>
 #include <vcg/complex/algorithms/stat.h>
 #include <vcg/complex/algorithms/update/bounding.h>
+#include <vcg/space/polygon3.h>
 #include <vcg/complex/algorithms/update/selection.h>
 #include <vcg/complex/algorithms/update/topology.h>
 #include <vcg/complex/append.h>
@@ -757,84 +758,89 @@ MeshFilterRunResult MeasureFilterPlugin::runFilter(
         if (!vcg::tri::Clean<VCGMesh>::HasConsistentPerFaceFauxFlag(mesh))
             return fail(QObject::tr("Quad mesh problem: mesh has inconsistent faux-edge tagging."));
 
-        int nQuads = vcg::tri::Clean<VCGMesh>::CountBitQuads(mesh);
-        const int nTris = vcg::tri::Clean<VCGMesh>::CountBitTris(mesh);
-        const int nPolys = vcg::tri::Clean<VCGMesh>::CountBitPolygons(mesh);
-        const int nLargePolys = vcg::tri::Clean<VCGMesh>::CountBitLargePolygons(mesh);
-        if (nLargePolys > 0)
-            nQuads = 0;
-
         if (!vcg::tri::Clean<VCGMesh>::IsBitTriQuadOnly(mesh))
-            return fail(QObject::tr("Quad mesh problem: the mesh is not TriQuadOnly."));
+            return fail(QObject::tr("Quad mesh problem: the mesh has polygons with more than four sides."));
+        const int nQuads = vcg::tri::Clean<VCGMesh>::CountBitQuads(mesh);
+        const int nTris = vcg::tri::Clean<VCGMesh>::CountBitTris(mesh);
+        if (nQuads == 0)
+            return fail(QObject::tr("Quad mesh problem: the mesh has no quads (no faux edges pair its triangles)."));
 
-        vcg::tri::UpdateFlags<VCGMesh>::FaceClearV(mesh);
-        Distributionf angleDist;
-        Distributionf ratioDist;
-        for (VCGMesh::FaceIterator fi = mesh.face.begin(); fi != mesh.face.end(); ++fi) {
-            if (fi->IsV())
+        // Per quad, visited once from the half whose partner lies later in memory; the
+        // triangles a quad-dominant mesh leaves over are counted but not measured.
+        Distributionf angleDist, ratioDist, jacobianDist, foldDist;
+        std::vector<vcg::Point3f> qv(4);
+        for (VCGFace &f : mesh.face) {
+            if (f.IsD() || !f.IsAnyF())
                 continue;
-            fi->SetV();
-            vcg::Point3f qv[4];
-            bool quadFound = false;
-            for (int i = 0; i < 3; ++i) {
-                if (fi->IsF(i) && !fi->IsF((i + 1) % 3) && !fi->IsF((i + 2) % 3)) {
-                    qv[0] = fi->V0(i)->P();
-                    qv[1] = fi->FFp(i)->V2(fi->FFi(i))->P();
-                    qv[2] = fi->V1(i)->P();
-                    qv[3] = fi->V2(i)->P();
-                    quadFound = true;
-                    break;
-                }
-            }
-            if (!quadFound)
-                return fail(QObject::tr("Quad mesh problem: current mesh does not contain valid quads."));
-
-            for (int i = 0; i < 4; ++i) {
-                const float discrepancy = std::abs(90.0f - vcg::math::ToDeg(vcg::Angle(
-                    qv[(i + 0) % 4] - qv[(i + 1) % 4],
-                    qv[(i + 2) % 4] - qv[(i + 1) % 4])));
-                angleDist.Add(discrepancy);
-            }
-
-            float edgeLen[4];
-            for (int i = 0; i < 4; ++i)
-                edgeLen[i] = vcg::Distance(qv[(i + 0) % 4], qv[(i + 1) % 4]);
-            std::sort(edgeLen, edgeLen + 4);
-            if (edgeLen[3] > 0.0f)
-                ratioDist.Add(edgeLen[0] / edgeLen[3]);
+            int i = 0;
+            while (!f.IsF(i))
+                ++i;
+            if (f.FFp(i) < &f)
+                continue;
+            qv[0] = f.V0(i)->P();
+            qv[1] = f.FFp(i)->V2(f.FFi(i))->P();
+            qv[2] = f.V1(i)->P();
+            qv[3] = f.V2(i)->P();
+            for (int k = 0; k < 4; ++k)
+                angleDist.Add(std::abs(90.0f - vcg::math::ToDeg(vcg::Angle(
+                    qv[(k + 3) % 4] - qv[k], qv[(k + 1) % 4] - qv[k]))));
+            ratioDist.Add(vcg::EdgeLengthRatio(qv));
+            jacobianDist.Add(vcg::ScaledJacobian(qv));
+            foldDist.Add(vcg::math::ToDeg(vcg::MaxCornerNormalAngle(qv)));
         }
 
+        // Irregular vertices: valence other than 4 inside, other than 3 on a border (where
+        // the corners of an open patch also count). Quad remeshing papers report the former
+        // as singularities.
+        std::vector<int> valence;
+        std::vector<char> onBorder;
+        vcg::tri::BitQuad<VCGMesh>::ComputePolygonValence(mesh, valence, onBorder);
+        int irregular = 0, irregularBorder = 0, interiorVerts = 0;
+        for (size_t vi = 0; vi < mesh.vert.size(); ++vi) {
+            if (mesh.vert[vi].IsD() || valence[vi] == 0)
+                continue;
+            if (onBorder[vi]) {
+                irregularBorder += valence[vi] != 3;
+            } else {
+                ++interiorVerts;
+                irregular += valence[vi] != 4;
+            }
+        }
+
+        const auto stats = [](Distributionf &d) {
+            return QObject::tr("avg %1, min %2, max %3, perc 5% %4, perc 95% %5")
+                .arg(formatFloat(d.Avg(), 3)).arg(formatFloat(d.Min(), 3))
+                .arg(formatFloat(d.Max(), 3)).arg(formatFloat(d.Percentile(0.05f), 3))
+                .arg(formatFloat(d.Percentile(0.95f), 3));
+        };
         QStringList info;
         info << QObject::tr("Mesh: %1").arg(meshName);
-        info << QObject::tr("Triangles: %1").arg(nTris);
-        info << QObject::tr("Quads: %1").arg(nQuads);
-        info << QObject::tr("Polygons: %1").arg(nPolys);
-        info << QObject::tr("Large polygons (with internal faux vertices): %1").arg(nLargePolys);
-        info << QObject::tr("Right angle discrepancy: avg %1, min %2, max %3, stddev %4, perc 5%% %5, perc 95%% %6")
-                    .arg(formatFloat(angleDist.Avg(), 3))
-                    .arg(formatFloat(angleDist.Min(), 3))
-                    .arg(formatFloat(angleDist.Max(), 3))
-                    .arg(formatFloat(angleDist.StandardDeviation(), 3))
-                    .arg(formatFloat(angleDist.Percentile(0.05f), 3))
-                    .arg(formatFloat(angleDist.Percentile(0.95f), 3));
-        info << QObject::tr("Quad ratio: avg %1, min %2, max %3")
-                    .arg(formatFloat(ratioDist.Avg(), 3))
-                    .arg(formatFloat(ratioDist.Min(), 3))
-                    .arg(formatFloat(ratioDist.Max(), 3));
+        info << QObject::tr("Quads: %1, unpaired triangles: %2").arg(nQuads).arg(nTris);
+        info << QObject::tr("Irregular vertices: %1 of %2 interior (%3%), %4 on the border")
+                    .arg(irregular).arg(interiorVerts)
+                    .arg(formatFloat(interiorVerts ? 100.0 * irregular / interiorVerts : 0.0, 2))
+                    .arg(irregularBorder);
+        info << QObject::tr("Scaled Jacobian: %1").arg(stats(jacobianDist));
+        info << QObject::tr("Right angle discrepancy (degrees): %1").arg(stats(angleDist));
+        info << QObject::tr("Edge length ratio (shortest/longest): %1").arg(stats(ratioDist));
+        info << QObject::tr("Fold angle (degrees): %1").arg(stats(foldDist));
         MeshFilterRunResult result = successInfo(info);
         result.outputValues["triangles_number"] = nTris;
         result.outputValues["quads_number"] = nQuads;
-        result.outputValues["polys_number"] = nPolys;
-        result.outputValues["large_polys_number"] = nLargePolys;
-        result.outputValues["right_angle_discrepancy_avg"] = angleDist.Avg();
-        result.outputValues["right_angle_discrepancy_min"] = angleDist.Min();
-        result.outputValues["right_angle_discrepancy_max"] = angleDist.Max();
-        result.outputValues["right_angle_discrepancy_stddev"] = angleDist.StandardDeviation();
-        result.outputValues["right_angle_discrepancy_perc0.05"] = angleDist.Percentile(0.05f);
-        result.outputValues["right_angle_discrepancy_perc95"] = angleDist.Percentile(0.95f);
-        result.outputValues["quad_ratio_avg"] = ratioDist.Avg();
-        result.outputValues["quad_ratio_min"] = ratioDist.Min();
-        result.outputValues["quad_ratio_max"] = ratioDist.Max();
+        result.outputValues["irregular_vertices"] = irregular;
+        result.outputValues["irregular_border_vertices"] = irregularBorder;
+        const auto put = [&result](const QString &name, Distributionf &d) {
+            result.outputValues[name + QStringLiteral("_avg")] = d.Avg();
+            result.outputValues[name + QStringLiteral("_min")] = d.Min();
+            result.outputValues[name + QStringLiteral("_max")] = d.Max();
+            result.outputValues[name + QStringLiteral("_stddev")] = d.StandardDeviation();
+            result.outputValues[name + QStringLiteral("_perc05")] = d.Percentile(0.05f);
+            result.outputValues[name + QStringLiteral("_perc95")] = d.Percentile(0.95f);
+        };
+        put(QStringLiteral("scaled_jacobian"), jacobianDist);
+        put(QStringLiteral("right_angle_discrepancy"), angleDist);
+        put(QStringLiteral("edge_length_ratio"), ratioDist);
+        put(QStringLiteral("fold_angle"), foldDist);
         return result;
     }
 

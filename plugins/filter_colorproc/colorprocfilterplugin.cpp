@@ -11,6 +11,7 @@
 #include "uvlayer.h"
 #include "vcgmesh.h"
 #include <wrap/io_trimesh/io_mask.h>
+#include <vcg/space/polygon3.h>
 #include <vcg/complex/algorithms/bitquad_support.h>
 #include <vcg/complex/algorithms/clean.h>
 #include <vcg/complex/algorithms/parametrization/distortion.h>
@@ -820,6 +821,9 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
         const bool planarity =
             metricId == QStringLiteral("polygonal_planarity_max")
             || metricId == QStringLiteral("polygonal_planarity_relative");
+        // Polygon shape measures: computed once per faux-edge polygon (quad, or a triangle
+        // left unpaired) and given to all its triangles, like the planarity ones.
+        const bool polygonShape = metricId.startsWith(QStringLiteral("polygon_"));
 
         if (textureDistortion && !hasAnyTex)
             return fail(QObject::tr("Texture distortion requires texture coordinates."));
@@ -888,7 +892,7 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
                     : faceTextureDistortion<false>(face, textureMetric, areaScaleVal, edgeScaleVal);
         }
 
-        if (geometricQuality && planarity) {
+        if (geometricQuality && (planarity || polygonShape)) {
             vcg::tri::UpdateFlags<VCGMesh>::FaceClearV(mesh);
             std::vector<VCGMesh::VertexPointer> vertVec;
             std::vector<VCGMesh::FacePointer> faceVec;
@@ -900,6 +904,23 @@ MeshFilterRunResult ColorProcFilterPlugin::runFilter(
                 points.reserve(vertVec.size());
                 for (VCGMesh::VertexPointer vp : vertVec)
                     points.push_back(vp->P());
+                if (polygonShape) {
+                    float value = 0.0f;
+                    if (metricId == QStringLiteral("polygon_scaled_jacobian")) {
+                        value = vcg::ScaledJacobian(points);
+                    } else if (metricId == QStringLiteral("polygon_angle_deviation")) {
+                        float avgDev = 0.0f;
+                        vcg::AngleDeviation(points, avgDev, value);
+                        value = vcg::math::ToDeg(value);
+                    } else if (metricId == QStringLiteral("polygon_edge_length_ratio")) {
+                        value = vcg::EdgeLengthRatio(points);
+                    } else {
+                        value = vcg::math::ToDeg(vcg::MaxCornerNormalAngle(points));
+                    }
+                    for (VCGMesh::FacePointer fp : faceVec)
+                        fp->Q() = value;
+                    continue;
+                }
                 vcg::Plane3f plane;
                 vcg::FitPlaneToPointSet(points, plane);
                 float maxDist = 0.0f;
