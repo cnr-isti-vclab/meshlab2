@@ -7210,7 +7210,11 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <dd><p>Converts a triangle mesh into a quad mesh by merging pairs of adjacent triangles.</p>
 <p>Pairs are chosen by <strong>quad quality</strong> – how close to a square the merged pair would be – so the diagonals that were introduced when a quad mesh was triangulated are the ones removed again. Triangles that no good partner leaves over are then resolved by edge flipping, which can reach a pure quad mesh at the cost of some quality; if any remain unpaired the result is quad dominant and the filter says so.</p>
 <p>An odd triangle count cannot become pure quads, so one triangle is split first to make the count even.</p>
-<p>This filter has no parameters.</p>
+<p><strong>Minimum quad quality</strong> leaves badly shaped pairs as triangles: any quad scoring below it is split back along its diagonal after pairing, trading a pure quad result for better-shaped quads.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>minQuadQuality</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Quads whose quality is below this are left as two triangles. Quality is the mean over the four corners of 1 - |cos(angle)|: 1 for a square or any rectangle, 0.5 for a 60/120 degree rhombus, 0 for a degenerate quad. It measures angles only, so a long thin rectangle still scores 1. 0 keeps every pair, which gives a pure quad mesh whenever one is reachable.</p></li>
+</ul>
 </dd></dl>
 
 <hr class="docutils" />
@@ -8684,19 +8688,25 @@ Although fast, it could lead to worst results.</p></li>
 <span id="parametrize-by-trivial-per-triangle-layout"></span><h2>Parametrize by Trivial Per-Triangle Layout<a class="headerlink" href="#filter-parametrize-by-trivial-per-triangle-layout" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Parametrization/UV</span> <span class="pre">Creation</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.texture</p>
-<p>Generate a triangle-by-triangle parametrization using either equal-size or space-optimizing layout.</p>
+<p>Give every triangle its own UV chart: equal-size, area-proportional, or isometric (zero distortion).</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.parametrize_by_trivial_per_triangle_layout">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">parametrize_by_trivial_per_triangle_layout</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.parametrize_by_trivial_per_triangle_layout" title="Link to this definition">¶</a></dt>
-<dd><p>Builds a trivial triangle-by-triangle parametrization.<br />
-Two methods are provided, the first maps all triangles into equal sized triangles, while the second one adapt the size of the triangles in texture space to their original size.</p>
+<dd><p>Builds a trivial triangle-by-triangle parametrization: every face becomes a chart of its own, so every edge is a texture seam.</p>
+<p>Three methods are provided:</p>
+<ul class="simple">
+<li><p><strong>Basic</strong> maps every face onto the same right isosceles triangle, half of one cell of a regular grid.</p></li>
+<li><p><strong>Space-optimizing</strong> does the same with cells whose size follows the face area, in powers of two. Shapes are still not preserved.</p></li>
+<li><p><strong>Isometric</strong> lays each face flat with its true edge lengths and packs all of them with one common scale, so the map has <strong>zero distortion</strong>: no angle or area changes, up to that scale, which sets the texel density. The faces are turned so that their longest edge lies horizontal and laid out on shelves, pointing alternately up and down so that neighbours interlock, with <em>Inter-Triangle border</em> pixels between any two and along the edge of the texture. It takes a fraction of a second for a hundred thousand faces and covers roughly 60-75% of the texture, less when the border is large compared with the faces. <em>Quads per line</em> does not apply to it.</p></li>
+</ul>
+<p>Use the isometric method when the texture must sample the surface uniformly – baking, measurements, or as a reference against which to compare other parametrizations – and the number of seams does not matter. Measure the result with <em>Compute UV Distortion</em>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>sidedim</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">0</span></code>) — Indicates how many triangles have to be put on each line (every quad contains two triangles)
-Leave 0 for automatic calculation.</p></li>
+Leave 0 for automatic calculation. Not used by the isometric method.</p></li>
 <li><p><strong>textdim</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">1024</span></code>) — Gives an indication on how big the texture is.</p></li>
 <li><p><strong>border</strong> (<em>int</em>, default: <code class="docutils literal notranslate"><span class="pre">2</span></code>) — Specifies how many pixels to be left between triangles in parametrization domain.</p></li>
-<li><p><strong>method</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">space_optimizing</span></code>) — Choose space optimizing to map smaller faces into smaller triangles in parametrizazion domain.</p></li>
+<li><p><strong>method</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">space_optimizing</span></code>) — Basic: every face the same size. Space-optimizing: smaller faces get smaller triangles. Isometric: every face keeps its true shape and relative size (zero distortion).</p></li>
 <li><p><strong>resampleTextures</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into images of <em>Texture Dimension</em>. Off, the old textures, which no longer fit the new coordinates, are removed.</p></li>
 </ul>
 </dd></dl>

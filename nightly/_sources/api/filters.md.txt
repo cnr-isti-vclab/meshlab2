@@ -8787,7 +8787,11 @@ Pairs are chosen by **quad quality** -- how close to a square the merged pair wo
 
 An odd triangle count cannot become pure quads, so one triangle is split first to make the count even.
 
-This filter has no parameters.
+**Minimum quad quality** leaves badly shaped pairs as triangles: any quad scoring below it is split back along its diagonal after pairing, trading a pure quad result for better-shaped quads.
+
+**Parameters:**
+
+- **minQuadQuality** (*double*, default: `0.0`) — Quads whose quality is below this are left as two triangles. Quality is the mean over the four corners of 1 - |cos(angle)|: 1 for a square or any rectangle, 0.5 for a 60/120 degree rhombus, 0 for a degenerate quad. It measures angles only, so a long thin rectangle still scores 1. 0 keeps every pair, which gives a pure quad mesh whenever one is reachable.
 ```
 
 ---
@@ -10634,21 +10638,28 @@ This filter has no parameters.
 
 **Plugin:** meshlab2.filter.texture
 
-Generate a triangle-by-triangle parametrization using either equal-size or space-optimizing layout.
+Give every triangle its own UV chart: equal-size, area-proportional, or isometric (zero distortion).
 
 ```{py:function} ms.parametrize_by_trivial_per_triangle_layout(**params)
 :module: _meshlab
 
-Builds a trivial triangle-by-triangle parametrization.\
-Two methods are provided, the first maps all triangles into equal sized triangles, while the second one adapt the size of the triangles in texture space to their original size.
+Builds a trivial triangle-by-triangle parametrization: every face becomes a chart of its own, so every edge is a texture seam.
+
+Three methods are provided:
+
+- **Basic** maps every face onto the same right isosceles triangle, half of one cell of a regular grid.
+- **Space-optimizing** does the same with cells whose size follows the face area, in powers of two. Shapes are still not preserved.
+- **Isometric** lays each face flat with its true edge lengths and packs all of them with one common scale, so the map has **zero distortion**: no angle or area changes, up to that scale, which sets the texel density. The faces are turned so that their longest edge lies horizontal and laid out on shelves, pointing alternately up and down so that neighbours interlock, with *Inter-Triangle border* pixels between any two and along the edge of the texture. It takes a fraction of a second for a hundred thousand faces and covers roughly 60-75% of the texture, less when the border is large compared with the faces. *Quads per line* does not apply to it.
+
+Use the isometric method when the texture must sample the surface uniformly -- baking, measurements, or as a reference against which to compare other parametrizations -- and the number of seams does not matter. Measure the result with *Compute UV Distortion*.
 
 **Parameters:**
 
 - **sidedim** (*int*, default: `0`) — Indicates how many triangles have to be put on each line (every quad contains two triangles)
-Leave 0 for automatic calculation.
+Leave 0 for automatic calculation. Not used by the isometric method.
 - **textdim** (*int*, default: `1024`) — Gives an indication on how big the texture is.
 - **border** (*int*, default: `2`) — Specifies how many pixels to be left between triangles in parametrization domain.
-- **method** (*enum*, default: `space_optimizing`) — Choose space optimizing to map smaller faces into smaller triangles in parametrizazion domain.
+- **method** (*enum*, default: `space_optimizing`) — Basic: every face the same size. Space-optimizing: smaller faces get smaller triangles. Isometric: every face keeps its true shape and relative size (zero distortion).
 - **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material (base color, normal, occlusion, roughness, metallic, emissive) onto the new coordinates, into images of *Texture Dimension*. Off, the old textures, which no longer fit the new coordinates, are removed.
 ```
 
