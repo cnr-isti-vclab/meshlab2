@@ -100,7 +100,8 @@ private slots:
     void loadMeshAddsLayerAndEmitsSignal();
     void loadComputesFaceNormalsAndKeepsImportedVertexNormals();
     void planarPolygonTessellationHandlesConcavity();
-    void planarContoursTessellateToConstrainedDelaunayOnRequest();
+    void planarContoursTessellateToConstrainedDelaunay();
+    void inCircleIsExactNearCocircularPoints();
     void planarRefinementReachesTheMinimumAngle();
     void planarRefinementHandlesThinRegions();
     void loadConcavePolygonFormatsPreserveFauxEdges();
@@ -1394,11 +1395,12 @@ void DocumentTests::planarPolygonTessellationHandlesConcavity()
     QCOMPARE(contourTriangles, std::vector<int>({ 17 }));
 }
 
-// With delaunay = true the contour tessellators flip the ear-clipped triangulation to the
-// constrained Delaunay one: every interior edge has opposite angles summing to at most pi.
-// On a tilted plane the angles are the plane's, not those of the axis projection used to
-// triangulate. An ellipse is used rather than a circle, whose points are all cocircular.
-void DocumentTests::planarContoursTessellateToConstrainedDelaunayOnRequest()
+// The contour tessellators return the constrained Delaunay triangulation: every interior
+// edge has opposite angles summing to at most pi. On a tilted plane the angles are the
+// plane's, not those of the axis projection used to triangulate. An ellipse is used rather
+// than a circle, whose points are all cocircular, and its 48 points along a long contour
+// are where plain ear clipping leaves fans of slivers.
+void DocumentTests::planarContoursTessellateToConstrainedDelaunay()
 {
     std::vector<std::vector<vcg::Point3d>> contours3(2);
     for (int i = 0; i < 48; ++i) {
@@ -1427,11 +1429,9 @@ void DocumentTests::planarContoursTessellateToConstrainedDelaunayOnRequest()
         contours2.emplace_back();
         for (const vcg::Point3d &p : contour) { flat.push_back(p); contours2.back().push_back({ p.X(), p.Y() }); }
     }
-    std::vector<int> earClipped, delaunay;
-    QVERIFY(vcg::TessellatePlanarContours2(contours2, earClipped));
-    QVERIFY(vcg::TessellatePlanarContours2(contours2, delaunay, true));
-    QCOMPARE(delaunay.size(), earClipped.size());
-    QVERIFY(worstExcess(earClipped, flat) > 0.1);   // the ear clipper alone is not Delaunay here
+    std::vector<int> delaunay;
+    QVERIFY(vcg::TessellatePlanarContours2(contours2, delaunay));
+    QCOMPARE(delaunay.size(), size_t(3 * (48 + 4)));   // n + 2h - 2 triangles: 52 points, one hole
     QVERIFY2(worstExcess(delaunay, flat) < 1e-9, qPrintable(QString::number(worstExcess(delaunay, flat))));
 
     // Tilted by 44 degrees about the y axis, just short of where the projection would switch
@@ -1442,8 +1442,35 @@ void DocumentTests::planarContoursTessellateToConstrainedDelaunayOnRequest()
     for (auto &contour : tilted)
         for (vcg::Point3d &p : contour) { p = { p.X() * c, p.Y(), p.X() * sn }; tiltedFlat.push_back(p); }
     std::vector<int> tiltedTris;
-    QVERIFY(vcg::TessellatePlanarContours3(tilted, tiltedTris, true));
+    QVERIFY(vcg::TessellatePlanarContours3(tilted, tiltedTris));
     QVERIFY2(worstExcess(tiltedTris, tiltedFlat) < 1e-9, qPrintable(QString::number(worstExcess(tiltedTris, tiltedFlat))));
+}
+
+// The incircle predicate decides exactly where a floating-point determinant cannot: four
+// cocircular points far from the origin (integers, so exactly representable), a fourth point
+// one unit in the last place inside or outside, and the same with the points permuted, whose
+// answers must agree with each other.
+void DocumentTests::inCircleIsExactNearCocircularPoints()
+{
+    using vcg::planar_polygon_detail::InCircle2D;
+    const auto sign = [](long double v) { return (v > 0) - (v < 0); };
+    for (const double offset : { 0.0, 1e6, 1e12, 4503599627370496.0 / 4 }) {   // up to 2^50
+        const vcg::Point2d o(offset, -offset);
+        // On the circle of radius 5 about o: (5,0) (0,5) (-5,0) (3,4) (4,-3), all exact.
+        const vcg::Point2d a = o + vcg::Point2d(5, 0), b = o + vcg::Point2d(0, 5), c = o + vcg::Point2d(-5, 0);
+        const vcg::Point2d on1 = o + vcg::Point2d(3, 4), on2 = o + vcg::Point2d(4, -3);
+        QCOMPARE(sign(InCircle2D(a, b, c, on1)), 0);
+        QCOMPARE(sign(InCircle2D(a, b, c, on2)), 0);
+        QCOMPARE(sign(InCircle2D(b, c, on2, a)), 0);
+        // (0,-5) nudged by one ulp of its y coordinate, inward and outward.
+        const double y = o.Y() - 5;
+        const vcg::Point2d inside(o.X(), std::nextafter(y, o.Y())), outside(o.X(), std::nextafter(y, -1e300));
+        QCOMPARE(sign(InCircle2D(a, b, c, inside)), 1);
+        QCOMPARE(sign(InCircle2D(a, b, c, outside)), -1);
+        QCOMPARE(sign(InCircle2D(b, c, a, inside)), 1);     // a rotation keeps the sign
+        QCOMPARE(sign(InCircle2D(b, a, c, inside)), -1);    // clockwise reverses it
+        QCOMPARE(sign(InCircle2D(a, b, inside, c)), -1);    // c is outside the circle through a, b, inside
+    }
 }
 
 // Delaunay refinement of a cap-like region: a fine, slightly noisy outline with two holes
@@ -1486,7 +1513,7 @@ void DocumentTests::planarRefinementReachesTheMinimumAngle()
     };
     for (bool split : { true, false }) {
         std::vector<int> tris;
-        QVERIFY(vcg::TessellatePlanarContours2(contours, tris, true));
+        QVERIFY(vcg::TessellatePlanarContours2(contours, tris));
         std::vector<vcg::Point2d> points;
         for (const auto &c : contours) points.insert(points.end(), c.begin(), c.end());
         const std::vector<vcg::Point2d> input = points;
@@ -1551,7 +1578,7 @@ void DocumentTests::planarRefinementHandlesThinRegions()
     for (int i = 0; i <= 100; ++i) contours[0].push_back({ offset + length * i / 100, offset });
     for (int i = 100; i >= 0; --i) contours[0].push_back({ offset + length * i / 100, offset + 1 });
     std::vector<int> tris;
-    QVERIFY(vcg::TessellatePlanarContours2(contours, tris, true));
+    QVERIFY(vcg::TessellatePlanarContours2(contours, tris));
     std::vector<vcg::Point2d> points = contours[0];
     const auto len2 = [&](int a, int b) { return (points[size_t(a)] - points[size_t(b)]).SquaredNorm(); };
     const auto cosAt = [&](int c, int a, int b) { return (len2(c, a) + len2(c, b) - len2(a, b)) / (2 * std::sqrt(len2(c, a) * len2(c, b))); };

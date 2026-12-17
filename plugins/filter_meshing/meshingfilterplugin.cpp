@@ -435,7 +435,7 @@ QString buildSectionCap(
     }
     const double offset = n * vcg::Point3d::Construct(contours[0][0]);
     std::vector<int> triangles;
-    if (!vcg::TessellatePlanarContours2(planar, triangles, true))
+    if (!vcg::TessellatePlanarContours2(planar, triangles))
         return QObject::tr("The planar section contours could not be triangulated.");
     std::vector<vcg::Point2d> points;
     for (const auto &c : planar) points.insert(points.end(), c.begin(), c.end());

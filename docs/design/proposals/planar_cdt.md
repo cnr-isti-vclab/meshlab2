@@ -1,6 +1,7 @@
 # Planar constrained Delaunay triangulation (replacing ear clipping)
 
-Status: **proposal**, 2026-12-17. Nothing here is implemented.
+Status: **in progress**. Phase 1 is done (2026-12-17): the exact `InCircle2D` exists and
+`delaunay = false` is gone. Phases 2–4 are not implemented.
 
 ## Why
 
@@ -67,8 +68,8 @@ All in `planar_polygon_tessellation.h`, behind the existing signatures.
      the region: they are outside every constraint and cannot be seen across one, so the
      final step discards them along with the outside triangles.
    - Reuse `FlipTriangulation` for the flips and the edge map.
-   - A point equal to one already inserted is a repeated point: refuse it, as the contract
-     requires today.
+   - A point equal to one already inserted is a repeated point: it is merged into that
+     vertex, and every input index of it maps to the same triangulation vertex.
 3. **Constraint recovery.**
    - For each contour edge (a, b) that is not already a triangulation edge, walk from a
      towards b, collecting the edges it crosses.
@@ -76,8 +77,13 @@ All in `planar_polygon_tessellation.h`, behind the existing signatures.
      1997, the method Triangle and the CDT library use). The cost is linear in the number
      of crossed edges, and consecutive contour points are usually already Delaunay
      neighbours, so this rarely costs anything.
-   - Crossing an edge that is already constrained means two contours cross. A vertex
-     lying exactly on (a, b) means a vertex touches an edge. Both are refused, as today.
+   - A vertex lying exactly on (a, b) (exact `Orient2D` of 0, between the endpoints) means
+     a vertex touches the edge: split (a, b) there and recover the two pieces.
+   - Crossing an edge that is already constrained, away from a vertex, means two segments
+     cross: refuse.
+   - Each constrained edge remembers how many input segments lie on it. A segment given
+     twice (a zero-area spike, or two contours sharing an edge) toggles parity twice, so
+     even-odd treats it as no boundary at all.
 4. **Inside and outside.** Flood the triangles from the enclosing triangle (outside), toggling
    parity at each constrained edge. This is the even-odd rule the function documents today,
    and it replaces the nesting computation, the per-triangle `PointInContour` check and the
@@ -101,10 +107,13 @@ exact predicate instead of an epsilon.
 ## Phases
 
 1. **Exact incircle,** plus a test in `tests/test_document.cpp` on nearly cocircular points.
-2. **Builder and switch.** Add the builder, flood and refusals behind
+   *Done 2026-12-17, together with dropping `delaunay = false`.*
+2. **Builder and switch.** Add the builder, the flood, the handling of touching input and
+   the refusal of crossings behind
    `TessellatePlanarContours2`, keeping ear clipping until parity is shown. Parity means:
    - the benchmark's exact checker accepts every output;
-   - every refusal on invalid input is unchanged;
+   - repeated points, touching vertices and touching contours are triangulated, and
+     crossings are still refused;
    - the MeshLab tests pass.
 
    Then switch over.
@@ -132,7 +141,7 @@ exact predicate instead of an epsilon.
   - a 1e5-vertex polygon in under 1 s;
   - 1600 holes in under 50 ms;
   - outputs identical to the CDT (no exact-incircle violations apart from cocircular ties);
-  - unchanged refusals.
+  - touching inputs triangulated and crossings refused.
 - MeshLab: the `planar*` document tests, the `trimByPlane*`, `planeCaps*`, `planarSection*`
   and polygon-import tests, and the Buddha 500k plane-capping sweep (see
   `plane-capping-stress-case` in the session memory).
@@ -150,11 +159,26 @@ exact predicate instead of an epsilon.
 - **An external library.** artem-ogre/CDT (MPL-2.0) is compatible but adds a dependency to
   a header-only library. Triangle is not GPL-compatible and stays reference only.
 
-## Open questions
+## Decisions (Paolo, 2026-12-17)
 
-1. **Contract.** Keep refusing touching, repeated and crossing input, or accept it as
-   Triangle does: merge duplicates, split segments where vertices touch them or where they
-   cross? The CDT makes accepting it cheap. Grazing plane cuts sometimes produce outlines
-   that touch at a vertex, and those caps fail today.
-2. **`delaunay = false`.** Is a non-Delaunay output still wanted, or can the flag go once
-   the output is always the CDT?
+1. **Touching input is accepted.** Repeated points are merged. A vertex lying on another
+   contour's segment, or on a non-adjacent segment of its own contour, splits that segment.
+   Contours that touch at a vertex share it. The even-odd flood handles all of these.
+   Segments that properly cross are still refused: accepting them would mean inventing
+   intersection points, which was not asked for.
+2. **`delaunay = false` is dropped.** Done in phase 1: `TessellatePlanarContours2` and
+   `TessellatePlanarContours3` always return the constrained Delaunay triangulation. The 3D
+   version measures angles in the plane of the contours, not in the axis projection.
+
+## Notes for phase 2
+
+- `TessellatePlanarContours3` triangulates an axis projection and flips with lengths
+  measured in 3D, through the length-only test `cos C + cos D < 0`. The builder needs a
+  2D frame for its exact incircle. Either:
+  - build in the projection and then run the existing 3D-metric flips; or
+  - build in an orthonormal frame of the plane, whose rounding can turn exactly collinear
+    points into nearly collinear ones.
+
+  The first keeps the input exact and should be the default.
+- The ear clipper now lives in `planar_polygon_detail::EarClipContours(contours, output,
+  flip)`: the one function phase 2 replaces.
