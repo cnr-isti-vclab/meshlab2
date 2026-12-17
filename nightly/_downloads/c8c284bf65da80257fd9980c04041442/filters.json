@@ -565,8 +565,8 @@
       "categories": ["Attribute/Scalar"],
       "name": "Compute Face Scalar from Geometry",
       "pythonName": "compute_face_scalar_from_geometry",
-      "shortDescription": "Compute face quality from triangle shape, area, or polygonal planarity.",
-      "longDescriptionMarkdown": "Computes a geometric measure for every face and stores the result in **face quality**. No colors are baked into the mesh; after completion MeshLab switches the view to face-quality visualization.\n\nThe triangle-shape measures are scale independent and approach zero for degenerate triangles:\n\n- **Area / squared maximum side**: $2A/L_{\\max}^2$, where $A$ is triangle area and $L_{\\max}$ is its longest side. Its range is $[0,\\sqrt{3}/2]$; an equilateral triangle reaches $\\sqrt{3}/2$.\n- **Normalized radius ratio**: $2r/R$, where $r$ and $R$ are the inradius and circumradius. Its range is $[0,1]$; an equilateral triangle reaches $1$.\n- **Mean ratio**: $4\\sqrt{3}A/(a^2+b^2+c^2)$. Its range is $[0,1]$; an equilateral triangle reaches $1$.\n- **Area**: the triangle area in the mesh's squared coordinate units. This measure is not scale independent.\n\nThe planarity measures apply only to polygonal meshes represented by faux-edge triangle groups. MeshLab fits a support plane to each polygon and assigns the same result to all its component triangles:\n\n- **Polygonal planarity (maximum)**: maximum vertex distance from the fitted plane.\n- **Polygonal planarity (relative)**: mean vertex-to-plane distance divided by the polygon's half-perimeter.",
+      "shortDescription": "Compute face quality from triangle shape, area, polygonal planarity, or quad and polygon shape.",
+      "longDescriptionMarkdown": "Computes a geometric measure for every face and stores the result in **face quality**. No colors are baked into the mesh; after completion MeshLab switches the view to face-quality visualization.\n\nThe triangle-shape measures are scale independent and approach zero for degenerate triangles:\n\n- **Area / squared maximum side**: $2A/L_{\\max}^2$, where $A$ is triangle area and $L_{\\max}$ is its longest side. Its range is $[0,\\sqrt{3}/2]$; an equilateral triangle reaches $\\sqrt{3}/2$.\n- **Normalized radius ratio**: $2r/R$, where $r$ and $R$ are the inradius and circumradius. Its range is $[0,1]$; an equilateral triangle reaches $1$.\n- **Mean ratio**: $4\\sqrt{3}A/(a^2+b^2+c^2)$. Its range is $[0,1]$; an equilateral triangle reaches $1$.\n- **Area**: the triangle area in the mesh's squared coordinate units. This measure is not scale independent.\n\nThe planarity measures apply only to polygonal meshes represented by faux-edge triangle groups. MeshLab fits a support plane to each polygon and assigns the same result to all its component triangles:\n\n- **Polygonal planarity (maximum)**: maximum vertex distance from the fitted plane.\n- **Polygonal planarity (relative)**: mean vertex-to-plane distance divided by the polygon's half-perimeter.\n\nThe polygon shape measures judge every faux-edge polygon as a whole -- a quad, or a triangle a quad-dominant mesh leaves unpaired -- and give the value to all its triangles. They are the per-element measures quad remeshing papers report (QuadWild and its successors use the scaled Jacobian) and the Verdict finite-element metrics, defined for any $n$-gon so that leftover triangles land on the same scale; on a triangle-only mesh they measure the triangles.\n\n- **Polygon scaled Jacobian**: the smallest, over the corners, of $\\sin\\theta_i$ signed by the polygon normal, divided by the sine of the ideal angle ($90^\\circ$ for a quad, $60^\\circ$ for a triangle). Range $[-1,1]$: $1$ for a square, any rectangle or an equilateral triangle, $0$ for a collapsed corner, negative for a reflex or folded-over corner. For quads it is the Verdict scaled Jacobian.\n- **Polygon angle deviation**: the largest deviation of a corner angle from the ideal one, in degrees. $0$ is ideal.\n- **Polygon edge length ratio**: shortest edge over longest edge, in $[0,1]$; $1$ when all edges are equal. A long thin rectangle scores $1$ on the two measures above and low here.\n- **Polygon fold angle**: the largest angle between two corner normals, in degrees. For a quad these are the normals of its two triangulations, so it is the fold across the worse diagonal (what Verdict's warpage measures); $0$ for a planar convex polygon and for every triangle, near $180$ for a reflex corner.",
       "tags": ["quality", "face", "geometry", "triangle", "planarity"],
       "inputDomain": "SingleMesh",
       "outputDomain": "ModifyCurrentMesh",
@@ -585,10 +585,15 @@
             { "id": "mean_ratio", "label": "Mean ratio" },
             { "id": "area", "label": "Area" },
             { "id": "polygonal_planarity_max", "label": "Polygonal planarity (maximum)" },
-            { "id": "polygonal_planarity_relative", "label": "Polygonal planarity (relative)" }
+            { "id": "polygonal_planarity_relative", "label": "Polygonal planarity (relative)" },
+            { "id": "polygon_scaled_jacobian", "label": "Polygon scaled Jacobian" },
+            { "id": "polygon_angle_deviation", "label": "Polygon angle deviation" },
+            { "id": "polygon_edge_length_ratio", "label": "Polygon edge length ratio" },
+            { "id": "polygon_fold_angle", "label": "Polygon fold angle" }
           ]
         }
       ],
+      "inputPrepare": ["FF"],
       "outputModifies": ["FQ"],
       "scalarOutputs": {
         "face": {
@@ -599,7 +604,11 @@
             "mean_ratio": "mean_ratio",
             "area": "area",
             "polygonal_planarity_max": "polygonal_planarity_max",
-            "polygonal_planarity_relative": "polygonal_planarity_relative"
+            "polygonal_planarity_relative": "polygonal_planarity_relative",
+            "polygon_scaled_jacobian": "scaled_jacobian",
+            "polygon_angle_deviation": "angle_deviation",
+            "polygon_edge_length_ratio": "edge_length_ratio",
+            "polygon_fold_angle": "fold_angle"
           }
         }
       }

@@ -1765,7 +1765,7 @@ Scalar function using muparser to write one value per face. Feed the result to *
 
 **Plugin:** meshlab2.filter.colorproc
 
-Compute face quality from triangle shape, area, or polygonal planarity.
+Compute face quality from triangle shape, area, polygonal planarity, or quad and polygon shape.
 
 ```{py:function} ms.compute_face_scalar_from_geometry(**params)
 :module: _meshlab
@@ -1783,6 +1783,13 @@ The planarity measures apply only to polygonal meshes represented by faux-edge t
 
 - **Polygonal planarity (maximum)**: maximum vertex distance from the fitted plane.
 - **Polygonal planarity (relative)**: mean vertex-to-plane distance divided by the polygon's half-perimeter.
+
+The polygon shape measures judge every faux-edge polygon as a whole -- a quad, or a triangle a quad-dominant mesh leaves unpaired -- and give the value to all its triangles. They are the per-element measures quad remeshing papers report (QuadWild and its successors use the scaled Jacobian) and the Verdict finite-element metrics, defined for any $n$-gon so that leftover triangles land on the same scale; on a triangle-only mesh they measure the triangles.
+
+- **Polygon scaled Jacobian**: the smallest, over the corners, of $\sin\theta_i$ signed by the polygon normal, divided by the sine of the ideal angle ($90^\circ$ for a quad, $60^\circ$ for a triangle). Range $[-1,1]$: $1$ for a square, any rectangle or an equilateral triangle, $0$ for a collapsed corner, negative for a reflex or folded-over corner. For quads it is the Verdict scaled Jacobian.
+- **Polygon angle deviation**: the largest deviation of a corner angle from the ideal one, in degrees. $0$ is ideal.
+- **Polygon edge length ratio**: shortest edge over longest edge, in $[0,1]$; $1$ when all edges are equal. A long thin rectangle scores $1$ on the two measures above and low here.
+- **Polygon fold angle**: the largest angle between two corner normals, in degrees. For a quad these are the normals of its two triangulations, so it is the fold across the worse diagonal (what Verdict's warpage measures); $0$ for a planar convex polygon and for every triangle, near $180$ for a reflex corner.
 
 **Parameters:**
 
@@ -7953,10 +7960,26 @@ This filter has no parameters.
 
 **Plugin:** meshlab2.filter.measure
 
-Compute a set of topological measures over a quad mesh.
+Count the quads, triangles and irregular vertices of a quad or quad-dominant mesh and summarize its quad shape quality.
 
 ```{py:function} ms.measure_topological_properties_for_quad_mesh(**params)
 :module: _meshlab
+
+Measures a quad or quad-dominant mesh, where quads are pairs of triangles joined by a faux edge (as *Convert to Quads by Triangle Pairing* and the quad remeshers produce). Fails on a mesh with polygons of more than four sides, and on one with no quads.
+
+Counts:
+
+- `quads_number`, `triangles_number`: the quads and the triangles left unpaired.
+- `irregular_vertices`: interior vertices whose valence (real edges, diagonals excluded) is not 4 -- the singularities quad remeshing papers report. `irregular_border_vertices`: border vertices of valence other than 3, which includes the corners of an open patch.
+
+Shape statistics over the quads only, each reported as `_avg`, `_min`, `_max`, `_stddev`, `_perc05` and `_perc95`:
+
+- `scaled_jacobian`: the Verdict scaled Jacobian, the smallest corner sine signed by the quad normal; $1$ for any rectangle, negative for a reflex or folded corner. Used to compare quad remeshers (QuadWild and later work).
+- `right_angle_discrepancy`: $|90^\circ - \theta|$ for every corner, in degrees.
+- `edge_length_ratio`: shortest over longest edge of each quad, in $[0,1]$.
+- `fold_angle`: the largest angle between corner normals, in degrees: the fold across the worse diagonal, $0$ for a planar quad.
+
+*Compute Face Scalar from Geometry* gives the same measures per face, to see where the bad quads are.
 
 This filter has no parameters.
 ```

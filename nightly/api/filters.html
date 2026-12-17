@@ -1640,7 +1640,7 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <span id="compute-face-scalar-from-geometry"></span><h2>Compute Face Scalar from Geometry<a class="headerlink" href="#filter-compute-face-scalar-from-geometry" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Attribute/Scalar</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.colorproc</p>
-<p>Compute face quality from triangle shape, area, or polygonal planarity.</p>
+<p>Compute face quality from triangle shape, area, polygonal planarity, or quad and polygon shape.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.compute_face_scalar_from_geometry">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">compute_face_scalar_from_geometry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.compute_face_scalar_from_geometry" title="Link to this definition">¶</a></dt>
@@ -1656,6 +1656,13 @@ The saturation is done in a conservative way (quality is always decreased and ne
 <ul class="simple">
 <li><p><strong>Polygonal planarity (maximum)</strong>: maximum vertex distance from the fitted plane.</p></li>
 <li><p><strong>Polygonal planarity (relative)</strong>: mean vertex-to-plane distance divided by the polygon’s half-perimeter.</p></li>
+</ul>
+<p>The polygon shape measures judge every faux-edge polygon as a whole – a quad, or a triangle a quad-dominant mesh leaves unpaired – and give the value to all its triangles. They are the per-element measures quad remeshing papers report (QuadWild and its successors use the scaled Jacobian) and the Verdict finite-element metrics, defined for any <span class="math notranslate nohighlight">\(n\)</span>-gon so that leftover triangles land on the same scale; on a triangle-only mesh they measure the triangles.</p>
+<ul class="simple">
+<li><p><strong>Polygon scaled Jacobian</strong>: the smallest, over the corners, of <span class="math notranslate nohighlight">\(\sin\theta_i\)</span> signed by the polygon normal, divided by the sine of the ideal angle (<span class="math notranslate nohighlight">\(90^\circ\)</span> for a quad, <span class="math notranslate nohighlight">\(60^\circ\)</span> for a triangle). Range <span class="math notranslate nohighlight">\([-1,1]\)</span>: <span class="math notranslate nohighlight">\(1\)</span> for a square, any rectangle or an equilateral triangle, <span class="math notranslate nohighlight">\(0\)</span> for a collapsed corner, negative for a reflex or folded-over corner. For quads it is the Verdict scaled Jacobian.</p></li>
+<li><p><strong>Polygon angle deviation</strong>: the largest deviation of a corner angle from the ideal one, in degrees. <span class="math notranslate nohighlight">\(0\)</span> is ideal.</p></li>
+<li><p><strong>Polygon edge length ratio</strong>: shortest edge over longest edge, in <span class="math notranslate nohighlight">\([0,1]\)</span>; <span class="math notranslate nohighlight">\(1\)</span> when all edges are equal. A long thin rectangle scores <span class="math notranslate nohighlight">\(1\)</span> on the two measures above and low here.</p></li>
+<li><p><strong>Polygon fold angle</strong>: the largest angle between two corner normals, in degrees. For a quad these are the normals of its two triangulations, so it is the fold across the worse diagonal (what Verdict’s warpage measures); <span class="math notranslate nohighlight">\(0\)</span> for a planar convex polygon and for every triangle, near <span class="math notranslate nohighlight">\(180\)</span> for a reflex corner.</p></li>
 </ul>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -6558,11 +6565,25 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <span id="measure-topological-properties-for-quad-mesh"></span><h2>Measure Topological Properties for Quad Mesh<a class="headerlink" href="#filter-measure-topological-properties-for-quad-mesh" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Measurement/Topological</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.measure</p>
-<p>Compute a set of topological measures over a quad mesh.</p>
+<p>Count the quads, triangles and irregular vertices of a quad or quad-dominant mesh and summarize its quad shape quality.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.measure_topological_properties_for_quad_mesh">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">measure_topological_properties_for_quad_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.measure_topological_properties_for_quad_mesh" title="Link to this definition">¶</a></dt>
-<dd><p>This filter has no parameters.</p>
+<dd><p>Measures a quad or quad-dominant mesh, where quads are pairs of triangles joined by a faux edge (as <em>Convert to Quads by Triangle Pairing</em> and the quad remeshers produce). Fails on a mesh with polygons of more than four sides, and on one with no quads.</p>
+<p>Counts:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">quads_number</span></code>, <code class="docutils literal notranslate"><span class="pre">triangles_number</span></code>: the quads and the triangles left unpaired.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">irregular_vertices</span></code>: interior vertices whose valence (real edges, diagonals excluded) is not 4 – the singularities quad remeshing papers report. <code class="docutils literal notranslate"><span class="pre">irregular_border_vertices</span></code>: border vertices of valence other than 3, which includes the corners of an open patch.</p></li>
+</ul>
+<p>Shape statistics over the quads only, each reported as <code class="docutils literal notranslate"><span class="pre">_avg</span></code>, <code class="docutils literal notranslate"><span class="pre">_min</span></code>, <code class="docutils literal notranslate"><span class="pre">_max</span></code>, <code class="docutils literal notranslate"><span class="pre">_stddev</span></code>, <code class="docutils literal notranslate"><span class="pre">_perc05</span></code> and <code class="docutils literal notranslate"><span class="pre">_perc95</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">scaled_jacobian</span></code>: the Verdict scaled Jacobian, the smallest corner sine signed by the quad normal; <span class="math notranslate nohighlight">\(1\)</span> for any rectangle, negative for a reflex or folded corner. Used to compare quad remeshers (QuadWild and later work).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">right_angle_discrepancy</span></code>: <span class="math notranslate nohighlight">\(|90^\circ - \theta|\)</span> for every corner, in degrees.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">edge_length_ratio</span></code>: shortest over longest edge of each quad, in <span class="math notranslate nohighlight">\([0,1]\)</span>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fold_angle</span></code>: the largest angle between corner normals, in degrees: the fold across the worse diagonal, <span class="math notranslate nohighlight">\(0\)</span> for a planar quad.</p></li>
+</ul>
+<p><em>Compute Face Scalar from Geometry</em> gives the same measures per face, to see where the bad quads are.</p>
+<p>This filter has no parameters.</p>
 </dd></dl>
 
 <hr class="docutils" />
