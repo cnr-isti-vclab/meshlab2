@@ -102,6 +102,7 @@ private slots:
     void planarPolygonTessellationHandlesConcavity();
     void planarContoursTessellateToConstrainedDelaunayOnRequest();
     void planarRefinementReachesTheMinimumAngle();
+    void planarRefinementHandlesThinRegions();
     void loadConcavePolygonFormatsPreserveFauxEdges();
     void loadObjWithMissingMaterialLibrary();
     void factoryDefaultObjImporterIsVcglib();
@@ -1534,6 +1535,50 @@ void DocumentTests::planarRefinementReachesTheMinimumAngle()
             QVERIFY(boundaryEdges(tris) == boundaryBefore);
             QVERIFY2(bad < badBefore / 10 && worst > worstBefore, qPrintable(QStringLiteral("%1 -> %2 bad, %3 -> %4 deg").arg(badBefore).arg(bad).arg(worstBefore).arg(worst)));
         }
+    }
+}
+
+// A thin rectangle, 1:10^5 with a hundred points on each long side, away from the origin. The
+// constrained Delaunay flips must reach the true CDT (comparing the smallest angles left
+// triangles spanning the whole strip, whose angles differ by less than any tolerance), and
+// refinement allowed to split the boundary must then reach the minimum angle with points
+// spaced like the width, never halving one edge into duplicate points or degenerate
+// triangles, as it did once with off-centers falling outside the strip.
+void DocumentTests::planarRefinementHandlesThinRegions()
+{
+    const double length = 1e5, offset = 1e3;
+    std::vector<std::vector<vcg::Point2d>> contours(1);
+    for (int i = 0; i <= 100; ++i) contours[0].push_back({ offset + length * i / 100, offset });
+    for (int i = 100; i >= 0; --i) contours[0].push_back({ offset + length * i / 100, offset + 1 });
+    std::vector<int> tris;
+    QVERIFY(vcg::TessellatePlanarContours2(contours, tris, true));
+    std::vector<vcg::Point2d> points = contours[0];
+    const auto len2 = [&](int a, int b) { return (points[size_t(a)] - points[size_t(b)]).SquaredNorm(); };
+    const auto cosAt = [&](int c, int a, int b) { return (len2(c, a) + len2(c, b) - len2(a, b)) / (2 * std::sqrt(len2(c, a) * len2(c, b))); };
+    std::map<std::pair<int, int>, int> apex;   // directed edge -> opposite vertex
+    for (size_t t = 0; t < tris.size(); t += 3)
+        for (int k = 0; k < 3; ++k) apex[{ tris[t + k], tris[t + (k + 1) % 3] }] = tris[t + (k + 2) % 3];
+    for (const auto &[e, c] : apex) {   // locally Delaunay: the angles facing an edge add up to at most pi
+        const auto twin = apex.find({ e.second, e.first });
+        if (twin != apex.end())
+            QVERIFY2(cosAt(c, e.first, e.second) + cosAt(twin->second, e.second, e.first) > -1e-9,
+                     qPrintable(QStringLiteral("edge %1-%2").arg(e.first).arg(e.second)));
+    }
+
+    vcg::PlanarRefinement opt;
+    opt.minAngle = 20;
+    opt.splitBoundary = true;
+    std::vector<vcg::SteinerPoint> added;
+    const int n = vcg::RefinePlanarTriangulation2(points, tris, opt, added);
+    QVERIFY2(n > length && n < 2 * length, qPrintable(QString::number(n)));   // about one point per unit of length
+    std::set<std::pair<double, double>> distinct;
+    for (const vcg::Point2d &p : points) distinct.insert({ p.X(), p.Y() });
+    QCOMPARE(distinct.size(), points.size());
+    for (size_t t = 0; t < tris.size(); t += 3) {
+        const int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+        QVERIFY(vcg::planar_polygon_detail::Orient2D(points[size_t(a)], points[size_t(b)], points[size_t(c)]) > 0);
+        const double worst = std::max({ cosAt(a, b, c), cosAt(b, c, a), cosAt(c, a, b) });
+        QVERIFY2(worst <= std::cos(20 * M_PI / 180) + 1e-9, qPrintable(QString::number(std::acos(worst) * 180 / M_PI)));
     }
 }
 
