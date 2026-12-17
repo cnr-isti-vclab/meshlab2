@@ -102,6 +102,7 @@ private slots:
     void planarPolygonTessellationHandlesConcavity();
     void planarContoursTessellateToConstrainedDelaunay();
     void inCircleIsExactNearCocircularPoints();
+    void planarContoursAcceptTouchingInput();
     void planarRefinementReachesTheMinimumAngle();
     void planarRefinementHandlesThinRegions();
     void loadConcavePolygonFormatsPreserveFauxEdges();
@@ -1385,14 +1386,6 @@ void DocumentTests::planarPolygonTessellationHandlesConcavity()
     contourTriangles.clear();
     QVERIFY(vcg::TessellatePlanarContours3(verticalContours, contourTriangles));
     QCOMPARE(contourTriangles.size(), size_t(36));
-
-    const std::vector<std::vector<vcg::Point2d>> touchingContours = {
-        { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } },
-        { { 0, 1 }, { 2, 1 }, { 2, 2 }, { 0, 2 } }
-    };
-    contourTriangles = { 17 };
-    QVERIFY(!vcg::TessellatePlanarContours2(touchingContours, contourTriangles));
-    QCOMPARE(contourTriangles, std::vector<int>({ 17 }));
 }
 
 // The contour tessellators return the constrained Delaunay triangulation: every interior
@@ -1444,6 +1437,60 @@ void DocumentTests::planarContoursTessellateToConstrainedDelaunay()
     std::vector<int> tiltedTris;
     QVERIFY(vcg::TessellatePlanarContours3(tilted, tiltedTris));
     QVERIFY2(worstExcess(tiltedTris, tiltedFlat) < 1e-9, qPrintable(QString::number(worstExcess(tiltedTris, tiltedFlat))));
+}
+
+// Touching contours are triangulated as the even-odd region they bound: repeated points are
+// merged, a vertex on a segment splits it, a segment given twice bounds nothing, and contours
+// may share a vertex. Segments crossing away from a vertex are still refused.
+void DocumentTests::planarContoursAcceptTouchingInput()
+{
+    using Contours = std::vector<std::vector<vcg::Point2d>>;
+    // Twice the area covered, or -1 if a triangle is not counterclockwise.
+    const auto doubleArea = [](const Contours &contours, const std::vector<int> &tris) {
+        std::vector<vcg::Point2d> flat;
+        for (const auto &c : contours) flat.insert(flat.end(), c.begin(), c.end());
+        double area = 0;
+        for (size_t i = 0; i < tris.size(); i += 3) {
+            const vcg::Point2d &a = flat[size_t(tris[i])], &b = flat[size_t(tris[i + 1])], &c = flat[size_t(tris[i + 2])];
+            const double t = (b - a) ^ (c - a);
+            if (!(t > 0)) return -1.0;
+            area += t;
+        }
+        return area;
+    };
+    struct Case { const char *name; Contours contours; double doubleArea; size_t triangles; };
+    const std::vector<Case> accepted = {
+        // A notch: the second contour's left side lies on the first one's, so it cancels.
+        { "notch", { { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } }, { { 0, 1 }, { 2, 1 }, { 2, 2 }, { 0, 2 } } }, 28, 6 },
+        { "repeated point", { { { 0, 0 }, { 4, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } } }, 32, 2 },
+        // Two squares sharing a side: their union, the shared side no boundary.
+        { "shared side", { { { 0, 0 }, { 2, 0 }, { 2, 2 }, { 0, 2 } }, { { 2, 0 }, { 4, 0 }, { 4, 2 }, { 2, 2 } } }, 16, 4 },
+        { "shared vertex", { { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } }, { { 1, 1 }, { 2, 1 }, { 2, 2 }, { 1, 2 } } }, 4, 4 },
+        // A triangular hole whose apex lies on the outer boundary.
+        { "hole touching the boundary", { { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } }, { { 2, 0 }, { 3, 1 }, { 1, 1 } } }, 30, 6 },
+        // A zero-width spike into a square: its two sides cancel.
+        { "spike", { { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 2, 4 }, { 2, 2 }, { 2, 4 }, { 0, 4 } } }, 32, 5 },
+    };
+    for (const Case &c : accepted) {
+        std::vector<int> tris;
+        QVERIFY2(vcg::TessellatePlanarContours2(c.contours, tris), c.name);
+        QVERIFY2(std::abs(doubleArea(c.contours, tris) - c.doubleArea) < 1e-12, c.name);
+        QVERIFY2(tris.size() == 3 * c.triangles, qPrintable(QString("%1: %2 triangles").arg(c.name).arg(tris.size() / 3)));
+    }
+    // The repeated point is referred to by its first index only.
+    std::vector<int> tris;
+    QVERIFY(vcg::TessellatePlanarContours2(accepted[1].contours, tris));
+    QVERIFY(std::find(tris.begin(), tris.end(), 2) == tris.end());
+
+    const std::vector<Contours> refused = {
+        { { { 0, 0 }, { 2, 2 }, { 2, 0 }, { 0, 2 } } },                                     // a bowtie
+        { { { 0, 0 }, { 2, 0 }, { 2, 2 }, { 0, 2 } }, { { 1, 1 }, { 3, 1 }, { 3, 3 }, { 1, 3 } } },   // overlapping squares
+    };
+    for (const Contours &c : refused) {
+        tris = { 17 };
+        QVERIFY(!vcg::TessellatePlanarContours2(c, tris));
+        QCOMPARE(tris, std::vector<int>({ 17 }));
+    }
 }
 
 // The incircle predicate decides exactly where a floating-point determinant cannot: four

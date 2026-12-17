@@ -467,6 +467,10 @@ QString buildSectionCap(
         face.V(1) = &cap.vert[size_t(b)];
         face.V(2) = &cap.vert[size_t(c)];
     }
+    // Contours meeting at one position (separate shells cut where they touch) are merged by
+    // the tessellator into the first point there; the others are left unreferenced.
+    vcg::tri::Clean<VCGMesh>::RemoveUnreferencedVertex(cap);
+    vcg::tri::Allocator<VCGMesh>::CompactVertexVector(cap);
     return {};
 }
 

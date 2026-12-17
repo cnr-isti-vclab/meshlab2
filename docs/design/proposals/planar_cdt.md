@@ -1,7 +1,9 @@
 # Planar constrained Delaunay triangulation (replacing ear clipping)
 
-Status: **in progress**. Phase 1 is done (2026-12-17): the exact `InCircle2D` exists and
-`delaunay = false` is gone. Phases 2–4 are not implemented.
+Status: **in progress**. Phases 1 and 2 are done (2026-12-17): the contour tessellators
+(`TessellatePlanarContours2`/`3`) build the constrained Delaunay triangulation directly and
+accept touching input. Phases 3 and 4 are not implemented: `TessellatePlanarPolygon2`/`3`
+still ear-clip.
 
 ## Why
 
@@ -43,12 +45,12 @@ validation along with the ears.
 
 | Caller | Function | Typical input |
 |---|---|---|
-| `vcg/complex/algorithms/clip.h:475` (Trim Surface by Plane caps, `CapPlanarBoundary`) | `TessellatePlanarContours2(..., true)` + `RefinePlanarTriangulation2` | cut outlines, 10²–10⁵ points, a few loops |
-| `plugins/filter_meshing/meshingfilterplugin.cpp:438` (planar section surface) | `TessellatePlanarContours2(..., true)` + refinement | same |
+| `vcg/complex/algorithms/clip.h:475` (Trim Surface by Plane caps, `CapPlanarBoundary`) | `TessellatePlanarContours2` + `RefinePlanarTriangulation2` | cut outlines, 10²–10⁵ points, a few loops |
+| `plugins/filter_meshing/meshingfilterplugin.cpp:438` (planar section surface) | `TessellatePlanarContours2` + refinement | same |
 | `wrap/io_trimesh/import_off.h:530`, `import_ply.h:996`, `import_obj.h:496`, `complex/algorithms/polygon_support.h:116` | `TessellatePlanarPolygon3` | one polygon face, usually 4–20 points |
 | `complex/algorithms/curve_on_manifold.h:1807` (CoMEmbed) | `FlipToConstrainedDelaunay` only | not affected by this proposal |
 
-`delaunay = false` has no caller outside the tests.
+`delaunay = false` had no caller outside the tests (dropped in phase 1).
 
 ## Proposed algorithm
 
@@ -117,6 +119,8 @@ exact predicate instead of an epsilon.
    - the MeshLab tests pass.
 
    Then switch over.
+
+   *Done 2026-12-17; see "Phase 2 as built" below.*
 3. **Polygons and cleanup.** Route `TessellatePlanarPolygon2`/`3` through the builder and
    delete the ear clipping and the bridging.
    - `loadConcavePolygonFormatsPreserveFauxEdges` and the polygon import tests pin counts,
@@ -170,15 +174,65 @@ exact predicate instead of an epsilon.
    `TessellatePlanarContours3` always return the constrained Delaunay triangulation. The 3D
    version measures angles in the plane of the contours, not in the axis projection.
 
-## Notes for phase 2
+## Phase 2 as built (2026-12-17)
 
-- `TessellatePlanarContours3` triangulates an axis projection and flips with lengths
-  measured in 3D, through the length-only test `cos C + cos D < 0`. The builder needs a
-  2D frame for its exact incircle. Either:
-  - build in the projection and then run the existing 3D-metric flips; or
-  - build in an orthonormal frame of the plane, whose rounding can turn exactly collinear
-    points into nearly collinear ones.
+`planar_polygon_detail::ConstrainedDelaunay2` (about 290 lines) and
+`ConstrainedDelaunayContours` (about 60) replace the ear-clipped contour path. The ear
+clipper behind the contours and its helpers are deleted: `EarClipContours`,
+`TessellateWeaklySimpleContour`, `MergeHole`, `BridgeIsVisible`, `IsSimpleContour`,
+`ContoursIntersect`, `SegmentsIntersect`, `OrientationSign` and `SamePoint`. The header is
+nine lines shorter. `PointInContour` and `SignedDoubleArea` stay: `handle_tunnel_loops.h`
+uses them.
 
-  The first keeps the input exact and should be the default.
-- The ear clipper now lives in `planar_polygon_detail::EarClipContours(contours, output,
-  flip)`: the one function phase 2 replaces.
+Where it differs from the plan above:
+- **Its own neighbour arrays, not `FlipTriangulation`.** The builder keeps three neighbours
+  and three constraint counts per triangle, which phase 4 proposes for the refinement too.
+- **Constraint recovery by flips (Sloan 1993), not pseudo-polygon retriangulation.** Each
+  crossed edge whose quadrilateral is strictly convex is flipped, and queued again while
+  its replacement still crosses. The new edges are then legalized with the segment already
+  constrained. It is shorter than Anglada's method and has the same cost here, where few
+  edges are crossed.
+- **A power-of-two rescale of the input.** It is exact, and it keeps the incircle's
+  fourth-power products from overflowing or underflowing. Without it the 1e±150 inputs took
+  5–13 times longer and relied on the predicates working outside their assumptions.
+- **`TessellatePlanarContours3`** builds in the axis projection, then runs the existing
+  3D-metric flips, as the notes for phase 2 recommended.
+- **Callers that index real vertices.** The tessellator merges coincident points into the
+  first input index. `CapPlanarBoundary` (`clip.h`) therefore refuses to cap a group of
+  loops in which two *distinct* mesh vertices lie at one point. That means two shells
+  meeting there, and its per-outline fallback closes each shell on its own. Without this,
+  two interpenetrating cubes, whose outlines happen to cross at vertices both have, were
+  capped by even-odd and left 8 edges open. The planar section surface removes the
+  unreferenced duplicates from its cap.
+
+A crossing *at a shared vertex* is not refused. On the segments alone it cannot be told
+from contours touching there, and even-odd gives the same region either way. Only the
+traversal order of the contours would distinguish them.
+
+Measured (Release, Apple M3 Max, the benchmark above):
+
+| Input | ear clipping (before) | CDT builder | Triangle |
+|---|---|---|---|
+| 10k-vertex polygon | 0.72 s | 25 ms | 16 ms |
+| 100k-vertex polygon | over 60 s | 0.33 s | 0.79 s |
+| 400 square holes | 7.8 s | 2.5 ms | 0.9 ms |
+| 1600 square holes | over 60 s | 9.7 ms | 3.7 ms |
+| 200 round holes (6656 points) | over 60 s | 5.8 ms | 4 ms |
+| circle of 1000 cocircular points | 7.9 ms | 8.2 ms | 1.3 ms |
+
+- **Checks.** The exact checker accepts every output. In all, 35 cases are triangulated and
+  2 refused: the bowtie, and the 1e15 offset, whose rounded input has 829 proper crossings
+  (counted exactly). The invalid-input group (repeated point, hole touching at a vertex,
+  vertex on a segment, zero-area spike) is now triangulated exactly.
+- **Fuzzing.** 3000 random sets of grid cells, each cell a separate contour, some split
+  along a diagonal or with a vertex in mid-side, some offset by 2^30. The result was exact
+  union areas, no inverted or non-manifold triangles and no exact-incircle violations.
+- **Remaining timeout.** The 10k-point star with boundary refinement (Triangle times out
+  too).
+- **Remaining slow case.** Cocircular input: every incircle falls through to the exact
+  expansion, which allocates. That is phase 4 material.
+- **Real-scan capping sweep.** 8 normals × 5 offsets on bunny70k, Shepard_1M and Ruth_1M,
+  against the committed tessellator: identical closed counts (29, 38 and 34 of 40, the open
+  ones running into the scans' own holes), no non-manifold edges added, and identical
+  overlap. The sweep total on Ruth_1M went from 19.9 s to 14.3 s. The Buddha 500k model is
+  no longer on disk.
