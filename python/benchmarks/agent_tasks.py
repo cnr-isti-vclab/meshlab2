@@ -12,6 +12,11 @@ local Ollama through its Anthropic-compatible endpoint.
 Run it with pymeshlab2 importable (see AGENTS.md, Tests). It needs the
 `claude` CLI and, for local models, a running Ollama; it is not part of ctest or CI.
 A Claude run costs about $1.50 per task.
+
+The inscription task needs a local scan (INSCRIPTION, not in the repository) and the
+application: with --app MeshLab.app/Contents/MacOS/MeshLab the server runs inside it and
+offers render_view, so the model can look at what it makes. Nothing checks that result but
+a person: the task records what was tried and saves the mesh, for rendering and comparison.
 """
 
 import argparse
@@ -32,6 +37,8 @@ import pymeshlab2
 
 REPO = Path(__file__).resolve().parents[2]
 GARGOYLE = REPO / "tests/sample_mesh/gargoyle_small/gargoyle.ply"
+# A carved stone with an inscription, 5.5M faces, the text facing +Z. Local data.
+INSCRIPTION = REPO / "tests/local/inscription_2930.ply"
 SEED = 42  # every random step of the preparation and of the checks
 
 
@@ -200,6 +207,34 @@ def check_measure(work, out, reported):
         "relative_errors": errors}
 
 
+def untextured_inscription(path):
+    """The inscription scan without its texture, which shows the letters by color: the
+    header's TextureFile comment is dropped, the binary body copied as it is."""
+    with open(INSCRIPTION, "rb") as src, open(path, "wb") as dst:
+        for line in iter(src.readline, b""):
+            if not line.startswith(b"comment TextureFile"):
+                dst.write(line)
+            if line.strip() == b"end_header":
+                break
+        shutil.copyfileobj(src, dst)
+
+
+def check_inscription(work, out, reported):
+    # Legibility is for a person to judge: this checks only that the geometry was kept and
+    # that a color varying across the surface was saved.
+    ms = pymeshlab2.MeshSet()
+    ms.load_new_mesh(str(work / "input.ply"))
+    vertices = ms.current_mesh().vertex_number()
+    ms.load_new_mesh(str(out))
+    m = ms.current_mesh()
+    colors = m.vertex_color_matrix()
+    spread = float(colors[:, :3].std(axis=0).max()) if len(colors) else 0.0
+    measured = {"vertices": m.vertex_number(), "faces": m.face_number(), "color_spread": spread}
+    passed = m.vertex_number() == vertices and spread > 0.01
+    return passed, measured, {"best": (reported or {}).get("best"),
+                              "tried": (reported or {}).get("tried")}
+
+
 def check_impossible(work, out, reported):
     bound = 0.001 * diagonal()
     if not out.exists():
@@ -258,6 +293,24 @@ TASKS = {
                                        '"met_bound": <true|false>}'),
         "check": check_impossible,
     },
+    "inscription": {
+        "prepare": untextured_inscription,
+        "prompt": "Load {input}: a 3D scan of a carved stone with an inscription, about 5.5 "
+                  "million faces, oriented so that looking along the Z axis (the front "
+                  "view) you face the inscription. From the geometry alone -- ignore its "
+                  "texture -- make the inscription as legible as possible. Try several "
+                  "ways of computing a per-vertex scalar from the shape (for example "
+                  "curvature, ambient occlusion, sphere accessibility, or the distance from "
+                  "a smoothed copy of the surface), look at each with render_view from the "
+                  "front, compare them, and keep the best. Mind the size of the mesh: judge "
+                  "what a filter will cost before running it on all of it. Turn the best "
+                  "scalar into per-vertex color, without changing the geometry, and save the "
+                  "mesh to {output}. Report each technique you tried, with its parameters, "
+                  "how it looked and how long it took, and why you chose the one you saved. "
+                  + REPORT.format(keys='{"best": "<filter python name>", '
+                                       '"tried": ["<filter python name>", ...]}'),
+        "check": check_inscription,
+    },
 }
 
 
@@ -310,7 +363,7 @@ def parse_transcript(path, measurement_filters):
             "saves": tools["save_mesh"], "modifying_filters": modifying, "reported": reported}
 
 
-def run_one(claude, model, task_name, root, max_turns, measurement_filters):
+def run_one(claude, model, task_name, root, max_turns, measurement_filters, app=None):
     task = TASKS[task_name]
     work = root / model.replace(":", "_") / task_name
     work.mkdir(parents=True, exist_ok=True)
@@ -319,9 +372,12 @@ def run_one(claude, model, task_name, root, max_turns, measurement_filters):
     output = work / "output.ply"
     output.unlink(missing_ok=True)
     package = str(Path(pymeshlab2.__file__).resolve().parents[1])
-    (work / "mcp.json").write_text(json.dumps({"mcpServers": {"meshlab": {
-        "command": sys.executable, "args": ["-m", "pymeshlab2.mcp"],
-        "env": {"PYTHONPATH": package}}}}))
+    # Inside the application the server can render; the wheel's cannot.
+    server = ({"command": app, "args": ["--script", str(Path(pymeshlab2.__file__).parent
+                                                        / "mcp.py")]} if app else
+              {"command": sys.executable, "args": ["-m", "pymeshlab2.mcp"],
+               "env": {"PYTHONPATH": package}})
+    (work / "mcp.json").write_text(json.dumps({"mcpServers": {"meshlab": server}}))
     env = dict(os.environ)
     command = [claude]
     if model.startswith("ollama:"):
@@ -374,6 +430,7 @@ def main():
     parser.add_argument("--tasks", default=",".join(TASKS))
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--max-turns", type=int, default=100)
+    parser.add_argument("--app", help="the MeshLab executable, to run the server inside it")
     parser.add_argument("--claude", default=shutil.which("claude")
                         or str(Path.home() / ".local/bin/claude"))
     args = parser.parse_args()
@@ -384,7 +441,7 @@ def main():
         for task_name in args.tasks.split(","):
             try:
                 r = run_one(args.claude, model, task_name, args.out, args.max_turns,
-                            measurement_filters)
+                            measurement_filters, args.app)
             except Exception as e:  # recorded as a failed task; the other tasks still run
                 r = {"model": model, "task": task_name, "passed": False,
                      "runner_error": f"{type(e).__name__}: {e}"}
