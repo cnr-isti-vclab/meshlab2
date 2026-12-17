@@ -54,9 +54,10 @@ int packOutlines(std::vector<Outline> outlines,
         typedef vcg::PolyPacker<float> RectPacker;
         vcg::Point2f covered;
         const bool ok = (params.algorithm == QLatin1String("axis_aligned_rect"))
-            ? RectPacker::PackAsAxisAlignedRect(outlines, containers[0], transforms, covered)
+            ? RectPacker::PackAsAxisAlignedRect(outlines, containers[0], transforms, covered,
+                                                params.gutterWidth)
             : RectPacker::PackAsObjectOrientedRect(outlines, containers[0], transforms,
-                                                   covered, float(params.gutterWidth));
+                                                   covered, params.gutterWidth);
         if (ok) {
             placed = int(outlines.size());
             std::fill(outlineToContainer.begin(), outlineToContainer.end(), 0);

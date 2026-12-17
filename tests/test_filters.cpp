@@ -22370,6 +22370,49 @@ void FilterTests::packUvChartsRunsEveryAlgorithm()
         qDebug("pack %-24s %5lld ms", qPrintable(algorithm), elapsed);
         QVERIFY2(outside == 0,
                  qPrintable(QStringLiteral("%1 put %2 UVs outside the atlas").arg(algorithm).arg(outside)));
+
+        // The gutter is in atlas pixels: faces of different charts (no shared UV corner) are
+        // at least that far apart, and the atlas is not mostly margin. The rectangle modes
+        // once took it in the charts' own units (object-oriented) or ignored it (axis-aligned).
+        constexpr float kPixels = 512.0f;
+        std::vector<std::array<vcg::Point2f, 3>> tris;
+        for (const VCGFace &f : out.face)
+            if (!f.IsD())
+                tris.push_back({ f.cWT(0).P() * kPixels, f.cWT(1).P() * kPixels,
+                                 f.cWT(2).P() * kPixels });
+        const auto pointSegment = [](const vcg::Point2f &p, const vcg::Point2f &a,
+                                     const vcg::Point2f &b) {
+            const vcg::Point2f ab = b - a;
+            const float t = std::clamp(((p - a) * ab) / std::max(ab.SquaredNorm(), 1e-12f), 0.0f, 1.0f);
+            return (a + ab * t - p).Norm();
+        };
+        float minGap = std::numeric_limits<float>::max();
+        double uvArea = 0;
+        for (std::size_t i = 0; i < tris.size(); ++i) {
+            uvArea += std::abs((tris[i][1] - tris[i][0]) ^ (tris[i][2] - tris[i][0])) / 2;
+            for (std::size_t j = i + 1; j < tris.size(); ++j) {
+                bool sameChart = false;
+                for (const vcg::Point2f &a : tris[i])
+                    for (const vcg::Point2f &b : tris[j])
+                        sameChart = sameChart || (a - b).Norm() < 1e-3f;
+                if (sameChart)
+                    continue;
+                for (int a = 0; a < 3; ++a)
+                    for (int b = 0; b < 3; ++b) {
+                        minGap = std::min(minGap, pointSegment(tris[i][a], tris[j][b], tris[j][(b + 1) % 3]));
+                        minGap = std::min(minGap, pointSegment(tris[j][a], tris[i][b], tris[i][(b + 1) % 3]));
+                    }
+            }
+        }
+        const double coverage = uvArea / double(kPixels * kPixels);
+        qDebug("pack %-24s min gap %.2f px, coverage %.0f%%", qPrintable(algorithm), minGap,
+               100.0 * coverage);
+        if (algorithm.endsWith(QLatin1String("_rect"))) {
+            QVERIFY2(minGap >= 4.0f - 0.01f,
+                     qPrintable(QStringLiteral("%1: charts %2 px apart, gutter 4").arg(algorithm).arg(minGap)));
+            QVERIFY2(coverage > 0.2,
+                     qPrintable(QStringLiteral("%1 covers %2 of the atlas").arg(algorithm).arg(coverage)));
+        }
     }
 }
 
