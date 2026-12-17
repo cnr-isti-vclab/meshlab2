@@ -1,0 +1,95 @@
+# Mesh Unfolding for Papercraft
+
+Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Implementation and benchmarks are pending.
+
+MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user's option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.
+
+## Goal and scope
+
+The first filter takes one orientable, edge- and vertex-manifold triangle mesh. It unfolds faces rigidly along existing edges. **Single net** searches for one connected, overlap-free piece within a time budget. **Allow multiple pieces** attempts the same search per connected component and, when needed, adds cuts to the best layout found. Single-net mode requires one connected input component. Degenerate triangles, non-manifold input and inconsistent orientation that cannot be repaired by reorienting faces are reported before the search.
+
+An isometric unfolding preserves the triangle metric. A usable net also has no positive-area overlap between faces and can be cut out as a planar piece. A nonzero angle defect at an interior vertex forces a cut through that vertex for rigid unfolding. With approximation enabled in a later filter, measure the change in 3D geometry separately from distortion between the resulting 3D mesh and its 2D pattern.
+
+### What MeshLab already has
+
+- **The every-edge-cut extreme.** *Parametrize by Trivial Per-Triangle Layout* with the *Isometric* method lays every face flat with its true edge lengths and packs them with one common scale, through vcglib's `Triangle2Packer`. It is a rigid unfolding in which every edge is cut. It is the baseline the search has to beat on piece count, and the layout a multi-piece run degrades to in the worst case.
+- **Injectivity measures**, from the TexMetro port (`docs/texture_metrics.md`). Local injectivity is exact: `nfolds` in *Measure UV Mapping* and *Select Folded UV Faces* compare each face's UV orientation with its island's. Global injectivity is measured on texels: `overwrittenTexels` and `lostTexels` in *Measure Texel Coverage*, and *Select Overlapping UV Faces* for the faces behind them. A texel is covered when its centre lies inside a triangle, and a centre exactly on a shared edge goes to one triangle only. So edge contact is not counted, and containment is. These measures become the independent acceptance check (see Stages).
+- **Seam extraction.** *Create Polyline from UV Seams* already finds the edges whose two sides have different UV corners.
+
+## Algorithm candidates
+
+The first group comes from §3 of [Unfolding Polyhedra via Tabu Search](https://doi.org/10.1007/s00371-024-03395-2), plus the paper's own solver and its initializer.
+
+| Algorithm | Role in MeshLab | Source and integration |
+| --- | --- | --- |
+| Zawallich, [Tabu Search](https://doi.org/10.1007/s00371-024-03395-2), 2025 | First single-net backend. Reattach subtrees of the face dual spanning tree to remove collisions. Re-root and restart within the search budget. | [C++ source](https://github.com/LZaw/Unfolding) with a headless build, Eigen and libigl. The README grants broad use of its own code and asks for a citation in scientific work. Submodules carry separate terms. |
+| Schlickenrieder, Steepest Edge Unfolding, 1997 | Seed and restart the tabu search with different cut directions. Haenselmann and Effelsberg's [face-ordering heuristics](https://doi.org/10.1007/s00530-012-0273-1) supply alternative seeds for comparison. | §4.2 of the Tabu Search paper describes the initializer used there. Reuse the implementation where practical. |
+| Straub and Prautzsch, [Optimized Cut-Out Sheets](https://doi.org/10.5445/IR/1000025577), 2011 | Multi-piece fallback. Split the unfold tree at additional edges until each piece is overlap-free. Their sheet-packing and glue-tab stages also inform export. | Implement from the report using the same rigid unfolding and overlap code as Tabu Search. |
+| Xi et al., [Learning to Segment and Unfold from Failures](https://doi.org/10.1016/j.cag.2016.05.022), 2016 | Later multi-piece backend if seam placement and assembly quality justify joint segmentation and unfolding. | The paper uses overlaps in attempted unfoldings to guide segmentation. A reusable author implementation was not located. |
+| Takahashi et al., [Optimized Topological Surgery](https://doi.org/10.1111/j.1467-8659.2011.02053.x), 2011 | Benchmark genetic stitching and study its matching seam labels. It found a net on a through-hole example where Tabu Search failed. | [C++ sample](https://yun-vis.net/assets/projects/unfolding/index-e.html) uses OpenGL, OpenCV, CGAL, Boost Graph and GSL. Redistribution terms for the sample remain unverified. |
+| Korpitsch et al., [Simulated Annealing and Glue Tabs](https://doi.org/10.24132/JWSCG.2020.28.6), 2020 | Benchmark the solver if needed. The selective glue tabs and assembly cues are the immediate fabrication candidates. | Zawallich used the supplemental C++ solver and reported better single-net results for Tabu Search in his comparison. Reuse terms for the supplemental code remain unverified. |
+
+AutoCuts and Boundary First Flattening are comparison points for seam placement and UV quality. Origamizer addresses fold-only construction, and the continuous-folding papers address the 3D motion of assembly. These are separate from the first filter's planar layout problem.
+
+### Surface approximation
+
+| Algorithm | Proposed use |
+| --- | --- |
+| Mitani and Suzuki, [Strip-Based Approximate Unfolding](https://doi.org/10.1145/1015706.1015711), 2004 | First candidate for bendable strips. Approximate the input with triangle strips having no interior vertices, unfold each strip rigidly and check for overlap. |
+| Stein et al., [Developability of Triangle Meshes](https://doi.org/10.1145/3197517.3201303), 2018 | Evaluate the [C++ prototype](https://github.com/odedstein/DevelopabilityOfTriangleMeshes) as a geometry filter. The paper's fabrication example uses additional cuts to resolve layout overlaps. |
+| Shatz et al., [Paper Craft Models from Meshes](https://doi.org/10.1007/s00371-006-0067-6), 2006, and Ion et al., [Developable Wrapping](https://doi.org/10.1145/3414685.3417835), 2020 | Longer-term candidates for broader panels. Shatz et al. use conical and cylindrical pieces. Ion et al. fit developable patches and let the user trade panel count against shape fidelity. |
+| Zhao et al., [Evolutionary Piecewise Developable Approximations](https://doi.org/10.1145/3592140), 2023 | Segmentation benchmark and conditional port candidate. The evolutionary search chooses seams using conformal distortion as a proxy for 3D approximation error, alongside patch count, boundary length and penalties for small or narrow patches. The paper describes subsequent 3D deformation. The released EvoDevelop implementation stops at segmentation. The [authors' project page](https://ustc-gcl-f.github.io/projects/EvolutionaryDevelop/EvoDevelop.html) provides code and data. |
+| Zawallich and Pajarola, [Surface Flows](https://doi.org/10.1111/cgf.15031), 2024 | First geometry-changing extension for a single net. Deform the mesh, find a net and reverse the deformation while retaining an overlap-free layout. The code shares the Tabu Search repository. Begin with the paper's genus-zero triangular manifold input. |
+| Zawallich and Pajarola, [Progressive Mesh Approximation](https://arxiv.org/abs/2405.07922), 2024 preprint | Candidate when topology and resolution may change. It couples edge collapses with the unfolding search. Use MeshLab's existing quadric simplification as a baseline before evaluating the coupled method. |
+| Baharami et al., [Fabricable Discretized Ruled Surfaces](https://doi.org/10.1145/3734519), 2025 | Reference for a small number of bendable panels with long rulings. Deformation and final remeshing yield discrete developable panels with isometric flattenings. Evaluate after the strip prototype if panel fabrication remains a priority. |
+
+### EvoDevelop release audit (2026-12-17)
+
+- **Outputs.** `main.cpp` uniformly rescales the input and calls `Evolution::Run`. The latter applies the winning seam set, computes per-face patch labels, and writes `output_seg.txt` and `output_mesh.obj`. The OBJ contains the normalized input geometry. The supplied Windows executable and PDB match by GUID and age, and disassembly confirms the same export path. This was static verification. No Windows run or rebuild was performed.
+- **License and build.** The archive and first-party sources provide no redistribution grant, and the project page gives a copyright notice and warranty disclaimer. Obtain explicit permission before vendoring EvoDevelop. Its Visual Studio 2019 x64 build uses MSVC v142, the Windows 10 SDK and OpenMP. It bundles Eigen 3.4.0 headers and OpenMesh 9.0.0 headers with Windows Core and Tools libraries. The corresponding header notices are MPL-2.0 and BSD-3-Clause.
+- **Port boundary.** If permission is obtained, replace the Windows command-line and file interface with an in-memory adapter to the OpenMesh backend. Return per-face patch IDs and explicit seam edges. A cut can have the same patch ID on both sides, so labels alone can lose seam information. Implement the 3D deformation and 2D flattening as a separate stage that consumes the partition and seam graph.
+
+## MeshLab integration
+
+The proposed filter name is **Parametrize by Rigid Unfolding**. `Parametrize` is the lexicon's verb for creating UVs, and `Unwrap` and `Flatten` are rejected synonyms in [vocabulary.md](../vocabulary.md). "Papercraft" describes the purpose, which belongs in the help and the tags, not in the name. Use MeshLab's existing joint 3D and parametrization workflow for inspection. For a textured result, follow the project's [texture resampling proposal](texture_resampling_coverage.md) and check the current rule before wiring the output.
+
+### Representation
+
+The result is the input mesh with per-wedge UVs, so a cut gives a vertex several planar positions. No other attribute is needed. A cut edge is an edge whose two sides have different UV corners, as *Create Polyline from UV Seams* already finds. The two copies of a cut are paired by the 3D edge they come from. The fold direction of an uncut edge comes from the signed dihedral angle of the 3D mesh, computed at export. All of this is derived data, so it survives undo and saving without a new data-model attribute. Source face correspondence is the identity, because the faces are not changed.
+
+The UVs follow the MeshLab convention and are normalized to the unit square. A paper pattern also needs the layout at true size. The SVG export (Stage 2) reads the UVs together with the common scale, which the filter reports in `outputValues`. It also builds the planar layer from the two. None of the existing packers works at a fixed scale: `RectPacker`, `RasterizedOutline2Packer` and `Triangle2Packer` all choose the scale that fills a container of a given size in pixels. Placing pieces at scale 1 on a page of a given size is new packing code for Stage 2, and it belongs in vcglib.
+
+### Where the code goes
+
+Everything except the document plumbing is general mesh code with no dependency on Qt, the GPU or the document: rigidly placing a face spanning tree, Steepest Edge seeding, the tabu moves, the 2D overlap test and the Straub–Prautzsch path cut. Per the project rule it belongs in vcglib, with the filter as a thin adapter for the parameter schema, progress, undo, `outputValues` and Python. Read vcglib's existing adjacency and geometric predicates before adding shared primitives: `intersection2.h` already has the segment–segment and point-in-triangle tests that a triangle–triangle overlap test is built from.
+
+The author's solver is the Stage 0 baseline either way. If an in-process implementation cannot match its success rate on the benchmark, vendor it as an `upstream/` tree beside the vcglib one, as a second backend. Vendoring would pin its revision and record the subset, license notice, dependencies and patches in its provenance file. Keep upstream's viewer out of the integration and use the project's dependencies where compatible.
+
+### Overlap during the search, and after it
+
+Treat a layout as a forest of rigidly placed faces. In multi-piece mode, cutting an edge on the path between the two nodes of an overlapping pair disconnects that pair. Continue until no positive-area overlap remains within any tree, then place the pieces so they are disjoint in the planar output.
+
+The search and the acceptance check need different tests:
+
+- **During the search**, the solver needs to know *which pairs* of faces overlap, because a cut goes on the path between them. It re-checks after every move, thousands of times per run. That requires a pairwise 2D triangle overlap test behind a spatial grid, updated incrementally as subtrees move. It must catch containment as well as crossing edges, and it must not count contact along an edge or at a vertex. The two copies of a cut edge can lie exactly against each other, which is legal.
+- **After the search**, use the existing TexMetro measures as an independent check, which shares no code with the search: `nfolds == 0` (*Measure UV Mapping*) and `overwrittenTexels == 0` (*Measure Texel Coverage*). Rasterize at a resolution tied to the cutting tolerance at the printed scale, for example 0.1 mm. An overlap below one texel is then below what scissors or a plotter can resolve. Confirm that the shared-edge rule also holds for the coincident copies of a cut edge, which share a position but not a topological edge. Between packed pieces, `texelClashes` is governed by the packing gap.
+
+## Stages and verification
+
+| Stage | Deliverable | Acceptance |
+| --- | --- | --- |
+| 0. Headless spike | Pin and build the author solver and test its adapter on representative meshes. Review the dependency and license footprint. | Record the revision, build configuration, success rate and runtime by face-count band. Reproduce the baseline on the same inputs and budget as the MeshLab adapter. |
+| 1. Rigid unfolding | The vcglib overlap test and unfolding search, the single-net search and the multi-piece fallback, written as per-wedge UVs by the filter. | Each input face appears once. Corresponding edge lengths agree with one common scale to a scale-aware tolerance, as in the isometric per-triangle test. `nfolds` and `overwrittenTexels` are zero at the stated resolution, and the packed pieces are disjoint. Single-net success has exactly one connected piece. A single-net timeout reports **No net found within the search budget**. With multiple pieces allowed, it returns the best multi-piece layout found instead. The piece count is reported against the per-triangle baseline, in which every face is its own piece. |
+| 2. Paper patterns | SVG cut and fold lines, matched seam labels, and optional glue tabs. Fixed-scale page packing in vcglib, to be added. | Check dimensions after export at a defined unit scale, correspondence of paired seam labels, and clearance of tabs and patterns on the chosen page. Fold a sample to verify the sign convention and assembly cues. |
+| 3a. Single-net approximation | Surface Flows, as a second backend. Its code is in the Tabu Search repository and builds on the same unfolding core, so it is a port of the same size as Stage 1 once that core exists. | Measure 3D deviation from the input, edge-length error relative to the returned 3D mesh, overlap and runtime. |
+| 3b. Panel segmentation | EvoDevelop's partitions. Blocked only on redistribution permission from the authors. The code exists and its port boundary is described above. | Verify source face correspondence and seam preservation. Measure patch count, total cut length and runtime. |
+| 3c. Panel deformation and flattening | No reference implementation exists: the released EvoDevelop code stops at segmentation. This is the one stage written from the paper alone, so its acceptance cannot include agreement with an upstream output. Fit a piecewise developable 3D surface using the selected patch boundaries, then generate planar charts. Compare the full pipeline with strip-based approximation. | Measure 3D deviation from the input. Verify 2D edge lengths against the deformed 3D mesh, agreement of paired seams and zero positive-area overlap within each panel. Report piece count, total cut length and runtime. |
+
+Use a tetrahedron and triangulated cube for dimensional and fold checks, an open developable strip for boundaries, disconnected pieces for multi-piece mode, and a concave model and a through-hole model for the search and fallback. Include an input with an invalid topology and a pair of planar triangles in containment. Benchmark release builds on a small, fixed Thingi10k subset at several face counts. Report the single-net success rate separately from multi-piece completion, and measure cut length and piece count for the fallback.
+
+## Open decisions
+
+1. Confirm which upstream components to vendor after the headless build and license review.
+2. Choose the default search budget and seed policy from the benchmarks. Preserve a repeatable seed for tests and scripted runs.
+3. ~~Settle the durable representation of cut, fold and seam data.~~ Proposed answer: none beyond per-wedge UVs and the 3D mesh (see Representation). Confirm before Stage 2.
+4. Decide how the SVG export converts the common scale to physical units: input units with a stated unit, or a scale chosen in the export options.
