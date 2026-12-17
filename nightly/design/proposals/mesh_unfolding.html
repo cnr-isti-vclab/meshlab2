@@ -1,0 +1,706 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Mesh Unfolding for Papercraft - MeshLab 2026.12.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 2026.12.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 2026.12.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../python_scripting.html">Python Scripting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/proposals/mesh_unfolding.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="mesh-unfolding-for-papercraft">
+<h1>Mesh Unfolding for Papercraft<a class="headerlink" href="#mesh-unfolding-for-papercraft" title="Link to this heading">¶</a></h1>
+<p>Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author’s solver built headless and measured) and Stage 1 (<em>Parametrize by Rigid Unfolding</em>, in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>) done 2026-12-17, see their records; Stages 2 and 3 pending. Target: meshes up to about 2,000 faces.</p>
+<p>MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user’s option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.</p>
+<section id="goal-and-scope">
+<h2>Goal and scope<a class="headerlink" href="#goal-and-scope" title="Link to this heading">¶</a></h2>
+<p>The first filter takes one orientable, edge- and vertex-manifold triangle mesh. It unfolds faces rigidly along existing edges. <strong>Single net</strong> searches for one connected, overlap-free piece within a time budget. <strong>Allow multiple pieces</strong> attempts the same search per connected component and, when needed, adds cuts to the best layout found. Single-net mode requires one connected input component. Degenerate triangles, non-manifold input and inconsistent orientation that cannot be repaired by reorienting faces are reported before the search.</p>
+<p>An isometric unfolding preserves the triangle metric. A usable net also has no positive-area overlap between faces and can be cut out as a planar piece. A nonzero angle defect at an interior vertex forces a cut through that vertex for rigid unfolding. With approximation enabled in a later filter, measure the change in 3D geometry separately from distortion between the resulting 3D mesh and its 2D pattern.</p>
+<section id="what-meshlab-already-has">
+<h3>What MeshLab already has<a class="headerlink" href="#what-meshlab-already-has" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>The every-edge-cut extreme.</strong> <em>Parametrize by Trivial Per-Triangle Layout</em> with the <em>Isometric</em> method lays every face flat with its true edge lengths and packs them with one common scale, through vcglib’s <code class="docutils literal notranslate"><span class="pre">Triangle2Packer</span></code>. It is a rigid unfolding in which every edge is cut. It is the baseline the search has to beat on piece count, and the layout a multi-piece run degrades to in the worst case.</p></li>
+<li><p><strong>Injectivity measures</strong>, from the TexMetro port (<code class="docutils literal notranslate"><span class="pre">docs/texture_metrics.md</span></code>). Local injectivity is exact: <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> in <em>Measure UV Mapping</em> and <em>Select Folded UV Faces</em> compare each face’s UV orientation with its island’s. Global injectivity is measured on texels: <code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span></code> and <code class="docutils literal notranslate"><span class="pre">lostTexels</span></code> in <em>Measure Texel Coverage</em>, and <em>Select Overlapping UV Faces</em> for the faces behind them. A texel is covered when its centre lies inside a triangle, and a centre exactly on a shared edge goes to one triangle only. So edge contact is not counted, and containment is. These measures become the independent acceptance check (see Stages).</p></li>
+<li><p><strong>Seam extraction.</strong> <em>Create Polyline from UV Seams</em> already finds the edges whose two sides have different UV corners.</p></li>
+</ul>
+</section>
+</section>
+<section id="algorithm-candidates">
+<h2>Algorithm candidates<a class="headerlink" href="#algorithm-candidates" title="Link to this heading">¶</a></h2>
+<p>The first group comes from §3 of <a class="reference external" href="https://doi.org/10.1007/s00371-024-03395-2">Unfolding Polyhedra via Tabu Search</a>, plus the paper’s own solver and its initializer.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Algorithm</p></th>
+<th class="head"><p>Role in MeshLab</p></th>
+<th class="head"><p>Source and integration</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Zawallich, <a class="reference external" href="https://doi.org/10.1007/s00371-024-03395-2">Tabu Search</a>, 2025</p></td>
+<td><p>First single-net backend. Reattach subtrees of the face dual spanning tree to remove collisions. Re-root and restart within the search budget.</p></td>
+<td><p><a class="reference external" href="https://github.com/LZaw/Unfolding">C++ source</a> with a headless build, Eigen and libigl. The README grants broad use of its own code and asks for a citation in scientific work. Submodules carry separate terms.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Schlickenrieder, Steepest Edge Unfolding, 1997</p></td>
+<td><p>Seed and restart the tabu search with different cut directions. Haenselmann and Effelsberg’s <a class="reference external" href="https://doi.org/10.1007/s00530-012-0273-1">face-ordering heuristics</a> supply alternative seeds for comparison.</p></td>
+<td><p>§4.2 of the Tabu Search paper describes the initializer used there. Reuse the implementation where practical.</p></td>
+</tr>
+<tr class="row-even"><td><p>Straub and Prautzsch, <a class="reference external" href="https://doi.org/10.5445/IR/1000025577">Optimized Cut-Out Sheets</a>, 2011</p></td>
+<td><p>Multi-piece fallback. Split the unfold tree at additional edges until each piece is overlap-free. Their sheet-packing and glue-tab stages also inform export.</p></td>
+<td><p>Implement from the report using the same rigid unfolding and overlap code as Tabu Search.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Xi et al., <a class="reference external" href="https://doi.org/10.1016/j.cag.2016.05.022">Learning to Segment and Unfold from Failures</a>, 2016</p></td>
+<td><p>Later multi-piece backend if seam placement and assembly quality justify joint segmentation and unfolding.</p></td>
+<td><p>The paper uses overlaps in attempted unfoldings to guide segmentation. A reusable author implementation was not located.</p></td>
+</tr>
+<tr class="row-even"><td><p>Takahashi et al., <a class="reference external" href="https://doi.org/10.1111/j.1467-8659.2011.02053.x">Optimized Topological Surgery</a>, 2011</p></td>
+<td><p>Benchmark genetic stitching and study its matching seam labels. It found a net on a through-hole example where Tabu Search failed.</p></td>
+<td><p><a class="reference external" href="https://yun-vis.net/assets/projects/unfolding/index-e.html">C++ sample</a> uses OpenGL, OpenCV, CGAL, Boost Graph and GSL. Redistribution terms for the sample remain unverified.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Korpitsch et al., <a class="reference external" href="https://doi.org/10.24132/JWSCG.2020.28.6">Simulated Annealing and Glue Tabs</a>, 2020</p></td>
+<td><p>Benchmark the solver if needed. The selective glue tabs and assembly cues are the immediate fabrication candidates.</p></td>
+<td><p>Zawallich used the supplemental C++ solver and reported better single-net results for Tabu Search in his comparison. Reuse terms for the supplemental code remain unverified.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>AutoCuts and Boundary First Flattening are comparison points for seam placement and UV quality. Origamizer addresses fold-only construction, and the continuous-folding papers address the 3D motion of assembly. These are separate from the first filter’s planar layout problem.</p>
+<section id="surface-approximation">
+<h3>Surface approximation<a class="headerlink" href="#surface-approximation" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Algorithm</p></th>
+<th class="head"><p>Proposed use</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Mitani and Suzuki, <a class="reference external" href="https://doi.org/10.1145/1015706.1015711">Strip-Based Approximate Unfolding</a>, 2004</p></td>
+<td><p>First candidate for bendable strips. Approximate the input with triangle strips having no interior vertices, unfold each strip rigidly and check for overlap.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Stein et al., <a class="reference external" href="https://doi.org/10.1145/3197517.3201303">Developability of Triangle Meshes</a>, 2018</p></td>
+<td><p>Evaluate the <a class="reference external" href="https://github.com/odedstein/DevelopabilityOfTriangleMeshes">C++ prototype</a> as a geometry filter. The paper’s fabrication example uses additional cuts to resolve layout overlaps.</p></td>
+</tr>
+<tr class="row-even"><td><p>Shatz et al., <a class="reference external" href="https://doi.org/10.1007/s00371-006-0067-6">Paper Craft Models from Meshes</a>, 2006, and Ion et al., <a class="reference external" href="https://doi.org/10.1145/3414685.3417835">Developable Wrapping</a>, 2020</p></td>
+<td><p>Longer-term candidates for broader panels. Shatz et al. use conical and cylindrical pieces. Ion et al. fit developable patches and let the user trade panel count against shape fidelity.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Zhao et al., <a class="reference external" href="https://doi.org/10.1145/3592140">Evolutionary Piecewise Developable Approximations</a>, 2023</p></td>
+<td><p>Segmentation benchmark and conditional port candidate. The evolutionary search chooses seams using conformal distortion as a proxy for 3D approximation error, alongside patch count, boundary length and penalties for small or narrow patches. The paper describes subsequent 3D deformation. The released EvoDevelop implementation stops at segmentation. The <a class="reference external" href="https://ustc-gcl-f.github.io/projects/EvolutionaryDevelop/EvoDevelop.html">authors’ project page</a> provides code and data.</p></td>
+</tr>
+<tr class="row-even"><td><p>Zawallich and Pajarola, <a class="reference external" href="https://doi.org/10.1111/cgf.15031">Surface Flows</a>, 2024</p></td>
+<td><p>First geometry-changing extension for a single net. Deform the mesh, find a net and reverse the deformation while retaining an overlap-free layout. The code shares the Tabu Search repository. Begin with the paper’s genus-zero triangular manifold input.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Zawallich and Pajarola, <a class="reference external" href="https://arxiv.org/abs/2405.07922">Progressive Mesh Approximation</a>, 2024 preprint</p></td>
+<td><p>Candidate when topology and resolution may change. It couples edge collapses with the unfolding search. Use MeshLab’s existing quadric simplification as a baseline before evaluating the coupled method.</p></td>
+</tr>
+<tr class="row-even"><td><p>Baharami et al., <a class="reference external" href="https://doi.org/10.1145/3734519">Fabricable Discretized Ruled Surfaces</a>, 2025</p></td>
+<td><p>Reference for a small number of bendable panels with long rulings. Deformation and final remeshing yield discrete developable panels with isometric flattenings. Evaluate after the strip prototype if panel fabrication remains a priority.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="evodevelop-release-audit-2026-12-17">
+<h3>EvoDevelop release audit (2026-12-17)<a class="headerlink" href="#evodevelop-release-audit-2026-12-17" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>Outputs.</strong> <code class="docutils literal notranslate"><span class="pre">main.cpp</span></code> uniformly rescales the input and calls <code class="docutils literal notranslate"><span class="pre">Evolution::Run</span></code>. The latter applies the winning seam set, computes per-face patch labels, and writes <code class="docutils literal notranslate"><span class="pre">output_seg.txt</span></code> and <code class="docutils literal notranslate"><span class="pre">output_mesh.obj</span></code>. The OBJ contains the normalized input geometry. The supplied Windows executable and PDB match by GUID and age, and disassembly confirms the same export path. This was static verification. No Windows run or rebuild was performed.</p></li>
+<li><p><strong>License and build.</strong> The archive and first-party sources provide no redistribution grant, and the project page gives a copyright notice and warranty disclaimer. Obtain explicit permission before vendoring EvoDevelop. Its Visual Studio 2019 x64 build uses MSVC v142, the Windows 10 SDK and OpenMP. It bundles Eigen 3.4.0 headers and OpenMesh 9.0.0 headers with Windows Core and Tools libraries. The corresponding header notices are MPL-2.0 and BSD-3-Clause.</p></li>
+<li><p><strong>Port boundary.</strong> If permission is obtained, replace the Windows command-line and file interface with an in-memory adapter to the OpenMesh backend. Return per-face patch IDs and explicit seam edges. A cut can have the same patch ID on both sides, so labels alone can lose seam information. Implement the 3D deformation and 2D flattening as a separate stage that consumes the partition and seam graph.</p></li>
+</ul>
+</section>
+</section>
+<section id="meshlab-integration">
+<h2>MeshLab integration<a class="headerlink" href="#meshlab-integration" title="Link to this heading">¶</a></h2>
+<p>The proposed filter name is <strong>Parametrize by Rigid Unfolding</strong>. <code class="docutils literal notranslate"><span class="pre">Parametrize</span></code> is the lexicon’s verb for creating UVs, and <code class="docutils literal notranslate"><span class="pre">Unwrap</span></code> and <code class="docutils literal notranslate"><span class="pre">Flatten</span></code> are rejected synonyms in <a class="reference internal" href="../vocabulary.html"><span class="std std-doc">vocabulary.md</span></a>. “Papercraft” describes the purpose, which belongs in the help and the tags, not in the name. Use MeshLab’s existing joint 3D and parametrization workflow for inspection. For a textured result, follow the project’s <a class="reference internal" href="texture_resampling_coverage.html"><span class="std std-doc">texture resampling proposal</span></a> and check the current rule before wiring the output.</p>
+<section id="representation">
+<h3>Representation<a class="headerlink" href="#representation" title="Link to this heading">¶</a></h3>
+<p>The result is the input mesh with per-wedge UVs, so a cut gives a vertex several planar positions. No other attribute is needed. A cut edge is an edge whose two sides have different UV corners, as <em>Create Polyline from UV Seams</em> already finds. The two copies of a cut are paired by the 3D edge they come from. The fold direction of an uncut edge comes from the signed dihedral angle of the 3D mesh, computed at export. All of this is derived data, so it survives undo and saving without a new data-model attribute. Source face correspondence is the identity, because the faces are not changed.</p>
+<p>The UVs follow the MeshLab convention and are normalized to the unit square. A paper pattern also needs the layout at true size. The SVG export (Stage 2) reads the UVs together with the common scale, which the filter reports in <code class="docutils literal notranslate"><span class="pre">outputValues</span></code>. It also builds the planar layer from the two. None of the existing packers works at a fixed scale: <code class="docutils literal notranslate"><span class="pre">RectPacker</span></code>, <code class="docutils literal notranslate"><span class="pre">RasterizedOutline2Packer</span></code> and <code class="docutils literal notranslate"><span class="pre">Triangle2Packer</span></code> all choose the scale that fills a container of a given size in pixels. Placing pieces at scale 1 on a page of a given size is new packing code for Stage 2, and it belongs in vcglib.</p>
+</section>
+<section id="where-the-code-goes">
+<h3>Where the code goes<a class="headerlink" href="#where-the-code-goes" title="Link to this heading">¶</a></h3>
+<p>Everything except the document plumbing is general mesh code with no dependency on Qt, the GPU or the document: rigidly placing a face spanning tree, Steepest Edge seeding, the tabu moves, the 2D overlap test and the Straub–Prautzsch path cut. Per the project rule it belongs in vcglib, with the filter as a thin adapter for the parameter schema, progress, undo, <code class="docutils literal notranslate"><span class="pre">outputValues</span></code> and Python. Read vcglib’s existing adjacency and geometric predicates before adding shared primitives: <code class="docutils literal notranslate"><span class="pre">intersection2.h</span></code> already has the segment–segment and point-in-triangle tests that a triangle–triangle overlap test is built from.</p>
+<p>The author’s solver is the Stage 0 baseline either way. If an in-process implementation cannot match its success rate on the benchmark, vendor it as an <code class="docutils literal notranslate"><span class="pre">upstream/</span></code> tree beside the vcglib one, as a second backend. Vendoring would pin its revision and record the subset, license notice, dependencies and patches in its provenance file. Keep upstream’s viewer out of the integration and use the project’s dependencies where compatible.</p>
+</section>
+<section id="overlap-during-the-search-and-after-it">
+<h3>Overlap during the search, and after it<a class="headerlink" href="#overlap-during-the-search-and-after-it" title="Link to this heading">¶</a></h3>
+<p>Treat a layout as a forest of rigidly placed faces. In multi-piece mode, cutting an edge on the path between the two nodes of an overlapping pair disconnects that pair. Continue until no positive-area overlap remains within any tree, then place the pieces so they are disjoint in the planar output.</p>
+<p>The search and the acceptance check need different tests:</p>
+<ul class="simple">
+<li><p><strong>During the search</strong>, the solver needs to know <em>which pairs</em> of faces overlap, because a cut goes on the path between them. It re-checks after every move, thousands of times per run. That requires a pairwise 2D triangle overlap test behind a spatial grid, updated incrementally as subtrees move. It must catch containment as well as crossing edges, and it must not count contact along an edge or at a vertex. The two copies of a cut edge can lie exactly against each other, which is legal.</p></li>
+<li><p><strong>After the search</strong>, use the existing TexMetro measures as an independent check, which shares no code with the search: <code class="docutils literal notranslate"><span class="pre">nfolds</span> <span class="pre">==</span> <span class="pre">0</span></code> (<em>Measure UV Mapping</em>) and <code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span> <span class="pre">==</span> <span class="pre">0</span></code> (<em>Measure Texel Coverage</em>). Rasterize at a resolution tied to the cutting tolerance at the printed scale, for example 0.1 mm. An overlap below one texel is then below what scissors or a plotter can resolve. Confirm that the shared-edge rule also holds for the coincident copies of a cut edge, which share a position but not a topological edge. Between packed pieces, <code class="docutils literal notranslate"><span class="pre">texelClashes</span></code> is governed by the packing gap.</p></li>
+</ul>
+</section>
+</section>
+<section id="stage-0-record-2026-12-17">
+<h2>Stage 0 record (2026-12-17)<a class="headerlink" href="#stage-0-record-2026-12-17" title="Link to this heading">¶</a></h2>
+<p><strong>Target size.</strong> Meshes up to about 2,000 faces. Paper models do not need more, and the search does not reach a net within a minute beyond that.</p>
+<p><strong>Build.</strong> <a class="reference external" href="https://github.com/LZaw/Unfolding">LZaw/Unfolding</a> at <code class="docutils literal notranslate"><span class="pre">1e0fd1f</span></code> (2024-05-17), built headless (<code class="docutils literal notranslate"><span class="pre">WITH_FRONTEND=OFF</span></code>, Release) on macOS arm64 with Apple clang:</p>
+<ul class="simple">
+<li><p>libigl at its pinned submodule commit <code class="docutils literal notranslate"><span class="pre">79dc4f6</span></code> (2022-01-09), header-only. The vcpkg libigl 2.6.0 does not fit: <code class="docutils literal notranslate"><span class="pre">decimate</span></code> changed signature, and the port does not install <code class="docutils literal notranslate"><span class="pre">raytri.c</span></code>.</p></li>
+<li><p>vcpkg’s Eigen 3.4 in place of the pinned Eigen.</p></li>
+<li><p>Homebrew <code class="docutils literal notranslate"><span class="pre">libomp</span></code> for OpenMP.</p></li>
+<li><p>Spectra is needed only by the GUI.</p></li>
+</ul>
+<p>The repository has no LICENSE file. Its README grants use of its own code “as you like”, asks for a citation of the fitting paper in scientific work, and leaves the submodules to their own licenses.</p>
+<p><strong>Patches.</strong> None to the algorithm. Two to <code class="docutils literal notranslate"><span class="pre">main-cli.cpp</span></code>:</p>
+<ul class="simple">
+<li><p><strong>A bug fix.</strong> The README’s <code class="docutils literal notranslate"><span class="pre">TU</span></code> method is mapped to solver 4, which prints <em>Method not supported yet</em>. The tabu solver is case 3, so as published the command line never runs the tabu search.</p></li>
+<li><p><strong>A measurement dump.</strong> The 2D layout is written as per-wedge UVs, so that MeshLab can check the net.</p></li>
+</ul>
+<p><strong>What the code is.</strong> About 2,200 lines cover the tabu search: the tabu solver, the collision detector, the unfold tree, and the Steepest Edge unfolder. libigl is used only to read and write meshes, and for <code class="docutils literal notranslate"><span class="pre">decimate</span></code> in the approximation flows.</p>
+<p><strong>Limits found:</strong></p>
+<ul class="simple">
+<li><p><strong>Open meshes are not accepted.</strong> A mesh with holes crashes on load with an uncaught <code class="docutils literal notranslate"><span class="pre">std::out_of_range</span></code>.</p></li>
+<li><p><strong>No repeatable seed.</strong> The solver calls <code class="docutils literal notranslate"><span class="pre">srand(time(nullptr))</span></code>, so two runs started in the same second repeat each other, and runs cannot be reproduced.</p></li>
+<li><p><strong>The time budget is not strict.</strong> One 60 s run took 92 s.</p></li>
+<li><p><strong>The collision test is not exact.</strong> <code class="docutils literal notranslate"><span class="pre">Polygon2D::intersects</span></code> reports two faces as colliding only when an edge of one crosses an edge of the other, after each edge is shortened by 1/1024 at both ends. It has no containment test, and it misses overlap near a vertex.</p></li>
+</ul>
+<p><strong>Baseline.</strong> Tabu search (<code class="docutils literal notranslate"><span class="pre">TU</span></code>), 3 runs per mesh, 60 s budget. The meshes were generated with MeshLab. The bunny and gargoyle were simplified with quadric edge collapse, and the bunny’s holes were closed. Thingi10k is not available locally.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mesh</p></th>
+<th class="head"><p>Faces</p></th>
+<th class="head"><p>Initial collisions</p></th>
+<th class="head"><p>Solved</p></th>
+<th class="head"><p>Time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Platonic solids, spheres</p></td>
+<td><p>4–5,120</p></td>
+<td><p>0</p></td>
+<td><p>3/3</p></td>
+<td><p>&lt; 0.1 s: Steepest Edge alone is overlap-free</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (closed)</p></td>
+<td><p>510</p></td>
+<td><p>729–1,096</p></td>
+<td><p>3/3</p></td>
+<td><p>0.4–0.9 s</p></td>
+</tr>
+<tr class="row-even"><td><p>Torus</p></td>
+<td><p>576</p></td>
+<td><p>578–755</p></td>
+<td><p>3/3</p></td>
+<td><p>0.2–0.4 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>Gargoyle</p></td>
+<td><p>1,000</p></td>
+<td><p>2,400–2,792</p></td>
+<td><p>3/3</p></td>
+<td><p>5–8 s</p></td>
+</tr>
+<tr class="row-even"><td><p>Bunny (closed)</p></td>
+<td><p>1,018</p></td>
+<td><p>1,186–1,733</p></td>
+<td><p>3/3</p></td>
+<td><p>1.7–6.8 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (closed)</p></td>
+<td><p>2,032</p></td>
+<td><p>2,892–4,576</p></td>
+<td><p>3/3</p></td>
+<td><p>37–59 s</p></td>
+</tr>
+<tr class="row-even"><td><p>Gargoyle</p></td>
+<td><p>5,000</p></td>
+<td><p>14,820–18,039</p></td>
+<td><p>0/3</p></td>
+<td><p>budget exceeded</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (closed)</p></td>
+<td><p>5,058</p></td>
+<td><p>7,243–8,843</p></td>
+<td><p>0/3</p></td>
+<td><p>budget exceeded</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Independent check of the solved nets.</strong> One run per mesh was checked with the TexMetro measures, the UVs normalized to the net’s extent and measured at 4096²:</p>
+<ul class="simple">
+<li><p>All 12 nets are one chart.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">nfolds</span></code> is 0.</p></li>
+<li><p>2D edge lengths match 3D to a relative 3·10⁻⁴.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span></code> is 0, except on the two larger bunnies: 2 texels at 1,018 faces and 43 at 2,032.</p></li>
+</ul>
+<p>An exact pairwise clip of all face pairs confirms real positive-area overlaps in those two nets, all partial and none contained: 4 pairs at 1,018 faces, and 14 pairs at 2,032, the largest 22.8 texel², about 1% of the face. The torus, the 1,000-face gargoyle and the spheres are exactly clean. So the solver’s <em>Successfully solved</em> does not guarantee an overlap-free net on concave models, which is the blind spot of its collision test.</p>
+<p><strong>Consequences for Stage 1:</strong></p>
+<ul class="simple">
+<li><p>The search can be taken as it is.</p></li>
+<li><p>The collision test must be replaced by an exact one with containment, as proposed above.</p></li>
+<li><p>Open meshes and a seed need adding.</p></li>
+<li><p>Checking every net with <code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span></code>, as the acceptance column requires, would have caught every defect found here.</p></li>
+</ul>
+</section>
+<section id="stage-1-record-2026-12-17">
+<h2>Stage 1 record (2026-12-17)<a class="headerlink" href="#stage-1-record-2026-12-17" title="Link to this heading">¶</a></h2>
+<p><strong>Filter.</strong> <em>Parametrize by Rigid Unfolding</em> (<code class="docutils literal notranslate"><span class="pre">parametrize_by_rigid_unfolding</span></code>, Parametrization/UV Creation) in the new plugin <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>. Parameters: <em>Allow Multiple Pieces</em>, <em>Time Budget</em> (60 s, wall clock), <em>Random Seed</em>, <em>Atlas Size</em> and <em>Gutter</em> for placing pieces, <em>Resample Textures</em>. Output values: <code class="docutils literal notranslate"><span class="pre">pieces</span></code>, <code class="docutils literal notranslate"><span class="pre">single_net</span></code>, <code class="docutils literal notranslate"><span class="pre">overlapping_pairs_after_search</span></code>, <code class="docutils literal notranslate"><span class="pre">extra_cuts</span></code>, <code class="docutils literal notranslate"><span class="pre">iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">search_seconds</span></code>, <code class="docutils literal notranslate"><span class="pre">uv_scale</span></code>.</p>
+<p><strong>What went where.</strong> The plan put the search itself in vcglib, with the author’s solver as a fallback backend. Stage 0 showed the search can be taken as it is, and the repository has had no commit since May 2024, so it is vendored instead, as <code class="docutils literal notranslate"><span class="pre">plugins/filter_unfolding/upstream/</span></code> (63 files of <code class="docutils literal notranslate"><span class="pre">1e0fd1f</span></code>; subset, licence and patches in its <code class="docutils literal notranslate"><span class="pre">UPSTREAM.md</span></code>). What is new and general went to vcglib:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TriangleTriangleOverlap2D</span></code> (<code class="docutils literal notranslate"><span class="pre">vcg/space/intersection2.h</span></code>): whether two triangles’ interiors overlap, by separating axes with a tolerance; contact along an edge or at a vertex is not an overlap, containment is.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Triangle2Net</span></code> (<code class="docutils literal notranslate"><span class="pre">vcg/space/triangle2_net.h</span></code>): the overlapping pairs of a set of triangles by a sweep over their bounding boxes, and the multi-piece fallback, which cuts the hinge halfway along the tree path between each overlapping pair until no piece overlaps itself.</p></li>
+</ul>
+<p><strong>Patches to the solver</strong>, each closing a Stage 0 limit:</p>
+<ul class="simple">
+<li><p>The collision test calls <code class="docutils literal notranslate"><span class="pre">TriangleTriangleOverlap2D</span></code>.</p></li>
+<li><p>Open meshes: a boundary edge is no longer looked up as a hinge.</p></li>
+<li><p>A stop check, asked between steps and on every rung of a step, carries the wall-clock budget, the progress bar and cancellation.</p></li>
+<li><p>Faces that the steepest-edge cuts separate from the root, common on open meshes, are attached only to a face already in the tree, with the transformation the right way round. Upstream could close a rootless cycle, on which the search looped forever, and laid those faces out with the wrong shape.</p></li>
+<li><p>libigl is not needed; output goes to standard error.</p></li>
+</ul>
+<p>The seed is <code class="docutils literal notranslate"><span class="pre">std::srand</span></code> under a global lock, because the solver keeps its state in static members. A seed repeats a run on one platform (tested), not across C libraries.</p>
+<p><strong>The adapter</strong>, in order:</p>
+<ol class="arabic simple">
+<li><p>Refuse faces with no area, non-manifold input and inconsistent orientation.</p></li>
+<li><p>Split the mesh into connected components and unfold each one.</p></li>
+<li><p>Read every face’s placed triangle and its hinge.</p></li>
+<li><p>Recheck overlaps with <code class="docutils literal notranslate"><span class="pre">Triangle2Net::OverlappingPairs</span></code>. If any are left, split the net, or with one piece required, refuse with <em>No net found within the search budget</em>.</p></li>
+<li><p>Mirror back any piece laid out mirrored.</p></li>
+<li><p>Pack the pieces’ convex hulls with <code class="docutils literal notranslate"><span class="pre">uvpacker</span></code> (oriented rectangles, gutter in texels) at one common scale.</p></li>
+<li><p>Write per-wedge UVs, resample textures, and mark the geometry changed.</p></li>
+</ol>
+<p><strong>Tests.</strong> <code class="docutils literal notranslate"><span class="pre">FilterTests::rigidUnfoldingLaysOutCongruentPieces</span></code> checks the layouts for:</p>
+<ul class="simple">
+<li><p>a cube;</p></li>
+<li><p>an open half sphere;</p></li>
+<li><p>a 256-face torus without search (17 pieces, from 250 overlapping pairs), refused when one piece is required, and searched (one net after 141 steps, 0.02 s, then repeated exactly with the same seed);</p></li>
+<li><p>two cubes (refused when one piece is required, otherwise 2 pieces).</p></li>
+</ul>
+<p>Every layout is checked with measures that share no code with the filter:</p>
+<ul class="simple">
+<li><p>every edge at one common scale, to 10⁻⁴;</p></li>
+<li><p>no mirrored face, everything inside the unit square;</p></li>
+<li><p><em>Select Overlapping UV Faces</em> at 4096² finds nothing;</p></li>
+<li><p><em>Measure UV Mapping</em> counts exactly <code class="docutils literal notranslate"><span class="pre">pieces</span></code> islands, with <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> 0.</p></li>
+</ul>
+<p>The descriptor and smoke tests pass; the filter runs on the bare rung in about 40 ms.</p>
+<p><strong>End to end</strong>, through <code class="docutils literal notranslate"><span class="pre">--script</span></code> on the Stage 0 meshes (seed 1, 60 s, one piece required first; multiple pieces allowed when that fails), measured afterwards at 4096²:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mesh</p></th>
+<th class="head"><p>Faces</p></th>
+<th class="head"><p>Result</p></th>
+<th class="head"><p>Search</p></th>
+<th class="head"><p>Stage 0 (same budget)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Tetrahedron, dodecahedron, sphere</p></td>
+<td><p>4–1,280</p></td>
+<td><p>1 net</p></td>
+<td><p>none needed</p></td>
+<td><p>1 net</p></td>
+</tr>
+<tr class="row-odd"><td><p>Torus</p></td>
+<td><p>576</p></td>
+<td><p>1 net</p></td>
+<td><p>379 steps, 0.2 s</p></td>
+<td><p>0.2–0.4 s</p></td>
+</tr>
+<tr class="row-even"><td><p>Gargoyle</p></td>
+<td><p>1,000</p></td>
+<td><p>1 net</p></td>
+<td><p>875 steps, 2.6 s</p></td>
+<td><p>5–8 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (closed)</p></td>
+<td><p>1,018</p></td>
+<td><p>1 net</p></td>
+<td><p>1,227 steps, 2.9 s</p></td>
+<td><p>1.7–6.8 s, 4 overlapping pairs left</p></td>
+</tr>
+<tr class="row-even"><td><p>Bunny (closed)</p></td>
+<td><p>2,032</p></td>
+<td><p>1 net</p></td>
+<td><p>4,504 steps, 38 s</p></td>
+<td><p>37–59 s, 14 overlapping pairs left</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (open)</p></td>
+<td><p>1,000</p></td>
+<td><p>1 net</p></td>
+<td><p>720 steps, 1.5 s</p></td>
+<td><p>crashed</p></td>
+</tr>
+<tr class="row-even"><td><p>Bunny (open)</p></td>
+<td><p>2,000</p></td>
+<td><p>1 net</p></td>
+<td><p>4,680 steps, 50 s</p></td>
+<td><p>crashed</p></td>
+</tr>
+<tr class="row-odd"><td><p>Gargoyle</p></td>
+<td><p>5,000</p></td>
+<td><p>refused after 60.1 s with 3,032 pairs left; with pieces allowed, 301 pieces</p></td>
+<td><p>60.0 s</p></td>
+<td><p>budget overrun to 92 s</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Every layout produced has one island per piece (<em>Measure UV Mapping</em>), <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> 0, <code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span></code> 0 and no face found by <em>Select Overlapping UV Faces</em>. The 301 pieces of the 5,000-face gargoyle show the limit of the halfway cut: it separates each pair but does not minimize the count, a candidate for later work.</p>
+</section>
+<section id="stages-and-verification">
+<h2>Stages and verification<a class="headerlink" href="#stages-and-verification" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Deliverable</p></th>
+<th class="head"><p>Acceptance</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0. Headless spike</p></td>
+<td><p>Pin and build the author solver and test its adapter on representative meshes. Review the dependency and license footprint.</p></td>
+<td><p>Record the revision, build configuration, success rate and runtime by face-count band. Reproduce the baseline on the same inputs and budget as the MeshLab adapter.</p></td>
+</tr>
+<tr class="row-odd"><td><p>1. Rigid unfolding</p></td>
+<td><p>The vcglib overlap test and unfolding search, the single-net search and the multi-piece fallback, written as per-wedge UVs by the filter.</p></td>
+<td><p>Each input face appears once. Corresponding edge lengths agree with one common scale to a scale-aware tolerance, as in the isometric per-triangle test. <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> and <code class="docutils literal notranslate"><span class="pre">overwrittenTexels</span></code> are zero at the stated resolution, and the packed pieces are disjoint. Single-net success has exactly one connected piece. A single-net timeout reports <strong>No net found within the search budget</strong>. With multiple pieces allowed, it returns the best multi-piece layout found instead. The piece count is reported against the per-triangle baseline, in which every face is its own piece.</p></td>
+</tr>
+<tr class="row-even"><td><p>2. Paper patterns</p></td>
+<td><p>SVG cut and fold lines, matched seam labels, and optional glue tabs. Fixed-scale page packing in vcglib, to be added.</p></td>
+<td><p>Check dimensions after export at a defined unit scale, correspondence of paired seam labels, and clearance of tabs and patterns on the chosen page. Fold a sample to verify the sign convention and assembly cues.</p></td>
+</tr>
+<tr class="row-odd"><td><p>3a. Single-net approximation</p></td>
+<td><p>Surface Flows, as a second backend. Its code is in the Tabu Search repository and builds on the same unfolding core, so it is a port of the same size as Stage 1 once that core exists.</p></td>
+<td><p>Measure 3D deviation from the input, edge-length error relative to the returned 3D mesh, overlap and runtime.</p></td>
+</tr>
+<tr class="row-even"><td><p>3b. Panel segmentation</p></td>
+<td><p>EvoDevelop’s partitions. Blocked only on redistribution permission from the authors. The code exists and its port boundary is described above.</p></td>
+<td><p>Verify source face correspondence and seam preservation. Measure patch count, total cut length and runtime.</p></td>
+</tr>
+<tr class="row-odd"><td><p>3c. Panel deformation and flattening</p></td>
+<td><p>No reference implementation exists: the released EvoDevelop code stops at segmentation. This is the one stage written from the paper alone, so its acceptance cannot include agreement with an upstream output. Fit a piecewise developable 3D surface using the selected patch boundaries, then generate planar charts. Compare the full pipeline with strip-based approximation.</p></td>
+<td><p>Measure 3D deviation from the input. Verify 2D edge lengths against the deformed 3D mesh, agreement of paired seams and zero positive-area overlap within each panel. Report piece count, total cut length and runtime.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Use a tetrahedron and triangulated cube for dimensional and fold checks, an open developable strip for boundaries, disconnected pieces for multi-piece mode, and a concave model and a through-hole model for the search and fallback. Include an input with an invalid topology and a pair of planar triangles in containment. Benchmark release builds on a small, fixed Thingi10k subset at several face counts. Report the single-net success rate separately from multi-piece completion, and measure cut length and piece count for the fallback.</p>
+</section>
+<section id="open-decisions">
+<h2>Open decisions<a class="headerlink" href="#open-decisions" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p>~~Confirm which upstream components to vendor after the headless build and license review.~~ Settled in Stage 1: the tabu search and its unfold core, vendored (see the Stage 1 record and <code class="docutils literal notranslate"><span class="pre">plugins/filter_unfolding/UPSTREAM.md</span></code>).</p></li>
+<li><p>~~Choose the default search budget and seed policy from the benchmarks.~~ Stage 1 uses 60 s and the project’s <code class="docutils literal notranslate"><span class="pre">randomSeed</span></code> convention (0 draws a seed, reported in the log); revisit the budget once the Thingi10k subset is benchmarked.</p></li>
+<li><p>~~Settle the durable representation of cut, fold and seam data.~~ Proposed answer: none beyond per-wedge UVs and the 3D mesh (see Representation). Confirm before Stage 2.</p></li>
+<li><p>Decide how the SVG export converts the common scale to physical units: input units with a stated unit, or a scale chosen in the export options.</p></li>
+</ol>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Mesh Unfolding for Papercraft</a><ul>
+<li><a class="reference internal" href="#goal-and-scope">Goal and scope</a><ul>
+<li><a class="reference internal" href="#what-meshlab-already-has">What MeshLab already has</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#algorithm-candidates">Algorithm candidates</a><ul>
+<li><a class="reference internal" href="#surface-approximation">Surface approximation</a></li>
+<li><a class="reference internal" href="#evodevelop-release-audit-2026-12-17">EvoDevelop release audit (2026-12-17)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#meshlab-integration">MeshLab integration</a><ul>
+<li><a class="reference internal" href="#representation">Representation</a></li>
+<li><a class="reference internal" href="#where-the-code-goes">Where the code goes</a></li>
+<li><a class="reference internal" href="#overlap-during-the-search-and-after-it">Overlap during the search, and after it</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#stage-0-record-2026-12-17">Stage 0 record (2026-12-17)</a></li>
+<li><a class="reference internal" href="#stage-1-record-2026-12-17">Stage 1 record (2026-12-17)</a></li>
+<li><a class="reference internal" href="#stages-and-verification">Stages and verification</a></li>
+<li><a class="reference internal" href="#open-decisions">Open decisions</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=86653950"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

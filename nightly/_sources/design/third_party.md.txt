@@ -20,7 +20,7 @@ silently. Add or remove an entry whenever any of these changes:
 | --- | --- |
 | A geometry dependency added to or dropped from `vcpkg.json` | CGAL, libigl, Geogram, Embree today |
 | A submodule added to or dropped from `.gitmodules` | VCGLib, TrueForm, MeshFix, QSlim, QuadWild-BiMDF, JKQtPlotter, TextureConsolidation, TextureSignalProcessing, LightUSD, OpenGR today |
-| A tree vendored under `plugins/*/upstream/` or similar | PoissonRecon, Texture Defragmentation, xatlas, BPA, Instant Meshes, Isoparametrization, Open3D, ReMatching today |
+| A tree vendored under `plugins/*/upstream/` or similar | PoissonRecon, Texture Defragmentation, xatlas, BPA, Instant Meshes, Isoparametrization, Open3D, ReMatching, Unfolding today |
 
 Not every dependency belongs there: the lists are about *geometry processing*, so the
 file-format, UI and numerics libraries are deliberately absent and the tab says so. A new

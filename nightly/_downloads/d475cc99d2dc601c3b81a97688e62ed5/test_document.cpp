@@ -100,8 +100,11 @@ private slots:
     void loadMeshAddsLayerAndEmitsSignal();
     void loadComputesFaceNormalsAndKeepsImportedVertexNormals();
     void planarPolygonTessellationHandlesConcavity();
-    void planarContoursTessellateToConstrainedDelaunayOnRequest();
+    void planarContoursTessellateToConstrainedDelaunay();
+    void inCircleIsExactNearCocircularPoints();
+    void planarContoursAcceptTouchingInput();
     void planarRefinementReachesTheMinimumAngle();
+    void planarRefinementHandlesThinRegions();
     void loadConcavePolygonFormatsPreserveFauxEdges();
     void loadObjWithMissingMaterialLibrary();
     void factoryDefaultObjImporterIsVcglib();
@@ -1383,21 +1386,14 @@ void DocumentTests::planarPolygonTessellationHandlesConcavity()
     contourTriangles.clear();
     QVERIFY(vcg::TessellatePlanarContours3(verticalContours, contourTriangles));
     QCOMPARE(contourTriangles.size(), size_t(36));
-
-    const std::vector<std::vector<vcg::Point2d>> touchingContours = {
-        { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } },
-        { { 0, 1 }, { 2, 1 }, { 2, 2 }, { 0, 2 } }
-    };
-    contourTriangles = { 17 };
-    QVERIFY(!vcg::TessellatePlanarContours2(touchingContours, contourTriangles));
-    QCOMPARE(contourTriangles, std::vector<int>({ 17 }));
 }
 
-// With delaunay = true the contour tessellators flip the ear-clipped triangulation to the
-// constrained Delaunay one: every interior edge has opposite angles summing to at most pi.
-// On a tilted plane the angles are the plane's, not those of the axis projection used to
-// triangulate. An ellipse is used rather than a circle, whose points are all cocircular.
-void DocumentTests::planarContoursTessellateToConstrainedDelaunayOnRequest()
+// The contour tessellators return the constrained Delaunay triangulation: every interior
+// edge has opposite angles summing to at most pi. On a tilted plane the angles are the
+// plane's, not those of the axis projection used to triangulate. An ellipse is used rather
+// than a circle, whose points are all cocircular, and its 48 points along a long contour
+// are where plain ear clipping leaves fans of slivers.
+void DocumentTests::planarContoursTessellateToConstrainedDelaunay()
 {
     std::vector<std::vector<vcg::Point3d>> contours3(2);
     for (int i = 0; i < 48; ++i) {
@@ -1426,11 +1422,9 @@ void DocumentTests::planarContoursTessellateToConstrainedDelaunayOnRequest()
         contours2.emplace_back();
         for (const vcg::Point3d &p : contour) { flat.push_back(p); contours2.back().push_back({ p.X(), p.Y() }); }
     }
-    std::vector<int> earClipped, delaunay;
-    QVERIFY(vcg::TessellatePlanarContours2(contours2, earClipped));
-    QVERIFY(vcg::TessellatePlanarContours2(contours2, delaunay, true));
-    QCOMPARE(delaunay.size(), earClipped.size());
-    QVERIFY(worstExcess(earClipped, flat) > 0.1);   // the ear clipper alone is not Delaunay here
+    std::vector<int> delaunay;
+    QVERIFY(vcg::TessellatePlanarContours2(contours2, delaunay));
+    QCOMPARE(delaunay.size(), size_t(3 * (48 + 4)));   // n + 2h - 2 triangles: 52 points, one hole
     QVERIFY2(worstExcess(delaunay, flat) < 1e-9, qPrintable(QString::number(worstExcess(delaunay, flat))));
 
     // Tilted by 44 degrees about the y axis, just short of where the projection would switch
@@ -1441,8 +1435,89 @@ void DocumentTests::planarContoursTessellateToConstrainedDelaunayOnRequest()
     for (auto &contour : tilted)
         for (vcg::Point3d &p : contour) { p = { p.X() * c, p.Y(), p.X() * sn }; tiltedFlat.push_back(p); }
     std::vector<int> tiltedTris;
-    QVERIFY(vcg::TessellatePlanarContours3(tilted, tiltedTris, true));
+    QVERIFY(vcg::TessellatePlanarContours3(tilted, tiltedTris));
     QVERIFY2(worstExcess(tiltedTris, tiltedFlat) < 1e-9, qPrintable(QString::number(worstExcess(tiltedTris, tiltedFlat))));
+}
+
+// Touching contours are triangulated as the even-odd region they bound: repeated points are
+// merged, a vertex on a segment splits it, a segment given twice bounds nothing, and contours
+// may share a vertex. Segments crossing away from a vertex are still refused.
+void DocumentTests::planarContoursAcceptTouchingInput()
+{
+    using Contours = std::vector<std::vector<vcg::Point2d>>;
+    // Twice the area covered, or -1 if a triangle is not counterclockwise.
+    const auto doubleArea = [](const Contours &contours, const std::vector<int> &tris) {
+        std::vector<vcg::Point2d> flat;
+        for (const auto &c : contours) flat.insert(flat.end(), c.begin(), c.end());
+        double area = 0;
+        for (size_t i = 0; i < tris.size(); i += 3) {
+            const vcg::Point2d &a = flat[size_t(tris[i])], &b = flat[size_t(tris[i + 1])], &c = flat[size_t(tris[i + 2])];
+            const double t = (b - a) ^ (c - a);
+            if (!(t > 0)) return -1.0;
+            area += t;
+        }
+        return area;
+    };
+    struct Case { const char *name; Contours contours; double doubleArea; size_t triangles; };
+    const std::vector<Case> accepted = {
+        // A notch: the second contour's left side lies on the first one's, so it cancels.
+        { "notch", { { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } }, { { 0, 1 }, { 2, 1 }, { 2, 2 }, { 0, 2 } } }, 28, 6 },
+        { "repeated point", { { { 0, 0 }, { 4, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } } }, 32, 2 },
+        // Two squares sharing a side: their union, the shared side no boundary.
+        { "shared side", { { { 0, 0 }, { 2, 0 }, { 2, 2 }, { 0, 2 } }, { { 2, 0 }, { 4, 0 }, { 4, 2 }, { 2, 2 } } }, 16, 4 },
+        { "shared vertex", { { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } }, { { 1, 1 }, { 2, 1 }, { 2, 2 }, { 1, 2 } } }, 4, 4 },
+        // A triangular hole whose apex lies on the outer boundary.
+        { "hole touching the boundary", { { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 0, 4 } }, { { 2, 0 }, { 3, 1 }, { 1, 1 } } }, 30, 6 },
+        // A zero-width spike into a square: its two sides cancel.
+        { "spike", { { { 0, 0 }, { 4, 0 }, { 4, 4 }, { 2, 4 }, { 2, 2 }, { 2, 4 }, { 0, 4 } } }, 32, 5 },
+    };
+    for (const Case &c : accepted) {
+        std::vector<int> tris;
+        QVERIFY2(vcg::TessellatePlanarContours2(c.contours, tris), c.name);
+        QVERIFY2(std::abs(doubleArea(c.contours, tris) - c.doubleArea) < 1e-12, c.name);
+        QVERIFY2(tris.size() == 3 * c.triangles, qPrintable(QString("%1: %2 triangles").arg(c.name).arg(tris.size() / 3)));
+    }
+    // The repeated point is referred to by its first index only.
+    std::vector<int> tris;
+    QVERIFY(vcg::TessellatePlanarContours2(accepted[1].contours, tris));
+    QVERIFY(std::find(tris.begin(), tris.end(), 2) == tris.end());
+
+    const std::vector<Contours> refused = {
+        { { { 0, 0 }, { 2, 2 }, { 2, 0 }, { 0, 2 } } },                                     // a bowtie
+        { { { 0, 0 }, { 2, 0 }, { 2, 2 }, { 0, 2 } }, { { 1, 1 }, { 3, 1 }, { 3, 3 }, { 1, 3 } } },   // overlapping squares
+    };
+    for (const Contours &c : refused) {
+        tris = { 17 };
+        QVERIFY(!vcg::TessellatePlanarContours2(c, tris));
+        QCOMPARE(tris, std::vector<int>({ 17 }));
+    }
+}
+
+// The incircle predicate decides exactly where a floating-point determinant cannot: four
+// cocircular points far from the origin (integers, so exactly representable), a fourth point
+// one unit in the last place inside or outside, and the same with the points permuted, whose
+// answers must agree with each other.
+void DocumentTests::inCircleIsExactNearCocircularPoints()
+{
+    using vcg::planar_polygon_detail::InCircle2D;
+    const auto sign = [](long double v) { return (v > 0) - (v < 0); };
+    for (const double offset : { 0.0, 1e6, 1e12, 4503599627370496.0 / 4 }) {   // up to 2^50
+        const vcg::Point2d o(offset, -offset);
+        // On the circle of radius 5 about o: (5,0) (0,5) (-5,0) (3,4) (4,-3), all exact.
+        const vcg::Point2d a = o + vcg::Point2d(5, 0), b = o + vcg::Point2d(0, 5), c = o + vcg::Point2d(-5, 0);
+        const vcg::Point2d on1 = o + vcg::Point2d(3, 4), on2 = o + vcg::Point2d(4, -3);
+        QCOMPARE(sign(InCircle2D(a, b, c, on1)), 0);
+        QCOMPARE(sign(InCircle2D(a, b, c, on2)), 0);
+        QCOMPARE(sign(InCircle2D(b, c, on2, a)), 0);
+        // (0,-5) nudged by one ulp of its y coordinate, inward and outward.
+        const double y = o.Y() - 5;
+        const vcg::Point2d inside(o.X(), std::nextafter(y, o.Y())), outside(o.X(), std::nextafter(y, -1e300));
+        QCOMPARE(sign(InCircle2D(a, b, c, inside)), 1);
+        QCOMPARE(sign(InCircle2D(a, b, c, outside)), -1);
+        QCOMPARE(sign(InCircle2D(b, c, a, inside)), 1);     // a rotation keeps the sign
+        QCOMPARE(sign(InCircle2D(b, a, c, inside)), -1);    // clockwise reverses it
+        QCOMPARE(sign(InCircle2D(a, b, inside, c)), -1);    // c is outside the circle through a, b, inside
+    }
 }
 
 // Delaunay refinement of a cap-like region: a fine, slightly noisy outline with two holes
@@ -1485,7 +1560,7 @@ void DocumentTests::planarRefinementReachesTheMinimumAngle()
     };
     for (bool split : { true, false }) {
         std::vector<int> tris;
-        QVERIFY(vcg::TessellatePlanarContours2(contours, tris, true));
+        QVERIFY(vcg::TessellatePlanarContours2(contours, tris));
         std::vector<vcg::Point2d> points;
         for (const auto &c : contours) points.insert(points.end(), c.begin(), c.end());
         const std::vector<vcg::Point2d> input = points;
@@ -1534,6 +1609,50 @@ void DocumentTests::planarRefinementReachesTheMinimumAngle()
             QVERIFY(boundaryEdges(tris) == boundaryBefore);
             QVERIFY2(bad < badBefore / 10 && worst > worstBefore, qPrintable(QStringLiteral("%1 -> %2 bad, %3 -> %4 deg").arg(badBefore).arg(bad).arg(worstBefore).arg(worst)));
         }
+    }
+}
+
+// A thin rectangle, 1:10^5 with a hundred points on each long side, away from the origin. The
+// constrained Delaunay flips must reach the true CDT (comparing the smallest angles left
+// triangles spanning the whole strip, whose angles differ by less than any tolerance), and
+// refinement allowed to split the boundary must then reach the minimum angle with points
+// spaced like the width, never halving one edge into duplicate points or degenerate
+// triangles, as it did once with off-centers falling outside the strip.
+void DocumentTests::planarRefinementHandlesThinRegions()
+{
+    const double length = 1e5, offset = 1e3;
+    std::vector<std::vector<vcg::Point2d>> contours(1);
+    for (int i = 0; i <= 100; ++i) contours[0].push_back({ offset + length * i / 100, offset });
+    for (int i = 100; i >= 0; --i) contours[0].push_back({ offset + length * i / 100, offset + 1 });
+    std::vector<int> tris;
+    QVERIFY(vcg::TessellatePlanarContours2(contours, tris));
+    std::vector<vcg::Point2d> points = contours[0];
+    const auto len2 = [&](int a, int b) { return (points[size_t(a)] - points[size_t(b)]).SquaredNorm(); };
+    const auto cosAt = [&](int c, int a, int b) { return (len2(c, a) + len2(c, b) - len2(a, b)) / (2 * std::sqrt(len2(c, a) * len2(c, b))); };
+    std::map<std::pair<int, int>, int> apex;   // directed edge -> opposite vertex
+    for (size_t t = 0; t < tris.size(); t += 3)
+        for (int k = 0; k < 3; ++k) apex[{ tris[t + k], tris[t + (k + 1) % 3] }] = tris[t + (k + 2) % 3];
+    for (const auto &[e, c] : apex) {   // locally Delaunay: the angles facing an edge add up to at most pi
+        const auto twin = apex.find({ e.second, e.first });
+        if (twin != apex.end())
+            QVERIFY2(cosAt(c, e.first, e.second) + cosAt(twin->second, e.second, e.first) > -1e-9,
+                     qPrintable(QStringLiteral("edge %1-%2").arg(e.first).arg(e.second)));
+    }
+
+    vcg::PlanarRefinement opt;
+    opt.minAngle = 20;
+    opt.splitBoundary = true;
+    std::vector<vcg::SteinerPoint> added;
+    const int n = vcg::RefinePlanarTriangulation2(points, tris, opt, added);
+    QVERIFY2(n > length && n < 2 * length, qPrintable(QString::number(n)));   // about one point per unit of length
+    std::set<std::pair<double, double>> distinct;
+    for (const vcg::Point2d &p : points) distinct.insert({ p.X(), p.Y() });
+    QCOMPARE(distinct.size(), points.size());
+    for (size_t t = 0; t < tris.size(); t += 3) {
+        const int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+        QVERIFY(vcg::planar_polygon_detail::Orient2D(points[size_t(a)], points[size_t(b)], points[size_t(c)]) > 0);
+        const double worst = std::max({ cosAt(a, b, c), cosAt(b, c, a), cosAt(c, a, b) });
+        QVERIFY2(worst <= std::cos(20 * M_PI / 180) + 1e-9, qPrintable(QString::number(std::acos(worst) * 180 / M_PI)));
     }
 }
 

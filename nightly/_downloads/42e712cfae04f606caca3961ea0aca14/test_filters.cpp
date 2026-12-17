@@ -668,6 +668,7 @@ private slots:
     void packUvChartsWorksWithoutATexture();
     void parametrizationFiltersCarryTheirTextures();
     void isometricPerTriangleLayoutKeepsEveryFaceShape();
+    void rigidUnfoldingLaysOutCongruentPieces();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
     void transferBySameFacesCarriesEveryMap();
@@ -1709,9 +1710,9 @@ void FilterTests::trimByPlaneClosesTwoDisjointCutsSeparately()
 void FilterTests::trimByPlaneClosesShellsThatPassThroughEachOther()
 {
     // Two cubes in one layer, passing through each other -- merged parts and scans that were
-    // never booleaned are like this. Their outlines on the plane cross, which the even-odd
-    // tessellation of all loops at once rejects; each outline is then capped on its own, so
-    // each cube is closed. Telling which outlines are outer by nesting fails here -- each
+    // never booleaned are like this. Their outlines on the plane cross, here at vertices both
+    // outlines have, so the loops are not capped all at once by even-odd: each outline is
+    // capped on its own, so each cube is closed. Telling which outlines are outer by nesting fails here -- each
     // square has corners inside the other -- which is why the cap asks the mesh's winding.
     Document doc;
     VCGMesh cubes;
@@ -21871,6 +21872,159 @@ void FilterTests::isometricPerTriangleLayoutKeepsEveryFaceShape()
     overlap.insert(QStringLiteral("textureHeight"), 1024);
     QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_overlapping_uv_faces")), overlap).success);
     QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(doc.mesh(index).mesh)), 0);
+}
+
+// Parametrize by Rigid Unfolding (plugins/filter_unfolding). Whatever the search does, the layout
+// must be a set of rigid copies of the faces at one common scale, oriented as the faces, inside
+// the unit square, with no two faces overlapping, and exactly `pieces` UV islands. The overlap
+// and the islands are measured by the texel-based filters, not by the predicate the filter uses.
+void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
+{
+    const auto checkLayout = [](Document &doc, int index, const MeshFilterRunResult &r) {
+        const VCGMesh &m = doc.mesh(index).mesh;
+        const double scale = r.outputValues.value(QStringLiteral("uv_scale")).toDouble();
+        QVERIFY(scale > 0);
+        for (const VCGFace &f : m.face) {
+            const vcg::Point2f u1 = f.cWT(1).P() - f.cWT(0).P(), u2 = f.cWT(2).P() - f.cWT(0).P();
+            QVERIFY2((u1 ^ u2) > 0, "a face is mirrored or collapsed in UV");
+            for (int k = 0; k < 3; ++k) {
+                const vcg::Point2f uv = f.cWT(k).P();
+                QVERIFY(uv.X() >= 0 && uv.X() <= 1 && uv.Y() >= 0 && uv.Y() <= 1);
+                const double ratio = double((f.cWT((k + 1) % 3).P() - uv).Norm())
+                    / double((f.cP((k + 1) % 3) - f.cP(k)).Norm());
+                QVERIFY2(std::abs(ratio / scale - 1) < 1e-4,
+                         qPrintable(QStringLiteral("edge scale %1 against %2").arg(ratio).arg(scale)));
+            }
+        }
+        MeshFilterParameterValues size;
+        size.insert(QStringLiteral("textureWidth"), 4096);
+        size.insert(QStringLiteral("textureHeight"), 4096);
+        QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_overlapping_uv_faces")), size).success);
+        QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(doc.mesh(index).mesh)), 0);
+        const MeshFilterRunResult measure =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("measure_uv_mapping")), MeshFilterParameterValues());
+        QVERIFY2(measure.success, qPrintable(measure.errorMessage));
+        QCOMPARE(measure.outputValues.value(QStringLiteral("num_charts")).toInt(),
+                 r.outputValues.value(QStringLiteral("pieces")).toInt());
+        QCOMPARE(measure.outputValues.value(QStringLiteral("nfolds")).toInt(), 0);
+    };
+    const auto unfold = [](Document &doc, const VCGMesh &mesh, double budget, bool pieces, int &index) {
+        index = doc.addMesh(mesh, QStringLiteral("Unfold"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("timeBudget"), budget);
+        params.insert(QStringLiteral("allowMultiplePieces"), pieces);
+        params.insert(QStringLiteral("randomSeed"), 1);
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_rigid_unfolding")), params);
+    };
+    const auto report = [](const char *what, const MeshFilterRunResult &r) {
+        qInfo("%s: pieces %d, single %d, left %lld, cuts %d, iterations %lld, %.2f s", what,
+              r.outputValues.value(QStringLiteral("pieces")).toInt(),
+              int(r.outputValues.value(QStringLiteral("single_net")).toBool()),
+              r.outputValues.value(QStringLiteral("overlapping_pairs_after_search")).toLongLong(),
+              r.outputValues.value(QStringLiteral("extra_cuts")).toInt(),
+              r.outputValues.value(QStringLiteral("iterations")).toLongLong(),
+              r.outputValues.value(QStringLiteral("search_seconds")).toDouble());
+    };
+
+    // A cube unfolds into one net with no search at all.
+    {
+        Document doc;
+        VCGMesh cube;
+        vcg::tri::Hexahedron(cube);
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, cube, 10.0, false, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        report("cube", r);
+        QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+        QVERIFY(r.outputValues.value(QStringLiteral("single_net")).toBool());
+        checkLayout(doc, index, r);
+    }
+
+    // Open meshes: their boundary edges are not hinges. Half a sphere, and a sphere with six holes,
+    // on which the steepest-edge cuts run from hole to hole and leave most faces outside the first
+    // tree: they are attached afterwards, and attaching them to each other once closed cycles on
+    // which the search looped forever.
+    for (const bool sixHoles : { false, true }) {
+        Document doc;
+        VCGMesh open;
+        vcg::tri::Sphere(open, sixHoles ? 3 : 2);
+        for (VCGFace &f : open.face) {
+            const vcg::Point3f b = vcg::Barycenter(f);
+            if (sixHoles ? (std::abs(b.X()) > 0.8f || std::abs(b.Y()) > 0.8f || std::abs(b.Z()) > 0.8f) : b.Z() > 0)
+                vcg::tri::Allocator<VCGMesh>::DeleteFace(open, f);
+        }
+        vcg::tri::Clean<VCGMesh>::RemoveUnreferencedVertex(open);
+        vcg::tri::Allocator<VCGMesh>::CompactEveryVector(open);
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, open, 10.0, true, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        report(sixHoles ? "sphere with six holes" : "half sphere", r);
+        checkLayout(doc, index, r);
+    }
+
+    // A torus whose first net overlaps: without a search it is cut into pieces, or refused when
+    // one piece is required, leaving the layer as it was; with a search it unfolds into one net.
+    VCGMesh torus;
+    vcg::tri::Torus(torus, 3.0f, 1.0f, 16, 8);
+    {
+        Document doc;
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, torus, 0.0, true, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        report("torus, no search", r);
+        QVERIFY(r.outputValues.value(QStringLiteral("overlapping_pairs_after_search")).toLongLong() > 0);
+        QVERIFY(!r.outputValues.value(QStringLiteral("single_net")).toBool());
+        QCOMPARE(r.outputValues.value(QStringLiteral("extra_cuts")).toInt(),
+                 r.outputValues.value(QStringLiteral("pieces")).toInt() - 1);
+        QVERIFY(r.outputValues.value(QStringLiteral("pieces")).toInt() > 1);
+        checkLayout(doc, index, r);
+    }
+    {
+        Document doc;
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, torus, 0.0, false, index);
+        QVERIFY(!r.success);
+        QVERIFY(r.errorMessage.contains(QStringLiteral("No net found")));
+        QVERIFY(!doc.mesh(index).mesh.face.IsWedgeTexCoordEnabled());
+    }
+    {
+        Document doc;
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, torus, 60.0, false, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        report("torus, search", r);
+        QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+        QVERIFY(r.outputValues.value(QStringLiteral("iterations")).toLongLong() > 0);
+        checkLayout(doc, index, r);
+        // The same seed repeats the run exactly.
+        int again = -1;
+        const MeshFilterRunResult rerun = unfold(doc, torus, 60.0, false, again);
+        QVERIFY2(rerun.success, qPrintable(rerun.errorMessage));
+        QCOMPARE(rerun.outputValues.value(QStringLiteral("iterations")),
+                 r.outputValues.value(QStringLiteral("iterations")));
+        for (size_t i = 0; i < torus.face.size(); ++i)
+            for (int k = 0; k < 3; ++k)
+                QCOMPARE(doc.mesh(again).mesh.face[i].cWT(k).P(), doc.mesh(index).mesh.face[i].cWT(k).P());
+    }
+
+    // Two cubes are two pieces, and refused when one is required.
+    {
+        VCGMesh cubes, second;
+        vcg::tri::Hexahedron(cubes);
+        vcg::tri::Hexahedron(second);
+        for (VCGVertex &v : second.vert)
+            v.P() += vcg::Point3f(5, 0, 0);
+        vcg::tri::Append<VCGMesh, VCGMesh>::Mesh(cubes, second);
+        Document doc;
+        int index = -1;
+        QVERIFY(!unfold(doc, cubes, 10.0, false, index).success);
+        const MeshFilterRunResult r = unfold(doc, cubes, 10.0, true, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 2);
+        QVERIFY(r.outputValues.value(QStringLiteral("single_net")).toBool());
+        checkLayout(doc, index, r);
+    }
 }
 
 void FilterTests::parametrizationFiltersCarryTheirTextures()
