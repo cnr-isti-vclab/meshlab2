@@ -146,7 +146,12 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     if (mesh.FN() <= 0)
         return fail(QObject::tr("'%1' has no faces to unfold.").arg(entry.name));
 
-    const bool alongSelection = params.getEnum(QStringLiteral("cuts")) == QStringLiteral("selected_edges");
+    // The rule for the cuts: shortest_cuts (searching only if they overlap), steepest_edge (the
+    // solver's own random first net, then the search) or selected_edges.
+    const QString cutRule = params.getEnum(QStringLiteral("cuts"));
+    const bool alongSelection = cutRule == QStringLiteral("selected_edges");
+    const bool tryShortest = cutRule == QStringLiteral("shortest_cuts");
+    const double cutRandomness = params.getDouble(QStringLiteral("cutRandomness"), 0.0);
     const bool allowPieces = params.getBool(QStringLiteral("allowMultiplePieces"), true);
     const double budget = params.getDouble(QStringLiteral("timeBudget"), 60.0);
     const int textureSize = params.getInt(QStringLiteral("textureSize"), 1024);
@@ -210,14 +215,11 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     double searchSeconds = 0;
     int closingCuts = 0;
     const size_t selectedEdges = vcg::tri::UpdateSelection<VCGMesh>::FaceEdgeCount(mesh);
-    if (alongSelection) {
+    // Lays the faces out along the face-edge selection, into triangles and parent.
+    const auto layOutAlongSelection = [&] {
         std::vector<Net::Triangle2x> all;
         std::vector<int> allParent, liveIndex(mesh.face.size(), -1);
-        try {
-            closingCuts = Unfolding::UnfoldAlongSelectedFaceEdges(mesh, all, allParent, foldTolerance);
-        } catch (const std::exception &e) {
-            return fail(QObject::tr("The unfolding failed: %1").arg(QString::fromLocal8Bit(e.what())));
-        }
+        closingCuts = Unfolding::UnfoldAlongSelectedFaceEdges(mesh, all, allParent, foldTolerance);
         for (size_t k = 0; k < faceCount; ++k)
             liveIndex[size_t(liveFaces[k])] = int(k);
         for (size_t k = 0; k < faceCount; ++k) {
@@ -225,7 +227,42 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
             const int p = allParent[size_t(liveFaces[k])];
             parent[k] = p < 0 ? -1 : liveIndex[size_t(p)];
         }
-    } else {
+    };
+    // Shortest Cuts first tries the shortest cut tree, which needs no search when it unfolds every
+    // component into one overlap-free piece. It goes through the selection, which is put back
+    // if the net is not used, or if the run fails before writing the cuts.
+    std::vector<bool> savedSelection;
+    const auto restoreSelection = [&] {
+        size_t bit = 0;
+        for (VCGFace &f : mesh.face)
+            for (int i = 0; i < 3 && !savedSelection.empty(); ++i)
+                savedSelection[bit++] ? f.SetFaceEdgeS(i) : f.ClearFaceEdgeS(i);
+    };
+    bool shortestNet = false;
+    try {
+        if (alongSelection) {
+            layOutAlongSelection();
+        } else if (tryShortest) {
+            for (const VCGFace &f : mesh.face)
+                for (int i = 0; i < 3; ++i)
+                    savedSelection.push_back(f.IsFaceEdgeS(i));
+            // Flat within 1e-4 radians: float coordinates put a flat vertex's angle sum some
+            // 1e-6 off, and a vertex taken as flat that is not gets a closing cut anyway.
+            Unfolding::SelectShortestCutTree(mesh, 1e-4, cutRandomness, seed.value);
+            layOutAlongSelection();
+            std::vector<int> pieces;
+            shortestNet = Net::LabelPieces(parent, pieces) == componentCount
+                          && Net::OverlappingPairs(triangles, tolerance, &pieces).empty();
+            if (!shortestNet) {
+                restoreSelection();
+                closingCuts = 0;
+            }
+        }
+    } catch (const std::exception &e) {
+        restoreSelection();
+        return fail(QObject::tr("The unfolding failed: %1").arg(QString::fromLocal8Bit(e.what())));
+    }
+    if (!alongSelection && !shortestNet) {
         vcg::CallBackPos *cb = doc.progressCallback();
         const Clock::time_point start = Clock::now();
         const Clock::time_point deadline =
@@ -323,9 +360,11 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     packing.gutterWidth = gutter;
     std::vector<vcg::Similarity2f> transforms;
     std::vector<int> pieceToContainer;
-    if (uvpacker::packOutlines(std::move(outlines), packing, transforms, pieceToContainer) != pieceCount)
+    if (uvpacker::packOutlines(std::move(outlines), packing, transforms, pieceToContainer) != pieceCount) {
+        restoreSelection();
         return fail(QObject::tr("The %1 piece(s) do not fit an atlas of %2 texels with a gutter of %3; "
                                 "raise the Atlas Size or lower the Gutter.").arg(pieceCount).arg(textureSize).arg(gutter));
+    }
 
     // The layout's cuts replace the face-edge selection, and the corners that meet across a fold,
     // equal up to rounding, are made exactly equal so that the UVs show a fold there.
@@ -371,8 +410,15 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
         if (overlapsAfterSearch > 0)
             result.infoMessages << QObject::tr("%1 pair(s) of faces overlap in the layout; select more edges to cut "
                                                   "them apart.").arg(qulonglong(overlapsAfterSearch));
+    } else if (shortestNet) {
+        result.infoMessages << QObject::tr("The shortest cut tree unfolds without overlaps; no search needed.");
+        if (cutRandomness > 0)
+            result.infoMessages << seed.message();
     } else {
-        result.infoMessages << QObject::tr("Tabu search: %1 step(s) in %2 s.").arg(iterations).arg(searchSeconds, 0, 'f', 2)
+        result.infoMessages << (tryShortest ? QObject::tr("The shortest cut tree overlaps; Steepest Edge and tabu search: "
+                                                          "%1 step(s) in %2 s.")
+                                            : QObject::tr("Steepest Edge and tabu search: %1 step(s) in %2 s."))
+                                   .arg(iterations).arg(searchSeconds, 0, 'f', 2)
                             << seed.message();
     }
     if (!alongSelection && overlapsAfterSearch > 0)
@@ -386,6 +432,9 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     result.outputValues["extra_cuts"] = pieceCount - rootsBefore;
     result.outputValues["closing_cuts"] = closingCuts;
     result.outputValues["cut_edges"] = cutEdges;
+    result.outputValues["first_net"] = alongSelection ? QStringLiteral("selected_edges")
+                                       : shortestNet  ? QStringLiteral("shortest_cuts")
+                                                      : QStringLiteral("steepest_edge");
     result.outputValues["iterations"] = qlonglong(iterations);
     result.outputValues["search_seconds"] = searchSeconds;
     result.outputValues["uv_scale"] = double(transforms.front().sca) * double(toUnit);

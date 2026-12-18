@@ -22141,6 +22141,44 @@ void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
         QCOMPARE(rim, 70);
         QCOMPARE(side, 1);
         checkLayout(doc, index, r);
+
+        // Steepest Edge, the other rule, cuts at every vertex but one along a random direction,
+        // the flat cap centers included, so its net always has more cuts.
+        MeshFilterParameterValues steepest;
+        steepest.insert(QStringLiteral("cuts"), QStringLiteral("steepest_edge"));
+        steepest.insert(QStringLiteral("randomSeed"), 1);
+        const MeshFilterRunResult s =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_rigid_unfolding")), steepest);
+        QVERIFY2(s.success, qPrintable(s.errorMessage));
+        QCOMPARE(s.outputValues.value(QStringLiteral("first_net")).toString(), QStringLiteral("steepest_edge"));
+        QVERIFY(s.outputValues.value(QStringLiteral("cut_edges")).toInt() > 71);
+        checkLayout(doc, index, s);
+
+        // Cut Randomness draws each cut among the shortest 5% left: still short, overlap-free
+        // cylinder nets that change with the seed, and repeat with it.
+        const auto randomNet = [&](int seed, MeshFilterRunResult &out) {
+            MeshFilterParameterValues blend;
+            blend.insert(QStringLiteral("cutRandomness"), 0.05);
+            blend.insert(QStringLiteral("randomSeed"), seed);
+            out = doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_rigid_unfolding")), blend);
+            std::vector<bool> cuts;
+            for (const VCGFace &f : doc.mesh(index).mesh.face)
+                for (int i = 0; i < 3; ++i)
+                    cuts.push_back(f.IsFaceEdgeS(i));
+            return cuts;
+        };
+        std::set<std::vector<bool>> nets;
+        for (int seed = 1; seed <= 5; ++seed) {
+            MeshFilterRunResult b;
+            nets.insert(randomNet(seed, b));
+            QVERIFY2(b.success, qPrintable(b.errorMessage));
+            QCOMPARE(b.outputValues.value(QStringLiteral("first_net")).toString(), QStringLiteral("shortest_cuts"));
+            QCOMPARE(b.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+            checkLayout(doc, index, b);
+        }
+        QVERIFY(nets.size() > 1);
+        MeshFilterRunResult again;
+        QVERIFY(nets.count(randomNet(3, again)) == 1);
     }
 
     // Open meshes: their boundary edges are not hinges. Half a sphere, and a sphere with six holes,
@@ -22282,7 +22320,7 @@ void FilterTests::rigidUnfoldingCutsRoundTripThroughEdgeSelection()
         Document doc;
         const int index = doc.addMesh(torus, QStringLiteral("Torus"), vcg::tri::io::Mask::IOM_VERTCOORD);
         doc.setCurrentMeshIndex(index);
-        const MeshFilterRunResult searched = unfold(doc, QStringLiteral("search"));
+        const MeshFilterRunResult searched = unfold(doc, QStringLiteral("steepest_edge"));
         checkCutsAreSeams(doc.mesh(index).mesh, searched);
         QVERIFY(value(searched, "pieces") > 1);
         QCOMPARE(value(searched, "closing_cuts"), 0);
