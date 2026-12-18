@@ -5,7 +5,7 @@
 
 class MeshFilterPluginManager;
 
-// Rigid unfolding into paper-craft nets, on Zawallich's tabu search (upstream/, see UPSTREAM.md).
+// Unfolding into paper-craft nets, rigid or by Surface Flows, on Zawallich's solver (upstream/, see UPSTREAM.md).
 class UnfoldingFilterPlugin final : public MeshFilterPlugin
 {
 public:

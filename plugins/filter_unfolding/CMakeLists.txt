@@ -1,4 +1,4 @@
-option(MESHLAB2_PLUGIN_FILTER_UNFOLDING "Build the rigid unfolding filter (Zawallich's tabu search)" ON)
+option(MESHLAB2_PLUGIN_FILTER_UNFOLDING "Build the unfolding filters (Zawallich's tabu search and Surface Flows)" ON)
 
 if (NOT MESHLAB2_PLUGIN_FILTER_UNFOLDING)
     message(STATUS "Skipping filter_unfolding - plugin disabled")
@@ -11,14 +11,16 @@ if (NOT TARGET Eigen3::Eigen)
     return()
 endif()
 
-# The part of LZaw/Unfolding the tabu search needs: the Steepest Edge unfolder, the unfold tree,
-# the 2D layout and its collision detector, and the tabu solver. Left out: the surface flows, the
-# other solvers, the GUI and the command line. See UPSTREAM.md.
+# The part of LZaw/Unfolding the two filters need: the Steepest Edge and MST unfolders, the unfold
+# tree, the 2D layout and its collision detector, the tabu solver, and the surface flows with their
+# solver. Left out: the other solvers, the GUI and the command line. See UPSTREAM.md.
 set(_unfolding_upstream
     Collisions/Detector/CollisionDetector
     Collisions/Solver/2D/CollisionSolver2DBase
     Collisions/Solver/2D/TabuSolver
     Collisions/Solver/CollisionSolverBase
+    Collisions/Solver/Holistic/CollisionSolverHolisticBase
+    Collisions/Solver/Holistic/Geometric/CollisionSolverHolisticGeometric
     Datastructures/Matrices/LaplaceMatrix
     Datastructures/Matrices/MassMatrix
     Datastructures/Mesh/DualGraph
@@ -34,7 +36,18 @@ set(_unfolding_upstream
     Datastructures/Unfolding/UnfoldTreeList
     Datastructures/Unfolding/UnfoldTreeListIO
     Model/Model2D
+    Model/Model3D
     SVG/SVGWriter
+    Transformer/AngleEqualizeTransformer
+    Transformer/CCF/CCFLaplaceTransformer
+    Transformer/CCF/CCFTransformer
+    Transformer/CCF/CCFWillmoreTransformer
+    Transformer/CCF/CCFZeroTransformer
+    Transformer/CCF/DerivedQuaterniond
+    Transformer/ConformalizedMeanCurvatureTransformer
+    Transformer/EdgeNormalAlignTransformer
+    Transformer/GenericTransformer
+    Transformer/MassSpringTransformer
     Unfolding/BFSUnfolder
     Unfolding/DFSUnfolder
     Unfolding/MSTDiffUnfolder
