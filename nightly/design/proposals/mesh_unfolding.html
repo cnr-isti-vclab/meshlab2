@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="mesh-unfolding-for-papercraft">
 <h1>Mesh Unfolding for Papercraft<a class="headerlink" href="#mesh-unfolding-for-papercraft" title="Link to this heading">¶</a></h1>
-<p>Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author’s solver built headless and measured) and Stage 1 (<em>Parametrize by Rigid Unfolding</em>, in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>) done 2026-12-17, see their records; Stages 2 and 3 pending. Target: meshes up to about 2,000 faces.</p>
+<p>Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author’s solver built headless and measured) and Stage 1 (<em>Parametrize by Rigid Unfolding</em>, in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>) done 2026-12-17, Stages 2a to 2c the same day, 3a (<em>Parametrize by Approximate Unfolding (Surface Flows)</em>) on 2026-12-18, see their records; 2d moved later, 2e, 3b and 3c pending. Target: meshes up to about 2,000 faces.</p>
 <p>MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user’s option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.</p>
 <section id="goal-and-scope">
 <h2>Goal and scope<a class="headerlink" href="#goal-and-scope" title="Link to this heading">¶</a></h2>
@@ -746,6 +746,72 @@
 </table>
 </div>
 <p>Torus and sphere: 0/20 overlap-free at every <em>k</em>. Small values therefore vary a net that already works; they do not rescue one that does not, which still falls back to the search. Checked by the capped-cylinder case of <code class="docutils literal notranslate"><span class="pre">FilterTests::rigidUnfoldingLaysOutCongruentPieces</span></code>: one piece with no search, 70 rim cuts and 1 side cut, no cut at a cap center, and every face congruent with no overlap.</p>
+</section>
+<section id="stage-3a-record-2026-12-18">
+<h2>Stage 3a record (2026-12-18)<a class="headerlink" href="#stage-3a-record-2026-12-18" title="Link to this heading">¶</a></h2>
+<p><strong>Filter.</strong> <em>Parametrize by Approximate Unfolding (Surface Flows)</em> (<code class="docutils literal notranslate"><span class="pre">parametrize_by_approximate_unfolding</span></code>, Parametrization/UV Creation and Geometry/Deformation), in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code> beside <em>Parametrize by Rigid Unfolding</em>. Parameters: <em>Flow</em> (the paper’s seven: CCF0, CCF1, CCF2, cMCF, IIF, ENAF, AEF; CCF2 the default, the paper’s recommendation), <em>Allow Shape Change</em>, <em>Time Budget</em> (120 s), <em>Random Seed</em>, <em>Atlas Size</em>, <em>Gutter</em>, <em>Resample Textures</em>. Output values: <code class="docutils literal notranslate"><span class="pre">pieces</span></code>, <code class="docutils literal notranslate"><span class="pre">shape_changed</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_steps</span></code>, <code class="docutils literal notranslate"><span class="pre">steps_left</span></code>, <code class="docutils literal notranslate"><span class="pre">mean_deviation</span></code>, <code class="docutils literal notranslate"><span class="pre">max_deviation</span></code>, <code class="docutils literal notranslate"><span class="pre">cut_edges</span></code>, <code class="docutils literal notranslate"><span class="pre">search_seconds</span></code>, <code class="docutils literal notranslate"><span class="pre">uv_scale</span></code>.</p>
+<p><strong>Port.</strong> The flows, their solver (<code class="docutils literal notranslate"><span class="pre">CollisionSolverHolisticGeometric</span></code>) and <code class="docutils literal notranslate"><span class="pre">Model3D</span></code> came from the same commit as Stage 1: 26 files whose includes close over what was already vendored. One patch: the flow loop asks the stop check, and the solver hands it to every tabu search it runs, so the wall-clock budget and cancellation reach every phase (<code class="docutils literal notranslate"><span class="pre">UPSTREAM.md</span></code>, change 7). The plugin was restructured so that both filters share the checks, the layout, the packing, the cut selection and the UV writing; each filter is its own search and its own messages.</p>
+<p><strong>Measured before porting</strong>, with the author’s binary (original collision test), to decide what to port:</p>
+<ul class="simple">
+<li><p>At 5,000 faces, outside the paper’s range, no flow came back to the input in 300 s: the approximations were 5 to 8% of the diagonal from the input on average and 19 to 25% at most, unusable as paper models. At 2,032 faces, cMCF and IIF reached the input in 126 and 117 s, against 38 s for the plain tabu search.</p></li>
+<li><p>The paper (read 2026-12-18) evaluates 100 to 2,000 faces, finds every flow slower than tabu, recommends CCF2 for speed and reliability and AEF for the closest approximations (about 5% Hausdorff against the diagonal), and shows the method’s point on meshes that have no net. All seven flows were therefore ported.</p></li>
+</ul>
+<p><strong>The case that matters: no net.</strong> A tetrahedron with a hat of 9 triangles on each face (36 faces), after the paper’s spiked tetrahedron: a sunken inner triangle at 0.3 of the face, a ring of 6 triangles to the face’s edges, and a 3-sided spike on it. Its spike bases have more than 360 degrees around them. A first attempt with plain spikes on a subdivided tetrahedron had a net, found at once. Through MeshLab, seed 1, 20 s:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Hats (inner scale, depth, spike height)</p></th>
+<th class="head"><p>Rigid Unfolding, one piece</p></th>
+<th class="head"><p>CCF2</p></th>
+<th class="head"><p>cMCF, AEF</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0.3, 0.05, 3 edges</p></td>
+<td><p>no net</p></td>
+<td><p>one net of a changed shape, 4.15% of the diagonal on average, 9.70% at most; 5 flow steps, 1 back</p></td>
+<td><p>no net even of the flowed shape</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.5, 0.1, 6 edges</p></td>
+<td><p>no net</p></td>
+<td><p>no net even of the flowed shape (the author’s binary, with its looser collision test, returned an approximation)</p></td>
+<td><p>not run</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The same CCF2 result came back after 3 s and after 20 s, so on this model the way back stops at one step whatever the budget. The returned shape has an edge 2.8e-4 of the mean edge length: the flow nearly collapsed some triangles, the numerical weakness the paper names for conformal flows. The net is exact for it (the double-precision layout matches the shape to 4e-12), but such an edge is below what float UVs resolve to 1e-4, and below what scissors cut.</p>
+<p><strong>Where a net exists</strong>, the flows reach the input exactly, more slowly than <em>Parametrize by Rigid Unfolding</em> (2.6 and 2.9 s on these two meshes):</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mesh</p></th>
+<th class="head"><p>CCF2</p></th>
+<th class="head"><p>AEF</p></th>
+<th class="head"><p>cMCF</p></th>
+<th class="head"><p>IIF</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Gargoyle, 1,000 faces</p></td>
+<td><p>29.2 s</p></td>
+<td><p>14.2 s</p></td>
+<td><p></p></td>
+<td><p>21.4 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (closed), 1,018 faces</p></td>
+<td><p>18.9 s</p></td>
+<td><p>4.1 s</p></td>
+<td><p>7.8 s</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Every layout above was checked independently: one UV island, <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> 0, and nothing found by <em>Select Overlapping UV Faces</em> at 4096².</p>
+<p><strong>Placement of a changed shape.</strong> The flows normalize every step to unit volume about the vertex mean. Scaling the result back by volume failed on the hats, whose flowed shape passes close to zero volume (it gave a deviation of 12 diagonals), so the shape is placed on the input by the least-squares similarity (Umeyama: rotation, uniform scale, translation), and the net is scaled with it.</p>
+<p><strong>Tests.</strong> <code class="docutils literal notranslate"><span class="pre">FilterTests::approximateUnfoldingChangesTheShapeOnlyWithoutANet</span></code>: a torus, an open tube and two cubes are refused; a cube’s clean first net is kept with no flow and no change of shape; on the 0.3 hats, the rigid filter finds no single net in 3 s, and Surface Flows returns one piece of a changed shape with <code class="docutils literal notranslate"><span class="pre">steps_left</span></code> above 0 and the reported mean deviation equal to the measured one; with <em>Allow Shape Change</em> off it fails and leaves the vertices untouched. The layout check, shared with the rigid tests, now allows float precision in UV space (1e-6) besides the 1e-4 relative tolerance, for edges as short as the one above. Descriptor and smoke tests pass for both filters.</p>
+<p>Not checked: the GUI, and a printed and folded approximation.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -775,19 +841,23 @@
 <td><p><em>Parametrize by Rigid Unfolding</em> writes its cuts to the face-edge selection, and gains a mode that unfolds along the selected edges with no search.</p></td>
 <td><p>The written selection reproduces the layout’s seams. Unfolding along a given cut set adds and reports only the cuts the angle defect needs, and reports overlaps.</p></td>
 </tr>
-<tr class="row-odd"><td><p>2d. Interactive edge selection on triangle meshes</p></td>
+<tr class="row-odd"><td><p>2d. Interactive edge selection on triangle meshes (moved later, 2026-12-18)</p></td>
 <td><p>Revisit the 2026-11-27 decision that kept edge selection to polylines, so cuts can be picked in the viewer. Needs the data-model question settled first: triangle sides have no identity, and any selection filter overwrites the face-edge bits.</p></td>
 <td><p>Separate design note before code.</p></td>
 </tr>
-<tr class="row-even"><td><p>3a. Single-net approximation</p></td>
+<tr class="row-even"><td><p>2e. Compact nets</p></td>
+<td><p>Least wasted paper: after the search finds an overlap-free net, keep searching within the time budget to raise its coverage (net area over the area of its oriented bounding rectangle), for both filters, and report the coverage.</p></td>
+<td><p>Coverage before and after on the benchmark meshes, at the same budget; the net stays overlap-free and isometric.</p></td>
+</tr>
+<tr class="row-odd"><td><p>3a. Single-net approximation (done 2026-12-18)</p></td>
 <td><p>Surface Flows, as a second backend. Its code is in the Tabu Search repository and builds on the same unfolding core, so it is a port of the same size as Stage 1 once that core exists.</p></td>
 <td><p>Measure 3D deviation from the input, edge-length error relative to the returned 3D mesh, overlap and runtime.</p></td>
 </tr>
-<tr class="row-odd"><td><p>3b. Panel segmentation</p></td>
+<tr class="row-even"><td><p>3b. Panel segmentation</p></td>
 <td><p>EvoDevelop’s partitions. Blocked only on redistribution permission from the authors. The code exists and its port boundary is described above.</p></td>
 <td><p>Verify source face correspondence and seam preservation. Measure patch count, total cut length and runtime.</p></td>
 </tr>
-<tr class="row-even"><td><p>3c. Panel deformation and flattening</p></td>
+<tr class="row-odd"><td><p>3c. Panel deformation and flattening</p></td>
 <td><p>No reference implementation exists: the released EvoDevelop code stops at segmentation. This is the one stage written from the paper alone, so its acceptance cannot include agreement with an upstream output. Fit a piecewise developable 3D surface using the selected patch boundaries, then generate planar charts. Compare the full pipeline with strip-based approximation.</p></td>
 <td><p>Measure 3D deviation from the input. Verify 2D edge lengths against the deformed 3D mesh, agreement of paired seams and zero positive-area overlap within each panel. Report piece count, total cut length and runtime.</p></td>
 </tr>
@@ -863,6 +933,7 @@
 <li><a class="reference internal" href="#stage-0-record-2026-12-17">Stage 0 record (2026-12-17)</a></li>
 <li><a class="reference internal" href="#stage-1-record-2026-12-17">Stage 1 record (2026-12-17)</a></li>
 <li><a class="reference internal" href="#stage-2-design-2026-12-17">Stage 2 design (2026-12-17)</a></li>
+<li><a class="reference internal" href="#stage-3a-record-2026-12-18">Stage 3a record (2026-12-18)</a></li>
 <li><a class="reference internal" href="#open-decisions">Open decisions</a></li>
 </ul>
 </li>

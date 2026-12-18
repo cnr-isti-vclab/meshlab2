@@ -1,6 +1,6 @@
 # Mesh Unfolding for Papercraft
 
-Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author's solver built headless and measured) and Stage 1 (*Parametrize by Rigid Unfolding*, in `filter_unfolding`) done 2026-12-17, see their records; Stages 2 and 3 pending. Target: meshes up to about 2,000 faces.
+Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author's solver built headless and measured) and Stage 1 (*Parametrize by Rigid Unfolding*, in `filter_unfolding`) done 2026-12-17, Stages 2a to 2c the same day, 3a (*Parametrize by Approximate Unfolding (Surface Flows)*) on 2026-12-18, see their records; 2d moved later, 2e, 3b and 3c pending. Target: meshes up to about 2,000 faces.
 
 MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user's option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.
 
@@ -271,6 +271,40 @@ Rounder shapes therefore still go through the search. The shortest cuts have no 
 Torus and sphere: 0/20 overlap-free at every *k*. Small values therefore vary a net that already works; they do not rescue one that does not, which still falls back to the search. Checked by the capped-cylinder case of `FilterTests::rigidUnfoldingLaysOutCongruentPieces`: one piece with no search, 70 rim cuts and 1 side cut, no cut at a cap center, and every face congruent with no overlap.
 
 
+## Stage 3a record (2026-12-18)
+
+**Filter.** *Parametrize by Approximate Unfolding (Surface Flows)* (`parametrize_by_approximate_unfolding`, Parametrization/UV Creation and Geometry/Deformation), in `filter_unfolding` beside *Parametrize by Rigid Unfolding*. Parameters: *Flow* (the paper's seven: CCF0, CCF1, CCF2, cMCF, IIF, ENAF, AEF; CCF2 the default, the paper's recommendation), *Allow Shape Change*, *Time Budget* (120 s), *Random Seed*, *Atlas Size*, *Gutter*, *Resample Textures*. Output values: `pieces`, `shape_changed`, `flow_steps`, `steps_left`, `mean_deviation`, `max_deviation`, `cut_edges`, `search_seconds`, `uv_scale`.
+
+**Port.** The flows, their solver (`CollisionSolverHolisticGeometric`) and `Model3D` came from the same commit as Stage 1: 26 files whose includes close over what was already vendored. One patch: the flow loop asks the stop check, and the solver hands it to every tabu search it runs, so the wall-clock budget and cancellation reach every phase (`UPSTREAM.md`, change 7). The plugin was restructured so that both filters share the checks, the layout, the packing, the cut selection and the UV writing; each filter is its own search and its own messages.
+
+**Measured before porting**, with the author's binary (original collision test), to decide what to port:
+- At 5,000 faces, outside the paper's range, no flow came back to the input in 300 s: the approximations were 5 to 8% of the diagonal from the input on average and 19 to 25% at most, unusable as paper models. At 2,032 faces, cMCF and IIF reached the input in 126 and 117 s, against 38 s for the plain tabu search.
+- The paper (read 2026-12-18) evaluates 100 to 2,000 faces, finds every flow slower than tabu, recommends CCF2 for speed and reliability and AEF for the closest approximations (about 5% Hausdorff against the diagonal), and shows the method's point on meshes that have no net. All seven flows were therefore ported.
+
+**The case that matters: no net.** A tetrahedron with a hat of 9 triangles on each face (36 faces), after the paper's spiked tetrahedron: a sunken inner triangle at 0.3 of the face, a ring of 6 triangles to the face's edges, and a 3-sided spike on it. Its spike bases have more than 360 degrees around them. A first attempt with plain spikes on a subdivided tetrahedron had a net, found at once. Through MeshLab, seed 1, 20 s:
+
+| Hats (inner scale, depth, spike height) | Rigid Unfolding, one piece | CCF2 | cMCF, AEF |
+| --- | --- | --- | --- |
+| 0.3, 0.05, 3 edges | no net | one net of a changed shape, 4.15% of the diagonal on average, 9.70% at most; 5 flow steps, 1 back | no net even of the flowed shape |
+| 0.5, 0.1, 6 edges | no net | no net even of the flowed shape (the author's binary, with its looser collision test, returned an approximation) | not run |
+
+The same CCF2 result came back after 3 s and after 20 s, so on this model the way back stops at one step whatever the budget. The returned shape has an edge 2.8e-4 of the mean edge length: the flow nearly collapsed some triangles, the numerical weakness the paper names for conformal flows. The net is exact for it (the double-precision layout matches the shape to 4e-12), but such an edge is below what float UVs resolve to 1e-4, and below what scissors cut.
+
+**Where a net exists**, the flows reach the input exactly, more slowly than *Parametrize by Rigid Unfolding* (2.6 and 2.9 s on these two meshes):
+
+| Mesh | CCF2 | AEF | cMCF | IIF |
+| --- | --- | --- | --- | --- |
+| Gargoyle, 1,000 faces | 29.2 s | 14.2 s | | 21.4 s |
+| Bunny (closed), 1,018 faces | 18.9 s | 4.1 s | 7.8 s | |
+
+Every layout above was checked independently: one UV island, `nfolds` 0, and nothing found by *Select Overlapping UV Faces* at 4096².
+
+**Placement of a changed shape.** The flows normalize every step to unit volume about the vertex mean. Scaling the result back by volume failed on the hats, whose flowed shape passes close to zero volume (it gave a deviation of 12 diagonals), so the shape is placed on the input by the least-squares similarity (Umeyama: rotation, uniform scale, translation), and the net is scaled with it.
+
+**Tests.** `FilterTests::approximateUnfoldingChangesTheShapeOnlyWithoutANet`: a torus, an open tube and two cubes are refused; a cube's clean first net is kept with no flow and no change of shape; on the 0.3 hats, the rigid filter finds no single net in 3 s, and Surface Flows returns one piece of a changed shape with `steps_left` above 0 and the reported mean deviation equal to the measured one; with *Allow Shape Change* off it fails and leaves the vertices untouched. The layout check, shared with the rigid tests, now allows float precision in UV space (1e-6) besides the 1e-4 relative tolerance, for edges as short as the one above. Descriptor and smoke tests pass for both filters.
+
+Not checked: the GUI, and a printed and folded approximation.
+
 | Stage | Deliverable | Acceptance |
 | --- | --- | --- |
 | 0. Headless spike | Pin and build the author solver and test its adapter on representative meshes. Review the dependency and license footprint. | Record the revision, build configuration, success rate and runtime by face-count band. Reproduce the baseline on the same inputs and budget as the MeshLab adapter. |
@@ -278,8 +312,9 @@ Torus and sphere: 0/20 overlap-free at every *k*. Small values therefore vary a 
 | 2a. Pattern geometry (vcglib) | For any mesh with per-wedge UVs: charts, paired seam edges with matched labels, fold edges with signed dihedral angles, glue tabs with clearance, and true-size packing on pages. See the Stage 2 design. | Pairing and labels checked on a cube and an open mesh; tabs never overlap their chart or each other; a tab that fits neither side is reported; packed pages at the requested size with no two charts overlapping. |
 | 2b. Export UV Layout (SVG) | A general filter for any UV layout, not only unfolded ones: texture space or true size (mesh unit and 1:N ratio), one SVG per page in millimetres. | Dimensions after export match the 3D edge lengths at the stated scale; seam labels pair up; tabs and pieces stay on their page. Fold a sample to verify the mountain and valley convention. |
 | 2c. Cuts as edge selection | *Parametrize by Rigid Unfolding* writes its cuts to the face-edge selection, and gains a mode that unfolds along the selected edges with no search. | The written selection reproduces the layout's seams. Unfolding along a given cut set adds and reports only the cuts the angle defect needs, and reports overlaps. |
-| 2d. Interactive edge selection on triangle meshes | Revisit the 2026-11-27 decision that kept edge selection to polylines, so cuts can be picked in the viewer. Needs the data-model question settled first: triangle sides have no identity, and any selection filter overwrites the face-edge bits. | Separate design note before code. |
-| 3a. Single-net approximation | Surface Flows, as a second backend. Its code is in the Tabu Search repository and builds on the same unfolding core, so it is a port of the same size as Stage 1 once that core exists. | Measure 3D deviation from the input, edge-length error relative to the returned 3D mesh, overlap and runtime. |
+| 2d. Interactive edge selection on triangle meshes (moved later, 2026-12-18) | Revisit the 2026-11-27 decision that kept edge selection to polylines, so cuts can be picked in the viewer. Needs the data-model question settled first: triangle sides have no identity, and any selection filter overwrites the face-edge bits. | Separate design note before code. |
+| 2e. Compact nets | Least wasted paper: after the search finds an overlap-free net, keep searching within the time budget to raise its coverage (net area over the area of its oriented bounding rectangle), for both filters, and report the coverage. | Coverage before and after on the benchmark meshes, at the same budget; the net stays overlap-free and isometric. |
+| 3a. Single-net approximation (done 2026-12-18) | Surface Flows, as a second backend. Its code is in the Tabu Search repository and builds on the same unfolding core, so it is a port of the same size as Stage 1 once that core exists. | Measure 3D deviation from the input, edge-length error relative to the returned 3D mesh, overlap and runtime. |
 | 3b. Panel segmentation | EvoDevelop's partitions. Blocked only on redistribution permission from the authors. The code exists and its port boundary is described above. | Verify source face correspondence and seam preservation. Measure patch count, total cut length and runtime. |
 | 3c. Panel deformation and flattening | No reference implementation exists: the released EvoDevelop code stops at segmentation. This is the one stage written from the paper alone, so its acceptance cannot include agreement with an upstream output. Fit a piecewise developable 3D surface using the selected patch boundaries, then generate planar charts. Compare the full pipeline with strip-based approximation. | Measure 3D deviation from the input. Verify 2D edge lengths against the deformed 3D mesh, agreement of paired seams and zero positive-area overlap within each panel. Report piece count, total cut length and runtime. |
 

@@ -1,0 +1,655 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Annotations - MeshLab 2026.12.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 2026.12.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 2026.12.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../python_scripting.html">Python Scripting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/proposals/annotations.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="annotations">
+<h1>Annotations<a class="headerlink" href="#annotations" title="Link to this heading">¶</a></h1>
+<p><em>Proposal, 2026-12-18. Not implemented. Decisions taken with the maintainer are marked
+<strong>decided</strong>; the rest is open.</em></p>
+<section id="why">
+<h2>Why<a class="headerlink" href="#why" title="Link to this heading">¶</a></h2>
+<p>The Measuring Tool keeps its points inside the tool: <code class="docutils literal notranslate"><span class="pre">MeasureTool::deactivate()</span></code> clears them,
+so <code class="docutils literal notranslate"><span class="pre">Esc</span></code> throws away every measurement, and the only way to keep one is <em>Export Layer</em>. More
+generally, several things a user marks on a model – a point, a path, a region, a measurement –
+are information <em>about</em> a layer that should outlive the tool that made them, be undone and
+redone like any edit, be saved with the project, and be usable by filters (<em>Smooth Polyline on
+Surface</em>, <em>Embed Polyline in Surface</em>).</p>
+</section>
+<section id="definition">
+<h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">¶</a></h2>
+<p>An <strong>annotation</strong> is user-authored information about one layer, its <strong>host</strong>, that does not
+change the host’s mesh. It is</p>
+<ol class="arabic simple">
+<li><p><strong>anchored to its host</strong>: its coordinates are the host’s own (local) coordinates, so it moves
+with the host’s matrix, and it is hidden and deleted with the host (<strong>decided</strong>). Detaching it,
+or moving it to another host, are later options (<strong>decided</strong>);</p></li>
+<li><p><strong>document content</strong>: undoable, recorded in scripts, saved with the project. Leaving a tool
+never loses it;</p></li>
+<li><p><strong>made by tools, used by filters</strong>: a polyline annotation is a polyline any polyline filter
+takes, with its host as the default surface.</p></li>
+</ol>
+</section>
+<section id="kinds">
+<h2>Kinds<a class="headerlink" href="#kinds" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Kind</p></th>
+<th class="head"><p>Geometry</p></th>
+<th class="head"><p>First round</p></th>
+<th class="head"><p>OCRA shape</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Landmarks</p></td>
+<td><p>named points on the host</p></td>
+<td><p>yes (<strong>decided</strong>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ShapePoints</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Polyline</p></td>
+<td><p>an open polyline, straight or traced on the surface</p></td>
+<td><p>yes (<strong>decided</strong>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ShapePolyline</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Area</p></td>
+<td><p>a closed polyline on the surface, the boundary of a region</p></td>
+<td><p>considered (<strong>decided</strong>: “somewhat”)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ShapePolygon</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="control-points-and-strands">
+<h3>Control points and strands<a class="headerlink" href="#control-points-and-strands" title="Link to this heading">¶</a></h3>
+<p>A polyline or area is defined by its <strong>control points</strong>; everything between two consecutive ones
+is a <strong>strand</strong>, derived from them and recomputed (locally, the strands next to a moved point) when
+they change. Two independent choices set what a strand is:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>On the surface (intrinsic)</p></th>
+<th class="head"><p>Along the view (directional)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Corner</strong></p></td>
+<td><p>geodesic strands; a corner at the point</p></td>
+<td><p>straight in the view plane, projected on the surface (the section by the plane through the eye)</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Smooth</strong></p></td>
+<td><p>bending through the point (<code class="docutils literal notranslate"><span class="pre">CoM::SmoothProjectBending</span></code>)</p></td>
+<td><p>a smooth curve in the view plane through the points, projected</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><em>Corner/smooth</em> is continuity <strong>at a point</strong>, so it is per control point. <em>Intrinsic/directional</em>
+is how a <strong>strand</strong> is computed, so it is per annotation (<strong>decided</strong>; per strand later, if needed); a
+directional annotation stores the view it was drawn from (eye, direction, perspective or
+orthographic), so editing it from another viewpoint recomputes the same strands.</p>
+<p>In the layer, a named float vertex scalar <code class="docutils literal notranslate"><span class="pre">control_point</span></code> holds it: <strong>0 derived, 1 corner,
+2 smooth</strong>, so that a vertex added by a split, born with 0, is derived. A float scalar already
+survives undo and PLY (stored <em>vertex</em> scalars are written; only edge ones are not), and
+<em>Select by Vertex Scalar</em> and the expression filters work on it unchanged; it is the categorical
+case <a class="reference internal" href="integer_labels.html"><span class="std std-doc">Integer Labels</span></a> is about.</p>
+<p><strong>Done</strong> for the intrinsic row: vcglib does not read the scalar. <code class="docutils literal notranslate"><span class="pre">CoM</span></code> takes control points as
+<code class="docutils literal notranslate"><span class="pre">IsS()</span></code>, as before, and corners as a vertex bit the caller allocates with <code class="docutils literal notranslate"><span class="pre">NewBitFlag()</span></code>
+(<code class="docutils literal notranslate"><span class="pre">SmoothProjectBending(poly,</span> <span class="pre">iterNum,</span> <span class="pre">cornerBit)</span></code>): a corner has no bending term, and a strand
+between two corner-like points (corners, ends, junctions) gets tension terms instead of bending
+ones, so it becomes a geodesic, not a minimum-bending curve, which on a curved surface differs.
+With every control point a corner the result is the geodesic mode’s. <em>Smooth Polyline on Surface</em>
+reads the scalar (<em>Control points</em>: <em>From the control_point scalar</em>), sets the flags, frees the bit
+and writes the scalar back from the result: carrying it through is not enough, since the final
+trace (<code class="docutils literal notranslate"><span class="pre">RefineCurveByBaseMesh</span></code>) rebuilds the polyline, which drops named attributes and copies <code class="docutils literal notranslate"><span class="pre">Q()</span></code>
+onto the crossing vertices.</p>
+</section>
+<section id="gaps">
+<h3>Gaps<a class="headerlink" href="#gaps" title="Link to this heading">¶</a></h3>
+<p>Intrinsic strands need a path on the surface. Between disconnected components there is none (today
+<code class="docutils literal notranslate"><span class="pre">CoM</span></code> throws “leaves the surface across a border”), and across a hole in one component the
+geodesic goes around it, rarely what is meant. Directional strands cross gaps naturally: each
+sample projects on its own, and samples that hit nothing mark the gap.</p>
+<ul class="simple">
+<li><p>A strand that cannot stay on the surface is split (<strong>decided</strong>: bridge by default): the pieces on
+it are computed as usual and the part across the gap is a straight <strong>bridge</strong>, flagged per edge, drawn dashed, counted straight in
+lengths and reported (“2.3 mm across a gap”). An annotation never fails because of a gap; it
+shows where it left the surface.</p></li>
+<li><p>A <strong>gap tolerance</strong> for intrinsic strands: the shortest-path search adds virtual edges between
+border vertices closer than it (a few mean edge lengths by default), so scan holes and nearby
+pieces are bridged rather than walked around. <em>Keep on surface</em> per annotation turns it off.</p></li>
+<li><p>Directional strands also work on point clouds; intrinsic ones do not.</p></li>
+</ul>
+<p>A <strong>measurement</strong> is not a kind: it is a polyline (or two landmarks) whose lengths are shown, a
+display flag of the layer. A single <strong>point annotation</strong> is a landmark set of one point.</p>
+<p>An area is held by its boundary, not by a face selection: a selection is neither persistent nor
+independent of the host’s tessellation, while a boundary loop survives remeshing of the host and
+can be turned into faces when needed (<em>Embed Polyline in Surface</em>, then a flood fill from the
+inside, a later filter). OCRA’s <code class="docutils literal notranslate"><span class="pre">ShapePolygon</span></code> is planar; ours lies on a curved surface, so an
+export to OCRA keeps the vertices and loses planarity, which OCRA’s 3D viewer would have to accept.</p>
+</section>
+</section>
+<section id="storage-annotation-layers-decided">
+<h2>Storage: annotation layers (<strong>decided</strong>)<a class="headerlink" href="#storage-annotation-layers-decided" title="Link to this heading">¶</a></h2>
+<p>An annotation is an ordinary layer – an edge layer for polylines and areas, a point layer for
+landmarks – whose <code class="docutils literal notranslate"><span class="pre">MeshEntry</span></code> carries an annotation record:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hostMeshId</span></code></p></td>
+<td><p>the host layer’s <code class="docutils literal notranslate"><span class="pre">meshId</span></code>; 0 for a detached annotation (a plain layer)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">kind</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">landmarks</span></code>, <code class="docutils literal notranslate"><span class="pre">polyline</span></code>, <code class="docutils literal notranslate"><span class="pre">area</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">label</span></code></p></td>
+<td><p>short name, shown in the layer tree and next to the geometry</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">description</span></code></p></td>
+<td><p>free text</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">class</span></code></p></td>
+<td><p>optional classification identifier (a vocabulary URI), as in OCRA</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Everything else is what a layer already has: geometry, undo states, PLY save, visibility, render
+settings (vertex size, show lengths). The layer tree shows annotation layers nested under their
+host.</p>
+<p>Reusing layers is the reason for this choice: the alternative, an annotation list inside
+<code class="docutils literal notranslate"><span class="pre">MeshEntry</span></code>, needs its own undo snapshots, its own project format and a conversion before any
+filter can use it.</p>
+<section id="following-the-host">
+<h3>Following the host<a class="headerlink" href="#following-the-host" title="Link to this heading">¶</a></h3>
+<p>Coordinates are host-local, so an annotation’s matrix must be its host’s. Two ways:</p>
+<ul class="simple">
+<li><p><strong>a synced copy</strong> (proposed): the annotation layer’s <code class="docutils literal notranslate"><span class="pre">transform</span></code> is kept equal to the host’s
+wherever the host’s is set (<code class="docutils literal notranslate"><span class="pre">Document::setMeshTransform</span></code>, undo restore, project load). Every
+consumer of <code class="docutils literal notranslate"><span class="pre">MeshEntry::transform</span></code> – render, picking, filters, project save – keeps working
+unchanged, and an older MeshLab reading the project sees a correctly placed edge layer;</p></li>
+<li><p>a relative matrix (<code class="docutils literal notranslate"><span class="pre">world</span> <span class="pre">=</span> <span class="pre">host.transform</span> <span class="pre">*</span> <span class="pre">annotation.transform</span></code>): cleaner in principle, but
+every reader of <code class="docutils literal notranslate"><span class="pre">transform</span></code> would have to compose it.</p></li>
+</ul>
+<p>Changes to the host’s <em>vertices</em> need more than the matrix: <em>Apply Transform</em> (freezing the
+matrix into the coordinates) applies the same matrix to the annotations’ coordinates
+(<strong>decided</strong>), and a
+filter that deforms the host leaves annotations where they were, as it leaves any other layer
+(re-projection is a filter, e.g. <em>Smooth Polyline on Surface</em> with zero iterations).</p>
+</section>
+<section id="persistence">
+<h3>Persistence<a class="headerlink" href="#persistence" title="Link to this heading">¶</a></h3>
+<p>The project writes an annotation layer as any layer (<code class="docutils literal notranslate"><span class="pre">meshes/&lt;name&gt;.ply</span></code>), and its record as
+attributes of its <code class="docutils literal notranslate"><span class="pre">MLMesh</span></code> element (<code class="docutils literal notranslate"><span class="pre">host</span></code>, <code class="docutils literal notranslate"><span class="pre">annotationKind</span></code>, <code class="docutils literal notranslate"><span class="pre">annotationLabel</span></code>, …). An older
+MeshLab ignores them and loads a plain layer. Landmark names need per-vertex strings, which PLY
+does not carry: they go in the project beside the record, indexed by vertex.</p>
+</section>
+</section>
+<section id="tools-and-undo-decided-one-undo-node-per-tool-session">
+<h2>Tools and undo (<strong>decided</strong>: one undo node per tool session)<a class="headerlink" href="#tools-and-undo-decided-one-undo-node-per-tool-session" title="Link to this heading">¶</a></h2>
+<p>The Measuring Tool becomes the <strong>Annotation Tool</strong>:</p>
+<ul class="simple">
+<li><p>engaged on a layer, it edits that layer’s annotation of the chosen kind, or creates one on the
+layer under the first click;</p></li>
+<li><p>inside the session it keeps its own step undo (Backspace), as now;</p></li>
+<li><p><strong>leaving the tool commits</strong> the session – <code class="docutils literal notranslate"><span class="pre">Esc</span></code> included – as one undo node, through one
+filter that writes the annotation layer’s geometry and record (so it is scripted and
+replayable like every tool commit); an explicit <em>Discard</em> control drops the session instead;</p></li>
+<li><p>an external document change (a filter, undo, a load) still cancels only the gesture in
+progress, per the tool lifecycle in <a class="reference internal" href="../user_interface.html"><span class="std std-doc">user_interface.md</span></a>.</p></li>
+</ul>
+<p>The commit filter is one filter, <code class="docutils literal notranslate"><span class="pre">set_annotation</span></code> (name to be checked against
+<a class="reference internal" href="../vocabulary.html"><span class="std std-doc">vocabulary.md</span></a>): it creates or replaces an annotation layer from vertex
+positions, edges, kind, host and record. The tool’s per-gesture edits never touch the document.</p>
+<section id="measuring-tool-annotation-tool">
+<h3>Measuring Tool → Annotation Tool<a class="headerlink" href="#measuring-tool-annotation-tool" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Current (MeasureTool)</p></th>
+<th class="head"><p>Target</p></th>
+<th class="head"><p>Evidence</p></th>
+<th class="head"><p>Verdict</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>points and segments held in the tool, cleared by <code class="docutils literal notranslate"><span class="pre">deactivate()</span></code></p></td>
+<td><p>the annotation layer, committed on exit</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">measuretool.cpp</span></code> <code class="docutils literal notranslate"><span class="pre">deactivate()</span></code> calls <code class="docutils literal notranslate"><span class="pre">resetSession()</span></code></p></td>
+<td><p>change</p></td>
+</tr>
+<tr class="row-odd"><td><p>Undo (Backspace), Clear (C)</p></td>
+<td><p>same, inside the session</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">controls()</span></code></p></td>
+<td><p>keep</p></td>
+</tr>
+<tr class="row-even"><td><p>Print (P), Save table (S)</p></td>
+<td><p>same, reading the annotation layer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">printMeasurements</span></code>, <code class="docutils literal notranslate"><span class="pre">saveMeasurements</span></code></p></td>
+<td><p>keep</p></td>
+</tr>
+<tr class="row-odd"><td><p>Export Layer (X)</p></td>
+<td><p>gone: the annotation <em>is</em> a layer; <em>Detach</em> makes it a plain one</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">exportMeasurements</span></code></p></td>
+<td><p>remove</p></td>
+</tr>
+<tr class="row-even"><td><p>Scale to Length (L)</p></td>
+<td><p>same</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">scaleToKnownLength</span></code></p></td>
+<td><p>keep</p></td>
+</tr>
+<tr class="row-odd"><td><p>segments are independent pairs of points</p></td>
+<td><p>a measurement layer is a polyline: pairs are 2-vertex components</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Measurement</span> <span class="pre">{a,</span> <span class="pre">b}</span></code></p></td>
+<td><p>keep the data, as edges</p></td>
+</tr>
+<tr class="row-even"><td><p>a segment may join two layers</p></td>
+<td><p>an annotation has one host; a cross-layer measurement is a detached annotation</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">m_pointLayers</span></code></p></td>
+<td><p>change</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="relation-to-ocra">
+<h2>Relation to OCRA<a class="headerlink" href="#relation-to-ocra" title="Link to this heading">¶</a></h2>
+<p>OCRA (the web annotation application, <code class="docutils literal notranslate"><span class="pre">OCRA/doc/a00-annotation-model.md</span></code>,
+<code class="docutils literal notranslate"><span class="pre">reference-frames.md</span></code>) is a different context – multi-user, server-side, optimistic concurrency
+– and is not a blueprint. What is worth sharing, for exchanging annotations later:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>OCRA</p></th>
+<th class="head"><p>MeshLab</p></th>
+<th class="head"><p>Note</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">annotationGeometry</span></code> + <code class="docutils literal notranslate"><span class="pre">annotationData</span></code> + <code class="docutils literal notranslate"><span class="pre">annotationLink</span></code></p></td>
+<td><p>one annotation layer</p></td>
+<td><p>MeshLab joins the three; an exporter splits them, one geometry, one data, one link per layer</p></td>
+</tr>
+<tr class="row-odd"><td><p>asset scope, coordinates in the asset’s intrinsic space</p></td>
+<td><p>host layer, host-local coordinates</p></td>
+<td><p>the same rule: the mesh’s model space</p></td>
+</tr>
+<tr class="row-even"><td><p>scene scope</p></td>
+<td><p>a detached annotation (world coordinates)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ShapePoints</span></code> / <code class="docutils literal notranslate"><span class="pre">ShapePolyline</span></code> / <code class="docutils literal notranslate"><span class="pre">ShapePolygon</span></code></p></td>
+<td><p>landmarks / polyline / area</p></td>
+<td><p>area is not planar here</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code> (+ <code class="docutils literal notranslate"><span class="pre">classDisplay</span></code>)</p></td>
+<td><p>the same names</p></td>
+<td><p>keep them, so an export is a copy</p></td>
+</tr>
+<tr class="row-odd"><td><p>one geometry holding several shapes</p></td>
+<td><p>one layer per annotation; several components in a layer</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>weak/strong lifecycle, <code class="docutils literal notranslate"><span class="pre">version</span></code>, audit fields</p></td>
+<td><p>not needed: single user, undo tree</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="phases">
+<h2>Phases<a class="headerlink" href="#phases" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p><strong>Done</strong>: selected vertices take a size (render setting <code class="docutils literal notranslate"><span class="pre">selection_point_size</span></code>), so the
+vertices of a polyline being edited can be seen and grabbed; corner and smooth control points
+in <code class="docutils literal notranslate"><span class="pre">CoM::SmoothProjectBending</span></code>, read from the <code class="docutils literal notranslate"><span class="pre">control_point</span></code> scalar by <em>Smooth Polyline on
+Surface</em>.</p></li>
+<li><p>Annotation record on <code class="docutils literal notranslate"><span class="pre">MeshEntry</span></code>, host link with the synced matrix, nesting in the layer tree,
+project attributes; <em>Detach</em>.</p></li>
+<li><p>The commit filter, and the Measuring Tool turned into the Annotation Tool (polyline and
+landmarks), committing on exit.</p></li>
+<li><p>Shortest paths on the surface for polylines (a vcglib <code class="docutils literal notranslate"><span class="pre">CoM</span></code> function: Dijkstra over the edges,
+then straightened), and editing an existing polyline annotation (drag, insert, delete
+vertices; selected vertices as control points; Smooth from the tool strip).</p></li>
+<li><p>Areas: closing a polyline, the region filter, display of the enclosed faces.</p></li>
+<li><p>Export and import of OCRA annotation JSON.</p></li>
+</ol>
+</section>
+<section id="decided-2026-12-18">
+<h2>Decided 2026-12-18<a class="headerlink" href="#decided-2026-12-18" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>One layer per annotation, as OCRA has one geometry per annotation; many landmarks of one set
+are one annotation, a landmark set.</p></li>
+<li><p><em>Apply Transform</em> on a host carries its annotations along.</p></li>
+<li><p>Landmark names show on hover to start with; other options (always, per layer) later.</p></li>
+<li><p>Gaps are bridged by default, a hole inside one component included; <em>Keep on surface</em> is the
+per-annotation alternative.</p></li>
+<li><p>Intrinsic or directional is chosen per annotation; corner or smooth per control point.</p></li>
+</ul>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Annotations</a><ul>
+<li><a class="reference internal" href="#why">Why</a></li>
+<li><a class="reference internal" href="#definition">Definition</a></li>
+<li><a class="reference internal" href="#kinds">Kinds</a><ul>
+<li><a class="reference internal" href="#control-points-and-strands">Control points and strands</a></li>
+<li><a class="reference internal" href="#gaps">Gaps</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#storage-annotation-layers-decided">Storage: annotation layers (<strong>decided</strong>)</a><ul>
+<li><a class="reference internal" href="#following-the-host">Following the host</a></li>
+<li><a class="reference internal" href="#persistence">Persistence</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tools-and-undo-decided-one-undo-node-per-tool-session">Tools and undo (<strong>decided</strong>: one undo node per tool session)</a><ul>
+<li><a class="reference internal" href="#measuring-tool-annotation-tool">Measuring Tool → Annotation Tool</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#relation-to-ocra">Relation to OCRA</a></li>
+<li><a class="reference internal" href="#phases">Phases</a></li>
+<li><a class="reference internal" href="#decided-2026-12-18">Decided 2026-12-18</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=86653950"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

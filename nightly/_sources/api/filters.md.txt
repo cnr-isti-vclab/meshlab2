@@ -2,7 +2,7 @@
 
 # Filters
 
-This reference contains all 463 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
+This reference contains all 464 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a `MeshSet` object, for example `ms.apply_filter("remove_duplicate_vertices", ...)`, or using the dynamically-bound snake_case name: `ms.remove_duplicate_vertices(...)`.
 
 A combined bibliography for cited algorithms is available as {download}`BibTeX <references.bib>`.
 
@@ -6861,9 +6861,9 @@ Smooth a polyline lying on a surface without letting it leave the surface: at ev
 The curve is read as **control points** joined by **strands**. Control points are only projected; what happens between them depends on *Curve*:
 
 - *Geodesic strands* (the default): each strand shortens towards a geodesic of the surface, staying in its own homotopy class: a helix around a cylinder with fixed ends stays a helix. Where two strands meet at a control point the curve keeps a corner. Vertices are also removed where the polyline is flat.
-- *Smooth through control points*: the curve minimizes its bending, the sum of its squared second differences, centered on the control points too, so it turns smoothly through them like an interpolating spline instead of making a corner. A strand is then no longer a geodesic, and the curve can grow a little longer. The curve is kept sampled at least every hundredth of the surface's bounding-box diagonal, since it can only bend at its vertices, and its final trace on the surface bends only where it crosses an edge: on a coarsely tessellated surface the turn is spread over fewer, larger steps. Each iteration is an implicit step (one sparse solve) followed by the projection, kept only if the bending did not grow; about 20 to 30 iterations reach the result at any sampling, and it stops early once nothing improves. *Smoothing* and *Projection* do not apply: every iteration projects fully. The ends of an open polyline leave straight, and branches at a junction may still meet at an angle.
+- *Smooth through control points*: the curve minimizes its bending, the sum of its squared second differences, centered on the control points too, so it turns smoothly through them like an interpolating spline instead of making a corner (unless a control point is marked as a corner, below). A strand is then no longer a geodesic, and the curve can grow a little longer. The curve is kept sampled at least every hundredth of the surface's bounding-box diagonal, since it can only bend at its vertices, and its final trace on the surface bends only where it crosses an edge: on a coarsely tessellated surface the turn is spread over fewer, larger steps. Each iteration is an implicit step (one sparse solve) followed by the projection, kept only if the bending did not grow; about 20 to 30 iterations reach the result at any sampling, and it stops early once nothing improves. *Smoothing* and *Projection* do not apply: every iteration projects fully. The ends of an open polyline leave straight, and branches at a junction may still meet at an angle.
 
-By default the control points are the ends of the polyline and its junctions; *Selected vertices* uses the vertex selection of the polyline. Afterwards the control points are the selected vertices of the polyline.
+By default the control points are the ends of the polyline and its junctions; *Selected vertices* uses the vertex selection of the polyline. *From the control_point scalar* reads a vertex scalar named `control_point`, current or stored: 0 for an ordinary vertex, 1 for a corner, 2 for a smooth control point. With *Smooth through control points* the curve then turns freely at a corner and bends through a smooth point, and a strand between two corners (or a corner and an end or junction of the polyline) becomes a geodesic, as with *Geodesic strands*; with every control point a corner the two modes agree. *Geodesic strands* treats every control point as a corner. The filter writes the scalar back where it found it, 0 on the vertices it added, so it still marks the same control points afterwards. Afterwards the control points are also the selected vertices of the polyline.
 
 With *None* no vertex is fixed. With *Geodesic strands* a closed polyline then shortens towards a closed geodesic: a loop around the tube of a torus becomes the circle around it. An open polyline also shortens from its ends at every iteration, and a loop that can be contracted on the surface keeps contracting; if nothing is left, the filter says so.
 
@@ -10375,6 +10375,64 @@ The flattening follows the mesh's existing vertex connectivity: coincident but d
 - Bruno Levy. **Geogram: a programming library of geometric algorithms** (2015). [Web](https://github.com/BrunoLevy/geogram)
 
 This filter has no parameters.
+```
+
+---
+
+(filter-parametrize-by-approximate-unfolding)=
+
+## Parametrize by Approximate Unfolding (Surface Flows)
+
+**Categories:** `Parametrization/UV Creation`, `Geometry/Deformation`
+
+**Plugin:** meshlab2.filter.unfolding
+
+Unfold a closed genus-0 triangle mesh into a single paper-craft net with Surface Flows: flow it toward an easier shape, unfold, and flow back, changing the shape slightly where no exact net is found.
+
+```{py:function} ms.parametrize_by_approximate_unfolding(**params)
+:module: _meshlab
+
+Unfolds a closed, genus-0 mesh into a single paper-craft net with the **Surface Flows** method of Zawallich and Pajarola: when the surface has no net, or the search does not find one in time, it changes the shape slightly into the closest one that unfolds, instead of cutting the net into pieces. It writes the layout as per-wedge texture coordinates, and the changed vertex positions when the shape had to change.
+
+**Input.** One connected, closed (watertight), genus-0 triangle mesh: edge- and vertex-manifold, coherently oriented, with no faces of zero area. The filter stops with a message on anything else; for open meshes, handles or several components use *Parametrize by Rigid Unfolding*. Meshes of up to about 2,000 faces are the intended size, as in the paper's experiments; the method gets slower than the plain tabu search as the mesh grows, and at 5,000 faces the shape it returns within minutes is far from the input (5 to 8% of the diagonal on average in MeshLab's tests).
+
+**Method.** If the Steepest Edge net of the input is already overlap-free it is kept and nothing flows. Otherwise, in three phases:
+1. *Flow*: the chosen surface flow moves the mesh, step by step with a doubling step size, toward an easier shape to unfold (most flows go toward a sphere), and every intermediate shape is recorded.
+2. *Unfold*: the flowed shape is unfolded by a spanning tree built Prim-style from the faces whose area changed least, so that the faces that change most when the flow is undone sit at the leaves; the tabu search removes its overlaps.
+3. *Flow back*: the recorded shapes are visited back to the input, and after each step the tabu search repairs the overlaps the change of shape opened, starting from the previous net.
+
+If every step back succeeds, the result is an exact net of the input, as from *Parametrize by Rigid Unfolding*. If a step cannot be repaired within the time budget, the last shape that unfolded is returned with its net: an **approximation** of the input that has a single overlap-free net. The overlap test is MeshLab's exact one, as in *Parametrize by Rigid Unfolding*: faces that only touch along an edge or at a vertex do not overlap.
+
+**Flows.** All seven of the paper are available. *CCF2* (conformal Willmore flow, the default) is the paper's recommendation for speed and reliability. *AEF* (angle-equalizing flow) changes the triangles' angles rather than the overall shape and gave the closest approximations in the paper (about 5% Hausdorff distance against the bounding-box diagonal, against 20 to 40% for most others), with a high success rate on the paper's benchmark; it is also the fastest where a net exists (4 to 14 s at 1,000 faces in MeshLab's tests, against 19 to 29 s for CCF2). *cMCF* (conformalized mean curvature flow) was the other close one, at about 5 to 10%. *IIF* (inflation, a mass-spring model) gave a net or an approximation in half the cases where the plain tabu search failed. *CCF0*, *CCF1* (conformal curvature flow with no filter and with a mean-curvature filter) and *ENAF* (edge normal alignment) complete the set; ENAF was the fastest and the least reliable.
+
+**Parameters.** *Time Budget* bounds the whole run (flow, unfolding and the way back, wall-clock seconds); in the paper the median run took from about 15 s (fastest flows) to 45 s at 1,000 faces and from about 130 to 390 s at 2,000, all slower than the plain tabu search. A longer budget comes back closer to the input. *Allow Shape Change* off makes the filter an exact search only: it fails, reporting how close it came, instead of changing the shape. *Random Seed* fixes the random choices of the unfolders and the tabu search; 0 draws a new seed, reported in the log. *Atlas Size*, *Gutter* and *Resample Textures* work as in *Parametrize by Rigid Unfolding*.
+
+**Result.** The current layer gets per-wedge texture coordinates in which every face is congruent to the face as returned, at one common scale (`uv_scale`), never mirrored, in a single piece. When the shape changed, the vertex positions are replaced by the approximation, placed on the input by the similarity (rotation, uniform scale and translation) that fits it best in the least-squares sense, and normals and bounding box are updated; connectivity never changes, so every face and vertex keeps its index. The cut edges replace the **face-edge selection**, as in *Parametrize by Rigid Unfolding*. With *Resample Textures* on, the layer's textures are resampled onto the new layout; off, they are removed.
+
+**Output values.** `pieces`: pieces in the layout, 1 unless MeshLab's recheck found overlaps the solver missed (then cut apart). `shape_changed`: whether the vertex positions were replaced by an approximation. `flow_steps`: flow steps taken forward (0 when the first net was already clean). `steps_left`: steps of the way back not completed (0 when the input was reached). `mean_deviation`, `max_deviation`: mean and largest distance of a vertex from its input position after that fit, as a fraction of the input's bounding-box diagonal (0 when the shape is unchanged). `cut_edges`: edges selected on return. `search_seconds`: wall-clock time of the flow and the searches. `uv_scale`: UV units per unit of length on the returned mesh.
+
+**When to use it.** Try *Parametrize by Rigid Unfolding* first: it never changes the shape, is faster, and handles open meshes and handles. Use this filter when that one ends in several pieces and one piece matters more than the exact shape, for instance on models that have no net at all, such as spiked shapes whose vertices have negative angle defect.
+
+**Limitations.** The approximation is the flow's intermediate shape, not an optimized one: a different flow, or a longer budget, may come closer, and a shape closer than the one returned may also unfold. Spikes and coarse triangulations are hard for every flow: on a tetrahedron with spiked hats that has no net, CCF2 returned an approximation 4% of the diagonal away on average, while cMCF and AEF found no net even of the flowed shape, and with taller spikes CCF2 failed too. The flows can shrink triangles almost to nothing (an edge 3e-4 of the mean on that model): the net stays exact but such edges are too small to cut. Try another *Flow* when one fails. The result is not reproducible across C libraries (the solver draws from `std::rand`).
+
+**Upstream:** [Unfolding (Lars Zawallich)](https://github.com/LZaw/Unfolding)
+
+**License:** Permissive grant in the upstream README (no license file): use as you like, cite the papers in scientific work
+
+**References:**
+
+- Lars Zawallich, Renato Pajarola. **Unfolding via Mesh Approximation using Surface Flows**. *Computer Graphics Forum* (2024). [DOI](https://doi.org/10.1111/cgf.15031) [Web](https://github.com/LZaw/Unfolding)
+- Lars Zawallich. **Unfolding Polyhedra via Tabu Search**. *The Visual Computer* (2024). [DOI](https://doi.org/10.1007/s00371-024-03395-2) [Web](https://github.com/LZaw/Unfolding)
+
+**Parameters:**
+
+- **flow** (*enum*, default: `ccf2`) — The surface flow that makes the mesh easier to unfold, and so the shape of an approximation. CCF2 is the paper's choice for speed and reliability; AEF keeps approximations closest to the input.
+- **allowShapeChange** (*bool*, default: `True`) — When the way back to the input does not finish within the time budget, replace the vertex positions with the last shape that unfolds and return its single net. Off: fail instead, reporting how far that shape is, and leave the mesh unchanged.
+- **timeBudget** (*double*, default: `120.0`) — Wall-clock seconds for the whole run: the flow, the unfolding of the flowed shape and the way back. More time comes back closer to the input. In the paper the median run took about 15 to 45 s at 1,000 faces and 130 to 390 s at 2,000, depending on the flow.
+- **randomSeed** (*int*, default: `0`) — Seed of the random choices of the unfolders and the tabu search. The same seed repeats a run on the same platform as long as it ends before the time budget; 0 draws a new seed, reported in the log.
+- **textureSize** (*int*, default: `1024`) — Side, in texels, of the square atlas the net is placed in. It sets the resolution at which the gutter is measured and the size of resampled textures; the UVs come back normalized to the unit square either way.
+- **gutter** (*int*, default: `4`) — Empty texels kept around the net (and between pieces, if any), half of it at the atlas border, so that bilinear filtering does not bleed.
+- **resampleTextures** (*bool*, default: `True`) — If the layer has textures, carry every map of every material onto the new layout, into images of *Atlas Size*. Off: the old textures, which no longer fit the new coordinates, are removed.
 ```
 
 ---
