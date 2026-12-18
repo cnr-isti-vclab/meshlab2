@@ -1037,6 +1037,7 @@ void RenderWidget::renderParametrization(QRhiCommandBuffer *cb)
             selData[19] = 0.5f;
             selData[24] = 1.0f / float(qMax(1, sz.width()));
             selData[25] = 1.0f / float(qMax(1, sz.height()));
+            selData[26] = meshSettings.selectionPointSize;
             QRhiResourceUpdateBatch *uSel = m_rhi->nextResourceUpdateBatch();
             uSel->updateDynamicBuffer(m_selectionUbuf.get(), selOffset, kDecoratorUbufSize, selData);
             cb->resourceUpdate(uSel);

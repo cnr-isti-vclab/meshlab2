@@ -135,6 +135,7 @@ RenderWidget::MeshRenderMode RenderWidget::defaultRenderModeForMesh(int meshInde
     const int flatShadingMaxFaces =
         preferences.intValue(QStringLiteral("render.flatShadingMaxFaces"));
     mode.pointSize = float(preferences.doubleValue(QStringLiteral("render.pointSize")));
+    mode.selectionPointSize = float(preferences.doubleValue(QStringLiteral("render.selectionPointSize")));
     mode.edgeSize = float(preferences.doubleValue(QStringLiteral("render.edgeSize")));
     mode.wireSize = float(preferences.doubleValue(QStringLiteral("render.wireSize")));
 

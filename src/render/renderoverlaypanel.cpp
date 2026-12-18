@@ -1200,6 +1200,14 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
     selectionForm->addRow(
         tr("Vertices"),
         makeCenteredFieldContainer(m_selectionShowVerticesCheck, selectionPage));
+    m_selectionPointSizeSpin = new QDoubleSpinBox(selectionPage);
+    m_selectionPointSizeSpin->setRange(1.0, 32.0);
+    m_selectionPointSizeSpin->setSingleStep(1.0);
+    m_selectionPointSizeSpin->setDecimals(1);
+    m_selectionPointSizeSpin->setSuffix(tr(" px"));
+    m_selectionPointSizeSpin->setValue(m_meshSettings.selectionPointSize);
+    m_selectionPointSizeSpin->setToolTip(tr("Size of the squares that mark selected vertices"));
+    selectionForm->addRow(tr("Vertex size"), m_selectionPointSizeSpin);
     selectionForm->addRow(
         tr("Edges"),
         makeCenteredFieldContainer(m_selectionShowEdgesCheck, selectionPage));
@@ -1996,6 +2004,7 @@ RenderOverlayPanel::RenderOverlayPanel(QWidget *parent)
         this,
         [this](int) { syncFillPbrUiState(); });
     bindMeshCheckBox(m_selectionShowVerticesCheck, &PerMeshRenderSettings::showSelectionVertices);
+    bindMeshFloatSpin(m_selectionPointSizeSpin, &PerMeshRenderSettings::selectionPointSize);
     bindMeshCheckBox(m_selectionShowFacesCheck, &PerMeshRenderSettings::showSelectionFaces);
     bindMeshCheckBox(m_selectionShowEdgesCheck, &PerMeshRenderSettings::showSelectionEdges);
     bindGlobalCheckBox(m_uvShowReferenceFrameCheck, &GlobalRenderSettings::uvShowReferenceFrame);
@@ -2501,6 +2510,10 @@ void RenderOverlayPanel::setMeshSettings(const PerMeshRenderSettings &settings)
     if (m_pointSizeSpin) {
         QSignalBlocker blocker(m_pointSizeSpin);
         m_pointSizeSpin->setValue(m_meshSettings.pointSize);
+    }
+    if (m_selectionPointSizeSpin) {
+        QSignalBlocker blocker(m_selectionPointSizeSpin);
+        m_selectionPointSizeSpin->setValue(m_meshSettings.selectionPointSize);
     }
     if (m_edgeSizeSpin) {
         QSignalBlocker blocker(m_edgeSizeSpin);

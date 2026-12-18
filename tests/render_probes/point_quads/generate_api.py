@@ -2,7 +2,8 @@
 # primitive, so there MeshLab draws each sized point as a screen-aligned quad instead
 # (shaders/point_quad.glsl, preference render.pointPrimitive). This renders the same scenes
 # both ways, forced with MESHLAB2_POINT_PRIMITIVE, and wants the same pixels: the points pass
-# at several sizes and in object space, selected vertices, and the non-manifold vertex markers.
+# at several sizes and in object space, selected vertices at two sizes, and the non-manifold
+# vertex markers.
 # The point pipelines live in the MeshLab executable, which a Qt test cannot link, so this
 # cannot be a ctest.
 #
@@ -104,7 +105,12 @@ compare("object-space size", grid,
          "point_color": [255, 255, 255, 255]}, slack=RING)
 
 print("Selected vertices")
-compare("all 36 selected", grid, {"show_selection": True, "show_selection_vertices": True}, select_all=True)
+selected = {"show_selection": True, "show_selection_vertices": True}
+default_sel = compare("all 36 selected", grid, selected, select_all=True)
+# The layer's selection_point_size sizes them (render.selectionPointSize gives 6 px).
+large_sel = compare("all 36 selected, 14 px", grid, dict(selected, selection_point_size=14.0), select_all=True)
+check("14 px selected vertices cover (14 / 6)^2 the 6 px ones (%d vs %d)" % (large_sel, default_sel),
+      abs(large_sel / default_sel - (14 / 6) ** 2) < 0.15 * (14 / 6) ** 2)
 
 print("Decorator markers")
 # Two open cones sharing their apex, the one non-manifold vertex the decorator marks.

@@ -945,7 +945,8 @@ void RenderWidget::planSelectionPasses(
             drawFaces,
             drawVertices,
             drawEdges,
-            selectionView
+            selectionView,
+            meshSettings.selectionPointSize
         });
     }
 }

@@ -334,6 +334,17 @@
       "decimals": 1
     },
     {
+      "id": "render.selectionPointSize",
+      "label": "Selected vertex size",
+      "help": "Size, in pixels, of the squares that mark selected vertices on a newly loaded layer. A layer's own setting, in View Settings, changes it for that layer afterwards.",
+      "group": "render",
+      "type": "double",
+      "default": 6.0,
+      "min": 1.0,
+      "max": 32.0,
+      "decimals": 1
+    },
+    {
       "id": "render.pointPrimitive",
       "label": "Point drawing",
       "help": "How points are drawn on the GPU. **Automatic** uses the graphics API's own sized points wherever it has them, and draws each point as a small square of two triangles where it does not: Direct3D, the default on Windows, draws every point one pixel across whatever its size. **Sized points** always uses the API's points, the faster way, but sizes are then ignored on Direct3D. **Quads** always uses the squares, which look the same everywhere but are slower on very large point clouds. Applies to the points pass, picking, decorator markers and selected vertices.",

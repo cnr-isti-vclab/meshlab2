@@ -220,6 +220,7 @@ private:
     QComboBox *m_fillPbrMetallicCombo = nullptr;
     QDoubleSpinBox *m_fillMetallicFactorSpin = nullptr;
     QCheckBox *m_selectionShowVerticesCheck = nullptr;
+    QDoubleSpinBox *m_selectionPointSizeSpin = nullptr;
     QCheckBox *m_selectionShowFacesCheck = nullptr;
     QCheckBox *m_selectionShowEdgesCheck = nullptr;
     QCheckBox *m_uvShowReferenceFrameCheck = nullptr;

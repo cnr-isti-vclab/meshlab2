@@ -2295,6 +2295,7 @@ void RenderWidget::createOverlayButtons()
                 dst.showSelectionVertices = meshSettings.showSelectionVertices;
                 dst.showSelectionEdges    = meshSettings.showSelectionEdges;
                 dst.showSelectionFaces    = meshSettings.showSelectionFaces;
+                dst.selectionPointSize    = meshSettings.selectionPointSize;
                 break;
             case RenderPass::DecoratorNormals:
                 dst.decoratorNormals              = meshSettings.decoratorNormals;

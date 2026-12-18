@@ -281,6 +281,7 @@ bool fieldsEqual(const S &a, const S &b, T S::*member)
     F("show_selection_vertices", showSelectionVertices) \
     F("show_selection_edges", showSelectionEdges) \
     F("show_selection_faces", showSelectionFaces) \
+    F("selection_point_size", selectionPointSize) \
     F("decorator_normals", decoratorNormals) \
     F("decorator_vertex_normals", decoratorVertexNormals) \
     F("decorator_face_normals", decoratorFaceNormals) \

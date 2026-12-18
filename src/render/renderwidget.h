@@ -305,6 +305,7 @@ struct SceneRasterProjectedDrawItem {
         bool drawVertices = false;
         bool drawEdges = false;
         MeshGpuResourceCache::SelectionPassView selectionView;
+        float pointSize = 0.0f;   // selected vertices, in pixels
     };
     enum class SceneDecoratorDrawKind {
         Line,

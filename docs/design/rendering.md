@@ -137,7 +137,7 @@ Default mode for a new mesh, read from the preferences as each mesh arrives:
 - edge-only meshes: edges on, `render.edgeLayerWidth` wide
 - point-only: points on
 
-Point size, edge width and wireframe width start from `render.pointSize`, `render.edgeSize` and `render.wireSize`.
+Point size, edge width, wireframe width and the size of selected vertices start from `render.pointSize`, `render.edgeSize`, `render.wireSize` and `render.selectionPointSize`.
 
 Default fill color source preference: texture → per-vertex → per-face → per-vertex-quality → per-face-quality → constant, clamped to mesh `ioMask` + texture availability. Texture availability is based on `Document::meshImageCount(...)`.
 

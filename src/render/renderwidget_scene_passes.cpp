@@ -235,6 +235,7 @@ void RenderWidget::renderSceneSelectionItems(
         selectionData[23] = localClip.w();
         selectionData[24] = 1.0f / float(qMax(1, sz.width()));
         selectionData[25] = 1.0f / float(qMax(1, sz.height()));
+        selectionData[26] = item.pointSize;
         QRhiResourceUpdateBatch *uSel = m_rhi->nextResourceUpdateBatch();
         uSel->updateDynamicBuffer(
             m_selectionUbuf.get(), ubufOffset, kDecoratorUbufSize, selectionData);
