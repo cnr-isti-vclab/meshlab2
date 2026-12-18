@@ -453,6 +453,7 @@ private slots:
     void trimByPlaneClosesTheCutOnRequest();
     void trimByPlaneSaysWhyACutStaysOpen();
     void trimByPlaneCapsAPinchedOutline();
+    void trimByPlaneCapsAZeroLengthOutlineEdge();
     void trimByPlaneClosesAConcentricCutAsAnAnnulus();
     void trimByPlaneClosesTwoDisjointCutsSeparately();
     void trimByPlaneClosesShellsThatPassThroughEachOther();
@@ -1630,6 +1631,103 @@ void FilterTests::trimByPlaneCapsAPinchedOutline()
                 if (vcg::face::IsBorder(f, e))
                     ++borderEdges;
     QCOMPARE(borderEdges, 0);
+}
+
+// Marching cubes leaves distinct vertices at one point, joined by zero-area faces, where the
+// surface passes exactly through a grid node: an isosurface of Perlin noise at 0 does at
+// every lattice point. A cut through such a point has a zero-length edge on its outline. It
+// is closed like any other cut, by the planar tessellator rather than by ear cutting, and a
+// boundary split next to it leaves no vertex hanging. The fixture is an octahedron whose +x
+// vertex is split in two, the upper faces on one copy and the lower on the other, with the
+// two zero-area triangles that keep it closed; the plane passes through that vertex. It is
+// stretched along x so that the cap is thin and its refinement splits the outline edge that
+// replaces the zero-length one, which runs along a zero-area triangle too.
+void FilterTests::trimByPlaneCapsAZeroLengthOutlineEdge()
+{
+    VCGMesh oct;
+    vcg::tri::Octahedron(oct);
+    for (VCGVertex &v : oct.vert)
+        v.P().X() *= 6.0f;
+    VCGVertex *v1 = &oct.vert[0];   // (6, 0, 0)
+    QCOMPARE(v1->P(), vcg::Point3f(6, 0, 0));
+    VCGMesh::VertexIterator added = vcg::tri::Allocator<VCGMesh>::AddVertices(oct, 1);
+    v1 = &oct.vert[0];
+    VCGVertex *v2 = &*added;
+    v2->P() = v1->P();
+    for (VCGFace &f : oct.face)
+        if (vcg::Barycenter(f).Z() < 0)
+            for (int k = 0; k < 3; ++k)
+                if (f.V(k) == v1) f.V(k) = v2;
+    // One zero-area triangle on each side, (0, +-1, 0), wound against the upper face there.
+    for (int side : { 1, -1 }) {
+        VCGVertex *w = nullptr;
+        for (VCGVertex &v : oct.vert)
+            if (v.P() == vcg::Point3f(0, float(side), 0)) w = &v;
+        QVERIFY(w);
+        bool upperGoesV1W = false;
+        for (const VCGFace &f : oct.face)
+            for (int k = 0; k < 3; ++k)
+                if (f.cV(k) == v1 && f.cV((k + 1) % 3) == w) upperGoesV1W = true;
+        if (upperGoesV1W) vcg::tri::Allocator<VCGMesh>::AddFace(oct, w, v1, v2);
+        else vcg::tri::Allocator<VCGMesh>::AddFace(oct, v1, w, v2);
+    }
+    {
+        VCGMeshFFAdjScope ffAdj(oct);
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(oct);
+        QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldEdgeFF(oct), 0);
+        int border = 0;
+        for (const VCGFace &f : oct.face)
+            for (int e = 0; e < 3; ++e) border += vcg::face::IsBorder(f, e) ? 1 : 0;
+        QCOMPARE(border, 0);   // a closed fixture, before any cut
+    }
+
+    // Through (6, 0, 0) and (-6, 0, 0): (0, 1, 0) is kept, (0, -1, 0) goes, so of the two
+    // zero-area triangles one stays and its zero-length edge is on the outline.
+    const vcg::Point3f n = vcg::Point3f(0.0f, 1.0f, 0.3f).Normalize();
+    for (bool refine : { false, true }) {
+        Document doc;
+        QVERIFY(doc.addMesh(oct, QStringLiteral("octahedron")) >= 0);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("planeNormal"), QVector3D(n.X(), n.Y(), n.Z()));
+        params.insert(QStringLiteral("relativeTo"), QStringLiteral("origin"));
+        params.insert(QStringLiteral("planeOffset"), 0.0);
+        params.insert(QStringLiteral("closeCut"), true);
+        params.insert(QStringLiteral("refineCap"), refine);
+        params.insert(QStringLiteral("capMinAngle"), 30.0);
+        params.insert(QStringLiteral("capRefineBoundary"), refine);
+        const MeshFilterRunResult r =
+            doc.runFilter(filterKeyForId(doc, QStringLiteral("trim_surface_by_plane")), params);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        const QString log = r.infoMessages.join(QStringLiteral(" | "));
+        QVERIFY2(log.contains(QStringLiteral("Closed the cut")), qPrintable(log));
+        QVERIFY2(!log.contains(QStringLiteral("ear cutting")), qPrintable(log));
+
+        VCGMesh &out = doc.mesh(doc.currentMeshIndex()).mesh;
+        int against = 0;
+        for (const VCGFace &f : out.face) {
+            if (f.IsD())
+                continue;
+            bool onPlane = true;
+            for (int k = 0; k < 3; ++k)
+                onPlane = onPlane && std::abs(n * f.cP(k)) < 1e-5f;
+            // Relative to the face's own size: the pieces of a split zero-area triangle have
+            // rounding-level area of either sign.
+            const float longest = std::max({ vcg::SquaredDistance(f.cP(0), f.cP(1)),
+                                             vcg::SquaredDistance(f.cP(1), f.cP(2)),
+                                             vcg::SquaredDistance(f.cP(2), f.cP(0)) });
+            if (onPlane && ((f.cP(1) - f.cP(0)) ^ (f.cP(2) - f.cP(0))) * n > 1e-4f * longest)
+                ++against;
+        }
+        QCOMPARE(against, 0);
+        VCGMeshFFAdjScope ffAdj(out);
+        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(out);
+        QCOMPARE(vcg::tri::Clean<VCGMesh>::CountNonManifoldEdgeFF(out), 0);
+        int border = 0;
+        for (const VCGFace &f : out.face)
+            if (!f.IsD())
+                for (int e = 0; e < 3; ++e) border += vcg::face::IsBorder(f, e) ? 1 : 0;
+        QCOMPARE(border, 0);
+    }
 }
 
 void FilterTests::trimByPlaneClosesAConcentricCutAsAnAnnulus()
@@ -22011,6 +22109,37 @@ void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
         report("cube", r);
         QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
         QVERIFY(r.outputValues.value(QStringLiteral("single_net")).toBool());
+        checkLayout(doc, index, r);
+    }
+
+    // A capped cylinder unfolds along its shortest cut tree, with no search: both rims cut but
+    // for one edge each and one cut down the side, the rectangle with two discs. The flat centers
+    // of the caps get no cut, which the Steepest Edge net always gave them.
+    {
+        Document doc;
+        VCGMesh cylinder;
+        vcg::tri::Cylinder(cylinder, 36, 1, true);
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, cylinder, 10.0, false, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        report("capped cylinder", r);
+        QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+        QCOMPARE(r.outputValues.value(QStringLiteral("first_net")).toString(), QStringLiteral("shortest_cuts"));
+        QCOMPARE(r.outputValues.value(QStringLiteral("iterations")).toLongLong(), 0);
+        QCOMPARE(r.outputValues.value(QStringLiteral("cut_edges")).toInt(), 71);
+        int rim = 0, side = 0;
+        for (const VCGFace &f : doc.mesh(index).mesh.face)
+            for (int i = 0; i < 3; ++i) {
+                const vcg::Point3f p = f.cP(i), q = f.cP((i + 1) % 3);
+                // Each cut edge is selected on both its faces, which see it in opposite directions.
+                if (!f.IsFaceEdgeS(i) || f.cV(i) > f.cV((i + 1) % 3))
+                    continue;
+                QVERIFY2(p.X() * p.X() + p.Z() * p.Z() > 0.5f && q.X() * q.X() + q.Z() * q.Z() > 0.5f,
+                         "a cut reaches the center of a cap");
+                ++(p.Y() == q.Y() ? rim : side);
+            }
+        QCOMPARE(rim, 70);
+        QCOMPARE(side, 1);
         checkLayout(doc, index, r);
     }
 
