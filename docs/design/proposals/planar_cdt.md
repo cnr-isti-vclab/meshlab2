@@ -3,7 +3,8 @@
 Status: **done** (2026-12-17). Every planar tessellator in `planar_polygon_tessellation.h`
 builds the constrained Delaunay triangulation directly, no ear clipping is left, and phase 4
 made the builder and the refinement faster, the latter with neighbour arrays (see "Phase 4
-as built").
+as built"), then with a bucket queue and boundary tags (2026-12-18, "Refinement queue and
+boundary tags"). What remains is listed under "Open".
 
 ## Why
 
@@ -139,8 +140,8 @@ exact predicate instead of an epsilon.
    - Make the exact predicates allocation-free (fixed-size expansions), which is what
      cocircular input pays for (8 ms for a 1000-point circle, Triangle 1.3 ms).
 
-   *Done 2026-12-17, with a hash table instead of neighbour arrays for the refinement; see
-   "Phase 4 as built" below.*
+   *Done 2026-12-17, the refinement's neighbour arrays on 2026-12-18; see "Phase 4 as built"
+   and "Refinement queue and boundary tags" below.*
 
 ## Verification
 
@@ -348,7 +349,8 @@ across) made the circle of 10 000 points twice as slow as with the hash map.
 - **Output is bit-identical** to the hash-map version: on every benchmark case, on 108
   refinement and 3D-contour cases hashed in full (points, triangles, Steiner records), and
   in the test above. Every decision is the same, only made faster.
-- **`EdgeMap` stays,** to build the adjacency once and for the refinement's boundary-edge maps.
+- **`EdgeMap` stays,** to build the adjacency once. (The refinement's boundary-edge maps went
+  on 2026-12-18, below.)
 
 Measured (Release, Apple M3 Max, the benchmark above, run alone; phase 3 → phase 4):
 
@@ -390,3 +392,64 @@ hexagons now spend about 0.5 s more than before phase 3, down from 1.5 s.
 - The polygon fuzz agrees with the brute-force simplicity test (above).
 - The capping sweep on bunny70k, Shepard_1M and Ruth_1M is identical to phase 3.
 
+## Refinement queue and boundary tags (2026-12-18)
+
+Three changes in `RefinePlanarTriangulation2`:
+- **Boundary tags.** A boundary corner of `FlipTriangulation` stores `-1 - tag` in `opp` where
+  it used to store `-1`, and flips and splits carry it along (both halves of a split boundary
+  edge keep it). The refinement tags each boundary corner with its input segment. This
+  replaces the hash map from boundary edges to segments, and every "is this a boundary edge"
+  lookup: an edge is on the boundary when its corner has no neighbour, which the walk and the
+  encroachment checks already hold.
+- **A bucket queue** for the bad triangles, as Triangle has, instead of a heap: 1024 buckets,
+  roughly linear in the smallest angle, first in first out within a bucket.
+- **Reused buffers** for the star of a new vertex and the edges it encroaches on.
+
+Tags and buffers leave the output bit-identical (the 108-case hash, and the touching-input
+cases). The queue changes the order points go in, so it changes which points are added:
+
+| Input | before | after | Triangle |
+|---|---|---|---|
+| refine 30°, circle of 10 000 | 71 ms, 24 552 points | 55 ms, 25 790 | 25 ms, 19 221 |
+| refine 30°, circle of 1000 | 5.9 ms, 2274 points | 5.2 ms, 2634 | 2.9 ms, 1907 |
+| refine 30°, 200 round holes | 22 ms, 14 234 points | 17 ms, 14 242 | 8.6 ms, 10 747 |
+| refine 30° + boundary, star 3000 | 0.48 s | 0.19 s | 1.55 s |
+| refine 30° + boundary, comb of 200 teeth | 0.89 s | 0.24 s | 0.25 s |
+| refine 30° + boundary, sliver 1:1e6 | 2.2 s | 0.60 s | 0.79 s |
+| all refinement cases of the benchmark | 7.2 s, 6 767 357 points | 2.7 s, 6 770 751 | |
+
+(Release, Apple M3 Max, run alone. "Before" is the committed neighbour-array version, which
+is faster than the phase-4 table above.)
+
+- **Point counts.** Within a few percent on most inputs. Cocircular input is the exception:
+  every triangle along the circle starts with the same quality, and the order the heap broke
+  those ties in happened to suit it: the bucket queue adds up to 16% more points. Last in
+  first out within a bucket did worse there (27 723 points on the 10 000 circle); the bucket
+  count, from 64 to 4096, moves the counts by a few percent either way.
+- **Checks.** Same statuses on every benchmark case (188 accepted, 12 refused, 2 timeouts), the
+  exact checker accepting every output. The capping sweep with 30° refinement and boundary
+  splitting on bunny70k, Shepard_1M and Ruth_1M gives the same closed counts, overlap and
+  non-manifold edges. The MeshLab document tests and the capping, section and polygon filter
+  tests pass.
+
+## Open
+
+- **More points than Triangle.** On inputs that need interior points the refinement adds
+  about 1.3 times Triangle's (1.34 on the circle of 10 000, 1.33 on 200 holes); with boundary
+  splitting on spiky input (stars, combs, the 1e6 offset) 1.4–2.7 times. Not investigated:
+  candidates are how Triangle chooses between the off-center and the circumcenter, and how it
+  splits encroached segments near small input angles.
+- **Cost per point.** On interior refinement still about 1.5 times Triangle's (1.6 on the circle
+  of 10 000, 1.45 on 200 holes); on long thin regions with boundary splitting it is now below
+  Triangle's. What is left is the point location walk, `Find` when a queued triangle has moved,
+  and `MaxCos` with its three square roots per test.
+- **Small polygons** cost about three times what ear clipping did (0.6 µs against 0.2 µs for a
+  pentagon): the algorithm itself, as phase 4 found.
+- **Cocircular input** in the builder: the circle of 10 000 points takes 25 ms, Triangle 6.4 ms.
+- **The 10 000-point star with boundary refinement** times out at 30 s, as Triangle does.
+- **The Buddha 500k sweep** named under Verification could not be run (the model is no longer
+  on disk); bunny70k, Shepard_1M, Ruth_1M and a Perlin-noise isosurface took its place.
+- **This document** is not in the proposals table of `docs/design/README.md`. Once nothing
+  above is wanted as part of it, it moves to `history/` with a history-table entry; the
+  header comments of `planar_polygon_tessellation.h` are the reference for how the code
+  works.
