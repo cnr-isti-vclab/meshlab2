@@ -242,6 +242,34 @@ Checked by `FilterTests::rigidUnfoldingCutsRoundTripThroughEdgeSelection`:
 
 Not checked: picking edges by hand, which is 2d.
 
+**Shortest cut tree first (2026-12-18).** A capped cylinder never came out as a rectangle with two discs. The first net is already overlap-free, so the search never ran, and the vendored Steepest Edge rule makes one cut at every vertex but the highest, along a random direction. That includes the flat centers of the caps, which need none. So the default rule now first tries `RigidUnfolding::SelectShortestCutTree`, then lays it out with `UnfoldAlongSelectedFaceEdges`:
+- The tree is the minimum spanning tree of the vertices by edge length. The mesh border counts as one vertex already in the tree, and the branches that end at a flat vertex are trimmed, which approximates the shortest tree that reaches every curved vertex.
+- The net is kept when it gives one overlap-free piece per connected component, and then no search runs. Otherwise the selection is put back and the Steepest Edge net and tabu search run as before. The new output `first_net` says which one was used.
+- A vertex counts as flat within 1e-4 radians. Float coordinates put a flat vertex's angle sum about 1e-6 off, and a vertex wrongly taken as flat still gets a closing cut.
+
+Standalone measurements:
+
+| Mesh | Cuts | Pieces | Overlapping pairs | Net kept? |
+| --- | --- | --- | --- | --- |
+| Capped 36-sided cylinder | 71 | 1 | 0 | yes: 35 cuts along each rim and one down the side |
+| Cube | 7 | 1 | 0 | yes |
+| Torus 16 x 8 | 114 (3 closing) | 1 | 31 | no |
+| Sphere (642 vertices) | 641 | 1 | 57 | no |
+
+Rounder shapes therefore still go through the search. The shortest cuts have no random choice, so every run gives the same net. The old rule stays available, at the user's request, so *Cuts* has three values: `shortest_cuts` (the default), `steepest_edge` (the random first net and the search, as before; each seed gives a different net) and `selected_edges`. `search` is gone.
+
+*Cut Randomness* (`cutRandomness`, 0 to 1, default 0) blends the shortest tree with a random one. Each spanning-tree edge is drawn by the seed among about the shortest *k* fraction of the edges left: 0 is the minimum spanning tree, 1 a random tree. Over 20 seeds per value of *k*:
+
+| Mesh | k = 0 | k = 0.01 | k = 0.05 | k = 0.2 | k = 1 |
+| --- | --- | --- | --- | --- | --- |
+| Capped 36-sided cylinder: overlap-free nets | 20/20 | 20/20 | 20/20 | 20/20 | 0/20 |
+| Capped 36-sided cylinder: mean cuts | 71 | 71 | 71.4 | 73 | 73, with 32 overlapping pairs |
+| Cube: overlap-free nets | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| Torus 16 x 8: mean overlapping pairs | 31 | 32 | 70 | 53 | 200 |
+| Sphere (642 vertices): mean overlapping pairs | 57 | 50 | 42 | 59 | 97 |
+
+Torus and sphere: 0/20 overlap-free at every *k*. Small values therefore vary a net that already works; they do not rescue one that does not, which still falls back to the search. Checked by the capped-cylinder case of `FilterTests::rigidUnfoldingLaysOutCongruentPieces`: one piece with no search, 70 rim cuts and 1 side cut, no cut at a cap center, and every face congruent with no overlap.
+
 
 | Stage | Deliverable | Acceptance |
 | --- | --- | --- |

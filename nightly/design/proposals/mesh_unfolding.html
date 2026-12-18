@@ -648,6 +648,104 @@
 <li><p>A cube with every edge selected gives 12 pieces, 18 cut edges and no closing cut.</p></li>
 </ul>
 <p>Not checked: picking edges by hand, which is 2d.</p>
+<p><strong>Shortest cut tree first (2026-12-18).</strong> A capped cylinder never came out as a rectangle with two discs. The first net is already overlap-free, so the search never ran, and the vendored Steepest Edge rule makes one cut at every vertex but the highest, along a random direction. That includes the flat centers of the caps, which need none. So the default rule now first tries <code class="docutils literal notranslate"><span class="pre">RigidUnfolding::SelectShortestCutTree</span></code>, then lays it out with <code class="docutils literal notranslate"><span class="pre">UnfoldAlongSelectedFaceEdges</span></code>:</p>
+<ul class="simple">
+<li><p>The tree is the minimum spanning tree of the vertices by edge length. The mesh border counts as one vertex already in the tree, and the branches that end at a flat vertex are trimmed, which approximates the shortest tree that reaches every curved vertex.</p></li>
+<li><p>The net is kept when it gives one overlap-free piece per connected component, and then no search runs. Otherwise the selection is put back and the Steepest Edge net and tabu search run as before. The new output <code class="docutils literal notranslate"><span class="pre">first_net</span></code> says which one was used.</p></li>
+<li><p>A vertex counts as flat within 1e-4 radians. Float coordinates put a flat vertex’s angle sum about 1e-6 off, and a vertex wrongly taken as flat still gets a closing cut.</p></li>
+</ul>
+<p>Standalone measurements:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mesh</p></th>
+<th class="head"><p>Cuts</p></th>
+<th class="head"><p>Pieces</p></th>
+<th class="head"><p>Overlapping pairs</p></th>
+<th class="head"><p>Net kept?</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Capped 36-sided cylinder</p></td>
+<td><p>71</p></td>
+<td><p>1</p></td>
+<td><p>0</p></td>
+<td><p>yes: 35 cuts along each rim and one down the side</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cube</p></td>
+<td><p>7</p></td>
+<td><p>1</p></td>
+<td><p>0</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-even"><td><p>Torus 16 x 8</p></td>
+<td><p>114 (3 closing)</p></td>
+<td><p>1</p></td>
+<td><p>31</p></td>
+<td><p>no</p></td>
+</tr>
+<tr class="row-odd"><td><p>Sphere (642 vertices)</p></td>
+<td><p>641</p></td>
+<td><p>1</p></td>
+<td><p>57</p></td>
+<td><p>no</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Rounder shapes therefore still go through the search. The shortest cuts have no random choice, so every run gives the same net. The old rule stays available, at the user’s request, so <em>Cuts</em> has three values: <code class="docutils literal notranslate"><span class="pre">shortest_cuts</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">steepest_edge</span></code> (the random first net and the search, as before; each seed gives a different net) and <code class="docutils literal notranslate"><span class="pre">selected_edges</span></code>. <code class="docutils literal notranslate"><span class="pre">search</span></code> is gone.</p>
+<p><em>Cut Randomness</em> (<code class="docutils literal notranslate"><span class="pre">cutRandomness</span></code>, 0 to 1, default 0) blends the shortest tree with a random one. Each spanning-tree edge is drawn by the seed among about the shortest <em>k</em> fraction of the edges left: 0 is the minimum spanning tree, 1 a random tree. Over 20 seeds per value of <em>k</em>:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mesh</p></th>
+<th class="head"><p>k = 0</p></th>
+<th class="head"><p>k = 0.01</p></th>
+<th class="head"><p>k = 0.05</p></th>
+<th class="head"><p>k = 0.2</p></th>
+<th class="head"><p>k = 1</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Capped 36-sided cylinder: overlap-free nets</p></td>
+<td><p>20/20</p></td>
+<td><p>20/20</p></td>
+<td><p>20/20</p></td>
+<td><p>20/20</p></td>
+<td><p>0/20</p></td>
+</tr>
+<tr class="row-odd"><td><p>Capped 36-sided cylinder: mean cuts</p></td>
+<td><p>71</p></td>
+<td><p>71</p></td>
+<td><p>71.4</p></td>
+<td><p>73</p></td>
+<td><p>73, with 32 overlapping pairs</p></td>
+</tr>
+<tr class="row-even"><td><p>Cube: overlap-free nets</p></td>
+<td><p>20/20</p></td>
+<td><p>20/20</p></td>
+<td><p>20/20</p></td>
+<td><p>20/20</p></td>
+<td><p>20/20</p></td>
+</tr>
+<tr class="row-odd"><td><p>Torus 16 x 8: mean overlapping pairs</p></td>
+<td><p>31</p></td>
+<td><p>32</p></td>
+<td><p>70</p></td>
+<td><p>53</p></td>
+<td><p>200</p></td>
+</tr>
+<tr class="row-even"><td><p>Sphere (642 vertices): mean overlapping pairs</p></td>
+<td><p>57</p></td>
+<td><p>50</p></td>
+<td><p>42</p></td>
+<td><p>59</p></td>
+<td><p>97</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Torus and sphere: 0/20 overlap-free at every <em>k</em>. Small values therefore vary a net that already works; they do not rescue one that does not, which still falls back to the search. Checked by the capped-cylinder case of <code class="docutils literal notranslate"><span class="pre">FilterTests::rigidUnfoldingLaysOutCongruentPieces</span></code>: one piece with no search, 70 rim cuts and 1 side cut, no cut at a cap center, and every face congruent with no overlap.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
