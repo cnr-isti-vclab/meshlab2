@@ -452,6 +452,7 @@ private slots:
     void trimByPlaneRefusesRatherThanEmptyTheLayer();
     void trimByPlaneClosesTheCutOnRequest();
     void trimByPlaneSaysWhyACutStaysOpen();
+    void trimByPlaneCapsAPinchedOutline();
     void trimByPlaneClosesAConcentricCutAsAnAnnulus();
     void trimByPlaneClosesTwoDisjointCutsSeparately();
     void trimByPlaneClosesShellsThatPassThroughEachOther();
@@ -1561,6 +1562,74 @@ void FilterTests::trimByPlaneSaysWhyACutStaysOpen()
     QVERIFY2(log.contains(QStringLiteral("Could not close")), qPrintable(log));
     QVERIFY2(log.contains(QStringLiteral("1 outline(s) of the cut are not closed on the plane")), qPrintable(log));
     QVERIFY2(log.contains(QStringLiteral("Close Holes")), qPrintable(log));
+}
+
+// Two cubes touching at one corner, cut by a plane through that corner: the outline on the
+// plane is one closed figure-8, pinched at the shared vertex. It is capped by the planar
+// tessellator as two loops touching there, not ear-cut (ear cutting folded cap triangles over
+// each other on a Perlin-noise isosurface whose cut touched itself this way).
+void FilterTests::trimByPlaneCapsAPinchedOutline()
+{
+    Document doc;
+    VCGMesh cubes, other;
+    makeCubeMesh(cubes, 0.0f, 0.0f, 0.0f);
+    makeCubeMesh(other, 1.0f, 1.0f, 1.0f);
+    vcg::tri::Append<VCGMesh, VCGMesh>::Mesh(cubes, other);
+    vcg::tri::Clean<VCGMesh>::RemoveDuplicateVertex(cubes);   // one vertex at (1, 1, 1)
+    vcg::tri::Allocator<VCGMesh>::CompactEveryVector(cubes);
+    QCOMPARE(cubes.VN(), 15);
+    QVERIFY(doc.addMesh(cubes, QStringLiteral("two cubes")) >= 0);
+
+    // Through the shared corner, tilted so that it crosses both cubes.
+    const vcg::Point3f n = vcg::Point3f(1.0f, -0.3f, 0.2f).Normalize();
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("planeNormal"), QVector3D(n.X(), n.Y(), n.Z()));
+    params.insert(QStringLiteral("relativeTo"), QStringLiteral("origin"));
+    params.insert(QStringLiteral("planeOffset"), double(n * vcg::Point3f(1.0f, 1.0f, 1.0f)));
+    params.insert(QStringLiteral("closeCut"), true);
+    params.insert(QStringLiteral("refineCap"), false);
+    const MeshFilterRunResult r =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("trim_surface_by_plane")), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    const QString log = r.infoMessages.join(QStringLiteral(" | "));
+    QVERIFY2(log.contains(QStringLiteral("Closed the cut")), qPrintable(log));
+    QVERIFY2(!log.contains(QStringLiteral("ear cutting")), qPrintable(log));
+
+    // The cap: every triangle faces away from the kept side, and together they cover the two
+    // sections once each, so their areas add up with no sign cancelling.
+    VCGMesh &out = doc.mesh(doc.currentMeshIndex()).mesh;
+    const float offset = n * vcg::Point3f(1.0f, 1.0f, 1.0f);
+    int capTriangles = 0, against = 0;
+    double signedArea = 0, absArea = 0;
+    for (const VCGFace &f : out.face) {
+        if (f.IsD())
+            continue;
+        bool onPlane = true;
+        for (int k = 0; k < 3; ++k)
+            onPlane = onPlane && std::abs(n * f.cP(k) - offset) < 1e-5f;
+        if (!onPlane)
+            continue;
+        ++capTriangles;
+        const double a = ((f.cP(1) - f.cP(0)) ^ (f.cP(2) - f.cP(0))) * n;
+        signedArea += a;
+        absArea += std::abs(a);
+        if (a > 0)
+            ++against;
+    }
+    QVERIFY(capTriangles >= 2);
+    QCOMPARE(against, 0);
+    QVERIFY2(std::abs(std::abs(signedArea) - absArea) < 1e-6 * absArea,
+             qPrintable(QStringLiteral("cap folds: signed %1, absolute %2").arg(signedArea).arg(absArea)));
+
+    VCGMeshFFAdjScope ffAdj(out);
+    vcg::tri::UpdateTopology<VCGMesh>::FaceFace(out);
+    int borderEdges = 0;
+    for (const VCGFace &f : out.face)
+        if (!f.IsD())
+            for (int e = 0; e < 3; ++e)
+                if (vcg::face::IsBorder(f, e))
+                    ++borderEdges;
+    QCOMPARE(borderEdges, 0);
 }
 
 void FilterTests::trimByPlaneClosesAConcentricCutAsAnAnnulus()
