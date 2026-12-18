@@ -730,6 +730,7 @@ private slots:
     void smoothPolylineOnSurfaceStaysOnItAndShortens();
     void smoothPolylineOnCylinderKeepsTheHelixWinding();
     void smoothPolylineWithoutControlPointsFindsTheClosedGeodesic();
+    void smoothPolylineThroughControlPointsHasNoCorner();
     void cutGraphThenEmbedThenCutGivesADisk();
     void cutGraphIsReproducibleAndRefusesWhatItCannotCut();
     void geodesicPathFollowsMeshEdgesBetweenTwoPoints();
@@ -20097,6 +20098,78 @@ void FilterTests::smoothPolylineWithoutControlPointsFindsTheClosedGeodesic()
     QVERIFY(!r.success);
     QVERIFY2(r.errorMessage.contains(QStringLiteral("contracted")), qPrintable(r.errorMessage));
     QCOMPARE(doc.mesh(line).mesh.VN(), 30);   // rolled back
+}
+
+// Three control points on a cylinder: geodesic strands meet at a corner at the middle one,
+// a smooth curve turns through it. The curve is resampled every 0.01 of its length before
+// its turns are measured, so a vertex a hair off a mesh edge (a tiny segment) does not count;
+// a snap that slid such a vertex along a 1-degree sliver face once made 50-degree kinks here.
+void FilterTests::smoothPolylineThroughControlPointsHasNoCorner()
+{
+    VCGMesh cyl;
+    vcg::tri::OrientedCylinder(cyl, vcg::Point3f(0, -1.5f, 0), vcg::Point3f(0, 1.5f, 0), 1.0f, false, 360, 1);
+    vcg::tri::Clean<VCGMesh>::RemoveDuplicateVertex(cyl);
+    vcg::tri::Allocator<VCGMesh>::CompactEveryVector(cyl);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(cyl);
+    auto onCylinder = [](float deg, float y) {
+        return vcg::Point3f(std::cos(deg * float(M_PI) / 180), y, std::sin(deg * float(M_PI) / 180)); };
+    const std::vector<vcg::Point3f> controls = {onCylinder(0, -0.5f), onCylinder(40, 0.3f), onCylinder(80, -0.5f)};
+    auto maxTurnDeg = [](const VCGMesh &m) {   // walk the chain from an end, resample, measure
+        std::map<const VCGVertex *, std::vector<const VCGVertex *>> nb;
+        for (const VCGEdge &e : m.edge) if (!e.IsD()) { nb[e.cV(0)].push_back(e.cV(1)); nb[e.cV(1)].push_back(e.cV(0)); }
+        const VCGVertex *cur = nullptr, *prev = nullptr;
+        for (const auto &n : nb) if (n.second.size() == 1) { cur = n.first; break; }
+        std::vector<vcg::Point3f> rs;
+        double acc = 0, next = 0;
+        while (cur) {
+            const VCGVertex *nxt = nullptr;
+            for (const VCGVertex *w : nb[cur]) if (w != prev) nxt = w;
+            if (!nxt) break;
+            const vcg::Point3f a = cur->cP(), b = nxt->cP();
+            const double l = vcg::Distance(a, b);
+            for (; next <= acc + l; next += 0.01) rs.push_back(a + (b - a) * float((next - acc) / l));
+            acc += l; prev = cur; cur = nxt;
+        }
+        double worst = 0;
+        for (size_t k = 1; k + 1 < rs.size(); ++k) {
+            const vcg::Point3f u = (rs[k] - rs[k - 1]).Normalize(), v = (rs[k + 1] - rs[k]).Normalize();
+            worst = std::max(worst, std::acos(std::clamp(double(u * v), -1.0, 1.0)) * 180 / M_PI);
+        }
+        return worst;
+    };
+    double length[2] = {0, 0}, turn[2] = {0, 0};
+    for (int smooth = 0; smooth < 2; ++smooth)
+    {
+        Document doc;
+        doc.addMesh(cyl, QStringLiteral("cylinder"));
+        VCGMesh lineMesh;
+        makePolyline(lineMesh, controls);
+        for (VCGVertex &v : lineMesh.vert) v.SetS();
+        const int line = doc.addMesh(lineMesh, QStringLiteral("line"), vcg::tri::io::Mask::IOM_EDGEINDEX);
+        doc.setCurrentMeshIndex(line);
+        MeshFilterParameterValues p;
+        p.insert(QStringLiteral("surface"), 0);
+        p.insert(QStringLiteral("iterations"), 30);
+        p.insert(QStringLiteral("controlPoints"), QStringLiteral("selected"));
+        p.insert(QStringLiteral("curve"), smooth ? QStringLiteral("smooth") : QStringLiteral("geodesic"));
+        const MeshFilterRunResult r = doc.runFilter(filterKeyForId(doc, QStringLiteral("smooth_polyline_on_surface")), p);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        const VCGMesh &m = doc.mesh(line).mesh;
+        int held = 0;
+        for (const VCGVertex &v : m.vert) {
+            QVERIFY2(std::abs(std::hypot(v.cP()[0], v.cP()[2]) - 1) < 1e-3, qPrintable(QString::number(v.cP()[1])));
+            if (v.IsS())
+                for (const vcg::Point3f &c : controls) held += vcg::Distance(v.cP(), c) < 1e-4f ? 1 : 0;
+        }
+        QCOMPARE(held, 3);   // the control points stay where they are
+        length[smooth] = curveLength(m);
+        turn[smooth] = maxTurnDeg(m);
+    }
+    QVERIFY2(turn[0] > 60, qPrintable(QString::number(turn[0])));   // measured 85: the corner
+    QVERIFY2(turn[1] < 8, qPrintable(QString::number(turn[1])));    // measured 4.8
+    // Turning smoothly costs a little length (measured 2.1236 -> 2.1855).
+    QVERIFY2(length[1] > length[0] && length[1] < 1.05 * length[0],
+             qPrintable(QStringLiteral("%1 -> %2").arg(length[0]).arg(length[1])));
 }
 
 namespace {

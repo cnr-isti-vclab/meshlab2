@@ -250,7 +250,8 @@
 <p>Status: <strong>done</strong> (2026-12-17). Every planar tessellator in <code class="docutils literal notranslate"><span class="pre">planar_polygon_tessellation.h</span></code>
 builds the constrained Delaunay triangulation directly, no ear clipping is left, and phase 4
 made the builder and the refinement faster, the latter with neighbour arrays (see “Phase 4
-as built”).</p>
+as built”), then with a bucket queue and boundary tags (2026-12-18, “Refinement queue and
+boundary tags”). What remains is listed under “Open”.</p>
 <section id="why">
 <h2>Why<a class="headerlink" href="#why" title="Link to this heading">¶</a></h2>
 <p>vcglib’s planar tessellators (<code class="docutils literal notranslate"><span class="pre">vcg/space/planar_polygon_tessellation.h</span></code>) triangulate by ear
@@ -464,8 +465,8 @@ vertices, and keep the triangle arrays in one allocation.</p></li>
 <li><p>Make the exact predicates allocation-free (fixed-size expansions), which is what
 cocircular input pays for (8 ms for a 1000-point circle, Triangle 1.3 ms).</p></li>
 </ul>
-<p><em>Done 2026-12-17, with a hash table instead of neighbour arrays for the refinement; see
-“Phase 4 as built” below.</em></p>
+<p><em>Done 2026-12-17, the refinement’s neighbour arrays on 2026-12-18; see “Phase 4 as built”
+and “Refinement queue and boundary tags” below.</em></p>
 </li>
 </ol>
 </section>
@@ -745,7 +746,8 @@ diagonal that only that list reaches.</p></li>
 <li><p><strong>Output is bit-identical</strong> to the hash-map version: on every benchmark case, on 108
 refinement and 3D-contour cases hashed in full (points, triangles, Steiner records), and
 in the test above. Every decision is the same, only made faster.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">EdgeMap</span></code> stays,</strong> to build the adjacency once and for the refinement’s boundary-edge maps.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">EdgeMap</span></code> stays,</strong> to build the adjacency once. (The refinement’s boundary-edge maps went
+on 2026-12-18, below.)</p></li>
 </ul>
 <p>Measured (Release, Apple M3 Max, the benchmark above, run alone; phase 3 → phase 4):</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -870,6 +872,109 @@ triangle moved.</p></li>
 <li><p>The capping sweep on bunny70k, Shepard_1M and Ruth_1M is identical to phase 3.</p></li>
 </ul>
 </section>
+<section id="refinement-queue-and-boundary-tags-2026-12-18">
+<h2>Refinement queue and boundary tags (2026-12-18)<a class="headerlink" href="#refinement-queue-and-boundary-tags-2026-12-18" title="Link to this heading">¶</a></h2>
+<p>Three changes in <code class="docutils literal notranslate"><span class="pre">RefinePlanarTriangulation2</span></code>:</p>
+<ul class="simple">
+<li><p><strong>Boundary tags.</strong> A boundary corner of <code class="docutils literal notranslate"><span class="pre">FlipTriangulation</span></code> stores <code class="docutils literal notranslate"><span class="pre">-1</span> <span class="pre">-</span> <span class="pre">tag</span></code> in <code class="docutils literal notranslate"><span class="pre">opp</span></code> where
+it used to store <code class="docutils literal notranslate"><span class="pre">-1</span></code>, and flips and splits carry it along (both halves of a split boundary
+edge keep it). The refinement tags each boundary corner with its input segment. This
+replaces the hash map from boundary edges to segments, and every “is this a boundary edge”
+lookup: an edge is on the boundary when its corner has no neighbour, which the walk and the
+encroachment checks already hold.</p></li>
+<li><p><strong>A bucket queue</strong> for the bad triangles, as Triangle has, instead of a heap: 1024 buckets,
+roughly linear in the smallest angle, first in first out within a bucket.</p></li>
+<li><p><strong>Reused buffers</strong> for the star of a new vertex and the edges it encroaches on.</p></li>
+</ul>
+<p>Tags and buffers leave the output bit-identical (the 108-case hash, and the touching-input
+cases). The queue changes the order points go in, so it changes which points are added:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>before</p></th>
+<th class="head"><p>after</p></th>
+<th class="head"><p>Triangle</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>refine 30°, circle of 10 000</p></td>
+<td><p>71 ms, 24 552 points</p></td>
+<td><p>55 ms, 25 790</p></td>
+<td><p>25 ms, 19 221</p></td>
+</tr>
+<tr class="row-odd"><td><p>refine 30°, circle of 1000</p></td>
+<td><p>5.9 ms, 2274 points</p></td>
+<td><p>5.2 ms, 2634</p></td>
+<td><p>2.9 ms, 1907</p></td>
+</tr>
+<tr class="row-even"><td><p>refine 30°, 200 round holes</p></td>
+<td><p>22 ms, 14 234 points</p></td>
+<td><p>17 ms, 14 242</p></td>
+<td><p>8.6 ms, 10 747</p></td>
+</tr>
+<tr class="row-odd"><td><p>refine 30° + boundary, star 3000</p></td>
+<td><p>0.48 s</p></td>
+<td><p>0.19 s</p></td>
+<td><p>1.55 s</p></td>
+</tr>
+<tr class="row-even"><td><p>refine 30° + boundary, comb of 200 teeth</p></td>
+<td><p>0.89 s</p></td>
+<td><p>0.24 s</p></td>
+<td><p>0.25 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>refine 30° + boundary, sliver 1:1e6</p></td>
+<td><p>2.2 s</p></td>
+<td><p>0.60 s</p></td>
+<td><p>0.79 s</p></td>
+</tr>
+<tr class="row-even"><td><p>all refinement cases of the benchmark</p></td>
+<td><p>7.2 s, 6 767 357 points</p></td>
+<td><p>2.7 s, 6 770 751</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>(Release, Apple M3 Max, run alone. “Before” is the committed neighbour-array version, which
+is faster than the phase-4 table above.)</p>
+<ul class="simple">
+<li><p><strong>Point counts.</strong> Within a few percent on most inputs. Cocircular input is the exception:
+every triangle along the circle starts with the same quality, and the order the heap broke
+those ties in happened to suit it: the bucket queue adds up to 16% more points. Last in
+first out within a bucket did worse there (27 723 points on the 10 000 circle); the bucket
+count, from 64 to 4096, moves the counts by a few percent either way.</p></li>
+<li><p><strong>Checks.</strong> Same statuses on every benchmark case (188 accepted, 12 refused, 2 timeouts), the
+exact checker accepting every output. The capping sweep with 30° refinement and boundary
+splitting on bunny70k, Shepard_1M and Ruth_1M gives the same closed counts, overlap and
+non-manifold edges. The MeshLab document tests and the capping, section and polygon filter
+tests pass.</p></li>
+</ul>
+</section>
+<section id="open">
+<h2>Open<a class="headerlink" href="#open" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>More points than Triangle.</strong> On inputs that need interior points the refinement adds
+about 1.3 times Triangle’s (1.34 on the circle of 10 000, 1.33 on 200 holes); with boundary
+splitting on spiky input (stars, combs, the 1e6 offset) 1.4–2.7 times. Not investigated:
+candidates are how Triangle chooses between the off-center and the circumcenter, and how it
+splits encroached segments near small input angles.</p></li>
+<li><p><strong>Cost per point.</strong> On interior refinement still about 1.5 times Triangle’s (1.6 on the circle
+of 10 000, 1.45 on 200 holes); on long thin regions with boundary splitting it is now below
+Triangle’s. What is left is the point location walk, <code class="docutils literal notranslate"><span class="pre">Find</span></code> when a queued triangle has moved,
+and <code class="docutils literal notranslate"><span class="pre">MaxCos</span></code> with its three square roots per test.</p></li>
+<li><p><strong>Small polygons</strong> cost about three times what ear clipping did (0.6 µs against 0.2 µs for a
+pentagon): the algorithm itself, as phase 4 found.</p></li>
+<li><p><strong>Cocircular input</strong> in the builder: the circle of 10 000 points takes 25 ms, Triangle 6.4 ms.</p></li>
+<li><p><strong>The 10 000-point star with boundary refinement</strong> times out at 30 s, as Triangle does.</p></li>
+<li><p><strong>The Buddha 500k sweep</strong> named under Verification could not be run (the model is no longer
+on disk); bunny70k, Shepard_1M, Ruth_1M and a Perlin-noise isosurface took its place.</p></li>
+<li><p><strong>This document</strong> is not in the proposals table of <code class="docutils literal notranslate"><span class="pre">docs/design/README.md</span></code>. Once nothing
+above is wanted as part of it, it moves to <code class="docutils literal notranslate"><span class="pre">history/</span></code> with a history-table entry; the
+header comments of <code class="docutils literal notranslate"><span class="pre">planar_polygon_tessellation.h</span></code> are the reference for how the code
+works.</p></li>
+</ul>
+</section>
 </section>
 
         </article>
@@ -920,6 +1025,8 @@ triangle moved.</p></li>
 <li><a class="reference internal" href="#phase-2-as-built-2026-12-17">Phase 2 as built (2026-12-17)</a></li>
 <li><a class="reference internal" href="#phase-3-as-built-2026-12-17">Phase 3 as built (2026-12-17)</a></li>
 <li><a class="reference internal" href="#phase-4-as-built-2026-12-17">Phase 4 as built (2026-12-17)</a></li>
+<li><a class="reference internal" href="#refinement-queue-and-boundary-tags-2026-12-18">Refinement queue and boundary tags (2026-12-18)</a></li>
+<li><a class="reference internal" href="#open">Open</a></li>
 </ul>
 </li>
 </ul>

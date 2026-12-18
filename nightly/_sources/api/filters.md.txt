@@ -6851,25 +6851,31 @@ The method of Cazals and Pouget, through CGAL's `jet_smooth_point_set`, in paral
 
 **Plugin:** meshlab2.filter.meshing
 
-Smooth the current polyline while keeping it on a surface layer, so each strand tends to a geodesic.
+Smooth the current polyline while keeping it on a surface layer: each strand tends to a geodesic, or the whole curve turns smoothly through its control points.
 
 ```{py:function} ms.smooth_polyline_on_surface(**params)
 :module: _meshlab
 
-Smooth a polyline lying on a surface without letting it leave the surface: at every iteration each free vertex moves towards the average of its neighbours and is then pulled back onto the surface. The polyline is resampled as it goes, adding vertices where it strays from the surface and removing them where it is flat. At the end it is traced on the surface: straight inside every face, its only vertices are the control points and the points where it crosses the surface edges, exactly on them.
+Smooth a polyline lying on a surface without letting it leave the surface: at every iteration each free vertex moves (towards the average of its neighbours, or by a bending step, depending on *Curve*) and is then pulled back onto the surface. The polyline is resampled as it goes, adding vertices where it strays from the surface. At the end it is traced on the surface: straight inside every face, its only vertices are the control points and the points where it crosses the surface edges, exactly on them.
 
-The curve is read as **control points** joined by **strands**. Control points are only projected; each strand between them shortens towards a geodesic of the surface, staying in its own homotopy class: a helix around a cylinder with fixed ends stays a helix. By default the control points are the ends of the polyline and its junctions; *Selected vertices* uses the vertex selection of the polyline. Afterwards the control points are the selected vertices of the polyline.
+The curve is read as **control points** joined by **strands**. Control points are only projected; what happens between them depends on *Curve*:
 
-With *None* no vertex is fixed. A closed polyline then shortens towards a closed geodesic: a loop around the tube of a torus becomes the circle around it. An open polyline also shortens from its ends at every iteration, and a loop that can be contracted on the surface keeps contracting; if nothing is left, the filter says so.
+- *Geodesic strands* (the default): each strand shortens towards a geodesic of the surface, staying in its own homotopy class: a helix around a cylinder with fixed ends stays a helix. Where two strands meet at a control point the curve keeps a corner. Vertices are also removed where the polyline is flat.
+- *Smooth through control points*: the curve minimizes its bending, the sum of its squared second differences, centered on the control points too, so it turns smoothly through them like an interpolating spline instead of making a corner. A strand is then no longer a geodesic, and the curve can grow a little longer. The curve is kept sampled at least every hundredth of the surface's bounding-box diagonal, since it can only bend at its vertices, and its final trace on the surface bends only where it crosses an edge: on a coarsely tessellated surface the turn is spread over fewer, larger steps. Each iteration is an implicit step (one sparse solve) followed by the projection, kept only if the bending did not grow; about 20 to 30 iterations reach the result at any sampling, and it stops early once nothing improves. *Smoothing* and *Projection* do not apply: every iteration projects fully. The ends of an open polyline leave straight, and branches at a junction may still meet at an angle.
+
+By default the control points are the ends of the polyline and its junctions; *Selected vertices* uses the vertex selection of the polyline. Afterwards the control points are the selected vertices of the polyline.
+
+With *None* no vertex is fixed. With *Geodesic strands* a closed polyline then shortens towards a closed geodesic: a loop around the tube of a torus becomes the circle around it. An open polyline also shortens from its ends at every iteration, and a loop that can be contracted on the surface keeps contracting; if nothing is left, the filter says so.
 
 The surface layer is not changed. The polyline must lie close to it and must not cross a hole of it; it can then be embedded with *Embed Polyline in Surface*.
 
 **Parameters:**
 
 - **surface** (*mesh*, default: `@otherMeshIndex`) — The surface layer the polyline lies on. It is left unchanged.
-- **iterations** (*int*, default: `10`) — Number of smoothing iterations.
-- **smoothWeight** (*double*, default: `0.5`) — How far each iteration moves a vertex towards the average of its neighbours, from 0 (not at all) to 1 (all the way).
-- **projectWeight** (*double*, default: `0.5`) — How far each iteration pulls a vertex back onto the surface, from 0 to 1. The last iteration always projects fully.
+- **curve** (*enum*, default: `geodesic`) — What the smoothing makes of the curve between its control points.
+- **iterations** (*int*, default: `30`) — Number of smoothing iterations. With Smooth through control points about 20 to 30 reach the result, and it stops early once nothing improves.
+- **smoothWeight** (*double*, default: `0.5`) — How far each iteration moves a vertex towards the average of its neighbours, from 0 (not at all) to 1 (all the way). Geodesic strands only.
+- **projectWeight** (*double*, default: `0.5`) — How far each iteration pulls a vertex back onto the surface, from 0 to 1. The last iteration always projects fully. Geodesic strands only: smooth curves project fully at every iteration.
 - **controlPoints** (*enum*, default: `ends_and_nodes`) — Which polyline vertices stay fixed (only projected).
 ```
 
