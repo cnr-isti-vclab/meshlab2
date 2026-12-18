@@ -1354,10 +1354,14 @@ void DocumentTests::planarPolygonTessellationHandlesConcavity()
 
     // A polygon passing twice through one point, and one with a vertex on another of its
     // edges, are not simple: their triangulation could not use every corner as a vertex of
-    // its own, so they are refused and the 3D entry point falls back to a fan.
+    // its own, so they are refused and the 3D entry point falls back to a fan. The third
+    // crosses itself through the vertex (-1, -3), which lies on two of its other edges: its
+    // triangulation happens to have n-2 triangles on all n corners, and it was once accepted
+    // with the wrong region on that count alone.
     for (const std::vector<vcg::Point3d> &touching : {
              std::vector<vcg::Point3d>{ { 0, 0, 0 }, { 2, 0, 0 }, { 1, 1, 0 }, { 2, 2, 0 }, { 0, 2, 0 }, { 1, 1, 0 } },
-             std::vector<vcg::Point3d>{ { 0, 0, 0 }, { 4, 0, 0 }, { 4, 4, 0 }, { 2, 0, 0 }, { 0, 4, 0 } } }) {
+             std::vector<vcg::Point3d>{ { 0, 0, 0 }, { 4, 0, 0 }, { 4, 4, 0 }, { 2, 0, 0 }, { 0, 4, 0 } },
+             std::vector<vcg::Point3d>{ { -3, -4, 0 }, { -2, -5, 0 }, { 0, -1, 0 }, { 1, 0, 0 }, { -1, -3, 0 }, { -3, 5, 0 }, { 3, -1, 0 } } }) {
         std::vector<vcg::Point2d> flat;
         for (const vcg::Point3d &q : touching) flat.push_back({ q.X(), q.Y() });
         std::vector<int> tris = { 17 };
@@ -1529,6 +1533,27 @@ void DocumentTests::planarContoursAcceptTouchingInput()
         QVERIFY(!vcg::TessellatePlanarContours2(c, tris));
         QCOMPARE(tris, std::vector<int>({ 17 }));
     }
+
+    // Flips at a vertex where the region touches itself, which has two fans of triangles that
+    // do not reach each other: two thin quads meeting at vertex 0, each split along its long
+    // diagonal from 0. Both diagonals must flip to the short ones, also the one in the fan the
+    // flip structure does not start from (once found only by a hash map of the edges).
+    const std::vector<vcg::Point2d> p = { { 0, 0 }, { 1, -0.3 }, { 2, 0 }, { 1, 0.3 }, { -1, 0.3 }, { -2, 0 }, { -1, -0.3 } };
+    std::vector<int> fans = { 0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 6 };
+    vcg::FlipToConstrainedDelaunay(fans, {},
+        [&p](int a, int b, int c) { return vcg::planar_polygon_detail::Orient2D(p[size_t(a)], p[size_t(b)], p[size_t(c)]); },
+        [&p](int a, int b) { return (p[size_t(a)] - p[size_t(b)]).SquaredNorm(); });
+    const auto hasEdge = [&fans](int a, int b) {
+        for (size_t i = 0; i < fans.size(); ++i) {
+            const int n = fans[i - i % 3 + (i % 3 + 1) % 3];
+            if ((fans[i] == a && n == b) || (fans[i] == b && n == a)) return true;
+        }
+        return false;
+    };
+    QVERIFY(hasEdge(1, 3));
+    QVERIFY(hasEdge(4, 6));
+    QVERIFY(!hasEdge(0, 2));
+    QVERIFY(!hasEdge(0, 5));
 }
 
 // The incircle predicate decides exactly where a floating-point determinant cannot: four

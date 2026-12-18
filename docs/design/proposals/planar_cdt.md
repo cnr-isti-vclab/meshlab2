@@ -2,8 +2,8 @@
 
 Status: **done** (2026-12-17). Every planar tessellator in `planar_polygon_tessellation.h`
 builds the constrained Delaunay triangulation directly, no ear clipping is left, and phase 4
-made the builder and the refinement faster. One option was left open: real neighbour arrays
-for the refinement (see "Phase 4 as built").
+made the builder and the refinement faster, the latter with neighbour arrays (see "Phase 4
+as built").
 
 ## Why
 
@@ -325,17 +325,30 @@ region. The builder now records whether it split a segment, and
 crossings already refused, that accepts exactly the simple polygons. The fuzz now agrees with
 a brute-force exact simplicity test on every case. The used-corner array went with it.
 
-**Refinement: a flat hash table, not neighbour arrays.** `FlipTriangulation`'s directed-edge
-map and the refinement's boundary maps were `std::unordered_map` and `std::unordered_set`,
-which allocate a node on every edge written. About 65% of the refinement went to them.
-`EdgeMap` is an open-addressing table in one array, with backward-shift deletion. Output is
-bit-identical, since nothing iterates the maps.
+**Refinement: neighbour arrays.** `FlipTriangulation` used to find edges through a hash map
+from directed edges to corners: first `std::unordered_map`, which allocated a node on every
+edge written (65% of the refinement), then a flat open-addressing `EdgeMap`, whose random
+probes were then the cost. Now each corner knows the corner across its edge and each vertex
+one of its corners. A neighbour is one array read, and an edge (a, b) is found by turning
+around a for at most 16 steps, then around b. Without that fallback, a vertex with thousands
+of triangles (fan-like triangulations of cocircular points, as on a cylinder cut straight
+across) made the circle of 10 000 points twice as slow as with the hash map.
 
-Neighbour arrays were the plan, but `FlipTriangulation` exposes a generic `Set(t, a, b, c)`,
-a journal with `Undo()`, and is shared with CoMEmbed through `FlipToConstrainedDelaunay`.
-Keeping twins current needs specific flip and split operations and an undo log of every array
-write, about 150 lines rewritten. The table now dominates through cache misses, so that
-rewrite is what is left if the refinement must get closer to Triangle.
+- **Interface.** The generic `Set(t, a, b, c)` and `Add` are gone. Triangles change only
+  through `Flip`, `SplitTriangle` and `SplitEdge`, which keep the adjacency and lay out
+  triangles as `Set`/`Add` did. The journal logs every array write, so `Undo` restores the
+  state exactly.
+- **Hints.** Queued edges and queued bad triangles carry the corner where they were made, used
+  while it still holds them, so most lookups are skipped.
+- **Vertices where the region touches itself.** Touching contours give such vertices several
+  fans of triangles that do not reach each other, and one stored corner would miss the other
+  fans. They keep one corner per fan. Flips and splits never create or merge fans, so these
+  vertices come only from the input. A test in `planarContoursAcceptTouchingInput` flips a
+  diagonal that only that list reaches.
+- **Output is bit-identical** to the hash-map version: on every benchmark case, on 108
+  refinement and 3D-contour cases hashed in full (points, triangles, Steiner records), and
+  in the test above. Every decision is the same, only made faster.
+- **`EdgeMap` stays,** to build the adjacency once and for the refinement's boundary-edge maps.
 
 Measured (Release, Apple M3 Max, the benchmark above, run alone; phase 3 → phase 4):
 
@@ -347,9 +360,10 @@ Measured (Release, Apple M3 Max, the benchmark above, run alone; phase 3 → pha
 | circle of 10 000 cocircular points | 92 ms | 25 ms | 6.4 ms |
 | 1600 square holes | 9.0 ms | 3.3 ms | 3.6 ms |
 | 200 round holes (6656 points) | 4.3 ms | 3.0 ms | 3.6 ms |
-| refine 30°, circle of 10 000 | 250 ms | 141 ms | 24 ms |
-| refine 30° + boundary, star 3000 | 1.97 s | 0.89 s | 1.56 s |
-| refine 30°, 200 round holes | 55 ms | 36 ms | 8.8 ms |
+| refine 30°, circle of 10 000 | 250 ms | 75 ms | 27 ms |
+| refine 30° + boundary, star 3000 | 1.97 s | 0.50 s | 1.58 s |
+| refine 30° + boundary, sliver 1:1e6 | 8.9 s | 2.1 s | 0.76 s |
+| refine 30°, 200 round holes | 55 ms | 21 ms | 9.2 ms |
 
 Per polygon, in `TessellatePlanarPolygon3`:
 
