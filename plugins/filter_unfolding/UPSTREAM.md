@@ -15,18 +15,24 @@ The plan this serves, with the Stage 0 measurements that motivated the patches b
 solver, the Steepest Edge unfolder, the 2D layout (`Model/Model2D`) and the mesh reader
 (`Datastructures/Mesh/MeshIO.cpp`), with the sources that define what those headers declare
 (`UnfoldTreeListIO.cpp`, the tree's file I/O, is needed by the link alone): 63 files, the 31
-sources listed in `CMakeLists.txt`.
+sources listed in `CMakeLists.txt`. Added 2026-12-18 for *Parametrize by Approximate Unfolding*,
+from the same commit: the Surface Flows (`Transformer/`, all seven flows), their solver
+(`Collisions/Solver/Holistic/`) and `Model/Model3D`, which that solver takes: 26 more files,
+13 more sources. Their includes close over files already vendored.
 `Unfolder` builds every unfolder it can select, and `Model2D` saves through the SVG writer, so
 those come along although MeshLab uses only Steepest Edge and does not write SVG.
 
-Not vendored: `Model/UnfoldModel` and `Model/Model3D` (the program's model, which pulls in the
-surface flows), `Transformer/` (Surface Flows), the other 2D and geometric solvers, `View/`
-(the GUI), `main-cli.cpp`, `main-Frontend.cpp`, the shaders and the build files.
+Not vendored: `Model/UnfoldModel` (the program's model), the other 2D solvers (random,
+predicting), `View/` (the GUI), `main-cli.cpp`, `main-Frontend.cpp`, the shaders and the build
+files. Upstream's command line maps `CCF2` to its fourth geometric method, the Willmore flow, and
+`IIF` to the seventh, the mass-spring (inflation) flow; the plugin names its flows after the
+paper's abbreviations, with that mapping.
 
 ## Local changes
 
-The first five are marked `MeshLab:` in the code, and the first two are off unless the plugin's
-compile definitions (`CMakeLists.txt`) turn them on. The sixth is a plain substitution.
+The first five, and the seventh, are marked `MeshLab:` in the code, and the first two are off
+unless the plugin's compile definitions (`CMakeLists.txt`) turn them on. The sixth is a plain
+substitution.
 
 1. **No libigl** (`Datastructures/Mesh/MeshIO.cpp`, `Datastructures/Mesh/OriginalMesh.cpp`,
    under `UNFOLDING_NO_LIBIGL`). libigl was used only to read and write mesh files other than
@@ -71,8 +77,15 @@ compile definitions (`CMakeLists.txt`) turn them on. The sixth is a plain substi
      with the wrong shape (edges 1% off on the six-hole sphere).
 
    On closed meshes Stage 0 never reached this path, and neither bug shows there.
-6. **Output on standard error.** The thirteen `std::cout` writes are `std::cerr`: standard output
-   belongs to MeshLab (`--script` writes results there).
+6. **Output on standard error.** The `std::cout` writes are `std::cerr` (thirteen in the first
+   set of files, fifteen in the Surface Flows files): standard output belongs to MeshLab
+   (`--script` writes results there).
+7. **The stop check in Surface Flows** (`Collisions/Solver/Holistic/Geometric/CollisionSolverHolisticGeometric.cpp`).
+   The flow loop asks the stop check of change 3 before every step, and the solver hands it to
+   the tabu search it runs on the flowed shape and after every step back. Upstream's budget there
+   is the same CPU time in whole seconds; with the check, the wall-clock budget and cancellation
+   reach every phase. Stopping on the way back keeps upstream's behavior: the last shape that
+   unfolded is returned.
 
 Not a patch, but part of how the code is used: the solver keeps its mesh, its projection basis
 and its tree in static members (`Polygon2D`, `UnfoldTree`) and draws its random choices from
@@ -86,6 +99,7 @@ which reports "Method not supported yet"; the tabu solver is case 3.
 
 1. Download the new commit, and compute the `#include` closure again from the files named
    above: new sources may be needed by the link.
-2. Copy the vendored files over these, then reapply the six changes: the first five sit next to a
-   `MeshLab:` comment in the old copy, the sixth is `std::cout` replaced by `std::cerr` (`git diff` of this directory shows them).
-3. Rebuild, and run `FilterTests::rigidUnfolding*`, the third-party test and the descriptor tests.
+2. Copy the vendored files over these, then reapply the seven changes: all but the sixth sit next
+   to a `MeshLab:` comment in the old copy, the sixth is `std::cout` replaced by `std::cerr` (`git diff` of this directory shows them).
+3. Rebuild, and run `FilterTests::rigidUnfolding*`, `FilterTests::approximateUnfolding*`, the
+   third-party test and the descriptor tests.

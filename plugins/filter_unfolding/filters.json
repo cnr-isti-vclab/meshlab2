@@ -18,6 +18,21 @@
       "issued": { "date-parts": [[2024]] },
       "DOI": "10.1007/s00371-024-03395-2",
       "URL": "https://github.com/LZaw/Unfolding"
+    },
+    {
+      "id": "zawallich2024flows",
+      "type": "article-journal",
+      "title": "Unfolding via Mesh Approximation using Surface Flows",
+      "author": [
+        { "family": "Zawallich", "given": "Lars" },
+        { "family": "Pajarola", "given": "Renato" }
+      ],
+      "container-title": "Computer Graphics Forum",
+      "volume": "43",
+      "issue": "2",
+      "issued": { "date-parts": [[2024]] },
+      "DOI": "10.1111/cgf.15031",
+      "URL": "https://github.com/LZaw/Unfolding"
     }
   ],
   "filters": [
@@ -115,6 +130,96 @@
           "group": "advanced",
           "default": true,
           "help": "If the layer has textures, carry every map of every material onto the new layout, into images of *Atlas Size*, so the model looks the same. Off: the old textures, which no longer fit the new coordinates, are removed."
+        }
+      ]
+    },
+    {
+      "id": "parametrize_by_approximate_unfolding",
+      "categories": ["Parametrization/UV Creation", "Geometry/Deformation"],
+      "referenceIds": ["zawallich2024flows", "zawallich2024tabu"],
+      "name": "Parametrize by Approximate Unfolding (Surface Flows)",
+      "pythonName": "parametrize_by_approximate_unfolding",
+      "shortDescription": "Unfold a closed genus-0 triangle mesh into a single paper-craft net with Surface Flows: flow it toward an easier shape, unfold, and flow back, changing the shape slightly where no exact net is found.",
+      "longDescriptionMarkdown": "Unfolds a closed, genus-0 mesh into a single paper-craft net with the **Surface Flows** method of Zawallich and Pajarola: when the surface has no net, or the search does not find one in time, it changes the shape slightly into the closest one that unfolds, instead of cutting the net into pieces. It writes the layout as per-wedge texture coordinates, and the changed vertex positions when the shape had to change.\n\n**Input.** One connected, closed (watertight), genus-0 triangle mesh: edge- and vertex-manifold, coherently oriented, with no faces of zero area. The filter stops with a message on anything else; for open meshes, handles or several components use *Parametrize by Rigid Unfolding*. Meshes of up to about 2,000 faces are the intended size, as in the paper's experiments; the method gets slower than the plain tabu search as the mesh grows, and at 5,000 faces the shape it returns within minutes is far from the input (5 to 8% of the diagonal on average in MeshLab's tests).\n\n**Method.** If the Steepest Edge net of the input is already overlap-free it is kept and nothing flows. Otherwise, in three phases:\n1. *Flow*: the chosen surface flow moves the mesh, step by step with a doubling step size, toward an easier shape to unfold (most flows go toward a sphere), and every intermediate shape is recorded.\n2. *Unfold*: the flowed shape is unfolded by a spanning tree built Prim-style from the faces whose area changed least, so that the faces that change most when the flow is undone sit at the leaves; the tabu search removes its overlaps.\n3. *Flow back*: the recorded shapes are visited back to the input, and after each step the tabu search repairs the overlaps the change of shape opened, starting from the previous net.\n\nIf every step back succeeds, the result is an exact net of the input, as from *Parametrize by Rigid Unfolding*. If a step cannot be repaired within the time budget, the last shape that unfolded is returned with its net: an **approximation** of the input that has a single overlap-free net. The overlap test is MeshLab's exact one, as in *Parametrize by Rigid Unfolding*: faces that only touch along an edge or at a vertex do not overlap.\n\n**Flows.** All seven of the paper are available. *CCF2* (conformal Willmore flow, the default) is the paper's recommendation for speed and reliability. *AEF* (angle-equalizing flow) changes the triangles' angles rather than the overall shape and gave the closest approximations in the paper (about 5% Hausdorff distance against the bounding-box diagonal, against 20 to 40% for most others), with a high success rate on the paper's benchmark; it is also the fastest where a net exists (4 to 14 s at 1,000 faces in MeshLab's tests, against 19 to 29 s for CCF2). *cMCF* (conformalized mean curvature flow) was the other close one, at about 5 to 10%. *IIF* (inflation, a mass-spring model) gave a net or an approximation in half the cases where the plain tabu search failed. *CCF0*, *CCF1* (conformal curvature flow with no filter and with a mean-curvature filter) and *ENAF* (edge normal alignment) complete the set; ENAF was the fastest and the least reliable.\n\n**Parameters.** *Time Budget* bounds the whole run (flow, unfolding and the way back, wall-clock seconds); in the paper the median run took from about 15 s (fastest flows) to 45 s at 1,000 faces and from about 130 to 390 s at 2,000, all slower than the plain tabu search. A longer budget comes back closer to the input. *Allow Shape Change* off makes the filter an exact search only: it fails, reporting how close it came, instead of changing the shape. *Random Seed* fixes the random choices of the unfolders and the tabu search; 0 draws a new seed, reported in the log. *Atlas Size*, *Gutter* and *Resample Textures* work as in *Parametrize by Rigid Unfolding*.\n\n**Result.** The current layer gets per-wedge texture coordinates in which every face is congruent to the face as returned, at one common scale (`uv_scale`), never mirrored, in a single piece. When the shape changed, the vertex positions are replaced by the approximation, placed on the input by the similarity (rotation, uniform scale and translation) that fits it best in the least-squares sense, and normals and bounding box are updated; connectivity never changes, so every face and vertex keeps its index. The cut edges replace the **face-edge selection**, as in *Parametrize by Rigid Unfolding*. With *Resample Textures* on, the layer's textures are resampled onto the new layout; off, they are removed.\n\n**Output values.** `pieces`: pieces in the layout, 1 unless MeshLab's recheck found overlaps the solver missed (then cut apart). `shape_changed`: whether the vertex positions were replaced by an approximation. `flow_steps`: flow steps taken forward (0 when the first net was already clean). `steps_left`: steps of the way back not completed (0 when the input was reached). `mean_deviation`, `max_deviation`: mean and largest distance of a vertex from its input position after that fit, as a fraction of the input's bounding-box diagonal (0 when the shape is unchanged). `cut_edges`: edges selected on return. `search_seconds`: wall-clock time of the flow and the searches. `uv_scale`: UV units per unit of length on the returned mesh.\n\n**When to use it.** Try *Parametrize by Rigid Unfolding* first: it never changes the shape, is faster, and handles open meshes and handles. Use this filter when that one ends in several pieces and one piece matters more than the exact shape, for instance on models that have no net at all, such as spiked shapes whose vertices have negative angle defect.\n\n**Limitations.** The approximation is the flow's intermediate shape, not an optimized one: a different flow, or a longer budget, may come closer, and a shape closer than the one returned may also unfold. Spikes and coarse triangulations are hard for every flow: on a tetrahedron with spiked hats that has no net, CCF2 returned an approximation 4% of the diagonal away on average, while cMCF and AEF found no net even of the flowed shape, and with taller spikes CCF2 failed too. The flows can shrink triangles almost to nothing (an edge 3e-4 of the mean on that model): the net stays exact but such edges are too small to cut. Try another *Flow* when one fails. The result is not reproducible across C libraries (the solver draws from `std::rand`).",
+      "tags": ["texture", "uv", "parametrization", "unfolding", "papercraft", "net", "isometric", "surface flow", "approximation", "paper model", "deformation"],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": { "requireVertices": true, "requireFaces": true },
+      "inputPrepare": ["FF", "WTex"],
+      "outputModifies": ["VG", "VN", "FN", "WT", "TX", "FES"],
+      "parameters": [
+        {
+          "id": "flow",
+          "label": "Flow",
+          "type": "enum",
+          "group": "main",
+          "default": "ccf2",
+          "enumOptions": [
+            { "id": "ccf2", "label": "CCF2 (Willmore)", "help": "Conformal curvature flow with a Willmore filter. The paper's recommendation for speed and reliability; converges to a sphere." },
+            { "id": "aef", "label": "AEF (angle equalizing)", "help": "Rotates the edges around each vertex toward equal angles: improves the triangles rather than the overall shape, so approximations stay closest to the input (about 5% of the diagonal in the paper). Often fewer flow steps." },
+            { "id": "cmcf", "label": "cMCF (conformalized mean curvature)", "help": "Kazhdan et al.'s conformalized mean curvature flow toward a sphere; approximations close to the input, about 5 to 10% of the diagonal in the paper." },
+            { "id": "iif", "label": "IIF (inflation)", "help": "Inflates the mesh like a balloon with a mass-spring model; few overlaps to repair on the way back, but slow per step." },
+            { "id": "ccf1", "label": "CCF1 (Laplace)", "help": "Conformal curvature flow with a mean-curvature filter; similar to cMCF without its conformal distortion." },
+            { "id": "ccf0", "label": "CCF0", "help": "Conformal curvature flow with no filter; the slowest of the curvature flows in the paper." },
+            { "id": "enaf", "label": "ENAF (edge normal alignment)", "help": "Spreads the angle defect evenly over the vertices instead of flowing to a sphere; the fastest and the least reliable in the paper." }
+          ],
+          "help": "The surface flow that makes the mesh easier to unfold, and so the shape of an approximation. CCF2 is the paper's choice for speed and reliability; AEF keeps approximations closest to the input."
+        },
+        {
+          "id": "allowShapeChange",
+          "label": "Allow Shape Change",
+          "type": "bool",
+          "group": "main",
+          "default": true,
+          "help": "When the way back to the input does not finish within the time budget, replace the vertex positions with the last shape that unfolds and return its single net. Off: fail instead, reporting how far that shape is, and leave the mesh unchanged."
+        },
+        {
+          "id": "timeBudget",
+          "label": "Time Budget (s)",
+          "type": "double",
+          "group": "main",
+          "default": 120.0,
+          "min": 0.0,
+          "max": 3600.0,
+          "decimals": 1,
+          "help": "Wall-clock seconds for the whole run: the flow, the unfolding of the flowed shape and the way back. More time comes back closer to the input. In the paper the median run took about 15 to 45 s at 1,000 faces and 130 to 390 s at 2,000, depending on the flow."
+        },
+        {
+          "id": "randomSeed",
+          "label": "Random Seed",
+          "type": "int",
+          "group": "advanced",
+          "default": 0,
+          "min": 0,
+          "help": "Seed of the random choices of the unfolders and the tabu search. The same seed repeats a run on the same platform as long as it ends before the time budget; 0 draws a new seed, reported in the log."
+        },
+        {
+          "id": "textureSize",
+          "label": "Atlas Size",
+          "type": "int",
+          "group": "advanced",
+          "default": 1024,
+          "min": 16,
+          "max": 32768,
+          "help": "Side, in texels, of the square atlas the net is placed in. It sets the resolution at which the gutter is measured and the size of resampled textures; the UVs come back normalized to the unit square either way."
+        },
+        {
+          "id": "gutter",
+          "label": "Gutter (pixels)",
+          "type": "int",
+          "group": "advanced",
+          "default": 4,
+          "min": 0,
+          "max": 256,
+          "help": "Empty texels kept around the net (and between pieces, if any), half of it at the atlas border, so that bilinear filtering does not bleed."
+        },
+        {
+          "id": "resampleTextures",
+          "label": "Resample Textures",
+          "type": "bool",
+          "group": "advanced",
+          "default": true,
+          "help": "If the layer has textures, carry every map of every material onto the new layout, into images of *Atlas Size*. Off: the old textures, which no longer fit the new coordinates, are removed."
         }
       ]
     }

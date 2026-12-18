@@ -28,6 +28,8 @@
 #include <Transformer/MassSpringTransformer.hpp>
 #include <Unfolding/Unfolder.hpp>
 
+#include <Eigen/Geometry>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -610,19 +612,20 @@ MeshFilterRunResult unfoldByFlows(const FilterParams &params, Document &doc)
     }
     const double searchSeconds = std::chrono::duration<double>(Clock::now() - start).count();
 
-    // A flowed shape is normalized to unit volume about its vertex mean; it goes back to the
-    // input's volume and mean, and its distance from the input is measured there.
+    // A flowed shape is normalized (unit volume, centered) and may be turned. It is placed on the
+    // input by the similarity that fits it best in the least-squares sense (Umeyama: rotation,
+    // uniform scale and translation), and its distance from the input is measured there. Scaling
+    // back by volume, as the flows normalize, fails on spiky shapes whose flow passes close to
+    // zero volume.
     double meanDeviation = 0, maxDeviation = 0;
     if (outcome == 1) {
-        const auto volume = [&](const Eigen::MatrixXd &p) {
-            double v = 0;
-            for (const std::vector<unsigned int> &f : arrays.faces)
-                v += Eigen::Vector3d(p.row(f[0])).dot(Eigen::Vector3d(p.row(f[1])).cross(Eigen::Vector3d(p.row(f[2]))));
-            return std::fabs(v) / 6;
-        };
-        const Eigen::RowVector3d inputMean = arrays.positions.colwise().mean();
-        const double scale = std::cbrt(volume(arrays.positions) / volume(shape));
-        shape = ((shape.rowwise() - shape.colwise().mean()) * scale).rowwise() + inputMean;
+        const Eigen::Matrix4d fit = Eigen::umeyama(shape.transpose(), arrays.positions.transpose(), true);
+        const double scale = fit.block<3, 1>(0, 0).norm();
+        shape = ((shape * fit.block<3, 3>(0, 0).transpose()).rowwise() + fit.block<3, 1>(0, 3).transpose()).eval();
+        // The net was laid out at the flow's scale, and follows the shape to the input's.
+        for (Net::Triangle2x &t : net.triangles)
+            for (int k = 0; k < 3; ++k)
+                t.P(k) *= scale;
         const double diagonal = (arrays.positions.colwise().maxCoeff() - arrays.positions.colwise().minCoeff()).norm();
         for (Eigen::Index v = 0; v < shape.rows(); ++v) {
             const double d = (shape.row(v) - arrays.positions.row(v)).norm() / diagonal;
@@ -635,7 +638,7 @@ MeshFilterRunResult unfoldByFlows(const FilterParams &params, Document &doc)
                                     "to take it, or raise the Time Budget.")
                             .arg(entry.name).arg(stepsLeft).arg(100 * meanDeviation, 0, 'f', 2));
     }
-    // The layout is of the flowed shape, so its lengths set the tolerances.
+    // The layout is of the returned shape, so its lengths set the tolerances.
     if (outcome == 1) {
         double edgeSum = 0;
         for (const Net::Triangle2x &t : net.triangles)
