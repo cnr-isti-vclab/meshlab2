@@ -674,6 +674,7 @@ private slots:
     void isometricPerTriangleLayoutKeepsEveryFaceShape();
     void rigidUnfoldingLaysOutCongruentPieces();
     void rigidUnfoldingCutsRoundTripThroughEdgeSelection();
+    void approximateUnfoldingChangesTheShapeOnlyWithoutANet();
     void exportUvLayoutDrawsAFoldablePattern();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
@@ -731,6 +732,7 @@ private slots:
     void smoothPolylineOnCylinderKeepsTheHelixWinding();
     void smoothPolylineWithoutControlPointsFindsTheClosedGeodesic();
     void smoothPolylineThroughControlPointsHasNoCorner();
+    void smoothPolylineFollowsControlPointKinds();
     void cutGraphThenEmbedThenCutGivesADisk();
     void cutGraphIsReproducibleAndRefusesWhatItCannotCut();
     void geodesicPathFollowsMeshEdgesBetweenTwoPoints();
@@ -20100,43 +20102,69 @@ void FilterTests::smoothPolylineWithoutControlPointsFindsTheClosedGeodesic()
     QCOMPARE(doc.mesh(line).mesh.VN(), 30);   // rolled back
 }
 
-// Three control points on a cylinder: geodesic strands meet at a corner at the middle one,
-// a smooth curve turns through it. The curve is resampled every 0.01 of its length before
-// its turns are measured, so a vertex a hair off a mesh edge (a tiny segment) does not count;
-// a snap that slid such a vertex along a 1-degree sliver face once made 50-degree kinks here.
-void FilterTests::smoothPolylineThroughControlPointsHasNoCorner()
+namespace {
+
+// A unit cylinder about y, 3 tall, 360 sides of one stack: 1-degree sliver faces.
+void makeSliverCylinder(VCGMesh &cyl)
 {
-    VCGMesh cyl;
     vcg::tri::OrientedCylinder(cyl, vcg::Point3f(0, -1.5f, 0), vcg::Point3f(0, 1.5f, 0), 1.0f, false, 360, 1);
     vcg::tri::Clean<VCGMesh>::RemoveDuplicateVertex(cyl);
     vcg::tri::Allocator<VCGMesh>::CompactEveryVector(cyl);
     vcg::tri::UpdateBounding<VCGMesh>::Box(cyl);
-    auto onCylinder = [](float deg, float y) {
-        return vcg::Point3f(std::cos(deg * float(M_PI) / 180), y, std::sin(deg * float(M_PI) / 180)); };
-    const std::vector<vcg::Point3f> controls = {onCylinder(0, -0.5f), onCylinder(40, 0.3f), onCylinder(80, -0.5f)};
-    auto maxTurnDeg = [](const VCGMesh &m) {   // walk the chain from an end, resample, measure
-        std::map<const VCGVertex *, std::vector<const VCGVertex *>> nb;
-        for (const VCGEdge &e : m.edge) if (!e.IsD()) { nb[e.cV(0)].push_back(e.cV(1)); nb[e.cV(1)].push_back(e.cV(0)); }
-        const VCGVertex *cur = nullptr, *prev = nullptr;
-        for (const auto &n : nb) if (n.second.size() == 1) { cur = n.first; break; }
-        std::vector<vcg::Point3f> rs;
-        double acc = 0, next = 0;
-        while (cur) {
-            const VCGVertex *nxt = nullptr;
-            for (const VCGVertex *w : nb[cur]) if (w != prev) nxt = w;
-            if (!nxt) break;
-            const vcg::Point3f a = cur->cP(), b = nxt->cP();
-            const double l = vcg::Distance(a, b);
-            for (; next <= acc + l; next += 0.01) rs.push_back(a + (b - a) * float((next - acc) / l));
-            acc += l; prev = cur; cur = nxt;
-        }
-        double worst = 0;
-        for (size_t k = 1; k + 1 < rs.size(); ++k) {
-            const vcg::Point3f u = (rs[k] - rs[k - 1]).Normalize(), v = (rs[k + 1] - rs[k]).Normalize();
-            worst = std::max(worst, std::acos(std::clamp(double(u * v), -1.0, 1.0)) * 180 / M_PI);
-        }
-        return worst;
-    };
+}
+
+vcg::Point3f onUnitCylinder(float deg, float y)
+{
+    return vcg::Point3f(std::cos(deg * float(M_PI) / 180), y, std::sin(deg * float(M_PI) / 180));
+}
+
+// The turns of an open polyline resampled every 0.01 of its length, walking from an end: each
+// sample with the angle, in degrees, between the chords before and after it. Resampling first
+// keeps a vertex a hair off a mesh edge (a tiny segment) from counting as a kink.
+std::vector<std::pair<vcg::Point3f, double>> resampledTurns(const VCGMesh &m)
+{
+    std::map<const VCGVertex *, std::vector<const VCGVertex *>> nb;
+    for (const VCGEdge &e : m.edge) if (!e.IsD()) { nb[e.cV(0)].push_back(e.cV(1)); nb[e.cV(1)].push_back(e.cV(0)); }
+    const VCGVertex *cur = nullptr, *prev = nullptr;
+    for (const auto &n : nb) if (n.second.size() == 1) { cur = n.first; break; }
+    std::vector<vcg::Point3f> rs;
+    double acc = 0, next = 0;
+    while (cur) {
+        const VCGVertex *nxt = nullptr;
+        for (const VCGVertex *w : nb[cur]) if (w != prev) nxt = w;
+        if (!nxt) break;
+        const vcg::Point3f a = cur->cP(), b = nxt->cP();
+        const double l = vcg::Distance(a, b);
+        for (; next <= acc + l; next += 0.01) rs.push_back(a + (b - a) * float((next - acc) / l));
+        acc += l; prev = cur; cur = nxt;
+    }
+    std::vector<std::pair<vcg::Point3f, double>> turns;
+    for (size_t k = 1; k + 1 < rs.size(); ++k) {
+        const vcg::Point3f u = (rs[k] - rs[k - 1]).Normalize(), v = (rs[k + 1] - rs[k]).Normalize();
+        turns.emplace_back(rs[k], std::acos(std::clamp(double(u * v), -1.0, 1.0)) * 180 / M_PI);
+    }
+    return turns;
+}
+
+// The largest turn within radius of p, or anywhere when radius is negative.
+double maxTurnNear(const std::vector<std::pair<vcg::Point3f, double>> &turns, const vcg::Point3f &p, float radius)
+{
+    double worst = 0;
+    for (const auto &t : turns)
+        if (radius < 0 || vcg::Distance(t.first, p) <= radius) worst = std::max(worst, t.second);
+    return worst;
+}
+
+} // namespace
+
+// Three control points on a cylinder: geodesic strands meet at a corner at the middle one,
+// a smooth curve turns through it. A snap that slid a vertex along a 1-degree sliver face once
+// made 50-degree kinks here, which the resampled turns catch.
+void FilterTests::smoothPolylineThroughControlPointsHasNoCorner()
+{
+    VCGMesh cyl;
+    makeSliverCylinder(cyl);
+    const std::vector<vcg::Point3f> controls = {onUnitCylinder(0, -0.5f), onUnitCylinder(40, 0.3f), onUnitCylinder(80, -0.5f)};
     double length[2] = {0, 0}, turn[2] = {0, 0};
     for (int smooth = 0; smooth < 2; ++smooth)
     {
@@ -20163,13 +20191,79 @@ void FilterTests::smoothPolylineThroughControlPointsHasNoCorner()
         }
         QCOMPARE(held, 3);   // the control points stay where they are
         length[smooth] = curveLength(m);
-        turn[smooth] = maxTurnDeg(m);
+        turn[smooth] = maxTurnNear(resampledTurns(m), vcg::Point3f(), -1);
     }
     QVERIFY2(turn[0] > 60, qPrintable(QString::number(turn[0])));   // measured 85: the corner
     QVERIFY2(turn[1] < 8, qPrintable(QString::number(turn[1])));    // measured 4.8
     // Turning smoothly costs a little length (measured 2.1236 -> 2.1855).
     QVERIFY2(length[1] > length[0] && length[1] < 1.05 * length[0],
              qPrintable(QStringLiteral("%1 -> %2").arg(length[0]).arg(length[1])));
+}
+
+// The control_point scalar marks each control point a corner (1) or smooth (2). A zigzag of five
+// on a cylinder, corners at the ends and in the middle, smooth points between: the curve turns
+// sharply at the middle corner and smoothly through the smooth points, keeps the scalar on the
+// same five vertices (the added ones read 0), and with every point a corner it is the chain of
+// geodesic strands the geodesic mode makes.
+void FilterTests::smoothPolylineFollowsControlPointKinds()
+{
+    VCGMesh cyl;
+    makeSliverCylinder(cyl);
+    const std::vector<vcg::Point3f> controls = {onUnitCylinder(0, -0.5f), onUnitCylinder(20, 0.2f),
+        onUnitCylinder(40, -0.3f), onUnitCylinder(60, 0.2f), onUnitCylinder(80, -0.5f)};
+    // Runs the filter on a fresh document; the result is the polyline layer, 1, or the error.
+    auto run = [&](Document &doc, const std::vector<float> &kinds, const QString &curve) {
+        doc.addMesh(cyl, QStringLiteral("cylinder"));
+        VCGMesh lineMesh;
+        makePolyline(lineMesh, controls);
+        if (!kinds.empty())
+            MeshScalars::store(lineMesh, MeshScalars::Element::Vertex, "control_point", kinds);
+        const int line = doc.addMesh(lineMesh, QStringLiteral("line"), vcg::tri::io::Mask::IOM_EDGEINDEX);
+        doc.setCurrentMeshIndex(line);
+        MeshFilterParameterValues p;
+        p.insert(QStringLiteral("surface"), 0);
+        p.insert(QStringLiteral("controlPoints"), QStringLiteral("scalar"));
+        p.insert(QStringLiteral("curve"), curve);
+        const MeshFilterRunResult r = doc.runFilter(filterKeyForId(doc, QStringLiteral("smooth_polyline_on_surface")), p);
+        return r.success ? QString() : r.errorMessage;
+    };
+    Document mixedDoc;
+    QString err = run(mixedDoc, {1, 2, 1, 2, 1}, QStringLiteral("smooth"));
+    QVERIFY2(err.isEmpty(), qPrintable(err));
+    const VCGMesh &mixed = mixedDoc.mesh(1).mesh;
+    const std::vector<float> kinds = MeshScalars::storedValues(mixed, MeshScalars::Element::Vertex, "control_point");
+    QCOMPARE(kinds.size(), mixed.vert.size());
+    int marked = 0;
+    for (size_t i = 0; i < kinds.size(); ++i) {
+        if (mixed.vert[i].IsD() || kinds[i] == 0) continue;
+        ++marked;
+        int at = -1;
+        for (size_t c = 0; c < controls.size(); ++c)
+            if (vcg::Distance(mixed.vert[i].cP(), controls[c]) < 1e-4f) at = int(c);
+        QVERIFY(at >= 0);
+        QCOMPARE(kinds[i], at % 2 ? 2.0f : 1.0f);   // the kind it had
+    }
+    QCOMPARE(marked, 5);
+    const auto turns = resampledTurns(mixed);
+    const double atCorner = maxTurnNear(turns, controls[2], 0.03f);
+    const double atSmooth = std::max(maxTurnNear(turns, controls[1], 0.03f), maxTurnNear(turns, controls[3], 0.03f));
+    // Measured: 77 degrees at the corner, 7.8 within 0.03 of the smooth points.
+    QVERIFY2(atCorner > 45 && atSmooth < 12,
+             qPrintable(QStringLiteral("corner %1, smooth %2 degrees").arg(atCorner).arg(atSmooth)));
+
+    Document cornersDoc, geodesicDoc;
+    err = run(cornersDoc, {1, 1, 1, 1, 1}, QStringLiteral("smooth"));
+    QVERIFY2(err.isEmpty(), qPrintable(err));
+    err = run(geodesicDoc, {1, 1, 1, 1, 1}, QStringLiteral("geodesic"));
+    QVERIFY2(err.isEmpty(), qPrintable(err));
+    const double allCorners = curveLength(cornersDoc.mesh(1).mesh), geodesic = curveLength(geodesicDoc.mesh(1).mesh);
+    QVERIFY2(std::abs(allCorners - geodesic) < 1e-3 * geodesic,
+             qPrintable(QStringLiteral("%1 vs %2").arg(allCorners).arg(geodesic)));
+
+    // Without the scalar the filter says what it needs.
+    Document noneDoc;
+    err = run(noneDoc, {}, QStringLiteral("smooth"));
+    QVERIFY2(err.contains(QStringLiteral("control_point")), qPrintable(err));
 }
 
 namespace {
@@ -22122,36 +22216,44 @@ void FilterTests::isometricPerTriangleLayoutKeepsEveryFaceShape()
 // must be a set of rigid copies of the faces at one common scale, oriented as the faces, inside
 // the unit square, with no two faces overlapping, and exactly `pieces` UV islands. The overlap
 // and the islands are measured by the texel-based filters, not by the predicate the filter uses.
+// An unfolding's layout, checked with measures that share no code with the filters: every face
+// congruent at the reported uv_scale and not mirrored, everything in the unit square, no overlap
+// at 4096^2, one UV island per piece and no fold.
+static void checkUnfoldedLayout(Document &doc, int index, const MeshFilterRunResult &r)
+{
+    const VCGMesh &m = doc.mesh(index).mesh;
+    const double scale = r.outputValues.value(QStringLiteral("uv_scale")).toDouble();
+    QVERIFY(scale > 0);
+    for (const VCGFace &f : m.face) {
+        const vcg::Point2f u1 = f.cWT(1).P() - f.cWT(0).P(), u2 = f.cWT(2).P() - f.cWT(0).P();
+        QVERIFY2((u1 ^ u2) > 0, "a face is mirrored or collapsed in UV");
+        for (int k = 0; k < 3; ++k) {
+            const vcg::Point2f uv = f.cWT(k).P();
+            QVERIFY(uv.X() >= 0 && uv.X() <= 1 && uv.Y() >= 0 && uv.Y() <= 1);
+            // To 1e-4 of the edge, or to float precision in the unit square (1e-6) on edges so
+            // short that the float UVs cannot hold that.
+            const double uvLength = double((f.cWT((k + 1) % 3).P() - uv).Norm());
+            const double expected = scale * double((f.cP((k + 1) % 3) - f.cP(k)).Norm());
+            QVERIFY2(std::abs(uvLength - expected) < 1e-4 * expected + 1e-6,
+                     qPrintable(QStringLiteral("UV edge %1 against %2").arg(uvLength).arg(expected)));
+        }
+    }
+    MeshFilterParameterValues size;
+    size.insert(QStringLiteral("textureWidth"), 4096);
+    size.insert(QStringLiteral("textureHeight"), 4096);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_overlapping_uv_faces")), size).success);
+    QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(doc.mesh(index).mesh)), 0);
+    const MeshFilterRunResult measure =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("measure_uv_mapping")), MeshFilterParameterValues());
+    QVERIFY2(measure.success, qPrintable(measure.errorMessage));
+    QCOMPARE(measure.outputValues.value(QStringLiteral("num_charts")).toInt(),
+             r.outputValues.value(QStringLiteral("pieces")).toInt());
+    QCOMPARE(measure.outputValues.value(QStringLiteral("nfolds")).toInt(), 0);
+}
+
 void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
 {
-    const auto checkLayout = [](Document &doc, int index, const MeshFilterRunResult &r) {
-        const VCGMesh &m = doc.mesh(index).mesh;
-        const double scale = r.outputValues.value(QStringLiteral("uv_scale")).toDouble();
-        QVERIFY(scale > 0);
-        for (const VCGFace &f : m.face) {
-            const vcg::Point2f u1 = f.cWT(1).P() - f.cWT(0).P(), u2 = f.cWT(2).P() - f.cWT(0).P();
-            QVERIFY2((u1 ^ u2) > 0, "a face is mirrored or collapsed in UV");
-            for (int k = 0; k < 3; ++k) {
-                const vcg::Point2f uv = f.cWT(k).P();
-                QVERIFY(uv.X() >= 0 && uv.X() <= 1 && uv.Y() >= 0 && uv.Y() <= 1);
-                const double ratio = double((f.cWT((k + 1) % 3).P() - uv).Norm())
-                    / double((f.cP((k + 1) % 3) - f.cP(k)).Norm());
-                QVERIFY2(std::abs(ratio / scale - 1) < 1e-4,
-                         qPrintable(QStringLiteral("edge scale %1 against %2").arg(ratio).arg(scale)));
-            }
-        }
-        MeshFilterParameterValues size;
-        size.insert(QStringLiteral("textureWidth"), 4096);
-        size.insert(QStringLiteral("textureHeight"), 4096);
-        QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_overlapping_uv_faces")), size).success);
-        QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceCount(doc.mesh(index).mesh)), 0);
-        const MeshFilterRunResult measure =
-            doc.runFilter(filterKeyForId(doc, QStringLiteral("measure_uv_mapping")), MeshFilterParameterValues());
-        QVERIFY2(measure.success, qPrintable(measure.errorMessage));
-        QCOMPARE(measure.outputValues.value(QStringLiteral("num_charts")).toInt(),
-                 r.outputValues.value(QStringLiteral("pieces")).toInt());
-        QCOMPARE(measure.outputValues.value(QStringLiteral("nfolds")).toInt(), 0);
-    };
+    const auto checkLayout = checkUnfoldedLayout;
     const auto unfold = [](Document &doc, const VCGMesh &mesh, double budget, bool pieces, int &index) {
         index = doc.addMesh(mesh, QStringLiteral("Unfold"), vcg::tri::io::Mask::IOM_VERTCOORD);
         doc.setCurrentMeshIndex(index);
@@ -22437,6 +22539,132 @@ void FilterTests::rigidUnfoldingCutsRoundTripThroughEdgeSelection()
         QCOMPARE(value(r, "pieces"), 12);
         QCOMPARE(value(r, "cut_edges"), 18);
         QCOMPARE(value(r, "closing_cuts"), 0);
+    }
+}
+
+// Parametrize by Approximate Unfolding (Surface Flows) refuses what the flows cannot take, keeps
+// a clean first net as it is, and on a tetrahedron with spiked hats, which the plain tabu search
+// does not unfold, returns one net of a changed shape, or with Allow Shape Change off, nothing.
+void FilterTests::approximateUnfoldingChangesTheShapeOnlyWithoutANet()
+{
+    const auto unfold = [](Document &doc, const VCGMesh &mesh, const MeshFilterParameterValues &params, int &index) {
+        index = doc.addMesh(mesh, QStringLiteral("Unfold"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_approximate_unfolding")), params);
+    };
+    MeshFilterParameterValues params;
+    params.insert(QStringLiteral("randomSeed"), 1);
+    params.insert(QStringLiteral("timeBudget"), 3.0);
+
+    // The flows take one closed component of genus 0.
+    {
+        Document doc;
+        int index = -1;
+        VCGMesh torus, tube, cubes, second;
+        vcg::tri::Torus(torus, 3.0f, 1.0f, 16, 8);
+        QVERIFY(!unfold(doc, torus, params, index).success);
+        vcg::tri::Cylinder(tube, 12, 1, false);
+        QVERIFY(!unfold(doc, tube, params, index).success);
+        vcg::tri::Hexahedron(cubes);
+        vcg::tri::Hexahedron(second);
+        for (VCGVertex &v : second.vert)
+            v.P() += vcg::Point3f(5, 0, 0);
+        vcg::tri::Append<VCGMesh, VCGMesh>::Mesh(cubes, second);
+        QVERIFY(!unfold(doc, cubes, params, index).success);
+    }
+
+    // A cube's first net is already clean: nothing flows and the shape stays.
+    {
+        Document doc;
+        VCGMesh cube;
+        vcg::tri::Hexahedron(cube);
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, cube, params, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+        QCOMPARE(r.outputValues.value(QStringLiteral("flow_steps")).toLongLong(), 0);
+        QVERIFY(!r.outputValues.value(QStringLiteral("shape_changed")).toBool());
+        checkUnfoldedLayout(doc, index, r);
+    }
+
+    // A tetrahedron with a hat of 9 triangles on each face: a sunken inner triangle at a third of
+    // the face, ringed by 6 triangles to the face's edges, and a 3-sided spike three edges tall on
+    // it. The spikes' base vertices have more than 360 degrees around them.
+    VCGMesh hats;
+    {
+        const vcg::Point3f corners[4] = {{1, 1, 1}, {1, -1, -1}, {-1, 1, -1}, {-1, -1, 1}};
+        const int tetra[4][3] = {{0, 1, 2}, {0, 3, 1}, {0, 2, 3}, {1, 3, 2}};
+        std::vector<vcg::Point3f> points(corners, corners + 4);
+        std::vector<std::array<int, 3>> triangles;
+        for (const auto &t : tetra) {
+            const vcg::Point3f a = corners[t[0]], b = corners[t[1]], c = corners[t[2]];
+            const vcg::Point3f n = ((b - a) ^ (c - a)).Normalize(), center = (a + b + c) / 3;
+            const float edge = (b - a).Norm();
+            const int inner = int(points.size());
+            for (int k = 0; k < 3; ++k)
+                points.push_back(center + (corners[t[k]] - center) * 0.3f - n * (0.05f * edge));
+            const int apex = int(points.size());
+            points.push_back(center + n * (2.95f * edge));
+            for (int k = 0; k < 3; ++k) {
+                const int p = inner + k, q = inner + (k + 1) % 3;
+                triangles.push_back({t[k], t[(k + 1) % 3], q});
+                triangles.push_back({t[k], q, p});
+                triangles.push_back({p, q, apex});
+            }
+        }
+        auto v = vcg::tri::Allocator<VCGMesh>::AddVertices(hats, points.size());
+        for (const vcg::Point3f &p : points)
+            (v++)->P() = p;
+        for (const auto &t : triangles)
+            vcg::tri::Allocator<VCGMesh>::AddFace(hats, &hats.vert[size_t(t[0])], &hats.vert[size_t(t[1])],
+                                                  &hats.vert[size_t(t[2])]);
+    }
+    {
+        // The plain tabu search finds no net of it in the same time.
+        Document doc;
+        int index = doc.addMesh(hats, QStringLiteral("Hats"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        MeshFilterParameterValues rigid;
+        rigid.insert(QStringLiteral("randomSeed"), 1);
+        rigid.insert(QStringLiteral("timeBudget"), 3.0);
+        rigid.insert(QStringLiteral("allowMultiplePieces"), false);
+        QVERIFY(!doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_rigid_unfolding")), rigid).success);
+    }
+    {
+        // Surface Flows returns one net of a nearby shape: the faces congruent to the changed mesh.
+        Document doc;
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, hats, params, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        qInfo("hats: flow steps %lld, left %lld, deviation mean %.4f max %.4f, %.2f s",
+              r.outputValues.value(QStringLiteral("flow_steps")).toLongLong(),
+              r.outputValues.value(QStringLiteral("steps_left")).toLongLong(),
+              r.outputValues.value(QStringLiteral("mean_deviation")).toDouble(),
+              r.outputValues.value(QStringLiteral("max_deviation")).toDouble(),
+              r.outputValues.value(QStringLiteral("search_seconds")).toDouble());
+        QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+        QVERIFY(r.outputValues.value(QStringLiteral("shape_changed")).toBool());
+        QVERIFY(r.outputValues.value(QStringLiteral("steps_left")).toLongLong() > 0);
+        const double mean = r.outputValues.value(QStringLiteral("mean_deviation")).toDouble();
+        QVERIFY(mean > 0 && mean < 0.5);
+        // The reported deviation is the one of the returned vertices.
+        const VCGMesh &m = doc.mesh(index).mesh;
+        double measured = 0;
+        for (size_t i = 0; i < m.vert.size(); ++i)
+            measured += double(vcg::Distance(m.vert[i].cP(), hats.vert[i].cP())) / double(m.vert.size());
+        hats.bbox.SetNull();
+        for (const VCGVertex &v : hats.vert)
+            hats.bbox.Add(v.cP());
+        QVERIFY(std::abs(measured / double(hats.bbox.Diag()) - mean) < 1e-4);
+        checkUnfoldedLayout(doc, index, r);
+
+        // With Allow Shape Change off the run fails and the mesh is left as it was.
+        MeshFilterParameterValues exact = params;
+        exact.insert(QStringLiteral("allowShapeChange"), false);
+        const MeshFilterRunResult e = unfold(doc, hats, exact, index);
+        QVERIFY(!e.success);
+        for (size_t i = 0; i < hats.vert.size(); ++i)
+            QCOMPARE(doc.mesh(index).mesh.vert[i].cP(), hats.vert[i].cP());
     }
 }
 

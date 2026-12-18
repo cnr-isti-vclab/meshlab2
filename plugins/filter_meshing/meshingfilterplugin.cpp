@@ -2280,14 +2280,35 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             CoM com(surfEntry.mesh);
             com.par.cb = doc.progressCallback();
             com.Init();
+            const QString controlPoints = params.getEnum(QStringLiteral("controlPoints"));
+            // From the control_point scalar: 0 derived, 1 corner, 2 smooth. The control points
+            // become the selection, the corners also carry a vertex bit freed on every return.
+            struct CornerBit {
+                VCGMesh &mesh; int bit = 0;
+                ~CornerBit() { if (bit) { for (VCGVertex &v : mesh.vert) v.ClearUserBit(bit); VCGVertex::DeleteBitFlag(bit); } }
+            } corners{ mesh };
+            MeshScalars::VertexField field;
+            if (controlPoints == QStringLiteral("scalar")) {
+                field = MeshScalars::vertexField(
+                    mesh, entry.currentScalarNames[size_t(MeshScalars::Element::Vertex)], QStringLiteral("control_point"));
+                if (!field.present)
+                    return fail(QObject::tr("The polyline has no vertex scalar named control_point "
+                                            "(0 for derived vertices, 1 for corners, 2 for smooth control points)."));
+                corners.bit = VCGVertex::NewBitFlag();
+                for (VCGVertex &v : mesh.vert) {
+                    if (v.IsD()) continue;
+                    const float c = field(v);
+                    if (c > 0.5f) v.SetS(); else v.ClearS();
+                    if (c > 0.5f && c < 1.5f) v.SetUserBit(corners.bit); else v.ClearUserBit(corners.bit);
+                }
+            }
             const int before = mesh.VN();
             mapAll(toSurface);
-            const QString controlPoints = params.getEnum(QStringLiteral("controlPoints"));
             if (controlPoints == QStringLiteral("none"))
                 vcg::tri::UpdateSelection<VCGMesh>::VertexClear(mesh);  // then "selected" fixes nothing
             com.SetControlPoints(mesh, controlPoints == QStringLiteral("ends_and_nodes") ? CoM::EndsAndNodes : CoM::Selected);
             if (params.getEnum(QStringLiteral("curve")) == QStringLiteral("smooth"))
-                com.SmoothProjectBending(mesh, params.getInt(QStringLiteral("iterations")));
+                com.SmoothProjectBending(mesh, params.getInt(QStringLiteral("iterations")), corners.bit);
             else
                 com.SmoothProject(mesh, params.getInt(QStringLiteral("iterations")),
                                   float(params.getDouble(QStringLiteral("smoothWeight"))),
@@ -2299,6 +2320,19 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             for (const VCGEdge &e : mesh.edge) if (!e.IsD()) length += vcg::edge::Length(e);
             if (!(length > surfEntry.mesh.bbox.Diag() * 1e-6f))
                 return fail(QObject::tr("The polyline contracted to a point: fix some of its vertices, or use fewer iterations."));
+            if (corners.bit) {
+                // Written back from the result rather than carried along: the final trace
+                // rebuilds the polyline, which drops named attributes and copies Q() onto the
+                // crossings. The control points are still the selected vertices.
+                std::vector<float> kinds(mesh.vert.size(), 0.0f);
+                for (size_t i = 0; i < mesh.vert.size(); ++i)
+                    if (!mesh.vert[i].IsD() && mesh.vert[i].IsS())
+                        kinds[i] = mesh.vert[i].IsUserBit(corners.bit) ? 1.0f : 2.0f;
+                if (field.current)
+                    MeshScalars::setCurrentValues(mesh, MeshScalars::Element::Vertex, kinds);
+                else
+                    MeshScalars::store(mesh, MeshScalars::Element::Vertex, "control_point", kinds);
+            }
             mapAll(back);  // on failure the rollback restores the layer, frame included
             vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
             markGeometry(ci, QObject::tr("Smoothed '%1' on '%2'").arg(entry.name, surfEntry.name));

@@ -45,21 +45,26 @@ they change. Two independent choices set what a strand is:
 | **Smooth** | bending through the point (`CoM::SmoothProjectBending`) | a smooth curve in the view plane through the points, projected |
 
 *Corner/smooth* is continuity **at a point**, so it is per control point. *Intrinsic/directional*
-is how a **strand** is computed, so it is per annotation (per strand later, if needed); a
+is how a **strand** is computed, so it is per annotation (**decided**; per strand later, if needed); a
 directional annotation stores the view it was drawn from (eye, direction, perspective or
 orthographic), so editing it from another viewpoint recomputes the same strands.
 
 In the layer, a named float vertex scalar `control_point` holds it: **0 derived, 1 corner,
-2 smooth**. Zero must be *derived*: every vertex the smoother or the trace adds is born with 0,
-since vcglib resizes named attributes on splits and keeps them through compaction. A float scalar
-already survives undo and PLY (stored *vertex* scalars are written; only edge ones are not), and
+2 smooth**, so that a vertex added by a split, born with 0, is derived. A float scalar already
+survives undo and PLY (stored *vertex* scalars are written; only edge ones are not), and
 *Select by Vertex Scalar* and the expression filters work on it unchanged; it is the categorical
-case [Integer Labels](integer_labels.md) is about. vcglib does not read it: `CoM` takes control
-points as `IsS()`, as today, and corners as a vertex bit the caller allocates
-(`SmoothProjectBending(poly, iterNum, cornerBit)`; a corner control point has no bending row).
-The filter in between sets the flags from the scalar and frees the bit afterwards. A strand
-between two corners is a geodesic (Laplacian), not a minimum-bending curve: on a curved surface
-the two differ.
+case [Integer Labels](integer_labels.md) is about.
+
+**Done** for the intrinsic row: vcglib does not read the scalar. `CoM` takes control points as
+`IsS()`, as before, and corners as a vertex bit the caller allocates with `NewBitFlag()`
+(`SmoothProjectBending(poly, iterNum, cornerBit)`): a corner has no bending term, and a strand
+between two corner-like points (corners, ends, junctions) gets tension terms instead of bending
+ones, so it becomes a geodesic, not a minimum-bending curve, which on a curved surface differs.
+With every control point a corner the result is the geodesic mode's. *Smooth Polyline on Surface*
+reads the scalar (*Control points*: *From the control_point scalar*), sets the flags, frees the bit
+and writes the scalar back from the result: carrying it through is not enough, since the final
+trace (`RefineCurveByBaseMesh`) rebuilds the polyline, which drops named attributes and copies `Q()`
+onto the crossing vertices.
 
 ### Gaps
 
@@ -68,8 +73,8 @@ Intrinsic strands need a path on the surface. Between disconnected components th
 geodesic goes around it, rarely what is meant. Directional strands cross gaps naturally: each
 sample projects on its own, and samples that hit nothing mark the gap.
 
-- A strand that cannot stay on the surface is split: the pieces on it are computed as usual and the
-  part across the gap is a straight **bridge**, flagged per edge, drawn dashed, counted straight in
+- A strand that cannot stay on the surface is split (**decided**: bridge by default): the pieces on
+  it are computed as usual and the part across the gap is a straight **bridge**, flagged per edge, drawn dashed, counted straight in
   lengths and reported ("2.3 mm across a gap"). An annotation never fails because of a gap; it
   shows where it left the surface.
 - A **gap tolerance** for intrinsic strands: the shortest-path search adds virtual edges between
@@ -179,7 +184,9 @@ OCRA (the web annotation application, `OCRA/doc/a00-annotation-model.md`,
 ## Phases
 
 1. **Done**: selected vertices take a size (render setting `selection_point_size`), so the
-   vertices of a polyline being edited can be seen and grabbed.
+   vertices of a polyline being edited can be seen and grabbed; corner and smooth control points
+   in `CoM::SmoothProjectBending`, read from the `control_point` scalar by *Smooth Polyline on
+   Surface*.
 2. Annotation record on `MeshEntry`, host link with the synced matrix, nesting in the layer tree,
    project attributes; *Detach*.
 3. The commit filter, and the Measuring Tool turned into the Annotation Tool (polyline and
@@ -196,8 +203,6 @@ OCRA (the web annotation application, `OCRA/doc/a00-annotation-model.md`,
   are one annotation, a landmark set.
 - *Apply Transform* on a host carries its annotations along.
 - Landmark names show on hover to start with; other options (always, per layer) later.
-
-## Open questions
-
-- A hole inside one component: bridge by default (proposed), or keep on the surface?
-- Projection per annotation (proposed) or per control point?
+- Gaps are bridged by default, a hole inside one component included; *Keep on surface* is the
+  per-annotation alternative.
+- Intrinsic or directional is chosen per annotation; corner or smooth per control point.
