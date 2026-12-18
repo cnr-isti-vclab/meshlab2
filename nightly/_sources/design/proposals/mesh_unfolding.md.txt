@@ -225,6 +225,23 @@ Checked by `FilterTests::exportUvLayoutDrawsAFoldablePattern`, which reads the S
 
 Not checked: a sheet printed and folded by hand, which is still the acceptance test for the mountain and valley convention.
 
+**2c record (2026-12-17).** *Parametrize by Rigid Unfolding* gained a *Cuts* parameter (`cuts`: `search`, the default, or `selected_edges`) and now declares `FES`. The mesh-side code is in vcglib, `tri::RigidUnfolding` (`vcg/complex/algorithms/parametrization/rigid_unfolding.h`):
+- `UnfoldAlongSelectedFaceEdges` lays the faces out breadth first across the edges that are neither selected nor on a border. A hinge left out of the breadth-first tree whose two sides land apart is a cut as well, a *closing cut*. These cuts run from each curved vertex away from the root. Their number is not minimized in general, although on a cube with nothing selected the 7 cuts are a spanning tree of the vertices, the fewest a single net can have. Overlaps inside a piece are kept and reported, not split, so the result is the net the edges describe.
+- `WeldAndSelectCuts` runs after either mode. It replaces the face-edge selection with the layout's cuts (both sides of each, borders not selected), and makes the corners that meet across a fold exactly equal, so that `IsTexCoordSeam`, and with it `UVPattern` and the SVG export, sees a fold there.
+- `Triangle2Net::LabelPieces` is now public and returns the piece count.
+
+One tolerance decides fold or cut: 1e-5 of the mean edge length. The vendored solver's layout drifts by a few 1e-7 of an edge along a chain of faces (up to 3.6e-7 on the 16 x 8 torus), so the 1e-7 overlap tolerance turned real folds into cuts. Real cuts there open by 0.16 or more. On the same torus unfolded along no cut, four hinges around the near-flat top and bottom rings open by less than 1e-5 of an edge, and are now welded as folds (108 closing cuts instead of 112).
+
+New outputs: `closing_cuts` and `cut_edges`. Along a selection, `overlapping_pairs_after_search` counts the overlaps that stay, and `single_net` now means one overlap-free piece per connected component in both modes.
+
+Checked by `FilterTests::rigidUnfoldingCutsRoundTripThroughEdgeSelection`:
+- After either mode, the selection is exactly the UV seams, and every face is congruent at `uv_scale`.
+- The torus's 17-piece first net, fed back as a selection, comes back with the same pieces, the same cut count, the same selection, no closing cut and no overlap.
+- Along no cut at all, the torus is one piece with 108 closing cuts, all of them its selection, and 291 overlapping pairs, which are reported.
+- A cube with every edge selected gives 12 pieces, 18 cut edges and no closing cut.
+
+Not checked: picking edges by hand, which is 2d.
+
 
 | Stage | Deliverable | Acceptance |
 | --- | --- | --- |

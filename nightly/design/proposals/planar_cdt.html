@@ -247,9 +247,10 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="planar-constrained-delaunay-triangulation-replacing-ear-clipping">
 <h1>Planar constrained Delaunay triangulation (replacing ear clipping)<a class="headerlink" href="#planar-constrained-delaunay-triangulation-replacing-ear-clipping" title="Link to this heading">¶</a></h1>
-<p>Status: <strong>in progress</strong>. Phases 1–3 are done (2026-12-17): every planar tessellator in
-<code class="docutils literal notranslate"><span class="pre">planar_polygon_tessellation.h</span></code> builds the constrained Delaunay triangulation directly, and
-no ear clipping is left. Phase 4 (speed) is not implemented.</p>
+<p>Status: <strong>done</strong> (2026-12-17). Every planar tessellator in <code class="docutils literal notranslate"><span class="pre">planar_polygon_tessellation.h</span></code>
+builds the constrained Delaunay triangulation directly, no ear clipping is left, and phase 4
+made the builder and the refinement faster, the latter with neighbour arrays (see “Phase 4
+as built”).</p>
 <section id="why">
 <h2>Why<a class="headerlink" href="#why" title="Link to this heading">¶</a></h2>
 <p>vcglib’s planar tessellators (<code class="docutils literal notranslate"><span class="pre">vcg/space/planar_polygon_tessellation.h</span></code>) triangulate by ear
@@ -290,37 +291,45 @@ design is summarised under Verification):</p>
 <thead>
 <tr class="row-odd"><th class="head"><p>Input</p></th>
 <th class="head"><p>vcg ear clipping</p></th>
+<th class="head"><p>vcg CDT builder (after phase 4)</p></th>
 <th class="head"><p>Triangle</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>10k-vertex polygon</p></td>
 <td><p>0.72 s</p></td>
+<td><p>17 ms</p></td>
 <td><p>16 ms</p></td>
 </tr>
 <tr class="row-odd"><td><p>30k-vertex polygon</p></td>
 <td><p>6.4 s</p></td>
+<td><p>57 ms</p></td>
 <td><p>89 ms</p></td>
 </tr>
 <tr class="row-even"><td><p>100k-vertex polygon</p></td>
 <td><p>over 60 s</p></td>
+<td><p>0.22 s</p></td>
 <td><p>0.76 s</p></td>
 </tr>
 <tr class="row-odd"><td><p>400 square holes</p></td>
 <td><p>7.8 s</p></td>
 <td><p>0.9 ms</p></td>
+<td><p>0.9 ms</p></td>
 </tr>
 <tr class="row-even"><td><p>50 round holes (1856 points)</p></td>
 <td><p>9.8 s</p></td>
+<td><p>0.8 ms</p></td>
 <td><p>1 ms</p></td>
 </tr>
 <tr class="row-odd"><td><p>1600 square holes, or 200 round holes</p></td>
 <td><p>over 60 s</p></td>
+<td><p>3.3 ms, or 3.0 ms</p></td>
 <td><p>4 ms</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>(The CDT column was added after phase 4, from the run recorded under “Phase 4 as built”.)</p>
 <p>It is also the reason the isosurface filters could not use the planar caps (see
 <code class="docutils literal notranslate"><span class="pre">planar-tessellator-does-not-scale</span></code> in the session memory: one Perlin-noise face with 178
 loops took 278 s and was rejected).</p>
@@ -455,6 +464,8 @@ vertices, and keep the triangle arrays in one allocation.</p></li>
 <li><p>Make the exact predicates allocation-free (fixed-size expansions), which is what
 cocircular input pays for (8 ms for a 1000-point circle, Triangle 1.3 ms).</p></li>
 </ul>
+<p><em>Done 2026-12-17, with a hash table instead of neighbour arrays for the refinement; see
+“Phase 4 as built” below.</em></p>
 </li>
 </ol>
 </section>
@@ -682,6 +693,183 @@ triangle was sized from the x coordinate alone. At x = 0 it collapsed onto the p
 point location walked forever. Since phase 2, a contour of four copies of one point hung
 <code class="docutils literal notranslate"><span class="pre">TessellatePlanarContours2</span></code>. It is now sized from both coordinates, or 1 at the origin.</p>
 </section>
+<section id="phase-4-as-built-2026-12-17">
+<h2>Phase 4 as built (2026-12-17)<a class="headerlink" href="#phase-4-as-built-2026-12-17" title="Link to this heading">¶</a></h2>
+<p><strong>Builder.</strong></p>
+<ul class="simple">
+<li><p><strong>Legalization by triangle.</strong> After a point goes in, only the edges facing it can be
+illegal, and flipping one gives two triangles that have the point again. So the queue holds
+triangles, not vertex pairs, and nothing is looked up by walking a vertex’s fan (de Berg et
+al., 9.3). Constraint recovery keeps the edge-based legalization.</p></li>
+<li><p><strong>One triangle array</strong> (vertices, neighbours, constraint counts together) instead of three.</p></li>
+<li><p><strong>A core on flat input,</strong> <code class="docutils literal notranslate"><span class="pre">ConstrainedDelaunayLoops(points,</span> <span class="pre">loop</span> <span class="pre">ends,</span> <span class="pre">...)</span></code>, behind both
+the contour and the polygon entry points. The input is moved into the builder rather than
+copied. Without repeated points (the usual case) the merge maps are not built. The region
+is appended straight to the output. A polygon now costs 8 heap allocations, not 29.</p></li>
+<li><p><strong>An asymmetric enclosing triangle.</strong> The old one was mirror-symmetric about the input’s
+centre, so two input points at one height on either side of it were exactly cocircular with
+two enclosing vertices. That sent one incircle test per polygon face to the exact fallback.</p></li>
+<li><p><strong>Allocation-free exact predicates.</strong> <code class="docutils literal notranslate"><span class="pre">Expansion&lt;N&gt;</span></code> is a fixed-capacity array on the stack,
+sized by the operations that make it (an incircle’s sum is at most 1536 components, about
+40 KB of stack at worst). Zeros are still dropped, so few components are used.</p></li>
+</ul>
+<p><strong>Strict polygons, a phase-3 bug.</strong> <code class="docutils literal notranslate"><span class="pre">TessellatePlanarPolygon2</span></code> used to judge simplicity by
+the result: n−2 triangles on all n corners. A polygon crossing itself through a vertex that
+lies on two of its other edges passes that check. The builder splits both edges there, and by
+coincidence the even-odd region still has n−2 triangles, covering the wrong area. A fuzz of
+300 000 random small-integer polygons found 72 non-simple ones accepted, 21 with a wrong
+region. The builder now records whether it split a segment, and
+<code class="docutils literal notranslate"><span class="pre">ConstrainedDelaunayLoops(...,</span> <span class="pre">simple</span> <span class="pre">=</span> <span class="pre">true)</span></code> refuses repeated points and splits outright. With
+crossings already refused, that accepts exactly the simple polygons. The fuzz now agrees with
+a brute-force exact simplicity test on every case. The used-corner array went with it.</p>
+<p><strong>Refinement: neighbour arrays.</strong> <code class="docutils literal notranslate"><span class="pre">FlipTriangulation</span></code> used to find edges through a hash map
+from directed edges to corners: first <code class="docutils literal notranslate"><span class="pre">std::unordered_map</span></code>, which allocated a node on every
+edge written (65% of the refinement), then a flat open-addressing <code class="docutils literal notranslate"><span class="pre">EdgeMap</span></code>, whose random
+probes were then the cost. Now each corner knows the corner across its edge and each vertex
+one of its corners. A neighbour is one array read, and an edge (a, b) is found by turning
+around a for at most 16 steps, then around b. Without that fallback, a vertex with thousands
+of triangles (fan-like triangulations of cocircular points, as on a cylinder cut straight
+across) made the circle of 10 000 points twice as slow as with the hash map.</p>
+<ul class="simple">
+<li><p><strong>Interface.</strong> The generic <code class="docutils literal notranslate"><span class="pre">Set(t,</span> <span class="pre">a,</span> <span class="pre">b,</span> <span class="pre">c)</span></code> and <code class="docutils literal notranslate"><span class="pre">Add</span></code> are gone. Triangles change only
+through <code class="docutils literal notranslate"><span class="pre">Flip</span></code>, <code class="docutils literal notranslate"><span class="pre">SplitTriangle</span></code> and <code class="docutils literal notranslate"><span class="pre">SplitEdge</span></code>, which keep the adjacency and lay out
+triangles as <code class="docutils literal notranslate"><span class="pre">Set</span></code>/<code class="docutils literal notranslate"><span class="pre">Add</span></code> did. The journal logs every array write, so <code class="docutils literal notranslate"><span class="pre">Undo</span></code> restores the
+state exactly.</p></li>
+<li><p><strong>Hints.</strong> Queued edges and queued bad triangles carry the corner where they were made, used
+while it still holds them, so most lookups are skipped.</p></li>
+<li><p><strong>Vertices where the region touches itself.</strong> Touching contours give such vertices several
+fans of triangles that do not reach each other, and one stored corner would miss the other
+fans. They keep one corner per fan. Flips and splits never create or merge fans, so these
+vertices come only from the input. A test in <code class="docutils literal notranslate"><span class="pre">planarContoursAcceptTouchingInput</span></code> flips a
+diagonal that only that list reaches.</p></li>
+<li><p><strong>Output is bit-identical</strong> to the hash-map version: on every benchmark case, on 108
+refinement and 3D-contour cases hashed in full (points, triangles, Steiner records), and
+in the test above. Every decision is the same, only made faster.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">EdgeMap</span></code> stays,</strong> to build the adjacency once and for the refinement’s boundary-edge maps.</p></li>
+</ul>
+<p>Measured (Release, Apple M3 Max, the benchmark above, run alone; phase 3 → phase 4):</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>phase 3</p></th>
+<th class="head"><p>phase 4</p></th>
+<th class="head"><p>Triangle</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>10k-vertex polygon</p></td>
+<td><p>23 ms</p></td>
+<td><p>17 ms</p></td>
+<td><p>17 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>100k-vertex polygon</p></td>
+<td><p>0.31 s</p></td>
+<td><p>0.22 s</p></td>
+<td><p>0.77 s</p></td>
+</tr>
+<tr class="row-even"><td><p>circle of 1000 cocircular points</p></td>
+<td><p>8.0 ms</p></td>
+<td><p>2.5 ms</p></td>
+<td><p>1.4 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>circle of 10 000 cocircular points</p></td>
+<td><p>92 ms</p></td>
+<td><p>25 ms</p></td>
+<td><p>6.4 ms</p></td>
+</tr>
+<tr class="row-even"><td><p>1600 square holes</p></td>
+<td><p>9.0 ms</p></td>
+<td><p>3.3 ms</p></td>
+<td><p>3.6 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>200 round holes (6656 points)</p></td>
+<td><p>4.3 ms</p></td>
+<td><p>3.0 ms</p></td>
+<td><p>3.6 ms</p></td>
+</tr>
+<tr class="row-even"><td><p>refine 30°, circle of 10 000</p></td>
+<td><p>250 ms</p></td>
+<td><p>75 ms</p></td>
+<td><p>27 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>refine 30° + boundary, star 3000</p></td>
+<td><p>1.97 s</p></td>
+<td><p>0.50 s</p></td>
+<td><p>1.58 s</p></td>
+</tr>
+<tr class="row-even"><td><p>refine 30° + boundary, sliver 1:1e6</p></td>
+<td><p>8.9 s</p></td>
+<td><p>2.1 s</p></td>
+<td><p>0.76 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>refine 30°, 200 round holes</p></td>
+<td><p>55 ms</p></td>
+<td><p>21 ms</p></td>
+<td><p>9.2 ms</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Per polygon, in <code class="docutils literal notranslate"><span class="pre">TessellatePlanarPolygon3</span></code>:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Vertices</p></th>
+<th class="head"><p>ear clipping</p></th>
+<th class="head"><p>phase 3</p></th>
+<th class="head"><p>phase 4</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>4</p></td>
+<td><p>0.18 µs</p></td>
+<td><p>0.06 µs</p></td>
+<td><p>0.06 µs</p></td>
+</tr>
+<tr class="row-odd"><td><p>5</p></td>
+<td><p>0.21 µs</p></td>
+<td><p>1.5 µs</p></td>
+<td><p>0.61 µs</p></td>
+</tr>
+<tr class="row-even"><td><p>8</p></td>
+<td><p>0.30–0.39 µs</p></td>
+<td><p>2.3 µs</p></td>
+<td><p>0.95 µs</p></td>
+</tr>
+<tr class="row-odd"><td><p>20</p></td>
+<td><p>1.0 µs</p></td>
+<td><p>5.6 µs</p></td>
+<td><p>2.6 µs</p></td>
+</tr>
+<tr class="row-even"><td><p>64</p></td>
+<td><p>9.3 µs</p></td>
+<td><p>22 µs</p></td>
+<td><p>9.1 µs</p></td>
+</tr>
+<tr class="row-odd"><td><p>200</p></td>
+<td><p>76 µs</p></td>
+<td><p>91 µs</p></td>
+<td><p>47 µs</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Small polygons still cost about three times what ear clipping did. What remains is the
+algorithm itself: inserting into an enclosing triangle, incircle tests, the flood. A million
+hexagons now spend about 0.5 s more than before phase 3, down from 1.5 s.</p>
+<p><strong>Checks.</strong></p>
+<ul class="simple">
+<li><p>The benchmark’s exact checker accepts every output; statuses are unchanged.</p></li>
+<li><p>The refinement adds slightly different point counts on some inputs. It starts from a
+different but equally valid CDT where the input has cocircular ties, because the enclosing
+triangle moved.</p></li>
+<li><p>The contour fuzz is clean (3000 runs).</p></li>
+<li><p>2 million random quads: the direct path agrees with the strict general path.</p></li>
+<li><p>The polygon fuzz agrees with the brute-force simplicity test (above).</p></li>
+<li><p>The capping sweep on bunny70k, Shepard_1M and Ruth_1M is identical to phase 3.</p></li>
+</ul>
+</section>
 </section>
 
         </article>
@@ -731,6 +919,7 @@ point location walked forever. Since phase 2, a contour of four copies of one po
 <li><a class="reference internal" href="#decisions-paolo-2026-12-17">Decisions (Paolo, 2026-12-17)</a></li>
 <li><a class="reference internal" href="#phase-2-as-built-2026-12-17">Phase 2 as built (2026-12-17)</a></li>
 <li><a class="reference internal" href="#phase-3-as-built-2026-12-17">Phase 3 as built (2026-12-17)</a></li>
+<li><a class="reference internal" href="#phase-4-as-built-2026-12-17">Phase 4 as built (2026-12-17)</a></li>
 </ul>
 </li>
 </ul>
