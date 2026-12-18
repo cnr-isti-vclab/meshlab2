@@ -2286,9 +2286,12 @@ MeshFilterRunResult MeshingFilterPlugin::runFilter(
             if (controlPoints == QStringLiteral("none"))
                 vcg::tri::UpdateSelection<VCGMesh>::VertexClear(mesh);  // then "selected" fixes nothing
             com.SetControlPoints(mesh, controlPoints == QStringLiteral("ends_and_nodes") ? CoM::EndsAndNodes : CoM::Selected);
-            com.SmoothProject(mesh, params.getInt(QStringLiteral("iterations")),
-                              float(params.getDouble(QStringLiteral("smoothWeight"))),
-                              float(params.getDouble(QStringLiteral("projectWeight"))));
+            if (params.getEnum(QStringLiteral("curve")) == QStringLiteral("smooth"))
+                com.SmoothProjectBending(mesh, params.getInt(QStringLiteral("iterations")));
+            else
+                com.SmoothProject(mesh, params.getInt(QStringLiteral("iterations")),
+                                  float(params.getDouble(QStringLiteral("smoothWeight"))),
+                                  float(params.getDouble(QStringLiteral("projectWeight"))));
             com.RefineCurveByBaseMesh(mesh);  // straight in every face: control points and edge crossings only
             // Without control points an open polyline shortens from its ends, and a loop that
             // can contract does, until nothing is left of it.
