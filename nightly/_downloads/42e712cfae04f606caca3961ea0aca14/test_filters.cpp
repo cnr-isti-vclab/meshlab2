@@ -22288,6 +22288,20 @@ void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
         checkLayout(doc, index, r);
     }
 
+    // A flat strip 20 times longer than wide is its own net, one piece of that shape. The packer
+    // used to start at a tenth of the atlas and give up there, refusing any piece more than about
+    // 10:1 (on Linux CI it refused the hats net of approximateUnfoldingChangesTheShapeOnlyWithoutANet).
+    {
+        Document doc;
+        VCGMesh strip;
+        vcg::tri::Grid(strip, 21, 2, 20.0f, 1.0f, nullptr);
+        int index = -1;
+        const MeshFilterRunResult r = unfold(doc, strip, 1.0, true, index);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        QCOMPARE(r.outputValues.value(QStringLiteral("pieces")).toInt(), 1);
+        checkLayout(doc, index, r);
+    }
+
     // A capped cylinder unfolds along its shortest cut tree, with no search: both rims cut but
     // for one edge each and one cut down the side, the rectangle with two discs. The flat centers
     // of the caps get no cut, which the Steepest Edge net always gave them.
