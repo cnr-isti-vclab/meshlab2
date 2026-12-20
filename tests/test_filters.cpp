@@ -675,6 +675,7 @@ private slots:
     void rigidUnfoldingLaysOutCongruentPieces();
     void rigidUnfoldingCutsRoundTripThroughEdgeSelection();
     void approximateUnfoldingChangesTheShapeOnlyWithoutANet();
+    void unfoldingCompactionWastesLessPaper();
     void exportUvLayoutDrawsAFoldablePattern();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
@@ -22657,6 +22658,8 @@ void FilterTests::approximateUnfoldingChangesTheShapeOnlyWithoutANet()
             hats.bbox.Add(v.cP());
         QVERIFY(std::abs(measured / double(hats.bbox.Diag()) - mean) < 1e-4);
         checkUnfoldedLayout(doc, index, r);
+        QVERIFY(r.outputValues.value(QStringLiteral("paper_coverage")).toDouble()
+                >= r.outputValues.value(QStringLiteral("initial_paper_coverage")).toDouble());
 
         // With Allow Shape Change off the run fails and the mesh is left as it was.
         MeshFilterParameterValues exact = params;
@@ -22666,6 +22669,85 @@ void FilterTests::approximateUnfoldingChangesTheShapeOnlyWithoutANet()
         for (size_t i = 0; i < hats.vert.size(); ++i)
             QCOMPARE(doc.mesh(index).mesh.vert[i].cP(), hats.vert[i].cP());
     }
+}
+
+// The compaction step of both unfolding filters (RigidUnfolding::CompactNet). On a capped cylinder
+// the shortest cut tree gives the rectangle with two discs; the compaction slides the discs along
+// the rims into a smaller rectangle, with the same cuts and the same cut length, while allowing
+// longer cuts trades the discs' wholeness for even less paper. The reported coverage is checked
+// against one measured from the UVs by rotating them, independently of the convex hull code.
+void FilterTests::unfoldingCompactionWastesLessPaper()
+{
+    VCGMesh cylinder;
+    vcg::tri::Cylinder(cylinder, 36, 1, true);
+    const auto unfold = [&](Document &doc, int moves, double cutGrowth) {
+        const int index = doc.addMesh(cylinder, QStringLiteral("Cylinder"), vcg::tri::io::Mask::IOM_VERTCOORD);
+        doc.setCurrentMeshIndex(index);
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("compactionMoves"), moves);
+        params.insert(QStringLiteral("compactionCutGrowth"), cutGrowth);
+        params.insert(QStringLiteral("allowMultiplePieces"), false);
+        params.insert(QStringLiteral("randomSeed"), 1);
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("parametrize_by_rigid_unfolding")), params);
+    };
+    const auto value = [](const MeshFilterRunResult &r, const char *key) {
+        return r.outputValues.value(QString::fromLatin1(key)).toDouble();
+    };
+    // UV area over the smallest rectangle around all the UVs, the rectangle found by turning
+    // them in steps of 0.01 degrees: one piece, so this is the filter's coverage.
+    const auto coverageOfUVs = [](const VCGMesh &m) {
+        double area = 0, best = std::numeric_limits<double>::max();
+        for (const VCGFace &f : m.face)
+            area += std::abs(double((f.cWT(1).P() - f.cWT(0).P()) ^ (f.cWT(2).P() - f.cWT(0).P()))) / 2;
+        for (int step = 0; step < 9000; ++step) {
+            const double a = step * M_PI / 18000, c = std::cos(a), s = std::sin(a);
+            vcg::Box2d box;
+            for (const VCGFace &f : m.face)
+                for (int k = 0; k < 3; ++k) {
+                    const vcg::Point2d p = vcg::Point2d::Construct(f.cWT(k).P());
+                    box.Add(vcg::Point2d(c * p.X() - s * p.Y(), s * p.X() + c * p.Y()));
+                }
+            best = std::min(best, box.Area());
+        }
+        return area / best;
+    };
+
+    Document doc;
+    const MeshFilterRunResult plain = unfold(doc, 0, 1.0);
+    QVERIFY2(plain.success, qPrintable(plain.errorMessage));
+    QCOMPARE(value(plain, "paper_coverage"), value(plain, "initial_paper_coverage"));
+    QVERIFY(std::abs(coverageOfUVs(doc.mesh(doc.currentMeshIndex()).mesh) - value(plain, "paper_coverage")) < 1e-3);
+
+    const MeshFilterRunResult compact = unfold(doc, 2000, 1.0);
+    QVERIFY2(compact.success, qPrintable(compact.errorMessage));
+    const int index = doc.currentMeshIndex();
+    qInfo("cylinder: coverage %.3f -> %.3f, cut length %.3f -> %.3f", value(plain, "paper_coverage"),
+          value(compact, "paper_coverage"), value(plain, "cut_length"), value(compact, "cut_length"));
+    QCOMPARE(value(compact, "initial_paper_coverage"), value(plain, "paper_coverage"));
+    QVERIFY(value(compact, "paper_coverage") > value(plain, "paper_coverage") + 0.05);
+    QVERIFY(std::abs(coverageOfUVs(doc.mesh(index).mesh) - value(compact, "paper_coverage")) < 1e-3);
+    QCOMPARE(value(compact, "cut_edges"), value(plain, "cut_edges"));
+    QVERIFY(std::abs(value(compact, "cut_length") - value(plain, "cut_length")) < 1e-4);
+    checkUnfoldedLayout(doc, index, compact);
+
+    // The same seed gives the same net.
+    std::vector<vcg::Point2f> uvs;
+    for (const VCGFace &f : doc.mesh(index).mesh.face)
+        for (int k = 0; k < 3; ++k)
+            uvs.push_back(f.cWT(k).P());
+    QVERIFY(unfold(doc, 2000, 1.0).success);
+    size_t corner = 0;
+    for (const VCGFace &f : doc.mesh(doc.currentMeshIndex()).mesh.face)
+        for (int k = 0; k < 3; ++k)
+            QCOMPARE(f.cWT(k).P(), uvs[corner++]);
+
+    // Longer cuts allowed: the discs are split into wedges, and there is much more to cut.
+    const MeshFilterRunResult shredded = unfold(doc, 2000, 100.0);
+    QVERIFY2(shredded.success, qPrintable(shredded.errorMessage));
+    qInfo("cut growth 100: coverage %.3f, cut length %.3f", value(shredded, "paper_coverage"), value(shredded, "cut_length"));
+    QVERIFY(value(shredded, "paper_coverage") > value(plain, "paper_coverage") + 0.05);
+    QVERIFY(value(shredded, "cut_length") > 1.5 * value(plain, "cut_length"));
+    checkUnfoldedLayout(doc, doc.currentMeshIndex(), shredded);
 }
 
 // Export UV Layout to SVG (plugins/filter_texture/uvlayoutsvg.cpp) on unfolded meshes. The SVG is

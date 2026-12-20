@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include <vcg/space/convex_hull2.h>
 #include <vcg/space/outline2_packer.h>
 #include <vcg/space/rasterized_outline2_packer.h>
 #include <wrap/qt/outline2_rasterizer.h>
@@ -68,38 +69,7 @@ int packOutlines(std::vector<Outline> outlines,
 
 Outline convexHull(std::vector<vcg::Point2f> points)
 {
-    // Andrew's monotone chain. Fewer than three points cannot bound an area, but the
-    // packers still want a polygon, so they come back as they are.
-    if (points.size() < 3)
-        return points;
-
-    std::sort(points.begin(), points.end(), [](const vcg::Point2f &a, const vcg::Point2f &b) {
-        return (a.X() < b.X()) || (a.X() == b.X() && a.Y() < b.Y());
-    });
-    points.erase(std::unique(points.begin(), points.end()), points.end());
-    if (points.size() < 3)
-        return points;
-
-    const auto cross = [](const vcg::Point2f &o, const vcg::Point2f &a, const vcg::Point2f &b) {
-        return double(a.X() - o.X()) * double(b.Y() - o.Y())
-             - double(a.Y() - o.Y()) * double(b.X() - o.X());
-    };
-
-    Outline hull(2 * points.size());
-    std::size_t k = 0;
-    for (const vcg::Point2f &p : points) {
-        while (k >= 2 && cross(hull[k - 2], hull[k - 1], p) <= 0.0)
-            --k;
-        hull[k++] = p;
-    }
-    const std::size_t lower = k + 1;
-    for (std::size_t i = points.size() - 1; i-- > 0;) {
-        while (k >= lower && cross(hull[k - 2], hull[k - 1], points[i]) <= 0.0)
-            --k;
-        hull[k++] = points[i];
-    }
-    hull.resize(k - 1);
-    return hull;
+    return vcg::ConvexHull2<float>::Hull(std::move(points));
 }
 
 } // namespace uvpacker

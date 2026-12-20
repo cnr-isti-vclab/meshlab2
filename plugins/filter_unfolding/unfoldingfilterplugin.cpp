@@ -102,11 +102,14 @@ struct NetLayout
     std::vector<Net::Triangle2x> triangles;
     std::vector<int> parent;
     // The tolerance of the overlap test the patched solver uses, 1e-7 of a face, here of the
-    // mean edge length; the layout keeps the mesh's lengths, so it serves in the plane too.
+    // mean edge length; the layout keeps the mesh's lengths, so it serves in the plane too. The
+    // compaction search uses it as well, so that what it accepts stays clear at foldTolerance.
     double tolerance = 0;
-    // Two sides of an edge closer than this are one fold. The solver's layout drifts by a few
-    // 1e-7 of an edge along a chain of faces (3.6e-7 on a 16 x 8 torus), while a real cut opens
-    // by the angle defect times the distance to its vertex: 1e-5 of an edge keeps them apart.
+    // Two sides of an edge closer than this are one fold, and two faces that overlap by less than
+    // this only touch: the overlaps of a finished layout are counted with it. A layout drifts by
+    // a few 1e-7 of an edge along a chain of faces (3.6e-7 on a 16 x 8 torus), so the same cuts
+    // laid out again may move faces that touch into each other by that much, while a real cut
+    // opens by the angle defect times the distance to its vertex: 1e-5 of an edge keeps them apart.
     double foldTolerance = 0;
 
     explicit NetLayout(const VCGMesh &mesh)
@@ -239,6 +242,38 @@ unsigned long unfoldComponent(const ComponentArrays &arrays, NetLayout &net,
     return iterations;
 }
 
+// The fraction of paper the layout covers, piece by piece (Triangle2Net::Coverage).
+double layoutCoverage(const NetLayout &net)
+{
+    std::vector<int> pieceOf;
+    Net::LabelPieces(net.parent, pieceOf);
+    return Net::Coverage(net.triangles, pieceOf);
+}
+
+// The compaction search on an overlap-free layout (RigidUnfolding::CompactNet): `moves` moves
+// drawn by `seed`, the layout keeping its pieces, the cut growing at most by `cutGrowth`. Returns false when the user canceled, the
+// layout being then the most compact found so far. Pass the layout's own `mesh`: only its
+// connectivity is read, so the triangles may be of a flowed shape.
+bool compactLayout(VCGMesh &mesh, NetLayout &net, int moves, unsigned seed, double cutGrowth, vcg::CallBackPos *cb)
+{
+    // CompactNet indexes faces as mesh.face does, deleted ones included.
+    std::vector<Net::Triangle2x> all(mesh.face.size());
+    std::vector<int> allParent(mesh.face.size(), -1), liveIndex(mesh.face.size(), -1);
+    for (size_t k = 0; k < net.size(); ++k) {
+        all[size_t(net.liveFaces[k])] = net.triangles[k];
+        liveIndex[size_t(net.liveFaces[k])] = int(k);
+        if (net.parent[k] >= 0)
+            allParent[size_t(net.liveFaces[k])] = net.liveFaces[size_t(net.parent[k])];
+    }
+    const int result = Unfolding::CompactNet(mesh, all, allParent, net.tolerance, moves, seed, cutGrowth, 0.01, cb);
+    for (size_t k = 0; k < net.size(); ++k) {
+        net.triangles[k] = all[size_t(net.liveFaces[k])];
+        const int p = allParent[size_t(net.liveFaces[k])];
+        net.parent[k] = p < 0 ? -1 : liveIndex[size_t(p)];
+    }
+    return result >= 0;
+}
+
 // What writeNet leaves behind, for the caller's messages and output values.
 struct WrittenNet
 {
@@ -247,20 +282,25 @@ struct WrittenNet
     size_t overlaps = 0;
     int cutEdges = 0;
     double uvScale = 0;
+    double initialCoverage = 0; // before the compaction
+    double coverage = 0;
+    double compactionSeconds = 0;
+    double cutLength = 0;
     QStringList textureInfo;
 };
 
 // Turns a finished layout into the layer's UVs:
 //   - counts the overlaps inside each piece; with `refuseOverlaps` set, any overlap is an error;
-//   - unless `keepPieces`, cuts every piece that overlaps itself into overlap-free pieces;
+//   - unless `keepPieces`, cuts every piece that overlaps itself into overlap-free pieces, and
+//     rearranges them to waste less paper (Compaction Moves, drawn by `seed`);
 //   - mirrors back pieces laid out mirrored, and packs the pieces in the unit square;
 //   - calls `commit` (the last point where the run can still fail without changing anything);
 //   - replaces the face-edge selection with the cuts, writes the UVs, resamples textures and
 //     marks the mesh changed.
 // Returns an error message, or nothing on success.
 std::optional<QString> writeNet(Document &doc, int meshIndex, const FilterParams &params, NetLayout &net,
-                                bool refuseOverlaps, bool keepPieces, const std::function<void()> &commit,
-                                WrittenNet &out)
+                                bool refuseOverlaps, bool keepPieces, unsigned seed,
+                                const std::function<void()> &commit, WrittenNet &out)
 {
     Document::MeshEntry &entry = doc.mesh(meshIndex);
     VCGMesh &mesh = entry.mesh;
@@ -270,14 +310,23 @@ std::optional<QString> writeNet(Document &doc, int meshIndex, const FilterParams
 
     std::vector<int> pieceOf;
     Net::LabelPieces(net.parent, pieceOf);
-    out.overlaps = Net::OverlappingPairs(net.triangles, net.tolerance, &pieceOf).size();
+    out.overlaps = Net::OverlappingPairs(net.triangles, net.foldTolerance, &pieceOf).size();
     if (out.overlaps > 0 && refuseOverlaps)
         return QObject::tr("No net found within the search budget: %1 pair(s) of faces still overlap. "
                            "Raise the Time Budget or turn on Allow Multiple Pieces.").arg(qulonglong(out.overlaps));
     const int rootsBefore = int(std::count(net.parent.begin(), net.parent.end(), -1));
     out.pieceCount = keepPieces ? rootsBefore
-                                : Net::SplitOverlappingNet(net.triangles, net.parent, net.tolerance, pieceOf);
+                                : Net::SplitOverlappingNet(net.triangles, net.parent, net.foldTolerance, pieceOf);
     out.extraCuts = out.pieceCount - rootsBefore;
+    out.initialCoverage = layoutCoverage(net);
+    const int moves = params.getInt(QStringLiteral("compactionMoves"), 2000);
+    if (!keepPieces && moves > 0) {
+        const Clock::time_point start = Clock::now();
+        if (!compactLayout(mesh, net, moves, seed, params.getDouble(QStringLiteral("compactionCutGrowth"), 1.0),
+                           doc.progressCallback()))
+            return QObject::tr("Operation canceled.");
+        out.compactionSeconds = std::chrono::duration<double>(Clock::now() - start).count();
+    }
 
     // A piece laid out mirrored (the solver's projection basis may flip it) is mirrored back,
     // so the UV triangles keep the faces' orientation.
@@ -286,6 +335,7 @@ std::optional<QString> writeNet(Document &doc, int meshIndex, const FilterParams
         const Net::Triangle2x &t = net.triangles[k];
         pieceArea[size_t(pieceOf[k])] += (t.P(1) - t.P(0)) ^ (t.P(2) - t.P(0));
     }
+    out.coverage = Net::Coverage(net.triangles, pieceOf);
     std::vector<uvpacker::Outline> outlines(size_t(out.pieceCount));
     {
         std::vector<std::vector<vcg::Point2f>> points(size_t(out.pieceCount));
@@ -323,6 +373,10 @@ std::optional<QString> writeNet(Document &doc, int meshIndex, const FilterParams
         allPieces[size_t(net.liveFaces[k])] = pieceOf[k];
     }
     out.cutEdges = Unfolding::WeldAndSelectCuts(mesh, all, allPieces, net.foldTolerance);
+    for (const VCGFace &f : mesh.face)
+        for (int i = 0; !f.IsD() && i < 3; ++i)
+            if (f.IsFaceEdgeS(i) && &f < f.cFFp(i))
+                out.cutLength += double(vcg::Distance(f.cP(i), f.cP((i + 1) % 3)));
     for (size_t k = 0; k < faceCount; ++k)
         net.triangles[k] = all[size_t(net.liveFaces[k])];
 
@@ -354,9 +408,20 @@ std::optional<QString> writeNet(Document &doc, int meshIndex, const FilterParams
 
 void addNetOutputs(MeshFilterRunResult &result, const WrittenNet &written)
 {
+    if (written.coverage > written.initialCoverage)
+        result.infoMessages << QObject::tr("Compaction raised the paper coverage from %1% to %2% in %3 s.")
+                                   .arg(100 * written.initialCoverage, 0, 'f', 1).arg(100 * written.coverage, 0, 'f', 1)
+                                   .arg(written.compactionSeconds, 0, 'f', 2);
+    else
+        result.infoMessages << QObject::tr("The pieces cover %1% of their bounding rectangles.")
+                                   .arg(100 * written.coverage, 0, 'f', 1);
     result.outputValues["pieces"] = written.pieceCount;
     result.outputValues["cut_edges"] = written.cutEdges;
     result.outputValues["uv_scale"] = written.uvScale;
+    result.outputValues["paper_coverage"] = written.coverage;
+    result.outputValues["cut_length"] = written.cutLength;
+    result.outputValues["initial_paper_coverage"] = written.initialCoverage;
+    result.outputValues["compaction_seconds"] = written.compactionSeconds;
 }
 
 MeshFilterRunResult unfoldRigidly(const FilterParams &params, Document &doc)
@@ -429,7 +494,7 @@ MeshFilterRunResult unfoldRigidly(const FilterParams &params, Document &doc)
             layOutAlongSelection();
             std::vector<int> pieces;
             shortestNet = Net::LabelPieces(net.parent, pieces) == componentCount
-                          && Net::OverlappingPairs(net.triangles, net.tolerance, &pieces).empty();
+                          && Net::OverlappingPairs(net.triangles, net.foldTolerance, &pieces).empty();
             if (!shortestNet) {
                 restoreSelection();
                 closingCuts = 0;
@@ -461,7 +526,7 @@ MeshFilterRunResult unfoldRigidly(const FilterParams &params, Document &doc)
     // user's, kept as they are, overlaps and all.
     WrittenNet written;
     if (const auto error = writeNet(doc, meshIndex, params, net, !allowPieces && !alongSelection, alongSelection,
-                                    [] {}, written)) {
+                                    seed.value, [] {}, written)) {
         restoreSelection();
         return fail(*error);
     }
@@ -658,7 +723,8 @@ MeshFilterRunResult unfoldByFlows(const FilterParams &params, Document &doc)
         vcg::tri::UpdateBounding<VCGMesh>::Box(mesh);
         vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(mesh);
     };
-    if (const auto error = writeNet(doc, meshIndex, params, net, false, false, takeShape, written))
+    // The compaction reads only the connectivity, so the input mesh serves for a flowed shape.
+    if (const auto error = writeNet(doc, meshIndex, params, net, false, false, seed.value, takeShape, written))
         return fail(*error);
 
     MeshFilterRunResult result;
