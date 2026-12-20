@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="mesh-unfolding-for-papercraft">
 <h1>Mesh Unfolding for Papercraft<a class="headerlink" href="#mesh-unfolding-for-papercraft" title="Link to this heading">¶</a></h1>
-<p>Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author’s solver built headless and measured) and Stage 1 (<em>Parametrize by Rigid Unfolding</em>, in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>) done 2026-12-17, Stages 2a to 2c the same day, 3a (<em>Parametrize by Approximate Unfolding (Surface Flows)</em>) on 2026-12-18, see their records; 2d moved later, 2e, 3b and 3c pending. Target: meshes up to about 2,000 faces.</p>
+<p>Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author’s solver built headless and measured) and Stage 1 (<em>Parametrize by Rigid Unfolding</em>, in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>) done 2026-12-17, Stages 2a to 2c the same day, 3a (<em>Parametrize by Approximate Unfolding (Surface Flows)</em>) on 2026-12-18 and 2e (compaction) on 2026-12-19, see their records; 2d moved later, 3b and 3c pending. Target: meshes up to about 2,000 faces.</p>
 <p>MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user’s option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.</p>
 <section id="goal-and-scope">
 <h2>Goal and scope<a class="headerlink" href="#goal-and-scope" title="Link to this heading">¶</a></h2>
@@ -845,8 +845,8 @@
 <td><p>Revisit the 2026-11-27 decision that kept edge selection to polylines, so cuts can be picked in the viewer. Needs the data-model question settled first: triangle sides have no identity, and any selection filter overwrites the face-edge bits.</p></td>
 <td><p>Separate design note before code.</p></td>
 </tr>
-<tr class="row-even"><td><p>2e. Compact nets</p></td>
-<td><p>Least wasted paper: after the search finds an overlap-free net, keep searching within the time budget to raise its coverage (net area over the area of its oriented bounding rectangle), for both filters, and report the coverage.</p></td>
+<tr class="row-even"><td><p>2e. Compact nets (done 2026-12-19)</p></td>
+<td><p>Least wasted paper: after the search finds an overlap-free net, keep searching to raise its coverage (net area over the area of its oriented bounding rectangle), for both filters, and report the coverage.</p></td>
 <td><p>Coverage before and after on the benchmark meshes, at the same budget; the net stays overlap-free and isometric.</p></td>
 </tr>
 <tr class="row-odd"><td><p>3a. Single-net approximation (done 2026-12-18)</p></td>
@@ -865,6 +865,76 @@
 </table>
 </div>
 <p>Use a tetrahedron and triangulated cube for dimensional and fold checks, an open developable strip for boundaries, disconnected pieces for multi-piece mode, and a concave model and a through-hole model for the search and fallback. Include an input with an invalid topology and a pair of planar triangles in containment. Benchmark release builds on a small, fixed Thingi10k subset at several face counts. Report the single-net success rate separately from multi-piece completion, and measure cut length and piece count for the fallback.</p>
+</section>
+<section id="stage-2e-record-2026-12-19">
+<h2>Stage 2e record (2026-12-19)<a class="headerlink" href="#stage-2e-record-2026-12-19" title="Link to this heading">¶</a></h2>
+<p><strong>What it is.</strong> Both filters rearrange the finished net to waste less paper before writing it: <code class="docutils literal notranslate"><span class="pre">RigidUnfolding::CompactNet</span></code> in vcglib, run by <code class="docutils literal notranslate"><span class="pre">writeNet</span></code> after the overlap split (so split pieces are compacted too) and skipped along a selection. A move is an edge exchange in a piece’s spanning tree of faces: one hinge is cut, a cut edge that joins the two halves again becomes the hinge, and the half without the root turns rigidly about it. The objective is the summed area of the pieces’ smallest bounding rectangles (rotating each hull side, <code class="docutils literal notranslate"><span class="pre">ConvexHull2::MinAreaRectangle</span></code>, new in vcglib with the monotone-chain hull moved there from <code class="docutils literal notranslate"><span class="pre">uvpacker</span></code>); the search is a simulated annealing over a fixed number of moves drawn by the seed (<em>Compaction Moves</em>, default 2,000), so it repeats exactly, unlike the time-budgeted tabu search. It reads only the mesh’s connectivity, so it works on the flowed shape that Surface Flows returns. Outputs: <code class="docutils literal notranslate"><span class="pre">paper_coverage</span></code> and <code class="docutils literal notranslate"><span class="pre">initial_paper_coverage</span></code> (face area over the summed rectangles), <code class="docutils literal notranslate"><span class="pre">cut_length</span></code>, <code class="docutils literal notranslate"><span class="pre">compaction_seconds</span></code>. The name avoids <code class="docutils literal notranslate"><span class="pre">coverage</span></code> alone, which the vocabulary uses for texel coverage.</p>
+<p><strong>Cut length.</strong> The first version optimized the rectangles alone, and on the capped cylinder it split both discs into wedges hung along the rectangle’s sides: coverage from 58% to 80%, at almost three times the cut length (15.2 to 42.8), a net nobody wants to cut out. Moves that make the total cut longer are therefore refused unless <em>Compaction Cut Growth</em> allows it (default 1, never longer): only cuts of equal or shorter length are traded, and the cylinder’s discs slide along the rims instead (58% to 68%, same 71 cuts, same length). On the other meshes the limit cost little, and the cut length usually went down slightly.</p>
+<p><strong>Tolerance.</strong> Compaction finds exact fits on regular meshes, faces of one piece touching along a cut. A layout drifts by a few 1e-7 of an edge (the fold tolerance comment), so the same cuts laid out again along the selection read such a contact as an overlap: the torus round-trip test failed. Overlaps of a finished layout (the count and split in <code class="docutils literal notranslate"><span class="pre">writeNet</span></code>, the shortest-cut check) are now counted at the fold tolerance (1e-5 of an edge), the noise floor already used for folds, while the compaction keeps the solver’s 1e-7, so what it accepts stays clear. <code class="docutils literal notranslate"><span class="pre">CompactNet</span></code> judges a move only by the pairs between faces that turned and faces that did not, so an overlap the net already had blocks no other move.</p>
+<p><strong>A bug the search found.</strong> <code class="docutils literal notranslate"><span class="pre">MinAreaRectangle</span></code> first assumed the hull on the left of each side. Hinge corners equal up to rounding put near-duplicate points on the hull, whose side has an arbitrary direction, and the measure undercounted up to 13 times; the annealing found and exploited it (coverage of 1,358% reported on a 320-face sphere whose UVs covered 42%). Both sides are measured now, and the benchmark recomputes the coverage from the written UVs by rotating them.</p>
+<p><strong>Measured</strong> (<code class="docutils literal notranslate"><span class="pre">build-claude</span></code>, Release, Apple M3 Max, rigid filter, seed 1; coverage before and after, compaction time):</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Mesh</p></th>
+<th class="head"><p>2,000 moves</p></th>
+<th class="head"><p>10,000 moves</p></th>
+<th class="head"><p>2,000 moves, cuts up to 100 times longer</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Capped cylinder, 36 sides</p></td>
+<td><p>57.8 to 67.9%, 0.00 s</p></td>
+<td><p>67.9%</p></td>
+<td><p>80.0%, cut length 15.2 to 42.8</p></td>
+</tr>
+<tr class="row-odd"><td><p>Icosahedron, 20 faces</p></td>
+<td><p>45.5 to 60.6%</p></td>
+<td><p>60.6%</p></td>
+<td><p>60.6%</p></td>
+</tr>
+<tr class="row-even"><td><p>Dodecahedron, 36 faces</p></td>
+<td><p>47.4 to 57.1%</p></td>
+<td><p>57.1%</p></td>
+<td><p>62.8%, cut length 13.6 to 15.8</p></td>
+</tr>
+<tr class="row-odd"><td><p>Sphere, 320 faces</p></td>
+<td><p>42.0 to 52.6%, 0.00 s</p></td>
+<td><p>56.6%, 0.02 s</p></td>
+<td><p>59.8%</p></td>
+</tr>
+<tr class="row-even"><td><p>Torus, 576 faces</p></td>
+<td><p>29.4 to 43.8%, 0.15 s</p></td>
+<td><p>49.6%, 0.64 s</p></td>
+<td><p>40.4%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (closed), 510 faces</p></td>
+<td><p>37.1 to 44.9%, 0.14 s</p></td>
+<td><p>46.9%, 0.76 s</p></td>
+<td><p>47.6%</p></td>
+</tr>
+<tr class="row-even"><td><p>Gargoyle, 1,000 faces</p></td>
+<td><p>23.8 to 28.9%, 0.41 s</p></td>
+<td><p>34.3%, 2.1 s</p></td>
+<td><p>29.6%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Bunny (closed), 1,018 faces</p></td>
+<td><p>33.2 to 38.4%, 2.1 s</p></td>
+<td><p>41.7%, 9.3 s</p></td>
+<td><p>37.4%</p></td>
+</tr>
+<tr class="row-even"><td><p>Sphere, 1,280 faces</p></td>
+<td><p>37.5 to 47.9%, 2.4 s</p></td>
+<td><p>55.0%, 11.6 s</p></td>
+<td><p>53.8%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A move costs about n log n in the faces of its piece (the hull and the overlap sweep): about 0.1 ms at 500 faces, 0.2 to 1.2 ms at 1,000 to 1,300. More moves keep helping on the larger meshes. With pieces (the 2,032-face bunny, tabu stopped at 30 s, about 50 pieces) 2,000 moves raised the per-piece coverage from 35% to 39%. Surface Flows: the 1,000-face gargoyle with AEF went from 26.3% to 31.8% in 2.1 s; the hats’ flowed net covers 0.1% of its rectangle (long thin spikes) and compaction does not change it. Every layout above: one chart per piece, <code class="docutils literal notranslate"><span class="pre">nfolds</span></code> 0, nothing found by <em>Select Overlapping UV Faces</em> at 4096²; the coverage recomputed from the UVs matches the reported one to 0.1 points for single pieces. Twenty seeds of the steepest-edge torus net round-trip through the selection with no overlap.</p>
+<p><strong>Tests.</strong> <code class="docutils literal notranslate"><span class="pre">FilterTests::unfoldingCompactionWastesLessPaper</span></code> on the capped cylinder: 0 moves leaves the coverage as found; 2,000 moves raise it by more than 5 points with the same cuts and cut length, the reported coverage equal to the one measured from the UVs, the same seed giving the same UVs; a cut growth of 100 gives more than 1.5 times the cut length. The Surface Flows test checks that the compaction does not lower the coverage. The existing unfolding tests pass unchanged, with compaction on by default.</p>
+<p><strong>Open.</strong> The temperature (0.01, a 1% worse rectangle kept with probability 1/e at the start) is not tuned. The packer still orients each piece by a 32-step search (<code class="docutils literal notranslate"><span class="pre">PolyPacker::getPolyOOBB</span></code>), not by <code class="docutils literal notranslate"><span class="pre">MinAreaRectangle</span></code>, so the packed rectangle can be slightly larger than the one optimized; switching it would change every packed atlas and is left for a separate decision. Pieces are compacted one by one: nesting pieces into each other’s concavities is the packer’s business.</p>
+<p>Not checked: the GUI, and a printed sheet.</p>
 </section>
 <section id="open-decisions">
 <h2>Open decisions<a class="headerlink" href="#open-decisions" title="Link to this heading">¶</a></h2>
@@ -934,6 +1004,7 @@
 <li><a class="reference internal" href="#stage-1-record-2026-12-17">Stage 1 record (2026-12-17)</a></li>
 <li><a class="reference internal" href="#stage-2-design-2026-12-17">Stage 2 design (2026-12-17)</a></li>
 <li><a class="reference internal" href="#stage-3a-record-2026-12-18">Stage 3a record (2026-12-18)</a></li>
+<li><a class="reference internal" href="#stage-2e-record-2026-12-19">Stage 2e record (2026-12-19)</a></li>
 <li><a class="reference internal" href="#open-decisions">Open decisions</a></li>
 </ul>
 </li>
