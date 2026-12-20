@@ -81,6 +81,11 @@ target_include_directories(MeshLab2PluginFilterUnfolding
 #   edges cross (a patch, see UPSTREAM.md).
 target_compile_definitions(MeshLab2PluginFilterUnfolding PRIVATE
     UNFOLDING_NO_LIBIGL UNFOLDING_EXACT_OVERLAP)
+if (MSVC)
+    # MSVC hides the non-standard M_PI constant used by the upstream sources
+    # unless this is defined before any of the C/C++ math headers are included.
+    target_compile_definitions(MeshLab2PluginFilterUnfolding PRIVATE _USE_MATH_DEFINES)
+endif()
 
 # Nothing here needs moc, and scanning the vendored tree for it costs build time.
 set_target_properties(MeshLab2PluginFilterUnfolding PROPERTIES AUTOMOC OFF)
