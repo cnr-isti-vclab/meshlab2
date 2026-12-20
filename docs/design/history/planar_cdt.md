@@ -1,10 +1,17 @@
-# Planar constrained Delaunay triangulation (replacing ear clipping)
+# Planar constrained Delaunay triangulation, implemented 2026-12-17 to 18
 
-Status: **done** (2026-12-17). Every planar tessellator in `planar_polygon_tessellation.h`
-builds the constrained Delaunay triangulation directly, no ear clipping is left, and phase 4
-made the builder and the refinement faster, the latter with neighbour arrays (see "Phase 4
-as built"), then with a bucket queue and boundary tags (2026-12-18, "Refinement queue and
-boundary tags"). What remains is listed under "Open".
+How the planar tessellators work now is in the header comments of vcglib's
+`vcg/space/planar_polygon_tessellation.h`; no code cites this document. This is the
+proposal they were built from, moved here on 2026-12-18 and kept as the record: the ear
+clipper it replaced and its costs, the four phases and how each departed from the plan, the
+measurements against Triangle 1.6, and what was left open.
+
+Status: **done**. Every planar tessellator in `planar_polygon_tessellation.h` builds the
+constrained Delaunay triangulation directly, no ear clipping is left, and phase 4 made the
+builder and the refinement faster, the latter with neighbour arrays (see "Phase 4 as
+built"), then with a bucket queue and boundary tags (2026-12-18, "Refinement queue and
+boundary tags"). The gaps that remain against Triangle are listed under "Open"; the
+difference in Steiner point counts was judged not to matter (Paolo, 2026-12-18).
 
 ## Why
 
@@ -21,20 +28,31 @@ quadratic or worse:
 | Ear search, each ear tested against every vertex | O(n²) |
 | Flips from an ear-clipped fan to the CDT | O(n²) flips in the worst case |
 
-Measured on 2026-12-17 against Triangle 1.6, with the benchmark in
+Measured against Triangle 1.6 (Release, Apple M3 Max), with the benchmark in
 `/private/tmp/claude-501/s/728084984490/scratchpad/tribench/` (scratchpad, may be gone; its
-design is summarised under Verification):
+design is summarised under Verification). The ear-clipping column is the run of 2026-12-17
+that started this proposal; the other two are a run of 2026-12-18 on the finished code:
 
-| Input | vcg ear clipping | vcg CDT builder (after phase 4) | Triangle |
+| Input | vcg ear clipping (before) | vcg CDT (finished) | Triangle |
 |---|---|---|---|
-| 10k-vertex polygon | 0.72 s | 17 ms | 16 ms |
-| 30k-vertex polygon | 6.4 s | 57 ms | 89 ms |
-| 100k-vertex polygon | over 60 s | 0.22 s | 0.76 s |
-| 400 square holes | 7.8 s | 0.9 ms | 0.9 ms |
-| 50 round holes (1856 points) | 9.8 s | 0.8 ms | 1 ms |
-| 1600 square holes, or 200 round holes | over 60 s | 3.3 ms, or 3.0 ms | 4 ms |
+| 10k-vertex polygon | 0.72 s | 16 ms | 16 ms |
+| 30k-vertex polygon | 6.4 s | 56 ms | 97 ms |
+| 100k-vertex polygon | over 60 s | 0.22 s | 0.78 s |
+| 400 square holes | 7.8 s | 0.8 ms | 0.9 ms |
+| 50 round holes (1856 points) | 9.8 s | 0.7 ms | 1.0 ms |
+| 1600 square holes | over 60 s | 3.6 ms | 3.5 ms |
+| 200 round holes (6656 points) | over 60 s | 2.9 ms | 3.9 ms |
+| circle of 10 000 cocircular points | 0.64 s | 25 ms | 6.4 ms |
+| refine 30°, circle of 10 000 | 0.78 s | 55 ms | 24 ms |
+| refine 30° + boundary, 200 round holes | over 30 s | 16 ms | 8.6 ms |
+| refine 30° + boundary, star of 3000 points | 2.0 s | 0.16 s | 1.48 s |
+| refine 30° + boundary, comb of 200 teeth | 2.8 s | 0.24 s | 0.23 s |
+| refine 30° + boundary, sliver 1:1e6 | 8.8 s | 0.58 s | 0.75 s |
 
-(The CDT column was added after phase 4, from the run recorded under "Phase 4 as built".)
+The refinement rows before are the ear-clipping tessellator followed by the refinement as it
+was after its boundary-split fix of 2026-12-17; on the 200 holes the tessellation alone ran
+past the timeout. The refinement adds more points than Triangle (about 1.3 times on the
+circle and the holes, 1.4–2.7 times with boundary splitting on spiky input; see "Open").
 
 It is also the reason the isosurface filters could not use the planar caps (see
 `planar-tessellator-does-not-scale` in the session memory: one Perlin-noise face with 178
@@ -434,11 +452,13 @@ is faster than the phase-4 table above.)
 
 ## Open
 
+Left open when the proposal closed on 2026-12-18:
+
 - **More points than Triangle.** On inputs that need interior points the refinement adds
   about 1.3 times Triangle's (1.34 on the circle of 10 000, 1.33 on 200 holes); with boundary
-  splitting on spiky input (stars, combs, the 1e6 offset) 1.4–2.7 times. Not investigated:
-  candidates are how Triangle chooses between the off-center and the circumcenter, and how it
-  splits encroached segments near small input angles.
+  splitting on spiky input (stars, combs, the 1e6 offset) 1.4–2.7 times. Judged not a big
+  issue and not investigated: candidates are how Triangle chooses between the off-center and
+  the circumcenter, and how it splits encroached segments near small input angles.
 - **Cost per point.** On interior refinement still about 1.5 times Triangle's (1.6 on the circle
   of 10 000, 1.45 on 200 holes); on long thin regions with boundary splitting it is now below
   Triangle's. What is left is the point location walk, `Find` when a queued triangle has moved,
@@ -449,7 +469,3 @@ is faster than the phase-4 table above.)
 - **The 10 000-point star with boundary refinement** times out at 30 s, as Triangle does.
 - **The Buddha 500k sweep** named under Verification could not be run (the model is no longer
   on disk); bunny70k, Shepard_1M, Ruth_1M and a Perlin-noise isosurface took its place.
-- **This document** is not in the proposals table of `docs/design/README.md`. Once nothing
-  above is wanted as part of it, it moves to `history/` with a history-table entry; the
-  header comments of `planar_polygon_tessellation.h` are the reference for how the code
-  works.
