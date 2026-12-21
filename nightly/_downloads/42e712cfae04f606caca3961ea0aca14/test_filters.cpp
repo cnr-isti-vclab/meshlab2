@@ -677,7 +677,6 @@ private slots:
     void rigidUnfoldingCutsRoundTripThroughEdgeSelection();
     void approximateUnfoldingChangesTheShapeOnlyWithoutANet();
     void unfoldingCompactionWastesLessPaper();
-    void foldablePrintPanelsRebuildTheModel();
     void exportUvLayoutDrawsAFoldablePattern();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
@@ -22764,124 +22763,6 @@ void FilterTests::unfoldingCompactionWastesLessPaper()
     QVERIFY(value(shredded, "paper_coverage") > value(plain, "paper_coverage") + 0.05);
     QVERIFY(value(shredded, "cut_length") > 1.5 * value(plain, "cut_length"));
     checkUnfoldedLayout(doc, doc.currentMeshIndex(), shredded);
-}
-
-// Create Foldable Print around Core (Print&Fold, plugins/filter_unfolding). The panels are the
-// model clipped by the core's face planes and the planes bisecting them, so together they are the
-// model less the core, to rounding; each is a closed solid; folded back (Unfolded Fraction 0) they
-// fill the model's box again; laid flat, every cap stands on z = 0.
-void FilterTests::foldablePrintPanelsRebuildTheModel()
-{
-    using Mask = vcg::tri::io::Mask;
-    const auto run = [](Document &doc, const VCGMesh &model, const VCGMesh &core, double clearance,
-                        double fraction) {
-        const int coreIndex = doc.addMesh(core, QStringLiteral("Core"), Mask::IOM_VERTCOORD);
-        const int modelIndex = doc.addMesh(model, QStringLiteral("Model"), Mask::IOM_VERTCOORD);
-        doc.setCurrentMeshIndex(modelIndex);
-        MeshFilterParameterValues params;
-        params.insert(QStringLiteral("coreMesh"), coreIndex);
-        params.insert(QStringLiteral("clearance"), clearance);
-        params.insert(QStringLiteral("unfoldedFraction"), fraction);
-        return doc.runFilter(filterKeyForId(doc, QStringLiteral("create_foldable_print_around_core")), params);
-    };
-    const auto box = [](VCGMesh &m, float side, const vcg::Point3f &center) {
-        vcg::tri::Hexahedron(m);
-        vcg::tri::UpdatePosition<VCGMesh>::Scale(m, side / 2);
-        vcg::tri::UpdatePosition<VCGMesh>::Translate(m, center);
-    };
-    const auto borderEdges = [](const VCGMesh &mesh) {
-        VCGMesh copy;
-        vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopyConst(copy, mesh);
-        VCGMeshFFAdjScope ff(copy);
-        vcg::tri::UpdateTopology<VCGMesh>::FaceFace(copy);
-        int total = 0, border = 0, nonManifold = 0;
-        vcg::tri::Clean<VCGMesh>::CountEdgeNum(copy, total, border, nonManifold);
-        return border + nonManifold;
-    };
-    const auto report = [](const char *what, const MeshFilterRunResult &r) {
-        const QVariantList size = r.outputValues.value(QStringLiteral("net_size")).toList();
-        qInfo("%s: panels %d, clearance %.3f, saved %.4f, printed %.4f of %.4f - %.4f, net %.2f x %.2f x %.2f, "
-              "colliding pairs %d",
-              what, r.outputValues.value(QStringLiteral("panels")).toInt(),
-              r.outputValues.value(QStringLiteral("clearance")).toDouble(),
-              r.outputValues.value(QStringLiteral("saved_volume_fraction")).toDouble(),
-              r.outputValues.value(QStringLiteral("printed_volume")).toDouble(),
-              r.outputValues.value(QStringLiteral("model_volume")).toDouble(),
-              r.outputValues.value(QStringLiteral("core_volume")).toDouble(), size.value(0).toDouble(),
-              size.value(1).toDouble(), size.value(2).toDouble(),
-              r.outputValues.value(QStringLiteral("colliding_panel_pairs"), -1).toInt());
-        for (const QString &line : r.infoMessages)
-            qInfo("  %s", qPrintable(line));
-    };
-
-    // A 10-unit cube around a 6-unit core: six frustums 2 units thick.
-    VCGMesh model, core;
-    box(model, 10, vcg::Point3f(0, 0, 0));
-    box(core, 6, vcg::Point3f(0, 0, 0));
-    for (const double fraction : { 0.0, 1.0 }) {
-        Document doc;
-        const MeshFilterRunResult r = run(doc, model, core, 1.5, fraction);
-        QVERIFY2(r.success, qPrintable(r.errorMessage));
-        report(fraction == 0 ? "cube folded" : "cube flat", r);
-        QCOMPARE(r.outputValues.value(QStringLiteral("panels")).toInt(), 6);
-        QVERIFY(std::abs(r.outputValues.value(QStringLiteral("clearance")).toDouble() - 2) < 1e-4);
-        QVERIFY(std::abs(r.outputValues.value(QStringLiteral("printed_volume")).toDouble() - (1000 - 216)) < 1e-3);
-        const VCGMesh &out = doc.mesh(r.newMeshIndices.value(0)).mesh;
-        QCOMPARE(borderEdges(out), 0);
-        if (fraction == 0) {
-            // Upside down on the root panel, but the model's own box again.
-            QVERIFY(std::abs(out.bbox.DimX() - 10) < 1e-4 && std::abs(out.bbox.DimY() - 10) < 1e-4 &&
-                    std::abs(out.bbox.DimZ() - 10) < 1e-4);
-        } else {
-            QVERIFY(std::abs(out.bbox.min.Z()) < 1e-4);
-            QVERIFY(std::abs(out.bbox.DimZ() - 2) < 1e-4);
-            // Solid panels hinged at the core's edges cannot all lie flat where the model has
-            // material outside both faces of a hinge: the cube's corners. Reported, not refused
-            // (print_and_fold.md, Stage 1 record).
-            QVERIFY(r.outputValues.value(QStringLiteral("colliding_panel_pairs")).toInt() > 0);
-        }
-    }
-
-    // Refused: a core 1 unit from the surface with a clearance of 1.5, a core crossing the
-    // surface, and a core outside the model.
-    for (const auto &[side, center] : { std::pair{ 8.0f, vcg::Point3f(0, 0, 0) },
-                                        std::pair{ 6.0f, vcg::Point3f(4, 0, 0) },
-                                        std::pair{ 6.0f, vcg::Point3f(20, 0, 0) } }) {
-        Document doc;
-        VCGMesh misplaced;
-        box(misplaced, side, center);
-        const MeshFilterRunResult r = run(doc, model, misplaced, 1.5, 1.0);
-        QVERIFY(!r.success);
-        qInfo("refused: %s", qPrintable(r.errorMessage));
-    }
-
-    // A sphere, and the same sphere flat at the bottom, around a cube off the origin, where the
-    // core's faces lie at different distances from it: the panels still add up to the model less
-    // the core (bisector planes once moved here, their offsets not scaled with their normals).
-    VCGMesh sphere;
-    vcg::tri::Sphere(sphere, 4);
-    vcg::tri::UpdatePosition<VCGMesh>::Scale(sphere, 10.0f);
-    VCGMesh flatBottom;
-    vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopyConst(flatBottom, sphere);
-    {
-        VCGMeshFFAdjScope ff(flatBottom);
-        vcg::tri::UpdateBounding<VCGMesh>::Box(flatBottom);
-        vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(flatBottom);
-        QVERIFY(vcg::tri::ClipMeshWithPlane(flatBottom, vcg::Plane3f(-6, vcg::Point3f(0, 0, 1)), true));
-        vcg::tri::Allocator<VCGMesh>::CompactEveryVector(flatBottom);
-    }
-    VCGMesh cube;
-    box(cube, 9, vcg::Point3f(0, 0, -0.5f));
-    for (const bool flat : { false, true }) {
-        Document doc;
-        const MeshFilterRunResult r = run(doc, flat ? flatBottom : sphere, cube, 0.5, 1.0);
-        QVERIFY2(r.success, qPrintable(r.errorMessage));
-        report(flat ? "flat-bottomed sphere" : "sphere", r);
-        QCOMPARE(borderEdges(doc.mesh(r.newMeshIndices.value(0)).mesh), 0);
-        const double expected = r.outputValues.value(QStringLiteral("model_volume")).toDouble() -
-                                r.outputValues.value(QStringLiteral("core_volume")).toDouble();
-        QVERIFY(std::abs(r.outputValues.value(QStringLiteral("printed_volume")).toDouble() - expected) < 1e-4 * expected);
-    }
 }
 
 // Export UV Layout to SVG (plugins/filter_texture/uvlayoutsvg.cpp) on unfolded meshes. The SVG is

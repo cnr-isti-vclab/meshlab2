@@ -90,7 +90,7 @@ the MCP server shows a model choosing a category.
 | `Geometry` | `Transform` · `Smoothing` · `Alignment` · `Deformation` | Changes vertex positions or the layer matrix, connectivity untouched |
 | `Attribute` | `Normal` · `Scalar` · `Curvature` · `Color` · `Custom` | Computes and stores per-element attribute data |
 | `Selection` | `by Attribute` · `by Topology` · `by Visibility` · `Set Operations` | Changes selection state only |
-| `Creation` | `Primitives` · `Reconstruction` · `Sampling` · `Fabrication` | Produces a new layer. `Fabrication` makes parts to be manufactured from a model: the panels of a foldable print (2026-12-21, for *Create Foldable Print around Core (Print&Fold)*) |
+| `Creation` | `Primitives` · `Reconstruction` · `Sampling` | Produces a new layer |
 | `Parametrization` | `UV Creation` · `UV Conversion` · `Segmentation` · `Atlas Packing` · `Defragmentation` | Creates or edits texture coordinates and atlas layout |
 | `Texture` | `Assignment` · `Conversion` · `Packing` · `Filtering` | Creates or edits texture images. `Filtering` changes an image's texels from its own texels (2026-11-12, for the TextureSignalProcessing filters) |
 | `Transfer` | `Within a Mesh` · `Between Layers` · `From Rasters` | Moves an attribute to another element, layer or raster. The subcategory names what supplies the correspondence: a mesh's own incidence, a computed match between two layers, or a raster's camera |

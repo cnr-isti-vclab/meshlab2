@@ -1,0 +1,1075 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>Print&amp;Fold: Foldable Prints around a Hollow Core (not pursued) - MeshLab 2026.12.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">MeshLab 2026.12.1 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">MeshLab 2026.12.1 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../python_scripting.html">Python Scripting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/meshset.html">MeshSet</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/mlgui.html">MlGui</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/filters.html">Filters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../expressions.html">Expressions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../texture_metrics.html">Texture and UV measures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/types.html">Supporting Types</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../examples/first_steps.html">Getting started</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../building.html">Building the documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/design/history/print_and_fold.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="print-fold-foldable-prints-around-a-hollow-core-not-pursued">
+<h1>Print&amp;Fold: Foldable Prints around a Hollow Core (not pursued)<a class="headerlink" href="#print-fold-foldable-prints-around-a-hollow-core-not-pursued" title="Link to this heading">¶</a></h1>
+<p>Status: <strong>not pursued; withdrawn 2026-12-21.</strong> Proposed, approved and taken through Stage 1 on
+2026-12-21. Stage 1 found that a flat net of panels hinged at the core’s edges overlaps
+itself, and that removing the overlap would cost the model’s shape at the seams (§ Stage 1
+record, § Closing). After rereading the paper, the maintainer judged that it oversells its
+results and withdrew the work the same day. The code was removed: the filter <em>Create
+Foldable Print around Core (Print&amp;Fold)</em>, the <code class="docutils literal notranslate"><span class="pre">Creation/Fabrication</span></code> subcategory, the test and
+the smoke row, and vcglib’s <code class="docutils literal notranslate"><span class="pre">core_split.h</span></code> with its sample <code class="docutils literal notranslate"><span class="pre">trimesh_core_split</span></code>. It can be
+read at MeshLab commit d4bc010e and vcglib commit ece844c97. The FastWindingNumber fix that
+this work prompted (vcglib b33de7852) is independent and stays. The rest of this document is
+the plan as approved, followed by what Stage 1 found; nothing in it describes current code.
+Paper read in full (<code class="docutils literal notranslate"><span class="pre">.reference/papers/Print&amp;Fold</span> <span class="pre">Printing</span> <span class="pre">and</span> <span class="pre">Folding</span> <span class="pre">Shape-accurate</span> <span class="pre">3D</span> <span class="pre">Models.pdf</span></code>); no code is released with it, so this was a reimplementation from the text.</p>
+<p>Kumar, Grimm, Xu, Rathi and Nisser,
+<a class="reference external" href="https://doi.org/10.1145/3830398.3830680">Print&amp;Fold: Printing and Folding Shape-accurate 3D Models</a>,
+UIST 2026 (arXiv 2608.13279, CC-BY 4.0).</p>
+<section id="what-the-paper-does">
+<h2>What the paper does<a class="headerlink" href="#what-the-paper-does" title="Link to this heading">¶</a></h2>
+<p>The method cuts a closed mesh into panels that fold around a hollow core. The panels are
+printed flat and folded by hand. Each panel is a rigid piece of the original solid, rotated
+but never resampled, so the folded print has the input’s surface at printer resolution. The
+material saved is the core’s volume, which would otherwise be infill. The paper reports
+average savings of 41% in mass and 19% in print time on four models, with η = V_core / V_mesh
+between 0.46 and 0.79.</p>
+<ol class="arabic simple">
+<li><p><strong>Box.</strong> Find the largest planar face by clustering coplanar triangles, and rotate the
+model so that face is the bottom. Cut k = 64 horizontal slices and find the largest
+axis-aligned rectangle in each. Extend each rectangle vertically to make a candidate box,
+and keep the one with the best η. Then move the box’s six faces one at a time, without a
+gradient, keeping the box inside the mesh.</p></li>
+<li><p><strong>Segmentation.</strong> Clip against the six face planes of the box and 8 bisector planes
+(the 12 box edges less the 4 bottom ones). This gives each face of the box a region, and
+each triangle goes to the region holding its centroid.</p></li>
+<li><p><strong>Planarization.</strong> Clip each panel at its box-face plane, keeping the outer side, then
+rotate it about the box edge until it is coplanar. The net is a fixed cube-net cross.</p></li>
+<li><p><strong>Fabrication.</strong></p>
+<ul class="simple">
+<li><p>Shell t = 0.8 mm “extruded inward”.</p></li>
+<li><p>Living hinges w_h = 0.2 mm wide and t_h = 0.4 mm thick, along 95% of each fold edge.</p></li>
+<li><p>Edges chamfered to the dihedral angle.</p></li>
+<li><p>Three peg-and-hole connectors: pegs 5×2.5 mm, 5 mm deep, with one 45° chamfered edge;
+holes +0.2 mm.</p></li>
+<li><p>The result is exported as STL.</p></li>
+</ul>
+</li>
+<li><p><strong>Convex polyhedra (Appendix A).</strong> A breadth-first spanning tree of the faces, rooted at
+the largest face. The panels are thickened to 3 mm and chamfered, and connectors go on
+the leaf faces to absorb accumulated angle error.</p></li>
+</ol>
+<p>The paper’s stated limits are three. η decides the savings: on the Benchy, η = 0.08. The
+model needs one planar face, or panels collide while folding (its Fig. 5). Only the box is
+tried as a core, and the paper names the Convex Skull Problem as the way to generalize it.</p>
+</section>
+<section id="the-reformulation-this-plan-rests-on">
+<h2>The reformulation this plan rests on<a class="headerlink" href="#the-reformulation-this-plan-rests-on" title="Link to this heading">¶</a></h2>
+<p><strong>Assign each point to the core face it lies farthest outside.</strong> For a convex core with
+face planes n_i·x = c_i, write d_i(x) = n_i·x − c_i. A point of the mesh outside the core
+belongs to panel i when d_i(x) = max_j d_j(x). The boundary between panels i and j is the
+plane d_i = d_j:</p>
+<ul class="simple">
+<li><p>For adjacent faces of a box it is the paper’s 45° bisector plane through their shared
+edge.</p></li>
+<li><p>For any convex core it bisects their dihedral angle. That is the chamfer that lets the
+two panels meet when folded.</p></li>
+</ul>
+<p>Four things follow from it:</p>
+<ul class="simple">
+<li><p><strong>Chamfers come with the split.</strong> Panel i is the mesh clipped by the half-spaces d_i ≥ 0
+and d_i − d_j ≥ 0, one for each j ≠ i. The walls this leaves on the planes d_i = d_j
+<em>are</em> the chamfers. When folded, the wall of panel i and the wall of panel j on the same
+plane are the same region, so they meet face to face. No separate chamfering step is
+needed.</p></li>
+<li><p><strong>The seams are exact.</strong> The paper’s centroid rule leaves seams as jagged as the
+triangles. Clipping splits faces at the plane, as <em>Trim Surface by Plane</em> already does,
+and the rule that cuts are exact (split at the plane, snap only at rounding level) is kept.</p></li>
+<li><p><strong>The planar-face requirement is about collisions, not the method.</strong> The split and the
+net are defined for any closed mesh. Whether the panels collide while folding is a
+property to measure and report (Stage 4), not a precondition to refuse on. <em>Stage 1 showed
+that it decides far more than the folding motion: see its record.</em></p></li>
+<li><p><strong>Any convex core works.</strong> The box, the convex hull offset inward (Appendix A’s case)
+and a future convex-skull core all use the same code. Only the net tree differs.</p></li>
+</ul>
+<p>For a box, opposite faces never compete: d_top + d_bottom equals minus the box height, so
+both cannot be positive. Only the 4 adjacent planes bind. For a general convex core, the
+planes of non-adjacent faces can bind too. Clipping by a plane that misses the mesh changes
+nothing (<code class="docutils literal notranslate"><span class="pre">ClipMeshWithPlane</span></code> returns false), so all the n − 1 planes can be passed.</p>
+<section id="the-shell-thickness">
+<h3>The shell thickness<a class="headerlink" href="#the-shell-thickness" title="Link to this heading">¶</a></h3>
+<p>Read literally, the paper extrudes a 0.8 mm shell inward from each panel’s outer surface.
+But it also prints the panels with 20% gyroid infill, and its mass savings, which track η,
+fit <strong>solid</strong> panels, not 0.8 mm skins. The one panel that does need thickening is the
+bottom one: the box’s bottom face lies in the model’s planar face, so that panel would have
+zero thickness (its Fig. 5).</p>
+<p>This plan makes t a <strong>clearance</strong>. The core must stay at least t inside the mesh: the
+inscribed-box search enforces it, and a core given as a layer is checked against it. Every
+panel then has at least t of material between its cap and the outer surface. The bottom
+panel becomes a slab of thickness t, and no offset surface is ever built. An inward offset
+of an organic surface folds over itself in tight concave spots, and is the one step here
+that could not be made exact. This reading is to be confirmed by the test print (Stage 2).</p>
+</section>
+</section>
+<section id="what-meshlab-and-vcglib-already-have">
+<h2>What MeshLab and vcglib already have<a class="headerlink" href="#what-meshlab-and-vcglib-already-have" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>Existing</p></th>
+<th class="head"><p>Where</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Clip a closed mesh by a plane and close the cut</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ClipMeshWithPlane(m,</span> <span class="pre">plane,</span> <span class="pre">capCut,</span> <span class="pre">…)</span></code>, exact split, refined CDT cap, <code class="docutils literal notranslate"><span class="pre">PlanarCapReport</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/clip.h</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Re-close a planar boundary, several loops under the even-odd rule</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CapPlanarBoundary(m,</span> <span class="pre">plane,</span> <span class="pre">refinement,</span> <span class="pre">report)</span></code></p></td>
+<td><p>same</p></td>
+</tr>
+<tr class="row-even"><td><p>On-plane tolerance</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PlaneTolerance</span></code>, <code class="docutils literal notranslate"><span class="pre">PlaneDistance</span></code></p></td>
+<td><p>same</p></td>
+</tr>
+<tr class="row-odd"><td><p>Slices for the box search</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">IntersectionPlaneMesh</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/intersection.h</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Exact “box inside mesh with clearance” test</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">IntersectionTriangleBox</span></code> against the box inflated by t, plus one point-inside test</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcg/space/intersection3.h</span></code>, <code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/inside.h</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Volumes for η and the saved-material figure</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Stat::ComputeMeshVolume</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/stat.h</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Collision check between two panels</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Clean::SelfIntersections</span></code> on the two appended</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/clean.h</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Convex core from the mesh</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ConvexHull</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/convex_hull.h</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>A box to place by hand</p></td>
+<td><p><em>Create Hexahedron</em>, then the Transform tool</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">filter_create</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Repairing input that is not watertight</p></td>
+<td><p><em>Close Holes</em>, the Repair filters</p></td>
+<td><p>several</p></td>
+</tr>
+<tr class="row-even"><td><p>Overlap-free nets of a polyhedron’s faces</p></td>
+<td><p>the exact overlap test and tabu search of <em>Parametrize by Rigid Unfolding</em></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>, its vcglib part</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>What is new is four routines: the region clipping, the net transform, the cap-replacement
+that puts pegs and pockets on a wall, and the box search.</p>
+<p><strong>Connectors need no boolean.</strong> A wall is a planar cap. To cut a pocket into it:</p>
+<ol class="arabic simple">
+<li><p>Remove the cap faces on that plane. After <code class="docutils literal notranslate"><span class="pre">ClipMeshWithPlane</span></code>, every face lying in the
+plane on the kept side is a cap face.</p></li>
+<li><p>Append an open box (four sides and a bottom) whose rim lies on the plane.</p></li>
+<li><p>Call <code class="docutils literal notranslate"><span class="pre">CapPlanarBoundary</span></code> again. The outline and the rim are tessellated together under
+the even-odd rule, which makes a ring.</p></li>
+</ol>
+<p>A peg is the same with the open box facing out. The result is one closed manifold, with no
+call into the TrueForm, geogram or libigl booleans. No plugin can call those across a
+plugin boundary anyway.</p>
+</section>
+<section id="proposed-filters">
+<h2>Proposed filters<a class="headerlink" href="#proposed-filters" title="Link to this heading">¶</a></h2>
+<p>Both go in <strong><code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code></strong>. The family is “unfold a surface for fabrication”, and
+the plugin already holds the papercraft nets; nothing here brings a dependency or vendored
+code. The general geometry goes in vcglib (§ vcglib additions), so the filters stay thin
+adapters.</p>
+<section id="create-inscribed-box">
+<h3>1. Create Inscribed Box<a class="headerlink" href="#create-inscribed-box" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>id / pythonName</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">create_inscribed_box</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Category</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Creation/Primitives</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Input</p></td>
+<td><p>current layer: closed, oriented, two-manifold triangle mesh</p></td>
+</tr>
+<tr class="row-odd"><td><p>Output</p></td>
+<td><p>a new layer <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;</span> <span class="pre">(inscribed</span> <span class="pre">box)</span></code>: 8 vertices, 12 faces, in the source’s frame, with its matrix</p></td>
+</tr>
+<tr class="row-even"><td><p>outputValues</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volumeRatio</span></code> (η), <code class="docutils literal notranslate"><span class="pre">boxSize</span></code> (3 values), <code class="docutils literal notranslate"><span class="pre">boxVolume</span></code>, <code class="docutils literal notranslate"><span class="pre">meshVolume</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomPlaneArea</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clearance</span></code></p></td>
+<td><p>double</p></td>
+<td><p>0.8</p></td>
+<td><p>Minimum distance between the box and the surface: the thinnest panel wall. Model units, taken as millimetres</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">orientation</span></code></p></td>
+<td><p>enum</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Largest</span> <span class="pre">planar</span> <span class="pre">face</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Largest</span> <span class="pre">planar</span> <span class="pre">face</span></code> (the paper) · <code class="docutils literal notranslate"><span class="pre">Principal</span> <span class="pre">axes</span></code> · <code class="docutils literal notranslate"><span class="pre">Layer</span> <span class="pre">axes</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">yawSteps</span></code></p></td>
+<td><p>int</p></td>
+<td><p>18</p></td>
+<td><p>Rotations about the bottom normal tried, over 90°. The paper fixes yaw without saying how; 1 reproduces it</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">slices</span></code></p></td>
+<td><p>int</p></td>
+<td><p>64</p></td>
+<td><p>k, the paper’s value</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sliceResolution</span></code></p></td>
+<td><p>int</p></td>
+<td><p>256</p></td>
+<td><p>Cells across the slice bounding square for the rectangle search</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>How it works:</p>
+<ol class="arabic simple">
+<li><p>Find the largest planar face: grow regions of faces whose normals agree within 1° and
+whose vertices lie within <code class="docutils literal notranslate"><span class="pre">PlaneTolerance</span></code> of the region’s plane, and keep the one with
+the largest area. Its plane is the bottom, and its normal fixes the frame.</p></li>
+<li><p>For each yaw:</p>
+<ol class="arabic simple">
+<li><p>Cut k slices between the bottom plus t and the top. Rasterize each slice’s polygons
+with the even-odd rule, erode by ⌈t / cell⌉ cells, and build a summed-area table.</p></li>
+<li><p>In each slice, find the largest all-inside rectangle (histogram-stack algorithm,
+linear in the cells).</p></li>
+<li><p>Extend it up and down while the summed-area tables of the neighbouring slices say it
+is still fully inside. That gives k candidate boxes.</p></li>
+</ol>
+</li>
+<li><p>Keep the candidate with the best η and refine it face by face, as the paper does:</p>
+<ul class="simple">
+<li><p>Try moving each face outward by δ, and keep the move while the box inflated by t
+meets no triangle of the mesh. A grid query then <code class="docutils literal notranslate"><span class="pre">IntersectionTriangleBox</span></code> makes this
+exact, not sampled. Halve δ when no face can move.</p></li>
+<li><p>Stop at δ below one slice cell.</p></li>
+<li><p>On a model whose planar face lies under the box, the bottom face also stays at
+least t above that plane, which makes the bottom panel the t-thick slab.</p></li>
+</ul>
+</li>
+</ol>
+<p>Cost: one exact containment test is one pass over the faces near the box’s shell. The
+refinement makes about 6 × 20 of them. On 1M faces this should take a few seconds. To be
+measured.</p>
+</section>
+<section id="create-foldable-print-around-core-print-fold">
+<h3>2. Create Foldable Print around Core (Print&amp;Fold)<a class="headerlink" href="#create-foldable-print-around-core-print-fold" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>id / pythonName</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">create_foldable_print_around_core</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Category</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Creation/Fabrication</span></code>, a <strong>new subcategory</strong> (decision 2)</p></td>
+</tr>
+<tr class="row-even"><td><p>Input</p></td>
+<td><p>current layer: the model, closed, oriented, two-manifold. <code class="docutils literal notranslate"><span class="pre">coreMesh</span></code> (mesh, default <code class="docutils literal notranslate"><span class="pre">&#64;otherMeshIndex</span></code>): a convex closed mesh inside it</p></td>
+</tr>
+<tr class="row-odd"><td><p>Output</p></td>
+<td><p>a new layer <code class="docutils literal notranslate"><span class="pre">&lt;source&gt;</span> <span class="pre">(foldable</span> <span class="pre">print)</span></code>: one connected component per panel, plus the hinges. Per-face scalar <code class="docutils literal notranslate"><span class="pre">panel</span></code> (the core face index, categorical once <a class="reference internal" href="../proposals/integer_labels.html"><span class="std std-doc">Integer Labels</span></a> lands). Matrix identity, flat on z = 0</p></td>
+</tr>
+<tr class="row-even"><td><p>outputValues</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">panels</span></code>, <code class="docutils literal notranslate"><span class="pre">printedVolume</span></code>, <code class="docutils literal notranslate"><span class="pre">savedVolumeFraction</span></code>, <code class="docutils literal notranslate"><span class="pre">netSize</span></code> (x, y, height), <code class="docutils literal notranslate"><span class="pre">hinges</span></code>, <code class="docutils literal notranslate"><span class="pre">connectors</span></code>, <code class="docutils literal notranslate"><span class="pre">flatCollisions</span></code>, <code class="docutils literal notranslate"><span class="pre">foldCollisions</span></code>, <code class="docutils literal notranslate"><span class="pre">capsLeftOpen</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Parameters (the defaults are the paper’s, in millimetres):</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coreSource</span></code></p></td>
+<td><p>enum</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Layer</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Layer</span></code> (<code class="docutils literal notranslate"><span class="pre">coreMesh</span></code>) · <code class="docutils literal notranslate"><span class="pre">Inward</span> <span class="pre">offset</span> <span class="pre">of</span> <span class="pre">convex</span> <span class="pre">hull</span></code>: the current layer’s hull with every face plane moved in by <code class="docutils literal notranslate"><span class="pre">clearance</span></code>. This is Appendix A; it is exact only for a convex model, and the filter refuses when the offset core is not inside the model</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">clearance</span></code></p></td>
+<td><p>double</p></td>
+<td><p>0.8</p></td>
+<td><p>Minimum material between the core and the surface. Checked for a layer core; refused below it, with the measured value in the message</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">root</span></code></p></td>
+<td><p>enum</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Lowest</span> <span class="pre">face</span></code></p></td>
+<td><p>The panel that stays on the plate: <code class="docutils literal notranslate"><span class="pre">Lowest</span> <span class="pre">face</span></code> (most aligned with −Z, the paper’s planar bottom) · <code class="docutils literal notranslate"><span class="pre">Largest</span> <span class="pre">face</span></code> (Appendix A)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">unfoldedFraction</span></code></p></td>
+<td><p>double [0, 1]</p></td>
+<td><p>1</p></td>
+<td><p>1 is the flat print. 0 is the folded model, to check that the panels rebuild the input. Values in between give the fold animation one run at a time</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hingeWidth</span></code>, <code class="docutils literal notranslate"><span class="pre">hingeThickness</span></code>, <code class="docutils literal notranslate"><span class="pre">hingeLengthFraction</span></code></p></td>
+<td><p>double</p></td>
+<td><p>0.2, 0.4, 0.95</p></td>
+<td><p>Living hinge across each fold edge. Built only when <code class="docutils literal notranslate"><span class="pre">unfoldedFraction</span></code> = 1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">connectors</span></code></p></td>
+<td><p>int</p></td>
+<td><p>3</p></td>
+<td><p>Peg-and-hole pairs, on the walls that are not fold edges</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pegWidth</span></code>, <code class="docutils literal notranslate"><span class="pre">pegLength</span></code>, <code class="docutils literal notranslate"><span class="pre">pegDepth</span></code></p></td>
+<td><p>double</p></td>
+<td><p>2.5, 5, 5</p></td>
+<td><p>Peg cross-section and depth</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">holeTolerance</span></code></p></td>
+<td><p>double</p></td>
+<td><p>0.2</p></td>
+<td><p>Added to the hole on each side</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>How it works (each step is the vcglib part named in its heading):</p>
+<ol class="arabic">
+<li><p><strong>Prepare</strong> (filter). Copy both layers into world coordinates. Refuse with the reason
+when:</p>
+<ul class="simple">
+<li><p>the model is not watertight, not two-manifold or not oriented outward (pointing to
+<em>Close Holes</em> and <em>Orient Faces Consistently</em>);</p></li>
+<li><p>the core is not convex: some core vertex lies outside some face plane by more than
+<code class="docutils literal notranslate"><span class="pre">PlaneTolerance</span></code>;</p></li>
+<li><p>the core is not inside the model with the clearance: the same inflated-triangle test
+as filter 1, per core face.</p></li>
+</ul>
+<p>Merge the core’s coplanar triangles into faces. A <em>Create Hexahedron</em> layer gives 12
+triangles and so 6 faces.</p>
+</li>
+<li><p><strong>Split</strong> (<code class="docutils literal notranslate"><span class="pre">CoreSplit::Panels</span></code>). For each core face i, copy the model and apply
+<code class="docutils literal notranslate"><span class="pre">ClipMeshWithPlane</span></code> with capping for d_i ≥ 0 and d_i − d_j ≥ 0, for every j ≠ i.</p>
+<ul class="simple">
+<li><p>Keep <code class="docutils literal notranslate"><span class="pre">PlanarCapReport.open()</span></code> and refuse if any cap is left open.</p></li>
+<li><p>Record for each wall its plane and its partner panel j.</p></li>
+<li><p>Check that the volumes add up: Σ V(panel) = V(model) − V(core), to 1e-6 relative.</p></li>
+</ul>
+</li>
+<li><p><strong>Net</strong> (<code class="docutils literal notranslate"><span class="pre">CoreSplit::NetTree</span></code>, <code class="docutils literal notranslate"><span class="pre">CoreSplit::Pose</span></code>).</p>
+<ul class="simple">
+<li><p>Breadth-first spanning tree of the core’s face adjacency from <code class="docutils literal notranslate"><span class="pre">root</span></code>, taking larger
+faces first. For a box this gives the paper’s cross, with the top attached to the
+side it shares the longest edge with.</p></li>
+<li><p>A child face rotates about the shared core edge by <code class="docutils literal notranslate"><span class="pre">unfoldedFraction</span></code> × (π − its
+dihedral angle), and the rotations compose along the path to the root, as in
+Appendix A.</p></li>
+<li><p>Finally the root cap goes onto z = 0 with its outward side up.</p></li>
+</ul>
+</li>
+<li><p><strong>Hinges</strong> (filter). In the flat pose, each tree edge gets a box <code class="docutils literal notranslate"><span class="pre">hingeWidth</span></code> across the
+edge line, <code class="docutils literal notranslate"><span class="pre">hingeThickness</span></code> high and <code class="docutils literal notranslate"><span class="pre">hingeLengthFraction</span></code> of the edge long, centred.
+It is appended as its own component overlapping both caps. Slicers merge overlapping
+bodies of one object; an exact union is left to the existing <em>Mesh Union</em> filters for
+anyone who wants one.</p></li>
+<li><p><strong>Connectors</strong> (<code class="docutils literal notranslate"><span class="pre">CoreSplit::AddPocket</span></code>, <code class="docutils literal notranslate"><span class="pre">CoreSplit::AddPeg</span></code>).</p>
+<ul class="simple">
+<li><p>The candidates are the walls that are not tree edges: 7 for a box.</p></li>
+<li><p>On each, find the point of the wall polygon (2D, in the plane’s frame) farthest from
+its outline, with the rectangle’s long side along the core edge. Accept it when:</p>
+<ul>
+<li><p>the peg rectangle plus margin fits inside the wall;</p></li>
+<li><p>the pocket, <code class="docutils literal notranslate"><span class="pre">pegDepth</span></code> + <code class="docutils literal notranslate"><span class="pre">holeTolerance</span></code> deep, inflated by <code class="docutils literal notranslate"><span class="pre">clearance</span></code>, meets no
+face of the partner panel other than that wall (<code class="docutils literal notranslate"><span class="pre">IntersectionTriangleBox</span></code>).</p></li>
+</ul>
+</li>
+<li><p>Take the best <code class="docutils literal notranslate"><span class="pre">connectors</span></code> walls by margin, one connector per wall, and record any
+shortfall in the log.</p></li>
+<li><p>The peg goes on one panel (the tree’s child side) and the pocket on the other. They
+are at the same 3D place, since in the folded pose the two walls coincide.</p></li>
+<li><p>The peg’s 45° chamfer goes on the edge that faces down in the flat pose, so it prints
+without support, as in the paper.</p></li>
+</ul>
+</li>
+<li><p><strong>Report</strong> (filter).</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">flatCollisions</span></code>: panel pairs intersecting in the flat pose (<code class="docutils literal notranslate"><span class="pre">Clean::SelfIntersections</span></code>
+on each pair appended, after a bounding-box check).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">foldCollisions</span></code>: the same at <code class="docutils literal notranslate"><span class="pre">unfoldedFraction</span></code> = 0.1, 0.2, … 0.9, with all hinges
+moving together, as the paper’s animation does. This catches the sphere of Fig. 5.</p></li>
+<li><p>Collisions are reported, not refused: Fig. 3 shows folds that work in practice.</p></li>
+</ul>
+</li>
+</ol>
+</section>
+</section>
+<section id="vcglib-additions">
+<h2>vcglib additions<a class="headerlink" href="#vcglib-additions" title="Link to this heading">¶</a></h2>
+<p>Two headers. Each has a sample in the library’s style: short documentation, not a test.
+Each gets a commit message that justifies it on vcglib’s own terms.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Header</p></th>
+<th class="head"><p>Contents</p></th>
+<th class="head"><p>Lines (est.)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/inscribed_box.h</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">InscribedBox&lt;MeshType&gt;::Compute(m,</span> <span class="pre">params,</span> <span class="pre">cb)</span></code>: planar-face frame, slices, eroded raster, largest rectangle, vertical extension, exact face-by-face refinement</p></td>
+<td><p>250–300</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/core_split.h</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CoreSplit&lt;MeshType&gt;</span></code>: <code class="docutils literal notranslate"><span class="pre">Panels</span></code> (region clipping, wall records), <code class="docutils literal notranslate"><span class="pre">NetTree</span></code>, <code class="docutils literal notranslate"><span class="pre">Pose</span></code> (the fold transforms at a fraction), <code class="docutils literal notranslate"><span class="pre">AddPocket</span></code> / <code class="docutils literal notranslate"><span class="pre">AddPeg</span></code> (cap replacement on a wall), <code class="docutils literal notranslate"><span class="pre">WallPolygon</span></code> (the 2D outline of a wall)</p></td>
+<td><p>250–300</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The two MeshLab filters take about 250 lines together: descriptors, parameters, refusals,
+hinges, report and log.</p>
+</section>
+<section id="stages">
+<h2>Stages<a class="headerlink" href="#stages" title="Link to this heading">¶</a></h2>
+<p>Each stage is something you can try in MeshLab. It is verified as listed under Tests, and
+it stops for your review before the next stage starts.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Delivers</p></th>
+<th class="head"><p>Code (est.)</p></th>
+<th class="head"><p>Depends on</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>1</strong></p></td>
+<td><p>Filter 2 with a <code class="docutils literal notranslate"><span class="pre">Layer</span></code> core: split, net, <code class="docutils literal notranslate"><span class="pre">unfoldedFraction</span></code>, <code class="docutils literal notranslate"><span class="pre">flatCollisions</span></code>; no hinges, no connectors. With a <em>Create Hexahedron</em> box placed by hand this is already the whole method</p></td>
+<td><p>vcglib 150, filter 120</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>2</strong></p></td>
+<td><p>Hinges and connectors. Then <strong>a test print</strong> (yours): a 60 mm cube-core sphere with a planar bottom, and the bunny at 90 mm, as in the paper’s Table 2. It checks the hinge profile, the peg fit and the clearance reading of t</p></td>
+<td><p>vcglib 120, filter 60</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>3</strong></p></td>
+<td><p>Filter 1, <em>Create Inscribed Box</em></p></td>
+<td><p>vcglib 280, filter 60</p></td>
+<td><p>— (any order with 1–2)</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>4</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">foldCollisions</span></code></p></td>
+<td><p>filter 50</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>5</strong></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">coreSource</span> <span class="pre">=</span> <span class="pre">Inward</span> <span class="pre">offset</span> <span class="pre">of</span> <span class="pre">convex</span> <span class="pre">hull</span></code> (Appendix A)</p></td>
+<td><p>filter 40</p></td>
+<td><p>1, 2</p></td>
+</tr>
+<tr class="row-odd"><td><p>later</p></td>
+<td><p>A convex core better than a box (convex skull). An overlap-free net for cores with many faces through the rigid-unfolding search (Appendix A only reports collisions)</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The total is about 850–1,000 lines. Stage 1 alone is about 270 lines and is a usable tool.</p>
+</section>
+<section id="tests">
+<h2>Tests<a class="headerlink" href="#tests" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Descriptor tier:</strong> automatic.</p></li>
+<li><p><strong>Smoke tier:</strong> filter 1 runs on the sphere fixture, which has no planar face; the largest
+“planar face” is then one triangle, which is a valid frame. Filter 2 has no second layer
+on the fixture ladder and goes into <code class="docutils literal notranslate"><span class="pre">expectedRefusals()</span></code>: “needs a convex core layer”,
+like <code class="docutils literal notranslate"><span class="pre">transfer_abstract_domain_from_another_layer</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">test_filters.cpp</span></code></strong>, real numbers:</p>
+<ol class="arabic simple">
+<li><p><strong>Exact box-in-box.</strong> Model: a 10-unit cube (Create Hexahedron, scaled). Core: the
+same cube scaled by 0.6.</p>
+<ul>
+<li><p>Six panels, each a frustum, each watertight.</p></li>
+<li><p>Σ V(panel) = V(model) − V(core) to 1e-6.</p></li>
+<li><p>Every wall’s area equals its partner’s.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unfoldedFraction</span></code> = 0 gives back the model’s surface: Hausdorff 0 on the union.</p></li>
+<li><p>The flat pose has every cap on z = 0, and <code class="docutils literal notranslate"><span class="pre">flatCollisions</span></code> = 0.</p></li>
+</ul>
+</li>
+<li><p><strong>Fig. 5.</strong> A sphere and a sphere trimmed flat at the bottom, each with an inscribed
+cube core. <code class="docutils literal notranslate"><span class="pre">foldCollisions</span></code> &gt; 0 on the sphere and 0 on the trimmed sphere: the paper’s
+figure as an assertion.</p></li>
+<li><p><strong>Box search against known optima.</strong></p>
+<ul>
+<li><p>On a cube of side s with clearance t: a box of side s − 2t, η to slice resolution.</p></li>
+<li><p>On a unit sphere with clearance 0: the cube of side 2/√3, η = 0.3676, within the
+raster tolerance.</p></li>
+</ul>
+</li>
+<li><p><strong>Connectors.</strong> In the folded pose, every peg lies inside its pocket with
+<code class="docutils literal notranslate"><span class="pre">holeTolerance</span></code> all round: closest-point distances from the peg’s vertices to the
+pocket’s faces. Every panel stays watertight and manifold after the cap is replaced.</p></li>
+</ol>
+</li>
+<li><p><strong>Measurement against the paper:</strong> η on the bunny (<code class="docutils literal notranslate"><span class="pre">bunny70k</span></code>, holes closed; the paper
+reports 0.48 on its own bunny) and on the gargoyle fixture, and the printed-volume
+fraction for each. These are recorded here, not asserted.</p></li>
+<li><p><strong>Not checkable headlessly:</strong> whether the hinges survive folding and whether the pegs
+hold. That is the Stage 2 print. The fold animation, as a GUI feature, is out of scope.</p></li>
+</ul>
+</section>
+<section id="stage-1-record-2026-12-21">
+<h2>Stage 1 record (2026-12-21)<a class="headerlink" href="#stage-1-record-2026-12-21" title="Link to this heading">¶</a></h2>
+<p><strong>Implemented.</strong> <em>Create Foldable Print around Core (Print&amp;Fold)</em> in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>
+(<code class="docutils literal notranslate"><span class="pre">foldableprint.cpp</span></code>), with a layer core; the geometry in vcglib’s new
+<code class="docutils literal notranslate"><span class="pre">vcg/complex/algorithms/core_split.h</span></code> (<code class="docutils literal notranslate"><span class="pre">CoreSplit</span></code>: <code class="docutils literal notranslate"><span class="pre">CoreFromConvexMesh</span></code>, <code class="docutils literal notranslate"><span class="pre">Panel</span></code>, <code class="docutils literal notranslate"><span class="pre">NetTree</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Pose</span></code>, <code class="docutils literal notranslate"><span class="pre">CountIntersectingFaces</span></code>, <code class="docutils literal notranslate"><span class="pre">Clearance</span></code>) and its sample <code class="docutils literal notranslate"><span class="pre">trimesh_core_split</span></code>. The
+<code class="docutils literal notranslate"><span class="pre">Fabrication</span></code> subcategory is in <code class="docutils literal notranslate"><span class="pre">filtercategories.cpp</span></code> and vocabulary.md §1. Output values
+as in the help: <code class="docutils literal notranslate"><span class="pre">panels</span></code>, <code class="docutils literal notranslate"><span class="pre">core_faces</span></code>, <code class="docutils literal notranslate"><span class="pre">clearance</span></code>, <code class="docutils literal notranslate"><span class="pre">model_volume</span></code>, <code class="docutils literal notranslate"><span class="pre">core_volume</span></code>,
+<code class="docutils literal notranslate"><span class="pre">printed_volume</span></code>, <code class="docutils literal notranslate"><span class="pre">saved_volume_fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">net_size</span></code>, and <code class="docutils literal notranslate"><span class="pre">colliding_panel_pairs</span></code> when the
+pose is not folded; the log names the colliding pairs and which of them are hinged.</p>
+<p><strong>Verified</strong> (<code class="docutils literal notranslate"><span class="pre">FilterTests::foldablePrintPanelsRebuildTheModel</span></code>, Release build):</p>
+<ul class="simple">
+<li><p>A 10-unit cube around a 6-unit core: 6 panels, measured clearance 2.000, printed volume
+784.0000 = 1000 − 216; folded back the panels fill the 10 × 10 × 10 box; flat, every cap
+on z = 0 and the net 2 units high. Every output closed (no border or non-manifold edge).</p></li>
+<li><p>A sphere (radius 10, 5,120 faces) and the same sphere trimmed flat at z = −6, around an
+off-centre 9-unit cube: printed volume equal to model less core to 1e-7 relative; random
+points of the model outside the core lie in exactly one panel (3,154 and 1,733 sampled, no
+gap, no double). This case caught bisector planes moved by an offset not scaled with
+their normals (<code class="docutils literal notranslate"><span class="pre">Plane3::SetDirection</span></code> normalizes the direction only).</p></li>
+<li><p>Refused with a message: a core nearer the surface than <em>Clearance</em>, a core crossing the
+surface, a core outside the model.</p></li>
+<li><p>327,680 faces (sphere, 6-face core): 1.9 s for the whole filter.</p></li>
+<li><p>Descriptor tier 482/482; smoke <code class="docutils literal notranslate"><span class="pre">runsOrRefuses</span></code> and <code class="docutils literal notranslate"><span class="pre">survivesDegenerateInput</span></code> 813 passed
+(the filter refuses on the ladder, which has no second layer, as declared).</p></li>
+</ul>
+<p><strong>Finding: thick panels hinged at a core edge cannot both lie flat.</strong> Around a core edge
+with interior dihedral angle θ (90° for a box), the space outside the core spans 360° − θ.
+Laid flat, the two panels hinged there stand on one plane and share the 180° above it. At
+every distance r from the hinge, the arcs of the circle of radius r that the two panels fill
+must therefore add up to at most 180°; with the split by farthest face, each panel takes
+(360° − θ)/2 = 135° wherever the model surrounds the edge at that distance. Unless the model
+has no material at that radius outside both faces (the corner region of the hinge), the
+flat net overlaps itself there, by up to 180° − θ of arc, whatever the split. No choice of
+chamfer avoids it: it is a count of angles.</p>
+<p>This is what the paper’s planar-face requirement buys, for the root’s hinges only: with the
+core’s bottom flush with the model’s flat face, there is no material below the bottom plane,
+so the side panels have the whole 180°. Measured on the flat-bottomed sphere with the core
+0.01 above the flat face (overlap volumes by sampling the flat net):</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pair</p></th>
+<th class="head"><p>Hinged</p></th>
+<th class="head"><p>Overlap (units³)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>bottom with each side</p></td>
+<td><p>yes</p></td>
+<td><p>0.001 each (the 0.01 slab)</p></td>
+</tr>
+<tr class="row-odd"><td><p>top with the side it hangs from</p></td>
+<td><p>yes</p></td>
+<td><p>126 (of the top panel’s 686)</p></td>
+</tr>
+<tr class="row-even"><td><p>neighbouring sides, at the root’s corners</p></td>
+<td><p>no</p></td>
+<td><p>1.8 to 2.0 each</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The cube-in-cube and both sphere cases overlap at all five hinges and the four corner pairs.
+The paper does not show how its top panel lies flat; its “edges are chamfered if required
+for faces to fold” may remove material there, at the cost of shape at that seam.</p>
+<p>Options for Stage 2, to decide before it starts:</p>
+<ol class="arabic simple">
+<li><p><strong>Separate pieces where a hinge would overlap.</strong> A panel whose hinge fails is printed as
+its own piece, held by connectors only (the Stage 2 pegs). The shape stays exact; the
+print becomes several pieces (for a box, usually root and sides as one, the top apart).</p></li>
+<li><p><strong>Trim the overlap</strong> from the child panel at each failing hinge: one piece, but the model
+loses material along that seam, visible on the surface.</p></li>
+<li><p><strong>A thin-shell variant</strong>: panels as the outer surface thickened inward by t rather than
+solid down to the core. A shell fills little arc at any radius, so most hinges stop
+overlapping; the hollow is then the whole inside, not the core, and the core only sets the
+split and the hinge axes. More material saved, weaker panels, and an inward offset of the
+surface to build (the step § The shell thickness avoided).</p></li>
+</ol>
+<p>The corner overlaps between neighbouring sides (about 2 units³ here) need the same choice,
+or a small trim at the corners, whichever is chosen.</p>
+</section>
+<section id="closing-2026-12-21">
+<h2>Closing (2026-12-21)<a class="headerlink" href="#closing-2026-12-21" title="Link to this heading">¶</a></h2>
+<p>After the Stage 1 record, the maintainer asked for a single-piece print with living hinges,
+as in the paper. Three more readings were measured on the same flat-bottomed sphere (radius
+10, trimmed at z = −6, 9-unit cube core, root at the bottom). Overlap volumes of the flat net
+were measured by sampling, in units³:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Panels</p></th>
+<th class="head"><p>Core above the flat face</p></th>
+<th class="head"><p>bottom–side (hinged)</p></th>
+<th class="head"><p>top–side (hinged)</p></th>
+<th class="head"><p>side–side corners</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>solid (Stage 1)</p></td>
+<td><p>0</p></td>
+<td><p>0</p></td>
+<td><p>170</p></td>
+<td><p>1.85</p></td>
+</tr>
+<tr class="row-odd"><td><p>solid</p></td>
+<td><p>0.8</p></td>
+<td><p>6.4</p></td>
+<td><p>132</p></td>
+<td><p>7.5</p></td>
+</tr>
+<tr class="row-even"><td><p>solid, chamfered at the hinges</p></td>
+<td><p>0.8</p></td>
+<td><p>0</p></td>
+<td><p>126</p></td>
+<td><p>6.8</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.8 skin of the whole panel boundary</p></td>
+<td><p>0.8</p></td>
+<td><p>6.4</p></td>
+<td><p>25.5</p></td>
+<td><p>4.8</p></td>
+</tr>
+<tr class="row-even"><td><p>the same, chamfered</p></td>
+<td><p>0.8</p></td>
+<td><p>0</p></td>
+<td><p>19.0</p></td>
+<td><p>4.1</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.8 skin of the outer surface and own cap only, chamfered</p></td>
+<td><p>0.8</p></td>
+<td><p>0</p></td>
+<td><p>11.5</p></td>
+<td><p>2.8</p></td>
+</tr>
+<tr class="row-even"><td><p>the same</p></td>
+<td><p>0</p></td>
+<td><p>0</p></td>
+<td><p>13.0</p></td>
+<td><p>1.4</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The first row and the Stage 1 record’s 126 (core 0.01 above) come from two different
+sampling programs and were not reconciled. Every row says the same thing: the top hinge
+overlaps.</p>
+<p>“Chamfered” removes from the child panel, at its hinge, the wedge {d_c ≤ t, d_p + d_c ≥ 0}:
+the material within t of the child’s face on the parent’s side of their bisector. That is the
+paper’s “edges are chamfered”.</p>
+<p>What the numbers say:</p>
+<ul class="simple">
+<li><p><strong>The bottom hinges are solved.</strong> Either the core sits on the flat face, or the chamfer is
+used.</p></li>
+<li><p><strong>Thickening the bottom panel inward cannot print.</strong> In the flat pose the inside of the core
+is below the bed, so the plate would have to be printed under it.</p></li>
+<li><p><strong>The paper’s thin shells help, but do not remove the overlap.</strong> Read literally, the paper
+extrudes “a uniform shell thickness t … inward from the outer surface”. That cuts the overlap
+at the top hinge tenfold against solid panels (§ The shell thickness, decision 4). But a skin
+that follows the model around a hinge still crosses the 90° wedge that does not fit.</p></li>
+<li><p><strong>The remaining overlap is a count of angles.</strong> It is outer surface along the top seam and
+the corner seams. A single piece would have to trim that material from the visible surface,
+or print those panels apart.</p></li>
+</ul>
+<p>The paper shows neither: not how its top panel lies flat, nor any trim along its seams. That,
+with the reported savings that only solid panels would explain, is why the method was judged
+oversold and the work withdrawn.</p>
+<p>Scratch programs used for these measurements (<code class="docutils literal notranslate"><span class="pre">overlap.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">shell.cpp</span></code>) were not kept.</p>
+</section>
+<section id="decisions-approved-on-2026-12-21">
+<h2>Decisions approved on 2026-12-21<a class="headerlink" href="#decisions-approved-on-2026-12-21" title="Link to this heading">¶</a></h2>
+<ol class="arabic simple">
+<li><p><strong>Plan and staging</strong> as above, starting with Stage 1 (box placed by hand).</p></li>
+<li><p><strong>A <code class="docutils literal notranslate"><span class="pre">Fabrication</span></code> subcategory under <code class="docutils literal notranslate"><span class="pre">Creation</span></code></strong> for filter 2. None of <code class="docutils literal notranslate"><span class="pre">Primitives</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Reconstruction</span></code> or <code class="docutils literal notranslate"><span class="pre">Sampling</span></code> fits a set of print pieces. It would change
+<code class="docutils literal notranslate"><span class="pre">filtercategories.{h,cpp}</span></code> and vocabulary.md §1. The alternative is
+<code class="docutils literal notranslate"><span class="pre">Creation/Primitives</span></code>, which is a stretch.</p></li>
+<li><p><strong>Names.</strong></p>
+<ul class="simple">
+<li><p><em>Create Inscribed Box</em>.</p></li>
+<li><p><em>Create Foldable Print around Core (Print&amp;Fold)</em>: the paper’s name as the bracketed
+algorithm, as for <em>(Surface Flows)</em>.</p></li>
+<li><p>Layer tags <code class="docutils literal notranslate"><span class="pre">inscribed</span> <span class="pre">box</span></code> and <code class="docutils literal notranslate"><span class="pre">foldable</span> <span class="pre">print</span></code>.</p></li>
+</ul>
+</li>
+<li><p><strong>t as clearance, not an offset shell</strong> (§ The shell thickness). The test print
+confirms it or overturns it.</p></li>
+<li><p><strong>Units.</strong> The fabrication parameters are absolute, in model units taken as millimetres.
+They are not bounding-box fractions, because a hinge is 0.4 mm whatever the model’s
+size. The help says to scale the model to its print size first, and the filter reports
+<code class="docutils literal notranslate"><span class="pre">netSize</span></code>.</p></li>
+</ol>
+</section>
+<section id="open-questions">
+<h2>Open questions<a class="headerlink" href="#open-questions" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>Hinge profile.</strong> With the paper’s numbers (0.2 mm wide, 0.4 mm thick), a bridge centred
+on the fold line overlaps each 45° wall only in a triangle about 0.1 mm across. Either the
+paper trims the panels back from the line, or its hinge is wider than “width” suggests.
+Proposed default: as described, with <code class="docutils literal notranslate"><span class="pre">hingeWidth</span></code> exposed. The print decides.</p></li>
+<li><p><strong>Peg insertion path.</strong> The last panel to close arrives on an arc about its own hinge,
+not along the wall normal. The 45° chamfer and the 5 mm depth suggest the paper relies on
+compliance. The plan records the angle between the arc’s tangent at closing and the wall
+normal for each connector, in the log, so that the print can be read against it.</p></li>
+<li><p><strong>Which side the top panel hangs from.</strong> The paper does not say. The plan picks the
+longest shared edge; an option only if the print shows a reason.</p></li>
+</ul>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, MeshLab Developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Print&amp;Fold: Foldable Prints around a Hollow Core (not pursued)</a><ul>
+<li><a class="reference internal" href="#what-the-paper-does">What the paper does</a></li>
+<li><a class="reference internal" href="#the-reformulation-this-plan-rests-on">The reformulation this plan rests on</a><ul>
+<li><a class="reference internal" href="#the-shell-thickness">The shell thickness</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#what-meshlab-and-vcglib-already-have">What MeshLab and vcglib already have</a></li>
+<li><a class="reference internal" href="#proposed-filters">Proposed filters</a><ul>
+<li><a class="reference internal" href="#create-inscribed-box">1. Create Inscribed Box</a></li>
+<li><a class="reference internal" href="#create-foldable-print-around-core-print-fold">2. Create Foldable Print around Core (Print&amp;Fold)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#vcglib-additions">vcglib additions</a></li>
+<li><a class="reference internal" href="#stages">Stages</a></li>
+<li><a class="reference internal" href="#tests">Tests</a></li>
+<li><a class="reference internal" href="#stage-1-record-2026-12-21">Stage 1 record (2026-12-21)</a></li>
+<li><a class="reference internal" href="#closing-2026-12-21">Closing (2026-12-21)</a></li>
+<li><a class="reference internal" href="#decisions-approved-on-2026-12-21">Decisions approved on 2026-12-21</a></li>
+<li><a class="reference internal" href="#open-questions">Open questions</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=86653950"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>
