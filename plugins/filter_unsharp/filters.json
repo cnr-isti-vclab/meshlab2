@@ -1124,7 +1124,10 @@
       "tags": [
         "smoothing",
         "morphing",
-        "geometry"
+        "geometry",
+        "shape key",
+        "blend shape",
+        "blendshape"
       ],
       "inputDomain": "WholeDocument",
       "outputDomain": "ModifyCurrentMesh",

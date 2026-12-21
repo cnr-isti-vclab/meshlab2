@@ -65,6 +65,8 @@ list(TRANSFORM _unfolding_upstream APPEND .cpp)
 add_library(MeshLab2PluginFilterUnfolding STATIC
     unfoldingfilterplugin.h
     unfoldingfilterplugin.cpp
+    foldableprint.h
+    foldableprint.cpp
     ${_unfolding_upstream}
 )
 

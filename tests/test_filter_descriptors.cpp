@@ -1322,6 +1322,10 @@ void FilterDescriptorTests::searchRanksTheReferenceQueries()
         { "load photo", "Import Image to Current Raster" },
         { "uv seams polyline", "Create Polyline from UV Seams" },
         { "remove_textures", "Remove Textures" },
+        { "triangulate", "Convert to Pure Triangles" },
+        { "voxel remesh", "Remesh Uniformly by Volumetric Resampling" },
+        { "shape key", "Displace Vertices toward Target Mesh" },
+        { "icosphere", "Create Sphere" },
     };
     QStringList misses;
     for (const auto &[query, first] : firsts) {
@@ -1337,6 +1341,9 @@ void FilterDescriptorTests::searchRanksTheReferenceQueries()
         { "icp", "ICP" },
         { "ball pivot", "Ball Pivoting" },
         { "quad retopology", "Remesh to Quads" },
+        { "remove doubles", "Remove Duplicate" },
+        { "subsurf", "Subdivide by" },
+        { "uv islands", "Pack UV Charts" },
     };
     for (const auto &[query, group] : groups) {
         int size = 0;

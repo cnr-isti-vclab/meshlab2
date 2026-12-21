@@ -1,7 +1,10 @@
 # Print&Fold: Foldable Prints around a Hollow Core
 
-Status: proposed 2026-12-21. Not implemented; the plan, the two names, the new subcategory
-and the open questions below await approval. Paper read in full
+Status: proposed 2026-12-21; plan approved and Stage 1 implemented the same day (see the
+Stage 1 record), with the names and the `Creation/Fabrication` subcategory as proposed. Stage
+1 found that solid panels hinged at the core's edges overlap when laid flat wherever the
+model has material outside both faces of a hinge; how to resolve it decides Stage 2 and
+awaits a decision. Paper read in full
 (`.reference/papers/Print&Fold Printing and Folding Shape-accurate 3D Models.pdf`); no code
 is released with it, so this is a reimplementation from the text.
 
@@ -67,7 +70,8 @@ Four things follow from it:
   and the rule that cuts are exact (split at the plane, snap only at rounding level) is kept.
 - **The planar-face requirement is about collisions, not the method.** The split and the
   net are defined for any closed mesh. Whether the panels collide while folding is a
-  property to measure and report (Stage 4), not a precondition to refuse on.
+  property to measure and report (Stage 4), not a precondition to refuse on. *Stage 1 showed
+  that it decides far more than the folding motion: see its record.*
 - **Any convex core works.** The box, the convex hull offset inward (Appendix A's case)
   and a future convex-skull core all use the same code. Only the net tree differs.
 
@@ -304,6 +308,74 @@ The total is about 850–1,000 lines. Stage 1 alone is about 270 lines and is a 
   fraction for each. These are recorded here, not asserted.
 - **Not checkable headlessly:** whether the hinges survive folding and whether the pegs
   hold. That is the Stage 2 print. The fold animation, as a GUI feature, is out of scope.
+
+## Stage 1 record (2026-12-21)
+
+**Implemented.** *Create Foldable Print around Core (Print&Fold)* in `filter_unfolding`
+(`foldableprint.cpp`), with a layer core; the geometry in vcglib's new
+`vcg/complex/algorithms/core_split.h` (`CoreSplit`: `CoreFromConvexMesh`, `Panel`, `NetTree`,
+`Pose`, `CountIntersectingFaces`, `Clearance`) and its sample `trimesh_core_split`. The
+`Fabrication` subcategory is in `filtercategories.cpp` and vocabulary.md §1. Output values
+as in the help: `panels`, `core_faces`, `clearance`, `model_volume`, `core_volume`,
+`printed_volume`, `saved_volume_fraction`, `net_size`, and `colliding_panel_pairs` when the
+pose is not folded; the log names the colliding pairs and which of them are hinged.
+
+**Verified** (`FilterTests::foldablePrintPanelsRebuildTheModel`, Release build):
+
+- A 10-unit cube around a 6-unit core: 6 panels, measured clearance 2.000, printed volume
+  784.0000 = 1000 − 216; folded back the panels fill the 10 × 10 × 10 box; flat, every cap
+  on z = 0 and the net 2 units high. Every output closed (no border or non-manifold edge).
+- A sphere (radius 10, 5,120 faces) and the same sphere trimmed flat at z = −6, around an
+  off-centre 9-unit cube: printed volume equal to model less core to 1e-7 relative; random
+  points of the model outside the core lie in exactly one panel (3,154 and 1,733 sampled, no
+  gap, no double). This case caught bisector planes moved by an offset not scaled with
+  their normals (`Plane3::SetDirection` normalizes the direction only).
+- Refused with a message: a core nearer the surface than *Clearance*, a core crossing the
+  surface, a core outside the model.
+- 327,680 faces (sphere, 6-face core): 1.9 s for the whole filter.
+- Descriptor tier 482/482; smoke `runsOrRefuses` and `survivesDegenerateInput` 813 passed
+  (the filter refuses on the ladder, which has no second layer, as declared).
+
+**Finding: thick panels hinged at a core edge cannot both lie flat.** Around a core edge
+with interior dihedral angle θ (90° for a box), the space outside the core spans 360° − θ.
+Laid flat, the two panels hinged there stand on one plane and share the 180° above it. At
+every distance r from the hinge, the arcs of the circle of radius r that the two panels fill
+must therefore add up to at most 180°; with the split by farthest face, each panel takes
+(360° − θ)/2 = 135° wherever the model surrounds the edge at that distance. Unless the model
+has no material at that radius outside both faces (the corner region of the hinge), the
+flat net overlaps itself there, by up to 180° − θ of arc, whatever the split. No choice of
+chamfer avoids it: it is a count of angles.
+
+This is what the paper's planar-face requirement buys, for the root's hinges only: with the
+core's bottom flush with the model's flat face, there is no material below the bottom plane,
+so the side panels have the whole 180°. Measured on the flat-bottomed sphere with the core
+0.01 above the flat face (overlap volumes by sampling the flat net):
+
+| Pair | Hinged | Overlap (units³) |
+|---|---|---|
+| bottom with each side | yes | 0.001 each (the 0.01 slab) |
+| top with the side it hangs from | yes | 126 (of the top panel's 686) |
+| neighbouring sides, at the root's corners | no | 1.8 to 2.0 each |
+
+The cube-in-cube and both sphere cases overlap at all five hinges and the four corner pairs.
+The paper does not show how its top panel lies flat; its "edges are chamfered if required
+for faces to fold" may remove material there, at the cost of shape at that seam.
+
+Options for Stage 2, to decide before it starts:
+
+1. **Separate pieces where a hinge would overlap.** A panel whose hinge fails is printed as
+   its own piece, held by connectors only (the Stage 2 pegs). The shape stays exact; the
+   print becomes several pieces (for a box, usually root and sides as one, the top apart).
+2. **Trim the overlap** from the child panel at each failing hinge: one piece, but the model
+   loses material along that seam, visible on the surface.
+3. **A thin-shell variant**: panels as the outer surface thickened inward by t rather than
+   solid down to the core. A shell fills little arc at any radius, so most hinges stop
+   overlapping; the hollow is then the whole inside, not the core, and the core only sets the
+   split and the hinge axes. More material saved, weaker panels, and an inward offset of the
+   surface to build (the step § The shell thickness avoided).
+
+The corner overlaps between neighbouring sides (about 2 units³ here) need the same choice,
+or a small trim at the corners, whichever is chosen.
 
 ## Decisions to approve
 

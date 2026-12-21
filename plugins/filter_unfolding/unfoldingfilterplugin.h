@@ -5,7 +5,8 @@
 
 class MeshFilterPluginManager;
 
-// Unfolding into paper-craft nets, rigid or by Surface Flows, on Zawallich's solver (upstream/, see UPSTREAM.md).
+// Unfolding into paper-craft nets, rigid or by Surface Flows, on Zawallich's solver (upstream/, see UPSTREAM.md),
+// and foldable prints around a convex core (Print&Fold, foldableprint.cpp).
 class UnfoldingFilterPlugin final : public MeshFilterPlugin
 {
 public:
