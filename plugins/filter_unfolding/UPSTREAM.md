@@ -30,7 +30,7 @@ paper's abbreviations, with that mapping.
 
 ## Local changes
 
-The first five, and the seventh, are marked `MeshLab:` in the code, and the first two are off
+The first five, the seventh and the eighth are marked `MeshLab:` in the code, and the first two are off
 unless the plugin's compile definitions (`CMakeLists.txt`) turn them on. The sixth is a plain
 substitution.
 
@@ -86,6 +86,12 @@ substitution.
    is the same CPU time in whole seconds; with the check, the wall-clock budget and cancellation
    reach every phase. Stopping on the way back keeps upstream's behavior: the last shape that
    unfolded is returned.
+8. **`Mesh` in a namespace** (`Datastructures/Mesh/Mesh.hpp`). Upstream's `Mesh` is a global
+   class, and so is TextureDefragmentation's: the two are unrelated, and both are polymorphic.
+   In MeshLab's statically linked program they shared one name, so one `vtable for Mesh` and
+   one typeinfo were kept for both, and the linker silently chose between their member
+   functions; MSVC refused the link (LNK2005 on `Mesh::Mesh()`, 2026-12-21). The class is now
+   `unfolding::Mesh`, with `using unfolding::Mesh;` after it, so no other file changes.
 
 Not a patch, but part of how the code is used: the solver keeps its mesh, its projection basis
 and its tree in static members (`Polygon2D`, `UnfoldTree`) and draws its random choices from
@@ -99,7 +105,7 @@ which reports "Method not supported yet"; the tabu solver is case 3.
 
 1. Download the new commit, and compute the `#include` closure again from the files named
    above: new sources may be needed by the link.
-2. Copy the vendored files over these, then reapply the seven changes: all but the sixth sit next
+2. Copy the vendored files over these, then reapply the eight changes: all but the sixth sit next
    to a `MeshLab:` comment in the old copy, the sixth is `std::cout` replaced by `std::cerr` (`git diff` of this directory shows them).
 3. Rebuild, and run `FilterTests::rigidUnfolding*`, `FilterTests::approximateUnfolding*`, the
    third-party test and the descriptor tests.

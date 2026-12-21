@@ -12,6 +12,11 @@
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
 
+// MeshLab: in a namespace, so that this class does not share its name, and with it its
+// vtable, typeinfo and member symbols, with TextureDefragmentation's global Mesh in the
+// statically linked program. The using-declaration below keeps every other file unchanged.
+namespace unfolding {
+
 // TODO: Klasse ausdünnen und Dinge auslagern
 class Mesh{
 public:
@@ -83,3 +88,6 @@ protected:
 
   virtual void postReadInitialization() = 0;
 };
+
+} // namespace unfolding
+using unfolding::Mesh;
