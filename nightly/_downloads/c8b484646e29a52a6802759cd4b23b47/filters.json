@@ -1475,7 +1475,8 @@
         "clustering",
         "segmentation",
         "connected components",
-        "CGAL"
+        "CGAL",
+        "euclidean clustering"
       ],
       "inputDomain": "SingleMesh",
       "outputDomain": "ModifyCurrentMesh",

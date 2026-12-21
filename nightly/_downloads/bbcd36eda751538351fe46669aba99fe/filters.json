@@ -1449,7 +1449,9 @@
         "measure",
         "unit",
         "real size",
-        "photogrammetry"
+        "photogrammetry",
+        "scale bar",
+        "scalebar"
       ],
       "inputDomain": "WholeDocument",
       "outputDomain": "ModifyCurrentMesh",
