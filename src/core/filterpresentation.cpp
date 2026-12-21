@@ -213,6 +213,24 @@ const QHash<QString, QStringList> &searchAliases()
             { "pointcloud points", "point cloud" },
             { "isoline contour", "isocontour" },
             { "hole holes", "boundary" },
+            // Modeling-community words (Blender, Maya, ZBrush): vocabulary.md, "Search aliases".
+            { "subsurf", "subdivide" },
+            { "triangulate triangulation", "triangles" },
+            { "quadrangulate quadrangulation quadify", "quad" },
+            { "csg", "union difference intersection" },
+            { "subtract subtraction", "difference" },
+            { "combine", "merge union" },
+            { "doubles dedupe deduplicate", "duplicate" },
+            { "loose", "isolated unreferenced connected" },
+            { "island islands", "chart" },
+            { "voxel voxelize voxelise voxelization", "volumetric" },
+            { "recalculate recalc", "compute" },
+            { "ngon ngons", "polygon" },
+            { "polys", "face polygon" },
+            { "tris", "face" },
+            { "icosphere uvsphere", "sphere" },
+            { "lod", "simplify" },
+            { "jitter", "displace noise" },
         };
         QHash<QString, QStringList> out;
         for (const auto &[typed, targets] : table) {
