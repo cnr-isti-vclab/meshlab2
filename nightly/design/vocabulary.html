@@ -351,8 +351,8 @@ the MCP server shows a model choosing a category.</p>
 <td><p>Changes selection state only</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Creation</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Primitives</span></code> · <code class="docutils literal notranslate"><span class="pre">Reconstruction</span></code> · <code class="docutils literal notranslate"><span class="pre">Sampling</span></code></p></td>
-<td><p>Produces a new layer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Primitives</span></code> · <code class="docutils literal notranslate"><span class="pre">Reconstruction</span></code> · <code class="docutils literal notranslate"><span class="pre">Sampling</span></code> · <code class="docutils literal notranslate"><span class="pre">Fabrication</span></code></p></td>
+<td><p>Produces a new layer. <code class="docutils literal notranslate"><span class="pre">Fabrication</span></code> makes parts to be manufactured from a model: the panels of a foldable print (2026-12-21, for <em>Create Foldable Print around Core (Print&amp;Fold)</em>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Parametrization</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">UV</span> <span class="pre">Creation</span></code> · <code class="docutils literal notranslate"><span class="pre">UV</span> <span class="pre">Conversion</span></code> · <code class="docutils literal notranslate"><span class="pre">Segmentation</span></code> · <code class="docutils literal notranslate"><span class="pre">Atlas</span> <span class="pre">Packing</span></code> · <code class="docutils literal notranslate"><span class="pre">Defragmentation</span></code></p></td>
@@ -630,7 +630,7 @@ in sections 3–4, singular and lower case (<code class="docutils literal notran
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Remesh</span></code></p></td>
 <td><p>Rebuild tessellation</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Retriangulate</span></code>, <code class="docutils literal notranslate"><span class="pre">Resample</span></code> (for surfaces)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Retriangulate</span></code>, <code class="docutils literal notranslate"><span class="pre">Retopologize</span></code> (modeling usage), <code class="docutils literal notranslate"><span class="pre">Resample</span></code> (for surfaces)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Flip</span></code></p></td>
 <td><p>Reconnect by flipping edges; connectivity changes, vertices do not move</p></td>
@@ -1197,6 +1197,74 @@ positions. A match through an alias ranks below a direct one.</p>
 </tr>
 <tr class="row-odd"><td><p>upsample, upsampling, densify</p></td>
 <td><p>refine</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Words of the modeling community (Blender, Maya, ZBrush) are aliases too (2026-12-21), since
+users coming from those tools bring them. <em>Retopologize</em> is a rejected synonym of <code class="docutils literal notranslate"><span class="pre">Remesh</span></code>
+in §3; the rest are below. A word that belongs to a single filter goes in that filter’s
+<code class="docutils literal notranslate"><span class="pre">tags</span></code> instead (<em>shape key</em> and <em>blend shape</em> for <em>Displace Vertices toward Target Mesh</em>).
+<code class="docutils literal notranslate"><span class="pre">Flip</span></code> gets no alias to <em>Invert Face Orientation</em>: it is an approved verb, reserved for edge
+flipping.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>typed</p></th>
+<th class="head"><p>also finds</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>subsurf</p></td>
+<td><p>subdivide</p></td>
+</tr>
+<tr class="row-odd"><td><p>triangulate, triangulation</p></td>
+<td><p>triangles</p></td>
+</tr>
+<tr class="row-even"><td><p>quadrangulate, quadrangulation, quadify</p></td>
+<td><p>quad</p></td>
+</tr>
+<tr class="row-odd"><td><p>csg</p></td>
+<td><p>union, difference, intersection</p></td>
+</tr>
+<tr class="row-even"><td><p>subtract, subtraction</p></td>
+<td><p>difference</p></td>
+</tr>
+<tr class="row-odd"><td><p>combine</p></td>
+<td><p>merge, union</p></td>
+</tr>
+<tr class="row-even"><td><p>doubles, dedupe, deduplicate</p></td>
+<td><p>duplicate</p></td>
+</tr>
+<tr class="row-odd"><td><p>loose</p></td>
+<td><p>isolated, unreferenced, connected</p></td>
+</tr>
+<tr class="row-even"><td><p>island, islands</p></td>
+<td><p>chart</p></td>
+</tr>
+<tr class="row-odd"><td><p>voxel, voxelize, voxelise, voxelization</p></td>
+<td><p>volumetric</p></td>
+</tr>
+<tr class="row-even"><td><p>recalculate, recalc</p></td>
+<td><p>compute</p></td>
+</tr>
+<tr class="row-odd"><td><p>ngon, ngons</p></td>
+<td><p>polygon</p></td>
+</tr>
+<tr class="row-even"><td><p>polys</p></td>
+<td><p>face, polygon</p></td>
+</tr>
+<tr class="row-odd"><td><p>tris</p></td>
+<td><p>face</p></td>
+</tr>
+<tr class="row-even"><td><p>icosphere, uvsphere</p></td>
+<td><p>sphere</p></td>
+</tr>
+<tr class="row-odd"><td><p>lod</p></td>
+<td><p>simplify</p></td>
+</tr>
+<tr class="row-even"><td><p>jitter</p></td>
+<td><p>displace, noise</p></td>
 </tr>
 </tbody>
 </table>

@@ -90,7 +90,7 @@ the MCP server shows a model choosing a category.
 | `Geometry` | `Transform` · `Smoothing` · `Alignment` · `Deformation` | Changes vertex positions or the layer matrix, connectivity untouched |
 | `Attribute` | `Normal` · `Scalar` · `Curvature` · `Color` · `Custom` | Computes and stores per-element attribute data |
 | `Selection` | `by Attribute` · `by Topology` · `by Visibility` · `Set Operations` | Changes selection state only |
-| `Creation` | `Primitives` · `Reconstruction` · `Sampling` | Produces a new layer |
+| `Creation` | `Primitives` · `Reconstruction` · `Sampling` · `Fabrication` | Produces a new layer. `Fabrication` makes parts to be manufactured from a model: the panels of a foldable print (2026-12-21, for *Create Foldable Print around Core (Print&Fold)*) |
 | `Parametrization` | `UV Creation` · `UV Conversion` · `Segmentation` · `Atlas Packing` · `Defragmentation` | Creates or edits texture coordinates and atlas layout |
 | `Texture` | `Assignment` · `Conversion` · `Packing` · `Filtering` | Creates or edits texture images. `Filtering` changes an image's texels from its own texels (2026-11-12, for the TextureSignalProcessing filters) |
 | `Transfer` | `Within a Mesh` · `Between Layers` · `From Rasters` | Moves an attribute to another element, layer or raster. The subcategory names what supplies the correspondence: a mesh's own incidence, a computed match between two layers, or a raster's camera |
@@ -262,7 +262,7 @@ Canonical verbs for the leading word of a name. One meaning each.
 | `Align` | Derive a registration transform between layers | `Register`, `Fit` |
 | `Simplify` | Reduce element count | `Decimate`, `Reduce` |
 | `Subdivide` | Increase element count by splitting | `Refine`\* |
-| `Remesh` | Rebuild tessellation | `Retriangulate`, `Resample` (for surfaces) |
+| `Remesh` | Rebuild tessellation | `Retriangulate`, `Retopologize` (modeling usage), `Resample` (for surfaces) |
 | `Flip` | Reconnect by flipping edges; connectivity changes, vertices do not move | *(`Remesh` is too coarse for it)* |
 | `Cut` | Split a surface along a curve, introducing a boundary | **`Split`** (claimed by layer and element operations) |
 | `Smooth` | Reduce noise in positions/normals, or in a color signal: per vertex (*Smooth Vertex Color*) or in a texture (*Smooth Texture*, 2026-11-12) | `Denoise`, `Fair`, `Blur`, `Relax` |
@@ -514,6 +514,33 @@ positions. A match through an alias ranks below a direct one.
 | hole, holes | boundary |
 | stats | measure |
 | upsample, upsampling, densify | refine |
+
+Words of the modeling community (Blender, Maya, ZBrush) are aliases too (2026-12-21), since
+users coming from those tools bring them. *Retopologize* is a rejected synonym of `Remesh`
+in §3; the rest are below. A word that belongs to a single filter goes in that filter's
+`tags` instead (*shape key* and *blend shape* for *Displace Vertices toward Target Mesh*).
+`Flip` gets no alias to *Invert Face Orientation*: it is an approved verb, reserved for edge
+flipping.
+
+| typed | also finds |
+|---|---|
+| subsurf | subdivide |
+| triangulate, triangulation | triangles |
+| quadrangulate, quadrangulation, quadify | quad |
+| csg | union, difference, intersection |
+| subtract, subtraction | difference |
+| combine | merge, union |
+| doubles, dedupe, deduplicate | duplicate |
+| loose | isolated, unreferenced, connected |
+| island, islands | chart |
+| voxel, voxelize, voxelise, voxelization | volumetric |
+| recalculate, recalc | compute |
+| ngon, ngons | polygon |
+| polys | face, polygon |
+| tris | face |
+| icosphere, uvsphere | sphere |
+| lod | simplify |
+| jitter | displace, noise |
 
 The table itself is `FilterPresentation::searchAliases()` (`src/core/filterpresentation.cpp`);
 how the search uses it is in [User Interface](user_interface.md#filter-search).
