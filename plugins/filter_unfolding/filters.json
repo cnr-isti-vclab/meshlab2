@@ -33,43 +33,6 @@
       "issued": { "date-parts": [[2024]] },
       "DOI": "10.1111/cgf.15031",
       "URL": "https://github.com/LZaw/Unfolding"
-    },
-    {
-      "id": "kumar2026printfold",
-      "type": "paper-conference",
-      "title": "Print&Fold: Printing and Folding Shape-accurate 3D Models",
-      "author": [
-        {
-          "family": "Kumar",
-          "given": "Archit"
-        },
-        {
-          "family": "Grimm",
-          "given": "Zachary"
-        },
-        {
-          "family": "Xu",
-          "given": "Mingsheng"
-        },
-        {
-          "family": "Rathi",
-          "given": "Shlok"
-        },
-        {
-          "family": "Nisser",
-          "given": "Martin"
-        }
-      ],
-      "container-title": "Proceedings of the 39th Annual ACM Symposium on User Interface Software and Technology (UIST '26)",
-      "issued": {
-        "date-parts": [
-          [
-            2026
-          ]
-        ]
-      },
-      "DOI": "10.1145/3830398.3830680",
-      "URL": "https://arxiv.org/abs/2608.13279"
     }
   ],
   "filters": [
@@ -299,94 +262,6 @@
           "group": "advanced",
           "default": true,
           "help": "If the layer has textures, carry every map of every material onto the new layout, into images of *Atlas Size*. Off: the old textures, which no longer fit the new coordinates, are removed."
-        }
-      ]
-    },
-    {
-      "id": "create_foldable_print_around_core",
-      "categories": [
-        "Creation/Fabrication"
-      ],
-      "referenceIds": [
-        "kumar2026printfold"
-      ],
-      "name": "Create Foldable Print around Core (Print&Fold)",
-      "pythonName": "create_foldable_print_around_core",
-      "shortDescription": "Split a closed model into rigid panels around a convex core layer and lay them out flat, to 3D-print flat and fold back into the model's exact shape around a hollow.",
-      "longDescriptionMarkdown": "Splits a closed model into rigid **panels** around a convex **core** and lays them out flat, so the model can be 3D-printed as one flat piece and folded back into its own shape around a hollow where the core was. This is the method of Print&Fold (Kumar et al.): the folded print keeps the model's surface at printer resolution, because every panel is a piece of the original solid, turned but never reshaped, and the core's volume is material and print time saved.\n\n**Input.** The current layer is the model: a closed, two-manifold, consistently oriented triangle mesh facing outward (the filter stops with a message naming the repair filter otherwise). *Core Mesh* is a second layer: a closed convex polyhedron lying inside the model, for instance a box made with *Create Hexahedron*, scaled and moved into place with the transform tool. Coplanar triangles of the core count as one face, so a box made of 12 triangles is 6 faces. The filter stops when the core is not convex, when it is not inside the model, or when it comes nearer the model's surface than *Clearance*. Both layers' matrices are applied.\n\n**Method.** Each point of the model outside the core goes to the core face it lies farthest outside of: with the faces' planes n_i . x = c_i, a point x belongs to panel i where n_i . x - c_i is largest. The boundary between two panels is the plane bisecting the dihedral angle of their faces (for a box, a 45 degree plane through the shared edge), so each panel is the model clipped exactly by those planes and by its own face plane, and every cut is closed with a flat cap. The caps on the bisector planes are the chamfers: folded, a panel's wall meets its neighbour's wall face to face. The faces of the core are then arranged as a tree, breadth first from the *Root* face, each face hanging from a face one step nearer the root, the one it shares its longest edge with (for a box rooted at the bottom: the four sides on the bottom, the top on a side). Every panel turns about the core edge it shares with its parent until its face lies in the parent's plane, and the root panel is stood on z = 0 with its outer surface up, centred on the origin. Only the end poses are computed: panels that touch only along a hinge or at a corner do not count as colliding.\n\n**Parameters.** *Clearance* is the minimum distance between the core and the model's surface, and so the thinnest any panel can be; it is in the model's units, which the print takes as millimetres, so scale the model to its print size first. *Root* picks the panel that stays on the build plate. *Unfolded Fraction* poses the net: 1 is the flat print, 0 the panels folded back into the model (upside down, standing on the root panel), and values between show the fold. The cost is one copy and a few plane cuts of the whole model per core face.\n\n**Output.** A new layer, named after the model, holding every panel as a separate closed solid, in world coordinates with an identity matrix. Each face carries the index of its core face as the face scalar `panel`; the model's vertex and face colors and its vertex scalar are carried. Living hinges and peg-and-hole connectors are not built yet.\n\n**Output values.** `panels` (panels with any material), `core_faces`, `clearance` (the measured distance between core and surface, model units), `model_volume`, `core_volume`, `printed_volume` (the panels together; model_volume - core_volume up to rounding), `saved_volume_fraction` (core_volume / model_volume, the paper's volume efficiency), `net_size` (width, depth and height of the layer's bounding box), and, when *Unfolded Fraction* is above 0, `colliding_panel_pairs`: how many pairs of panels pass through each other in that pose.\n\n**Limitations.** The panels are rigid, so the net can only be as compact as the core's faces allow: a model with no flat face to stand the core on tends to have panels that run into each other while folding, which the paper avoids by putting a face of the core on a flat face of the model. The fold between poses is not checked here; set *Unfolded Fraction* to intermediate values and read `colliding_panel_pairs`. The core's distance to the surface is measured at the vertices, so on a coarse model it can read a little more than it is.",
-      "tags": [
-        "fabrication",
-        "3d printing",
-        "folding",
-        "print and fold",
-        "hollow",
-        "net",
-        "unfolding",
-        "panels",
-        "core",
-        "living hinge"
-      ],
-      "inputDomain": "SingleMesh",
-      "outputDomain": "NewMeshes",
-      "inputRequirements": {
-        "requireVertices": true,
-        "requireFaces": true
-      },
-      "outputTag": "foldable print",
-      "parameters": [
-        {
-          "id": "coreMesh",
-          "label": "Core Mesh",
-          "type": "mesh",
-          "group": "main",
-          "default": "@otherMeshIndex",
-          "meshRequirements": {
-            "requireVertices": true,
-            "requireFaces": true
-          },
-          "help": "The convex polyhedron the panels fold around: a closed convex layer lying inside the current one, such as a box from Create Hexahedron moved into place. Its matrix is applied. The hollow of the folded print has its shape."
-        },
-        {
-          "id": "clearance",
-          "label": "Clearance",
-          "type": "double",
-          "group": "main",
-          "default": 0.8,
-          "min": 0.0,
-          "max": 1000.0,
-          "decimals": 3,
-          "help": "The least distance allowed between the core and the model's surface, in the model's units taken as millimetres: the thinnest any panel may be. The filter stops when the core comes nearer than this. The paper's printed walls are 0.8 mm; 0 accepts a core touching the surface, which leaves a panel of zero thickness there."
-        },
-        {
-          "id": "root",
-          "label": "Root",
-          "type": "enum",
-          "group": "main",
-          "default": "lowest_face",
-          "enumOptions": [
-            {
-              "id": "lowest_face",
-              "label": "Lowest Face",
-              "help": "The core face whose outward normal points most nearly down, -Z: the bottom of a model standing on its flat face, as in the paper."
-            },
-            {
-              "id": "largest_face",
-              "label": "Largest Face",
-              "help": "The core face of largest area."
-            }
-          ],
-          "help": "The panel that stays on the build plate; the others unfold around it."
-        },
-        {
-          "id": "unfoldedFraction",
-          "label": "Unfolded Fraction",
-          "type": "double",
-          "group": "main",
-          "default": 1.0,
-          "min": 0.0,
-          "max": 1.0,
-          "decimals": 3,
-          "help": "How far the panels are turned from folded to flat: 1 is the flat print, 0 the model folded back (upside down on the root panel), 0.5 each fold half open. Use intermediate values to look at the folding and check for colliding panels."
         }
       ]
     }

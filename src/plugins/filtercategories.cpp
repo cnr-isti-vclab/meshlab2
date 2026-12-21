@@ -41,7 +41,7 @@ const std::vector<Root> &ontology()
         { "Creation",
           "Produces a new layer",
           { QStringLiteral("Primitives"), QStringLiteral("Reconstruction"),
-            QStringLiteral("Sampling"), QStringLiteral("Fabrication") } },
+            QStringLiteral("Sampling") } },
         { "Parametrization",
           "Creates or edits texture coordinates and atlas layout",
           { QStringLiteral("UV Creation"), QStringLiteral("UV Conversion"),

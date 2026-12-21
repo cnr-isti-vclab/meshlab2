@@ -1,7 +1,5 @@
 #include "unfoldingfilterplugin.h"
 
-#include "foldableprint.h"
-
 #include "document.h"
 #include "meshfilterpluginmanager.h"
 #include "textureresampling.h"
@@ -48,7 +46,6 @@ namespace {
 
 constexpr QLatin1StringView kFilterUnfold("parametrize_by_rigid_unfolding");
 constexpr QLatin1StringView kFilterFlows("parametrize_by_approximate_unfolding");
-constexpr QLatin1StringView kFilterFoldable("create_foldable_print_around_core");
 using Mask = vcg::tri::io::Mask;
 using Net = vcg::Triangle2Net<double>;
 using Unfolding = vcg::tri::RigidUnfolding<VCGMesh>;
@@ -783,16 +780,13 @@ MeshFilterRunResult UnfoldingFilterPlugin::runFilter(
     Document &doc) const
 {
     const bool rigid = filterId == QString::fromLatin1(kFilterUnfold);
-    const bool foldable = filterId == QString::fromLatin1(kFilterFoldable);
-    if (!rigid && !foldable && filterId != QString::fromLatin1(kFilterFlows))
+    if (!rigid && filterId != QString::fromLatin1(kFilterFlows))
         return fail(QObject::tr("Unknown filter id: %1").arg(filterId));
     const int meshIndex = doc.currentMeshIndex();
     if (meshIndex < 0 || meshIndex >= doc.meshCount())
         return fail(QObject::tr("No current mesh selected."));
     if (doc.mesh(meshIndex).mesh.FN() <= 0)
         return fail(QObject::tr("'%1' has no faces to unfold.").arg(doc.mesh(meshIndex).name));
-    if (foldable)
-        return createFoldablePrint(params, doc);
     return rigid ? unfoldRigidly(params, doc) : unfoldByFlows(params, doc);
 }
 

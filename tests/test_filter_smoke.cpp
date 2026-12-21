@@ -399,7 +399,6 @@ const QHash<QString, QString> &expectedRefusals()
         {QStringLiteral("create_atlased_mesh_from_abstract_domain"),       QStringLiteral("needs an abstract domain from Parametrize by Abstract Domain")},
         {QStringLiteral("transfer_abstract_domain_from_another_layer"),      QStringLiteral("needs an abstract domain on a second layer")},
         // Needs a second layer the ladder does not have.
-        {QStringLiteral("create_foldable_print_around_core"),               QStringLiteral("needs a convex core layer inside the model")},
     };
     return table;
 }

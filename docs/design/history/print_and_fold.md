@@ -1,12 +1,17 @@
-# Print&Fold: Foldable Prints around a Hollow Core
+# Print&Fold: Foldable Prints around a Hollow Core (not pursued)
 
-Status: proposed 2026-12-21; plan approved and Stage 1 implemented the same day (see the
-Stage 1 record), with the names and the `Creation/Fabrication` subcategory as proposed. Stage
-1 found that solid panels hinged at the core's edges overlap when laid flat wherever the
-model has material outside both faces of a hinge; how to resolve it decides Stage 2 and
-awaits a decision. Paper read in full
-(`.reference/papers/Print&Fold Printing and Folding Shape-accurate 3D Models.pdf`); no code
-is released with it, so this is a reimplementation from the text.
+Status: **not pursued; withdrawn 2026-12-21.** Proposed, approved and taken through Stage 1 on
+2026-12-21. Stage 1 found that a flat net of panels hinged at the core's edges overlaps
+itself, and that removing the overlap would cost the model's shape at the seams (§ Stage 1
+record, § Closing). After rereading the paper, the maintainer judged that it oversells its
+results and withdrew the work the same day. The code was removed: the filter *Create
+Foldable Print around Core (Print&Fold)*, the `Creation/Fabrication` subcategory, the test and
+the smoke row, and vcglib's `core_split.h` with its sample `trimesh_core_split`. It can be
+read at MeshLab commit d4bc010e and vcglib commit ece844c97. The FastWindingNumber fix that
+this work prompted (vcglib b33de7852) is independent and stays. The rest of this document is
+the plan as approved, followed by what Stage 1 found; nothing in it describes current code.
+Paper read in full (`.reference/papers/Print&Fold Printing and Folding Shape-accurate 3D
+Models.pdf`); no code is released with it, so this was a reimplementation from the text.
 
 Kumar, Grimm, Xu, Rathi and Nisser,
 [Print&Fold: Printing and Folding Shape-accurate 3D Models](https://doi.org/10.1145/3830398.3830680),
@@ -182,7 +187,7 @@ measured.
 | id / pythonName | `create_foldable_print_around_core` |
 | Category | `Creation/Fabrication`, a **new subcategory** (decision 2) |
 | Input | current layer: the model, closed, oriented, two-manifold. `coreMesh` (mesh, default `@otherMeshIndex`): a convex closed mesh inside it |
-| Output | a new layer `<source> (foldable print)`: one connected component per panel, plus the hinges. Per-face scalar `panel` (the core face index, categorical once [Integer Labels](integer_labels.md) lands). Matrix identity, flat on z = 0 |
+| Output | a new layer `<source> (foldable print)`: one connected component per panel, plus the hinges. Per-face scalar `panel` (the core face index, categorical once [Integer Labels](../proposals/integer_labels.md) lands). Matrix identity, flat on z = 0 |
 | outputValues | `panels`, `printedVolume`, `savedVolumeFraction`, `netSize` (x, y, height), `hinges`, `connectors`, `flatCollisions`, `foldCollisions`, `capsLeftOpen` |
 
 Parameters (the defaults are the paper's, in millimetres):
@@ -377,7 +382,52 @@ Options for Stage 2, to decide before it starts:
 The corner overlaps between neighbouring sides (about 2 units³ here) need the same choice,
 or a small trim at the corners, whichever is chosen.
 
-## Decisions to approve
+## Closing (2026-12-21)
+
+After the Stage 1 record, the maintainer asked for a single-piece print with living hinges,
+as in the paper. Three more readings were measured on the same flat-bottomed sphere (radius
+10, trimmed at z = −6, 9-unit cube core, root at the bottom). Overlap volumes of the flat net
+were measured by sampling, in units³:
+
+| Panels | Core above the flat face | bottom–side (hinged) | top–side (hinged) | side–side corners |
+|---|---|---|---|---|
+| solid (Stage 1) | 0 | 0 | 170 | 1.85 |
+| solid | 0.8 | 6.4 | 132 | 7.5 |
+| solid, chamfered at the hinges | 0.8 | 0 | 126 | 6.8 |
+| 0.8 skin of the whole panel boundary | 0.8 | 6.4 | 25.5 | 4.8 |
+| the same, chamfered | 0.8 | 0 | 19.0 | 4.1 |
+| 0.8 skin of the outer surface and own cap only, chamfered | 0.8 | 0 | 11.5 | 2.8 |
+| the same | 0 | 0 | 13.0 | 1.4 |
+
+The first row and the Stage 1 record's 126 (core 0.01 above) come from two different
+sampling programs and were not reconciled. Every row says the same thing: the top hinge
+overlaps.
+
+"Chamfered" removes from the child panel, at its hinge, the wedge {d_c ≤ t, d_p + d_c ≥ 0}:
+the material within t of the child's face on the parent's side of their bisector. That is the
+paper's "edges are chamfered".
+
+What the numbers say:
+
+- **The bottom hinges are solved.** Either the core sits on the flat face, or the chamfer is
+  used.
+- **Thickening the bottom panel inward cannot print.** In the flat pose the inside of the core
+  is below the bed, so the plate would have to be printed under it.
+- **The paper's thin shells help, but do not remove the overlap.** Read literally, the paper
+  extrudes "a uniform shell thickness t … inward from the outer surface". That cuts the overlap
+  at the top hinge tenfold against solid panels (§ The shell thickness, decision 4). But a skin
+  that follows the model around a hinge still crosses the 90° wedge that does not fit.
+- **The remaining overlap is a count of angles.** It is outer surface along the top seam and
+  the corner seams. A single piece would have to trim that material from the visible surface,
+  or print those panels apart.
+
+The paper shows neither: not how its top panel lies flat, nor any trim along its seams. That,
+with the reported savings that only solid panels would explain, is why the method was judged
+oversold and the work withdrawn.
+
+Scratch programs used for these measurements (`overlap.cpp`, `shell.cpp`) were not kept.
+
+## Decisions approved on 2026-12-21
 
 1. **Plan and staging** as above, starting with Stage 1 (box placed by hand).
 2. **A `Fabrication` subcategory under `Creation`** for filter 2. None of `Primitives`,
