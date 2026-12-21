@@ -542,6 +542,33 @@ flipping.
 | lod | simplify |
 | jitter | displace, noise |
 
+Words of scanning and photogrammetry (CloudCompare, Metashape, RealityCapture) and of the
+Python geometry libraries (Open3D, PCL, trimesh) follow (2026-12-21). `Estimate` is already
+a rejected synonym of `Compute` outside its narrow use, so Open3D's *estimate normals* finds
+the normal filters. Per-filter words are tags: *hollow*, *solidify*, *thicken*, *shell* on
+*Remesh Uniformly by Volumetric Resampling*, which is how an offset or hollowed shell is
+built; *wall thickness* on *Compute Shape Diameter Function*; *tsdf* and *fusion* on
+*Reconstruct Surface by Volumetric Merging*; *scale bar* on *Scale to Known Length*;
+*euclidean clustering* on *Compute Point Cloud Clusters* (radius connectivity, PCL's name for
+it; not DBSCAN, which also needs a minimum neighbor count). Left out: *meshing* (a category
+name), *tin* (a prefix of `Tint`), *noise* for outliers (it finds the noise generators),
+*classify* (no filter does LiDAR classification), and PCL's *sor* and *ror* for outlier
+removal: a typed word also reaches every alias it starts, so *sor* led to `Reorder` through
+*sort* and ranked it above the outlier filters.
+
+| typed | also finds |
+|---|---|
+| deviation, compare, c2c, c2m | distance, hausdorff |
+| subsample, downsample | sample, simplify |
+| crop, clip | trim |
+| slice, bisect | section, trim |
+| stitch, coregister | align |
+| fusion, fuse | volumetric, merge |
+| voxelgrid | voxel |
+| estimate, estimation | compute |
+| rescale | scale |
+| lowpoly | simplify |
+
 The table itself is `FilterPresentation::searchAliases()` (`src/core/filterpresentation.cpp`);
 how the search uses it is in [User Interface](user_interface.md#filter-search).
 

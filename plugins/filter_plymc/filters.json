@@ -8,7 +8,7 @@
       "pythonName": "reconstruct_surface_by_volumetric_merging",
       "shortDescription": "A volumetric surface reconstruction algorithm that creates a mesh from all visible layers.",
       "longDescriptionMarkdown": "Surface reconstruction algorithm using volumetric distance fields and Marching Cubes. All visible meshes/point clouds are used to build the volumetric field. Supports sub-volume splitting for very high resolution reconstructions, geodesic weighting for smooth blending of overlapping range maps, hole filling via volume dilation, and optional vertex splatting.",
-      "tags": ["reconstruction", "volumetric", "marching cubes"],
+      "tags": ["reconstruction", "volumetric", "marching cubes", "tsdf", "fusion"],
       "inputDomain": "WholeDocument",
       "outputDomain": "NewMeshes",
       "inputRequirements": {},

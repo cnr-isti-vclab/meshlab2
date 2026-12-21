@@ -231,6 +231,18 @@ const QHash<QString, QStringList> &searchAliases()
             { "icosphere uvsphere", "sphere" },
             { "lod", "simplify" },
             { "jitter", "displace noise" },
+            // Scanning and photogrammetry (CloudCompare, Metashape), and Python libraries
+            // (Open3D, PCL, trimesh): vocabulary.md, "Search aliases".
+            { "deviation compare c2c c2m", "distance hausdorff" },
+            { "subsample downsample", "sample simplify" },
+            { "crop clip", "trim" },
+            { "slice bisect", "section trim" },
+            { "stitch coregister", "align" },
+            { "fusion fuse", "volumetric merge" },
+            { "voxelgrid", "voxel" },
+            { "estimate estimation", "compute" },
+            { "rescale", "scale" },
+            { "lowpoly", "simplify" },
         };
         QHash<QString, QStringList> out;
         for (const auto &[typed, targets] : table) {

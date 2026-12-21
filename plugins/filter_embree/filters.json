@@ -364,7 +364,9 @@
       "tags": [
         "quality",
         "embree",
-        "sdf"
+        "sdf",
+        "thickness",
+        "wall thickness"
       ],
       "inputDomain": "SingleMesh",
       "outputDomain": "ModifyCurrentMesh",

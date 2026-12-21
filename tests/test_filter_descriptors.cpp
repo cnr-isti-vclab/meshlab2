@@ -1326,6 +1326,11 @@ void FilterDescriptorTests::searchRanksTheReferenceQueries()
         { "voxel remesh", "Remesh Uniformly by Volumetric Resampling" },
         { "shape key", "Displace Vertices toward Target Mesh" },
         { "icosphere", "Create Sphere" },
+        { "hollow", "Remesh Uniformly by Volumetric Resampling" },
+        { "wall thickness", "Compute Shape Diameter Function" },
+        { "tsdf", "Reconstruct Surface by Volumetric Merging" },
+        { "deviation reference", "Compute Distance from Reference Mesh" },
+        { "crop surface plane", "Trim Surface by Plane" },
     };
     QStringList misses;
     for (const auto &[query, first] : firsts) {
@@ -1344,6 +1349,7 @@ void FilterDescriptorTests::searchRanksTheReferenceQueries()
         { "remove doubles", "Remove Duplicate" },
         { "subsurf", "Subdivide by" },
         { "uv islands", "Pack UV Charts" },
+        { "estimate point cloud normals", "Compute Point Cloud Normals" },
     };
     for (const auto &[query, group] : groups) {
         int size = 0;

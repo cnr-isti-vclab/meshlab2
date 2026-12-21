@@ -851,7 +851,11 @@
         "sampling",
         "resampling",
         "offset",
-        "marching cubes"
+        "marching cubes",
+        "hollow",
+        "solidify",
+        "thicken",
+        "shell"
       ],
       "inputDomain": "SingleMesh",
       "outputDomain": "NewMeshes",
