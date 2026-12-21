@@ -181,7 +181,7 @@ const QHash<QString, QStringList> &searchAliases()
             { "commit", "freeze" },
             { "register registration fit", "align" },
             { "decimate decimation reduce", "simplify" },
-            { "retriangulate", "remesh" },
+            { "retriangulate retopologize retopology retopo", "remesh" },
             { "denoise fair blur relax", "smooth" },
             { "unwrap parameterize parameterization", "parametrize parametrization" },
             { "flatten", "parametrize transfer" },

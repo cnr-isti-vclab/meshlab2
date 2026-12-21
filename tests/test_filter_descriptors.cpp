@@ -1336,6 +1336,7 @@ void FilterDescriptorTests::searchRanksTheReferenceQueries()
         { "quadric", "Quadric Edge Collapse" },
         { "icp", "ICP" },
         { "ball pivot", "Ball Pivoting" },
+        { "quad retopology", "Remesh to Quads" },
     };
     for (const auto &[query, group] : groups) {
         int size = 0;

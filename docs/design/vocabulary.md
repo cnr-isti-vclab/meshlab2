@@ -262,7 +262,7 @@ Canonical verbs for the leading word of a name. One meaning each.
 | `Align` | Derive a registration transform between layers | `Register`, `Fit` |
 | `Simplify` | Reduce element count | `Decimate`, `Reduce` |
 | `Subdivide` | Increase element count by splitting | `Refine`\* |
-| `Remesh` | Rebuild tessellation | `Retriangulate`, `Resample` (for surfaces) |
+| `Remesh` | Rebuild tessellation | `Retriangulate`, `Retopologize` (modeling usage), `Resample` (for surfaces) |
 | `Flip` | Reconnect by flipping edges; connectivity changes, vertices do not move | *(`Remesh` is too coarse for it)* |
 | `Cut` | Split a surface along a curve, introducing a boundary | **`Split`** (claimed by layer and element operations) |
 | `Smooth` | Reduce noise in positions/normals, or in a color signal: per vertex (*Smooth Vertex Color*) or in a texture (*Smooth Texture*, 2026-11-12) | `Denoise`, `Fair`, `Blur`, `Relax` |
