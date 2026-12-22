@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 464 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 465 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -10183,6 +10183,36 @@ Angle between face normal is considered signed according to convexity/concavity.
 
 <hr class="docutils" />
 </section>
+<section id="filter-select-by-screen-point">
+<span id="select-by-screen-point"></span><h2>Select by Screen Point<a class="headerlink" href="#filter-select-by-screen-point" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Visibility</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.select</p>
+<p>Select or deselect the one vertex, face or edge under a point of the view.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.select_by_screen_point">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_by_screen_point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_by_screen_point" title="Link to this definition">¶</a></dt>
+<dd><p>Selects a single element by where it is seen. Given a camera and a point in normalized viewport coordinates (origin bottom-left, y up, range 0..1), it takes the face nearest to the viewer under that point, or, of that face, the corner or the side nearest to the point on screen. What lies behind the face is never taken.</p>
+<p>Where no face covers the point – on a point cloud, a polyline, or just outside the outline of a surface – it takes the nearest vertex or edge within <strong>Tolerance</strong>, preferring those in front. If there is none the filter fails and the selection stays as it was.</p>
+<p>By default the element is toggled: selected if it was not, deselected if it was. The other elements keep their state, except with <em>Replace</em>. An edge of a surface changes for all the faces that share it, and in the UV view a click on one side of a seam changes the edge on both. On a polygon mesh the whole polygon is taken, and its internal diagonals are not edges.</p>
+<p>This is the filter committed by a click with the interactive selection tool, and is equally usable from scripting. To take everything in an area use <em>Select by Screen Rectangle</em> or <em>Select by Screen Polygon</em>.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>camera_state</strong> (<em>camerastate</em>) — Camera state (MeshLab.CameraState JSON) defining the projection.</p></li>
+<li><p><strong>aspect</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Viewport width/height used to build the projection.</p></li>
+<li><p><strong>space</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">view3d</span></code>) — Whether the point is in the 3D view or the UV/parametrization view.</p></li>
+<li><p><strong>uv_pan_x</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — UV-view pan (X), used when space = uv.</p></li>
+<li><p><strong>uv_pan_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — UV-view pan (Y), used when space = uv.</p></li>
+<li><p><strong>uv_zoom</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — UV-view zoom, used when space = uv.</p></li>
+<li><p><strong>screen_x</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — Horizontal position of the point, normalized [0..1] from the left edge.</p></li>
+<li><p><strong>screen_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — Vertical position of the point, normalized [0..1] from the bottom edge.</p></li>
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select a vertex, a face or an edge, of a polyline or of a surface.</p></li>
+<li><p><strong>mode</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">toggle</span></code>) — Toggle the element, make it the whole selection of its kind, add it, or subtract it.</p></li>
+<li><p><strong>tolerance</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.01</span></code>) — How far from the point a vertex or an edge may be seen, as a fraction of the height of the view, where no face covers it. The default is 10 pixels in a view 1000 pixels high.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-select-by-screen-polygon">
 <span id="select-by-screen-polygon"></span><h2>Select by Screen Polygon<a class="headerlink" href="#filter-select-by-screen-polygon" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Visibility</span></code></p>
@@ -12841,6 +12871,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-select-vertices-from-faces">Select Vertices from Faces</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.select_vertices_from_faces"><code class="docutils literal notranslate"><span class="pre">ms.select_vertices_from_faces()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-select-by-screen-point">Select by Screen Point</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.select_by_screen_point"><code class="docutils literal notranslate"><span class="pre">ms.select_by_screen_point()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-select-by-screen-polygon">Select by Screen Polygon</a><ul>

@@ -1397,6 +1397,161 @@
       ]
     },
     {
+      "id": "select_by_screen_point",
+      "categories": [
+        "Selection/by Visibility"
+      ],
+      "name": "Select by Screen Point",
+      "pythonName": "select_by_screen_point",
+      "shortDescription": "Select or deselect the one vertex, face or edge under a point of the view.",
+      "longDescriptionMarkdown": "Selects a single element by where it is seen. Given a camera and a point in normalized viewport coordinates (origin bottom-left, y up, range 0..1), it takes the face nearest to the viewer under that point, or, of that face, the corner or the side nearest to the point on screen. What lies behind the face is never taken.\n\nWhere no face covers the point -- on a point cloud, a polyline, or just outside the outline of a surface -- it takes the nearest vertex or edge within **Tolerance**, preferring those in front. If there is none the filter fails and the selection stays as it was.\n\nBy default the element is toggled: selected if it was not, deselected if it was. The other elements keep their state, except with *Replace*. An edge of a surface changes for all the faces that share it, and in the UV view a click on one side of a seam changes the edge on both. On a polygon mesh the whole polygon is taken, and its internal diagonals are not edges.\n\nThis is the filter committed by a click with the interactive selection tool, and is equally usable from scripting. To take everything in an area use *Select by Screen Rectangle* or *Select by Screen Polygon*.",
+      "tags": [
+        "selection",
+        "pick",
+        "click",
+        "toggle"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "parameters": [
+        {
+          "id": "camera_state",
+          "label": "Camera",
+          "help": "Camera state (MeshLab.CameraState JSON) defining the projection.",
+          "group": "main",
+          "type": "camerastate"
+        },
+        {
+          "id": "aspect",
+          "label": "Aspect ratio",
+          "help": "Viewport width/height used to build the projection.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0
+        },
+        {
+          "id": "space",
+          "label": "Projection space",
+          "help": "Whether the point is in the 3D view or the UV/parametrization view.",
+          "group": "main",
+          "type": "enum",
+          "default": "view3d",
+          "enumOptions": [
+            {
+              "id": "view3d",
+              "label": "3D view"
+            },
+            {
+              "id": "uv",
+              "label": "UV / parametrization"
+            }
+          ]
+        },
+        {
+          "id": "uv_pan_x",
+          "label": "UV pan X",
+          "help": "UV-view pan (X), used when space = uv.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5
+        },
+        {
+          "id": "uv_pan_y",
+          "label": "UV pan Y",
+          "help": "UV-view pan (Y), used when space = uv.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5
+        },
+        {
+          "id": "uv_zoom",
+          "label": "UV zoom",
+          "help": "UV-view zoom, used when space = uv.",
+          "group": "main",
+          "type": "double",
+          "default": 1.0
+        },
+        {
+          "id": "screen_x",
+          "label": "Screen X",
+          "help": "Horizontal position of the point, normalized [0..1] from the left edge.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5
+        },
+        {
+          "id": "screen_y",
+          "label": "Screen Y",
+          "help": "Vertical position of the point, normalized [0..1] from the bottom edge.",
+          "group": "main",
+          "type": "double",
+          "default": 0.5
+        },
+        {
+          "id": "element",
+          "label": "Elements",
+          "help": "Whether to select a vertex, a face or an edge, of a polyline or of a surface.",
+          "group": "main",
+          "type": "enum",
+          "default": "face",
+          "enumOptions": [
+            {
+              "id": "vertex",
+              "label": "Vertices"
+            },
+            {
+              "id": "face",
+              "label": "Faces"
+            },
+            {
+              "id": "edge",
+              "label": "Edges"
+            }
+          ]
+        },
+        {
+          "id": "mode",
+          "label": "Composition",
+          "help": "Toggle the element, make it the whole selection of its kind, add it, or subtract it.",
+          "group": "main",
+          "type": "enum",
+          "default": "toggle",
+          "enumOptions": [
+            {
+              "id": "toggle",
+              "label": "Toggle"
+            },
+            {
+              "id": "replace",
+              "label": "Replace"
+            },
+            {
+              "id": "add",
+              "label": "Add"
+            },
+            {
+              "id": "subtract",
+              "label": "Subtract"
+            }
+          ]
+        },
+        {
+          "id": "tolerance",
+          "label": "Tolerance",
+          "help": "How far from the point a vertex or an edge may be seen, as a fraction of the height of the view, where no face covers it. The default is 10 pixels in a view 1000 pixels high.",
+          "group": "main",
+          "type": "double",
+          "default": 0.01
+        }
+      ],
+      "outputModifies": [
+        "VS",
+        "FS",
+        "ES",
+        "FES"
+      ]
+    },
+    {
       "id": "select_by_screen_rectangle",
       "categories": [
         "Selection/by Visibility"

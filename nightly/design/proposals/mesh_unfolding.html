@@ -842,8 +842,8 @@
 <td><p>The written selection reproduces the layout’s seams. Unfolding along a given cut set adds and reports only the cuts the angle defect needs, and reports overlaps.</p></td>
 </tr>
 <tr class="row-odd"><td><p>2d. Interactive edge selection on triangle meshes</p></td>
-<td><p>Pick the cuts in the viewer. First part done 2026-12-22: the selection tool’s edge mode, its editing keys and the filters behind them work on the edges of a surface, in the 3D and UV views. Left: picking suited to a seam (click an edge, shortest path between two vertices, follow a crease).</p></td>
-<td><p>Every face sharing an edge agrees on its selection. Separate design note before the picking gestures.</p></td>
+<td><p>Pick the cuts in the viewer. First part done 2026-12-22: the selection tool’s edge mode, its editing keys and the filters behind them work on the edges of a surface, in the 3D and UV views. A click toggles one edge. Left: the shortest path between two vertices.</p></td>
+<td><p>Every face sharing an edge agrees on its selection. Clicking single elements is done; the rest is designed in <a class="reference internal" href="edge_picking.html"><span class="std std-doc">Picking Edges for Cuts</span></a>.</p></td>
 </tr>
 <tr class="row-even"><td><p>2e. Compact nets (done 2026-12-19)</p></td>
 <td><p>Least wasted paper: after the search finds an overlap-free net, keep searching to raise its coverage (net area over the area of its oriented bounding rectangle), for both filters, and report the coverage.</p></td>
