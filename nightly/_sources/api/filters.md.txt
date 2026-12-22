@@ -8662,7 +8662,7 @@ Delete the selected edges of a polyline, and the vertices they leave unused.
 
 Delete the selected polyline edges. An end of a removed edge is deleted too when no remaining edge or face uses it, so cutting a piece out of a polyline leaves no stray points; vertices that were already on their own are kept.
 
-The sides of triangles are not edges here: a triangle mesh stores none.
+Only the edges of a polyline are deleted. An edge of a surface cannot go without its faces: to open the surface along selected edges use *Cut Along Selected Edges*.
 
 Selection tool shortcut, in edge mode: `X`.
 
@@ -11722,7 +11722,7 @@ Grow the selection by one ring of faces, edges or vertices.
 
 Grow the selection by one ring: everything that shares a face, an edge or a vertex with it joins in.
 
-On a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are polyline edges; triangle sides are not reached. Choose which with **Elements**; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.
+On a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are those of a polyline or of a surface; on a surface every edge around an end joins in, not only the ones that continue the line. Choose which with **Elements**; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.
 
 Selection tool shortcut: `+`.
 
@@ -11748,7 +11748,7 @@ Shrink the selection by one ring of faces, edges or vertices.
 
 Shrink the selection by one ring: only what is completely surrounded by the selection stays.
 
-On a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are polyline edges; triangle sides are not reached. Choose which with **Elements**; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.
+On a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are those of a polyline or of a surface; on a surface every edge around an end counts, so a single line of edges, such as a crease, shrinks to nothing. Choose which with **Elements**; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.
 
 Selection tool shortcut: `-`.
 
@@ -11772,13 +11772,13 @@ Invert the current set of selected faces, vertices and edges.
 ```{py:function} ms.invert_selection(**params)
 :module: _meshlab
 
-Invert the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.
+Invert the current set of selected faces, vertices and edges. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges. Each kind is inverted by default only when some of it is selected.
 
 **Parameters:**
 
 - **InvFaces** (*bool*, default: `@hasSelectedFaces`) — If true the filter will invert the set of selected faces.
 - **InvVerts** (*bool*, default: `@hasSelectedVerts`) — If true the filter will invert the set of selected vertices.
-- **InvEdges** (*bool*, default: `@hasSelectedEdges`) — If true the filter will invert the set of selected edges of a polyline layer.
+- **InvEdges** (*bool*, default: `@hasSelectedEdges`) — If true the filter will invert the set of selected edges, of a polyline or of a surface.
 ```
 
 ---
@@ -11796,13 +11796,13 @@ Select all the faces, vertices and edges of the current mesh.
 ```{py:function} ms.select_all(**params)
 :module: _meshlab
 
-Select all the faces, vertices and edges of the current mesh. Edges are the real edges of a polyline layer, not the sides of triangles.
+Select all the faces, vertices and edges of the current mesh. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges. On a surface **Select all Edges** starts off, so that a set of edges picked as creases or cuts is not lost to a plain *Select All*.
 
 **Parameters:**
 
 - **allFaces** (*bool*, default: `True`) — If true the filter will select all the faces.
 - **allVerts** (*bool*, default: `True`) — If true the filter will select all the vertices.
-- **allEdges** (*bool*, default: `True`) — If true the filter will select all the edges of a polyline layer.
+- **allEdges** (*bool*, default: `@hasPolylineEdges`) — If true the filter will select all the edges, of a polyline or of a surface.
 ```
 
 ---
@@ -11820,13 +11820,13 @@ Clear the current set of selected faces, vertices and edges.
 ```{py:function} ms.select_none(**params)
 :module: _meshlab
 
-Clear the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.
+Clear the current set of selected faces, vertices and edges. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges.
 
 **Parameters:**
 
 - **allFaces** (*bool*, default: `True`) — If true the filter will de-select all the faces.
 - **allVerts** (*bool*, default: `True`) — If true the filter will de-select all the vertices.
-- **allEdges** (*bool*, default: `True`) — If true the filter will de-select all the edges of a polyline layer.
+- **allEdges** (*bool*, default: `True`) — If true the filter will de-select all the edges, of a polyline or of a surface.
 ```
 
 ---
@@ -12616,12 +12616,12 @@ Select vertices from selected faces.
 
 **Plugin:** meshlab2.filter.select
 
-Select vertices or faces whose screen projection falls inside a polygon.
+Select vertices, faces or edges whose screen projection falls inside a polygon.
 
 ```{py:function} ms.select_by_screen_polygon(**params)
 :module: _meshlab
 
-Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool's polygon mode (**P**), and is equally usable from scripting.
+Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer or of a surface. An edge of a surface is selected for all the faces that share it, ready for *Cut Along Selected Edges*, *Create Polyline from Selected Edges* or *Parametrize by Rigid Unfolding*; in the UV view, picking one side of a seam picks the edge. A polyline has no UVs, so its edges are selected in the 3D view only. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool's polygon mode (**P**), and is equally usable from scripting.
 
 Everything else -- *Composition*, *Touching*, *Visible faces only*, *Expand to* -- is as in *Select by Screen Rectangle*.
 
@@ -12634,7 +12634,7 @@ Everything else -- *Composition*, *Touching*, *Visible faces only*, *Expand to* 
 - **uv_pan_y** (*double*, default: `0.5`) — UV-view pan (Y), used when space = uv.
 - **uv_zoom** (*double*, default: `1.0`) — UV-view zoom, used when space = uv.
 - **polygon** (*string*, default: `[[0,0],[1,0],[1,1],[0,1]]`) — The outline, as a JSON array of [x, y] points in normalized viewport coordinates (origin bottom-left, y up, 0..1): at least three, closed implicitly. The default covers the whole viewport.
-- **element** (*enum*, default: `face`) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).
+- **element** (*enum*, default: `face`) — Whether to select vertices, faces (by centroid) or edges, of a polyline or of a surface (by midpoint).
 - **mode** (*enum*, default: `replace`) — Replace the current selection, add to it, or subtract from it.
 - **touch** (*bool*, default: `False`) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.
 - **visible_only** (*bool*, default: `False`) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With *Touching*, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.
@@ -12651,12 +12651,12 @@ Everything else -- *Composition*, *Touching*, *Visible faces only*, *Expand to* 
 
 **Plugin:** meshlab2.filter.select
 
-Select vertices or faces whose screen projection falls inside a rectangle.
+Select vertices, faces or edges whose screen projection falls inside a rectangle.
 
 ```{py:function} ms.select_by_screen_rectangle(**params)
 :module: _meshlab
 
-Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With *Touching*, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.
+Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With *Touching*, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer or of a surface. An edge of a surface is selected for all the faces that share it, ready for *Cut Along Selected Edges*, *Create Polyline from Selected Edges* or *Parametrize by Rigid Unfolding*; in the UV view, picking one side of a seam picks the edge. A polyline has no UVs, so its edges are selected in the 3D view only. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.
 
 *Expand to* is what the rubber-band tool's **C** (connected components) and **T** (UV islands) modifiers set: the rectangle only has to graze a piece for all of it to be selected.
 
@@ -12672,7 +12672,7 @@ Screen-space rubber-band selection. Given a camera and a rectangle in normalized
 - **rect_min_y** (*double*, default: `0.0`) — Bottom edge, normalized [0..1], y up.
 - **rect_max_x** (*double*, default: `1.0`) — Right edge, normalized [0..1].
 - **rect_max_y** (*double*, default: `1.0`) — Top edge, normalized [0..1], y up.
-- **element** (*enum*, default: `face`) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).
+- **element** (*enum*, default: `face`) — Whether to select vertices, faces (by centroid) or edges, of a polyline or of a surface (by midpoint).
 - **mode** (*enum*, default: `replace`) — Replace the current selection, add to it, or subtract from it.
 - **touch** (*bool*, default: `False`) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.
 - **visible_only** (*bool*, default: `False`) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With *Touching*, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.

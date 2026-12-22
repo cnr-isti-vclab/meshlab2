@@ -373,14 +373,11 @@ int selectedVertexCount(const VCGMesh &mesh)
     return count;
 }
 
+// The edges of a polyline and those of a surface, which are bits on its faces.
 int selectedEdgeCount(const VCGMesh &mesh)
 {
-    int count = 0;
-    for (const auto &e : mesh.edge) {
-        if (!e.IsD() && e.IsS())
-            ++count;
-    }
-    return count;
+    using Sel = vcg::tri::UpdateSelection<VCGMesh>;
+    return int(Sel::EdgeCount(mesh) + Sel::FaceEdgeCount(mesh));
 }
 
 // In polygons on a polygon mesh, as its face count is (displayedFaceCount): the framework keeps
@@ -564,8 +561,9 @@ QString meshDataTooltip(const Document::MeshEntry &entry, int faceCount)
     }
     if (entry.mesh.EN() > 0) {
         counts << QObject::tr("E=%1").arg(entry.mesh.EN());
-        selected << QObject::tr("E=%1").arg(selectedEdgeCount(entry.mesh));
     }
+    if (const int edges = selectedEdgeCount(entry.mesh); edges > 0 || entry.mesh.EN() > 0)
+        selected << QObject::tr("E=%1").arg(edges);
     lines << QObject::tr("Counts: %1").arg(counts.join(QLatin1Char(' ')));
     lines << QObject::tr("Selected: %1").arg(selected.join(QLatin1Char(' ')));
     if (!isIdentityTransform(entry.transform))
@@ -1614,8 +1612,11 @@ void LayerWidget::refreshSelectionCounts(int meshIndex)
             QTreeWidgetItem *row = layer->child(c);
             if (row->text(1) == tr("Vert"))
                 row->setText(2, countOrBlank(selectedVertexCount(entry.mesh)));
-            else if (row->text(1) == tr("Edge"))
-                row->setText(2, countOrBlank(selectedEdgeCount(entry.mesh)));
+            else if (row->text(1) == tr("Edge")) {
+                const int edges = selectedEdgeCount(entry.mesh);
+                row->setText(2, countOrBlank(edges));
+                row->setHidden(edges == 0 && entry.mesh.EN() == 0);
+            }
             else if (row->text(1) == tr("Face"))
                 row->setText(2, countOrBlank(selectedFaceCount(entry)));
         }
@@ -2106,7 +2107,7 @@ void LayerWidget::rebuildTree()
             addOpacitySlider(m_meshTree, item, CurrentLayerKind::Mesh, i, storedMarkWidth(fm) + 16);
 
             const QString vertCountText = locale.toString(static_cast<qlonglong>(entry.mesh.VN()));
-            const QString edgeCountText = locale.toString(static_cast<qlonglong>(entry.mesh.EN()));
+            const QString edgeCountText = countOrBlank(entry.mesh.EN());
             const QString faceCountText = locale.toString(static_cast<qlonglong>(faceCount));
             const QString selectedVertText = countOrBlank(selectedVertexCount(entry.mesh));
             const QString selectedEdgeText = countOrBlank(selectedEdgeCount(entry.mesh));
@@ -2121,13 +2122,15 @@ void LayerWidget::rebuildTree()
             vItem->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
             item->addChild(vItem);
             // A row for each kind the layer has, and Vert always: a point cloud shows one
-            // row, a polyline two, a surface Vert and Face (and Edge, if it carries both).
-            if (entry.mesh.EN() > 0) {
+            // row, a polyline two, a surface Vert and Face. A surface stores no edges to
+            // count, so its Edge row shows only while some are selected.
+            if (entry.mesh.EN() > 0 || faceCount > 0) {
                 auto *eItem = new QTreeWidgetItem({edgeCountText, tr("Edge"), selectedEdgeText});
                 eItem->setFlags(eItem->flags() & ~Qt::ItemIsSelectable);
                 eItem->setTextAlignment(0, Qt::AlignRight | Qt::AlignVCenter);
                 eItem->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
                 item->addChild(eItem);
+                eItem->setHidden(entry.mesh.EN() == 0 && selectedEdgeText.isEmpty());
             }
             if (faceCount > 0) {
                 auto *fItem = new QTreeWidgetItem({faceCountText, tr("Face"), selectedFaceText});

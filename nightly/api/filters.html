@@ -7128,7 +7128,7 @@ You can change x,y,z for every vertex according to the function specified.</p>
 <dt class="sig sig-object py" id="meshlab.ms.remove_selected_edges">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">remove_selected_edges</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.remove_selected_edges" title="Link to this definition">¶</a></dt>
 <dd><p>Delete the selected polyline edges. An end of a removed edge is deleted too when no remaining edge or face uses it, so cutting a piece out of a polyline leaves no stray points; vertices that were already on their own are kept.</p>
-<p>The sides of triangles are not edges here: a triangle mesh stores none.</p>
+<p>Only the edges of a polyline are deleted. An edge of a surface cannot go without its faces: to open the surface along selected edges use <em>Cut Along Selected Edges</em>.</p>
 <p>Selection tool shortcut, in edge mode: <code class="docutils literal notranslate"><span class="pre">X</span></code>.</p>
 <p>This filter has no parameters.</p>
 </dd></dl>
@@ -9507,7 +9507,7 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <dt class="sig sig-object py" id="meshlab.ms.dilate_selection">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">dilate_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.dilate_selection" title="Link to this definition">¶</a></dt>
 <dd><p>Grow the selection by one ring: everything that shares a face, an edge or a vertex with it joins in.</p>
-<p>On a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are polyline edges; triangle sides are not reached. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.</p>
+<p>On a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are those of a polyline or of a surface; on a surface every edge around an end joins in, not only the ones that continue the line. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.</p>
 <p>Selection tool shortcut: <code class="docutils literal notranslate"><span class="pre">+</span></code>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -9526,7 +9526,7 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <dt class="sig sig-object py" id="meshlab.ms.erode_selection">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">erode_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.erode_selection" title="Link to this definition">¶</a></dt>
 <dd><p>Shrink the selection by one ring: only what is completely surrounded by the selection stays.</p>
-<p>On a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are polyline edges; triangle sides are not reached. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.</p>
+<p>On a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are those of a polyline or of a surface; on a surface every edge around an end counts, so a single line of edges, such as a crease, shrinks to nothing. Choose which with <strong>Elements</strong>; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.</p>
 <p>Selection tool shortcut: <code class="docutils literal notranslate"><span class="pre">-</span></code>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -9544,12 +9544,12 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.invert_selection">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">invert_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.invert_selection" title="Link to this definition">¶</a></dt>
-<dd><p>Invert the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.</p>
+<dd><p>Invert the current set of selected faces, vertices and edges. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges. Each kind is inverted by default only when some of it is selected.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>InvFaces</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedFaces</span></code>) — If true the filter will invert the set of selected faces.</p></li>
 <li><p><strong>InvVerts</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedVerts</span></code>) — If true the filter will invert the set of selected vertices.</p></li>
-<li><p><strong>InvEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedEdges</span></code>) — If true the filter will invert the set of selected edges of a polyline layer.</p></li>
+<li><p><strong>InvEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedEdges</span></code>) — If true the filter will invert the set of selected edges, of a polyline or of a surface.</p></li>
 </ul>
 </dd></dl>
 
@@ -9563,12 +9563,12 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_all">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_all</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_all" title="Link to this definition">¶</a></dt>
-<dd><p>Select all the faces, vertices and edges of the current mesh. Edges are the real edges of a polyline layer, not the sides of triangles.</p>
+<dd><p>Select all the faces, vertices and edges of the current mesh. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges. On a surface <strong>Select all Edges</strong> starts off, so that a set of edges picked as creases or cuts is not lost to a plain <em>Select All</em>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>allFaces</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will select all the faces.</p></li>
 <li><p><strong>allVerts</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will select all the vertices.</p></li>
-<li><p><strong>allEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will select all the edges of a polyline layer.</p></li>
+<li><p><strong>allEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">&#64;hasPolylineEdges</span></code>) — If true the filter will select all the edges, of a polyline or of a surface.</p></li>
 </ul>
 </dd></dl>
 
@@ -9582,12 +9582,12 @@ The filter visits a mesh face to face, reorienting any unvisited face so that it
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_none">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_none</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_none" title="Link to this definition">¶</a></dt>
-<dd><p>Clear the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.</p>
+<dd><p>Clear the current set of selected faces, vertices and edges. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
 <li><p><strong>allFaces</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will de-select all the faces.</p></li>
 <li><p><strong>allVerts</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will de-select all the vertices.</p></li>
-<li><p><strong>allEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will de-select all the edges of a polyline layer.</p></li>
+<li><p><strong>allEdges</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">True</span></code>) — If true the filter will de-select all the edges, of a polyline or of a surface.</p></li>
 </ul>
 </dd></dl>
 
@@ -10187,11 +10187,11 @@ Angle between face normal is considered signed according to convexity/concavity.
 <span id="select-by-screen-polygon"></span><h2>Select by Screen Polygon<a class="headerlink" href="#filter-select-by-screen-polygon" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Visibility</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.select</p>
-<p>Select vertices or faces whose screen projection falls inside a polygon.</p>
+<p>Select vertices, faces or edges whose screen projection falls inside a polygon.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_by_screen_polygon">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_by_screen_polygon</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_by_screen_polygon" title="Link to this definition">¶</a></dt>
-<dd><p>Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool’s polygon mode (<strong>P</strong>), and is equally usable from scripting.</p>
+<dd><p>Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer or of a surface. An edge of a surface is selected for all the faces that share it, ready for <em>Cut Along Selected Edges</em>, <em>Create Polyline from Selected Edges</em> or <em>Parametrize by Rigid Unfolding</em>; in the UV view, picking one side of a seam picks the edge. A polyline has no UVs, so its edges are selected in the 3D view only. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool’s polygon mode (<strong>P</strong>), and is equally usable from scripting.</p>
 <p>Everything else – <em>Composition</em>, <em>Touching</em>, <em>Visible faces only</em>, <em>Expand to</em> – is as in <em>Select by Screen Rectangle</em>.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -10202,7 +10202,7 @@ Angle between face normal is considered signed according to convexity/concavity.
 <li><p><strong>uv_pan_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>) — UV-view pan (Y), used when space = uv.</p></li>
 <li><p><strong>uv_zoom</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — UV-view zoom, used when space = uv.</p></li>
 <li><p><strong>polygon</strong> (<em>string</em>, default: <code class="docutils literal notranslate"><span class="pre">[[0,0],[1,0],[1,1],[0,1]]</span></code>) — The outline, as a JSON array of [x, y] points in normalized viewport coordinates (origin bottom-left, y up, 0..1): at least three, closed implicitly. The default covers the whole viewport.</p></li>
-<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).</p></li>
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices, faces (by centroid) or edges, of a polyline or of a surface (by midpoint).</p></li>
 <li><p><strong>mode</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">replace</span></code>) — Replace the current selection, add to it, or subtract from it.</p></li>
 <li><p><strong>touch</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.</p></li>
 <li><p><strong>visible_only</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With <em>Touching</em>, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.</p></li>
@@ -10216,11 +10216,11 @@ Angle between face normal is considered signed according to convexity/concavity.
 <span id="select-by-screen-rectangle"></span><h2>Select by Screen Rectangle<a class="headerlink" href="#filter-select-by-screen-rectangle" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Visibility</span></code></p>
 <p><strong>Plugin:</strong> meshlab2.filter.select</p>
-<p>Select vertices or faces whose screen projection falls inside a rectangle.</p>
+<p>Select vertices, faces or edges whose screen projection falls inside a rectangle.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="meshlab.ms.select_by_screen_rectangle">
 <span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_by_screen_rectangle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_by_screen_rectangle" title="Link to this definition">¶</a></dt>
-<dd><p>Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With <em>Touching</em>, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.</p>
+<dd><p>Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With <em>Touching</em>, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer or of a surface. An edge of a surface is selected for all the faces that share it, ready for <em>Cut Along Selected Edges</em>, <em>Create Polyline from Selected Edges</em> or <em>Parametrize by Rigid Unfolding</em>; in the UV view, picking one side of a seam picks the edge. A polyline has no UVs, so its edges are selected in the 3D view only. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.</p>
 <p><em>Expand to</em> is what the rubber-band tool’s <strong>C</strong> (connected components) and <strong>T</strong> (UV islands) modifiers set: the rectangle only has to graze a piece for all of it to be selected.</p>
 <p><strong>Parameters:</strong></p>
 <ul class="simple">
@@ -10234,7 +10234,7 @@ Angle between face normal is considered signed according to convexity/concavity.
 <li><p><strong>rect_min_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) — Bottom edge, normalized [0..1], y up.</p></li>
 <li><p><strong>rect_max_x</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Right edge, normalized [0..1].</p></li>
 <li><p><strong>rect_max_y</strong> (<em>double</em>, default: <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) — Top edge, normalized [0..1], y up.</p></li>
-<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).</p></li>
+<li><p><strong>element</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">face</span></code>) — Whether to select vertices, faces (by centroid) or edges, of a polyline or of a surface (by midpoint).</p></li>
 <li><p><strong>mode</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">replace</span></code>) — Replace the current selection, add to it, or subtract from it.</p></li>
 <li><p><strong>touch</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — Select every face or edge that any part of projects inside the region, not only those whose centroid or midpoint does. A face reaching behind the camera is judged by the part in front of it. Vertices are points, so this changes nothing for them.</p></li>
 <li><p><strong>visible_only</strong> (<em>bool</em>, default: <code class="docutils literal notranslate"><span class="pre">False</span></code>) — When selecting faces or edges in the 3D view, keep only those not occluded from the current viewpoint (ray-traced visibility, from the face centroid or the edge midpoint). With <em>Touching</em>, a face or edge counts as visible when its centroid, a corner or the midpoint of a side can be seen. Edges are hidden only by faces of the same layer: a polyline layer alone is all visible.</p></li>

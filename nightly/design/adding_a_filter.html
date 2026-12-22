@@ -379,18 +379,21 @@ An unknown token is left as it is. The tokens:</p>
 <td><p>the range of the current vertex or face scalar, and the vertex range’s midpoint</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedFaces</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedVerts</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;hasSelectedEdges</span></code></p></td>
-<td><p>whether the layer has a selection of that kind</p></td>
+<td><p>whether the layer has a selection of that kind; edges are polyline edges or triangle sides</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;faceCount</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;faceCountHalf</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;selOrFaceCountHalf</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hasPolylineEdges</span></code></p></td>
+<td><p>whether the layer has edges of its own, as a polyline does (defaults only)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;faceCount</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;faceCountHalf</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;selOrFaceCountHalf</span></code></p></td>
 <td><p>the face count, half of it, half the selected faces (or of all faces when none is selected); at least 1</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hardwareThreads</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;hardwareThreads</span></code></p></td>
 <td><p>the machine’s thread count</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;otherMeshIndex</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;currentMeshIndex</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;otherMeshIndex</span></code></p></td>
 <td><p>the current layer, and the first layer that is not it (the current one when there is no other)</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;documentUnit</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&#64;documentUnit</span></code></p></td>
 <td><p>the document’s length unit, as its script id (defaults only)</p></td>
 </tr>
 </tbody>

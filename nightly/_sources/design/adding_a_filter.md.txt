@@ -126,7 +126,8 @@ An unknown token is left as it is. The tokens:
 | `@negBboxDiag`, `@negBboxDiag01`, `@negBboxDiag001`, `@negBboxDiagTenth`, `@negBboxDiagHalf` | the same, negated |
 | `@pointSpacing`, `@pointSpacing<N>x` | the point spacing, or a whole multiple of it (`@pointSpacing2x`) |
 | `@qualityVMin`, `@qualityVMax`, `@qualityVMid`, `@qualityFMin`, `@qualityFMax` | the range of the current vertex or face scalar, and the vertex range's midpoint |
-| `@hasSelectedFaces`, `@hasSelectedVerts`, `@hasSelectedEdges` | whether the layer has a selection of that kind |
+| `@hasSelectedFaces`, `@hasSelectedVerts`, `@hasSelectedEdges` | whether the layer has a selection of that kind; edges are polyline edges or triangle sides |
+| `@hasPolylineEdges` | whether the layer has edges of its own, as a polyline does (defaults only) |
 | `@faceCount`, `@faceCountHalf`, `@selOrFaceCountHalf` | the face count, half of it, half the selected faces (or of all faces when none is selected); at least 1 |
 | `@hardwareThreads` | the machine's thread count |
 | `@currentMeshIndex`, `@otherMeshIndex` | the current layer, and the first layer that is not it (the current one when there is no other) |
