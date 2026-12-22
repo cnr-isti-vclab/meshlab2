@@ -388,6 +388,7 @@ const QHash<QString, QString> &expectedRefusals()
         {QStringLiteral("create_bas_relief_kerber_range"), QStringLiteral("needs a camera state (FilterTests::basReliefCreatesAClosedPlate drives it)")},
         {QStringLiteral("create_bas_relief_kerber_gradient"), QStringLiteral("needs a camera state (FilterTests::basReliefCreatesAClosedPlate drives it)")},
         {QStringLiteral("select_by_screen_rectangle"),                     QStringLiteral("needs a live camera state")},
+        {QStringLiteral("select_by_screen_point"),                         QStringLiteral("needs a live camera state (FilterTests::screenPointTogglesTheElementUnderIt drives it)")},
         {QStringLiteral("select_by_screen_polygon"),                       QStringLiteral("needs a live camera state (FilterTests::polygonSelectionTakesWhatTheLassoEncloses drives it)")},
         {QStringLiteral("create_polyline_from_geodesic_path"),             QStringLiteral("needs two distinct endpoints; both default to the origin (FilterTests::geodesicPathFollowsMeshEdgesBetweenTwoPoints drives it)")},
         {QStringLiteral("reconstruct_surface_by_ball_pivoting_gruber"),    QStringLiteral("needs a ball radius; this backend has no guess of its own, unlike the vcglib one")},

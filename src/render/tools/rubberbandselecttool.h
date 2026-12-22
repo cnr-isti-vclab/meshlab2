@@ -10,16 +10,18 @@
 class QRubberBand;
 class QWidget;
 
-// Session tool: drag a rectangle to select the current mesh's faces (by centroid)
-// or vertices. On release it commits exactly one select_by_screen_rectangle filter call
+// Session tool: drag a rectangle to select the current mesh's faces (by centroid), vertices
+// or edges. On release it commits exactly one select_by_screen_rectangle filter call
 // (camera + normalized rect) → one undo node, fully scriptable. Modifiers:
-// Shift = add, Ctrl = subtract, otherwise replace. Its options (controls(), the strip's
-// buttons): Faces (F) or Vertices (V), Visible Only (B), growth to whole Components (C) or
-// whole UV Islands (T), and the Lasso (P).
+// Shift = add, Ctrl = subtract, otherwise replace. A click without a drag commits one
+// select_by_screen_point call, which toggles the one element under it (Shift only adds, Ctrl
+// only subtracts). Its options (controls(), the strip's buttons): Faces (F), Vertices (V) or
+// Edges (E), Visible Only (B), growth to whole Components (C) or whole UV Islands (T), and the
+// Lasso (P).
 //
 // All (A), None (N), Invert (I), Dilate (+), Erode (-) and Remove (X) edit the selection
-// already made, each by running one ordinary selection filter on whichever of faces or
-// vertices the tool is picking (see selectionshortcuts.h).
+// already made, each by running one ordinary selection filter on whichever of faces, vertices
+// or edges the tool is picking (see selectionshortcuts.h).
 //
 // The lasso: click the corners, then close it with a double click, Enter, or a click on the
 // first corner; Backspace takes back the last corner, Esc drops the polygon. It commits one

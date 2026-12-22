@@ -91,7 +91,7 @@ QString RubberBandSelectTool::statusHint() const
     if (m_shape == Shape::Polygon)
         return QObject::tr("Click the corners, double-click or Enter to close · Backspace takes "
                            "back a corner · Shift add · Ctrl subtract");
-    return QObject::tr("Drag to select · Shift add · Ctrl subtract");
+    return QObject::tr("Drag to select, click to toggle one · Shift add · Ctrl subtract");
 }
 
 std::vector<ToolControl> RubberBandSelectTool::controls() const
@@ -472,8 +472,17 @@ bool RubberBandSelectTool::mouseRelease(QMouseEvent *e)
     endDrag(); // hide the band before committing so the change signal is a no-op here
 
     Document *doc = m_view->document();
-    if (!doc || rect.width() < 2 || rect.height() < 2)
-        return true; // ignore accidental clicks
+    if (!doc)
+        return true;
+    if ((e->position().toPoint() - m_origin).manhattanLength() <= kRepeatDistance) {
+        const QPointF p = normalizedScenePoint(m_origin);
+        commitSelection(QStringLiteral("select_by_screen_point"),
+                        { { QStringLiteral("screen_x"), p.x() }, { QStringLiteral("screen_y"), p.y() } },
+                        e->modifiers());
+        return true;
+    }
+    if (rect.width() < 2 || rect.height() < 2)
+        return true;   // a sliver is neither a click nor a region
 
     // Normalize to [0..1], y up (bottom-left origin) to match the filter's convention, over the
     // rect the scene is drawn in.
@@ -490,9 +499,13 @@ bool RubberBandSelectTool::mouseRelease(QMouseEvent *e)
 
 bool RubberBandSelectTool::mouseDoubleClick(QMouseEvent *e)
 {
+    // Two quick clicks are two clicks: on neighbors they toggle both, and the view does not
+    // recentre under a selection being made.
+    if (m_shape != Shape::Polygon)
+        return mousePress(e);
     // The polygon's closing gesture. The first press of the double click added the corner it
     // lands on, so there is nothing left to add.
-    if (m_shape != Shape::Polygon || !e || e->button() != Qt::LeftButton)
+    if (!e || e->button() != Qt::LeftButton)
         return false;
     m_swallowRelease = true;   // the release that follows belongs to this gesture too
     if (m_polygon.size() >= 3)
@@ -532,20 +545,24 @@ void RubberBandSelectTool::commitSelection(const QString &filterId, QVariantMap 
     if (!doc)
         return;
     const QRect scene = m_view->sceneRect();
+    const bool click = filterId == QLatin1String("select_by_screen_point");
     const QString mode = (mods & Qt::ShiftModifier) ? QStringLiteral("add")
         : (mods & Qt::ControlModifier) ? QStringLiteral("subtract")
+        : click ? QStringLiteral("toggle")
         : QStringLiteral("replace");
 
     params[QStringLiteral("aspect")] = double(std::max(1, scene.width())) / double(std::max(1, scene.height()));
     params[QStringLiteral("element")] = m_element == SelectionElement::Face ? QStringLiteral("face")
         : m_element == SelectionElement::Edge ? QStringLiteral("edge") : QStringLiteral("vertex");
     params[QStringLiteral("mode")] = mode;
-    params[QStringLiteral("visible_only")] = m_visibleOnly;
-    params[QStringLiteral("touch")] = m_touch;
-    params[QStringLiteral("expand_to")] = m_element == SelectionElement::Edge ? QStringLiteral("none")
-        : m_expansion == Expansion::Components ? QStringLiteral("connected_components")
-        : m_expansion == Expansion::UvIslands ? QStringLiteral("uv_islands")
-                                              : QStringLiteral("none");
+    if (!click) {   // a click takes one element, the one in sight
+        params[QStringLiteral("visible_only")] = m_visibleOnly;
+        params[QStringLiteral("touch")] = m_touch;
+        params[QStringLiteral("expand_to")] = m_element == SelectionElement::Edge ? QStringLiteral("none")
+            : m_expansion == Expansion::Components ? QStringLiteral("connected_components")
+            : m_expansion == Expansion::UvIslands ? QStringLiteral("uv_islands")
+                                                  : QStringLiteral("none");
+    }
     // Provide the parameters for BOTH spaces (the unused ones are ignored by the
     // filter). camera_state has no default, so it must always be present or the
     // filter's parameter validation rejects the call.
@@ -560,9 +577,11 @@ void RubberBandSelectTool::commitSelection(const QString &filterId, QVariantMap 
 
     const MeshFilterRunResult result =
         doc->runFilter(QStringLiteral("meshlab2.filter.select::") + filterId, params);
-    if (!result.success)
-        doc->writeLog(QObject::tr("Rubber-band selection failed: %1").arg(result.errorMessage),
-                      Document::LogSource::Application, Document::LogLevel::Error);
+    if (!result.success)   // a click on the background is no error
+        doc->writeLog(click ? result.errorMessage
+                            : QObject::tr("Rubber-band selection failed: %1").arg(result.errorMessage),
+                      Document::LogSource::Application,
+                      click ? Document::LogLevel::Info : Document::LogLevel::Error);
 }
 
 bool RubberBandSelectTool::keyPress(QKeyEvent *e)

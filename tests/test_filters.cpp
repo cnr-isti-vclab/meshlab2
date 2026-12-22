@@ -700,6 +700,7 @@ private slots:
     void selectAllNoneAndInvertCoverPolylineEdges();
     void edgeSelectionCoversTheEdgesOfASurface();
     void uvEdgeSelectionTakesBothSidesOfASeam();
+    void screenPointTogglesTheElementUnderIt();
     void edgeSelectionSkipsPolygonDiagonals();
     void incrementalSelectionPreservesFaceEdges();
     void screenSelectionTakesEdgesByTheirMidpoint();
@@ -18570,6 +18571,121 @@ void FilterTests::uvEdgeSelectionTakesBothSidesOfASeam()
     QVERIFY(m.face[0].IsFaceEdgeS(0) && m.face[0].IsFaceEdgeS(1) && m.face[0].IsFaceEdgeS(2));
     QVERIFY(m.face[1].IsFaceEdgeS(0) && !m.face[1].IsFaceEdgeS(1) && !m.face[1].IsFaceEdgeS(2));
     QCOMPARE(selectedFaceEdges(m), 3);
+
+    // A click beside face 1's copy of the seam, at UV (-0.47, 0.37), drops it on both.
+    for (const char *rect : { "rect_min_x", "rect_max_x", "rect_min_y", "rect_max_y" })
+        params.remove(QString::fromLatin1(rect));
+    params[QStringLiteral("mode")] = QStringLiteral("toggle");
+    params[QStringLiteral("screen_x")] = 0.5 - 0.47 / 2;
+    params[QStringLiteral("screen_y")] = 0.5 + 0.37 / 2;
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_by_screen_point")), params).success);
+    QVERIFY(!m.face[0].IsFaceEdgeS(2) && !m.face[1].IsFaceEdgeS(0));
+    QCOMPARE(selectedFaceEdges(m), 2);
+}
+
+// A click: one face, vertex or edge, the one in front, toggled and nothing else changed. The
+// camera looks down -Z from z = 2 with a 90 degree field of view, so at z = 0 the view is 4
+// units high and x lands at 0.5 + x / 4.
+void FilterTests::screenPointTogglesTheElementUnderIt()
+{
+    Document doc;
+    // Two squares, each split along its (0,2) diagonal: faces 0-1 at the back, 2-3 at the front.
+    using A = vcg::tri::Allocator<VCGMesh>;
+    VCGMesh squares;
+    for (const float z : { -1.0f, 0.0f }) {
+        const size_t v = squares.vert.size();
+        A::AddVertex(squares, vcg::Point3f(-1, -1, z));
+        A::AddVertex(squares, vcg::Point3f(1, -1, z));
+        A::AddVertex(squares, vcg::Point3f(1, 1, z));
+        A::AddVertex(squares, vcg::Point3f(-1, 1, z));
+        A::AddFace(squares, v, v + 1, v + 2);
+        A::AddFace(squares, v, v + 2, v + 3);
+    }
+    vcg::tri::UpdateBounding<VCGMesh>::Box(squares);
+    const int surface = doc.addMesh(squares, QStringLiteral("squares"));
+    // A polyline of one edge, and a cloud of two points in line with the eye but for a hair.
+    VCGMesh chain;
+    A::AddVertex(chain, vcg::Point3f(-1, 0, 0));
+    A::AddVertex(chain, vcg::Point3f(1, 0, 0));
+    A::AddEdge(chain, size_t(0), size_t(1));
+    vcg::tri::UpdateBounding<VCGMesh>::Box(chain);
+    const int line = doc.addMesh(chain, QStringLiteral("chain"), vcg::tri::io::Mask::IOM_EDGEINDEX);
+    VCGMesh points;
+    A::AddVertex(points, vcg::Point3f(0, 0, -1));
+    A::AddVertex(points, vcg::Point3f(0.01f, 0, 0));
+    vcg::tri::UpdateBounding<VCGMesh>::Box(points);
+    const int cloud = doc.addMesh(points, QStringLiteral("cloud"));
+
+    const auto click = [&](const char *element, double x, double y, const char *mode = "toggle") {
+        MeshFilterParameterValues params = wholeScreenEdges(QStringLiteral("view3d"));
+        for (const char *rect : { "rect_min_x", "rect_max_x", "rect_min_y", "rect_max_y" })
+            params.remove(QString::fromLatin1(rect));
+        params[QStringLiteral("camera_state")] = QStringLiteral(
+            R"({"kind":"MeshLab.CameraState","version":1,"trackball":{"center":[0,0,0],)"
+            R"("rotation_xyzw":[0,0,0,1],"distance":2,"radius":1,"fov_y_degrees":90}})");
+        params[QStringLiteral("element")] = QString::fromLatin1(element);
+        params[QStringLiteral("mode")] = QString::fromLatin1(mode);
+        params[QStringLiteral("screen_x")] = 0.5 + x / 4;
+        params[QStringLiteral("screen_y")] = 0.5 + y / 4;
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("select_by_screen_point")), params).success;
+    };
+    const auto on = [&](int layer) {   // "f2 v5 e1": what is selected, a surface edge counted once
+        const VCGMesh &m = doc.mesh(layer).mesh;
+        QStringList list;
+        for (int i = 0; i < int(m.face.size()); ++i)
+            if (m.face[size_t(i)].IsS())
+                list << QStringLiteral("f%1").arg(i);
+        for (int i = 0; i < int(m.vert.size()); ++i)
+            if (m.vert[size_t(i)].IsS())
+                list << QStringLiteral("v%1").arg(i);
+        const int edges = selectedFaceEdges(m) + int(vcg::tri::UpdateSelection<VCGMesh>::EdgeCount(m));
+        if (edges > 0)
+            list << QStringLiteral("e%1").arg(edges);
+        return list.join(QLatin1Char(' '));
+    };
+
+    doc.setCurrentMeshIndex(surface);
+    QVERIFY(click("face", 0.5, -0.5));
+    QCOMPARE(on(surface), QStringLiteral("f2"));
+    QVERIFY(click("face", -0.5, 0.5));
+    QCOMPARE(on(surface), QStringLiteral("f2 f3"));
+    QVERIFY(click("face", 0.5, -0.5));
+    QCOMPARE(on(surface), QStringLiteral("f3"));
+    QVERIFY(click("face", 0.5, -0.5, "replace"));
+    QCOMPARE(on(surface), QStringLiteral("f2"));
+    QVERIFY(click("face", 0.5, -0.5, "add"));
+    QCOMPARE(on(surface), QStringLiteral("f2"));
+    QVERIFY(click("face", 0.5, -0.5, "subtract"));
+    QCOMPARE(on(surface), QString());
+
+    QVERIFY(click("vertex", 0.8, -0.7));
+    QCOMPARE(on(surface), QStringLiteral("v5"));
+    QVERIFY(click("vertex", 0.8, -0.7));
+    QCOMPARE(on(surface), QString());
+
+    // The diagonal of the front square, from either side of it, on both faces.
+    QVERIFY(click("edge", 0.1, 0.0));
+    QCOMPARE(on(surface), QStringLiteral("e1"));
+    QVERIFY(doc.mesh(surface).mesh.face[2].IsFaceEdgeS(2) && doc.mesh(surface).mesh.face[3].IsFaceEdgeS(0));
+    QVERIFY(click("edge", -0.1, 0.0));
+    QCOMPARE(on(surface), QString());
+
+    // On the background nothing happens, but a hair outside the outline its edge is taken.
+    QVERIFY(!click("face", 1.5, 0.0));
+    QVERIFY(!click("edge", 1.5, 0.0));
+    QCOMPARE(on(surface), QString());
+    QVERIFY(click("edge", 1.02, 0.0));
+    QVERIFY(doc.mesh(surface).mesh.face[2].IsFaceEdgeS(1));
+    QCOMPARE(on(surface), QStringLiteral("e1"));
+
+    doc.setCurrentMeshIndex(line);
+    QVERIFY(click("edge", 0.3, 0.02));
+    QCOMPARE(on(line), QStringLiteral("e1"));
+    QVERIFY(!click("edge", 0.3, 0.2));
+    // The point in front, though the one behind is nearer to the click on screen.
+    doc.setCurrentMeshIndex(cloud);
+    QVERIFY(click("vertex", 0.0, 0.0));
+    QCOMPARE(on(cloud), QStringLiteral("v1"));
 }
 
 // A quad has four edges: the diagonal it is stored with is not one.

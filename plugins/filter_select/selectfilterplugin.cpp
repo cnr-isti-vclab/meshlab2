@@ -33,6 +33,7 @@
 #include <vcg/space/intersection2.h>
 #include <vcg/math/base.h>
 #include <vcg/space/colorspace.h>
+#include <vcg/space/distance3.h>
 #include <vcg/space/fitting3.h>
 #include <vcg/space/triangle3.h>
 #include <algorithm>
@@ -77,6 +78,7 @@ constexpr QLatin1StringView kFilterSelectCoplanar("select_coplanar_faces");
 constexpr QLatin1StringView kFilterSelectOutlier("select_outliers");
 constexpr QLatin1StringView kFilterSelectByRectangle("select_by_screen_rectangle");
 constexpr QLatin1StringView kFilterSelectByPolygon("select_by_screen_polygon");
+constexpr QLatin1StringView kFilterSelectByPoint("select_by_screen_point");
 
 
 // Flag the faces of `mesh` that sit on a texel of an unwanted kind (the TexelCoverage::FaceFlag
@@ -191,6 +193,148 @@ void clearEdgeSelection(VCGMesh &mesh)
     vcg::tri::UpdateSelection<VCGMesh>::EdgeClear(mesh);
     vcg::tri::UpdateFlags<VCGMesh>::FaceClearFaceEdgeS(mesh);
 }
+
+// What lies under one point of the view. Screen distances are in viewport heights, so that they
+// are the same across and down.
+class ScreenPointPick
+{
+public:
+    ScreenPointPick(const QMatrix4x4 &mvp, double aspect, double x, double y)
+        : m_mvp(mvp), m_aspect(aspect), m_ndcX(2 * x - 1), m_ndcY(2 * y - 1), m_point(x * aspect, y, 0)
+    {
+    }
+
+    // The face nearest to the viewer among those covering the point, or null. With `uvSpace` the
+    // corners are the UVs `ioMask` says the mesh has. The point is written as a combination of
+    // the corners before the divide by w, so a face reaching behind the eye is handled exactly.
+    VCGFace *frontFace(VCGMesh &mesh, int ioMask, bool uvSpace)
+    {
+        m_uvSpace = uvSpace;
+        m_ioMask = ioMask;
+        VCGFace *best = nullptr;
+        double bestDepth = std::numeric_limits<double>::max();
+        for (VCGFace &f : mesh.face) {
+            vcg::Point3f corner[3];
+            if (f.IsD() || !corners(f, corner))
+                continue;
+            QVector4D c[3];
+            vcg::Point2d v[3];
+            for (int k = 0; k < 3; ++k) {
+                c[k] = clip(corner[k]);
+                v[k] = { c[k].x() - m_ndcX * c[k].w(), c[k].y() - m_ndcY * c[k].w() };
+            }
+            const double l[3] = { v[1] ^ v[2], v[2] ^ v[0], v[0] ^ v[1] };
+            const double sum = l[0] + l[1] + l[2];
+            if (sum == 0 || l[0] * sum < 0 || l[1] * sum < 0 || l[2] * sum < 0)
+                continue;
+            const double w = (l[0] * c[0].w() + l[1] * c[1].w() + l[2] * c[2].w()) / sum;
+            const double depth = (l[0] * c[0].z() + l[1] * c[1].z() + l[2] * c[2].z()) / sum / w;
+            if (w > kNearW && depth < bestDepth) {
+                bestDepth = depth;
+                best = &f;
+            }
+        }
+        return best;
+    }
+
+    // The corner of a face nearest to the point on screen (`a`), or its nearest side (`a`, `b`),
+    // leaving out the diagonals of a polygon mesh. Parts behind the eye are not candidates.
+    void nearestOnFace(const VCGFace &f, bool edges, const VCGVertex *&a, const VCGVertex *&b) const
+    {
+        vcg::Point3f corner[3];
+        corners(f, corner);
+        double best = std::numeric_limits<double>::max();
+        for (int k = 0; k < 3; ++k) {
+            const int n = edges ? (k + 1) % 3 : k;
+            double t = 0;
+            const double d = edges && f.IsF(k) ? best : distance(corner[k], corner[n], t);
+            if (d < best) {
+                best = d;
+                a = f.cV(k);
+                b = f.cV(n);
+            }
+        }
+    }
+
+    // The same among all the vertices, or edges, within `tolerance` of the point: the nearest on
+    // screen of those no farther from the viewer than the first of them plus 2% of the layer's
+    // size. `viewDistance` gives a point's distance from the viewer.
+    template <class ViewDistance>
+    void nearestWithin(VCGMesh &mesh, bool edges, double tolerance, ViewDistance viewDistance,
+                       const VCGVertex *&a, const VCGVertex *&b) const
+    {
+        const auto forEachCandidate = [&](auto fn) {
+            const auto consider = [&](const VCGVertex *p, const VCGVertex *q) {
+                double t = 0;
+                const double d = distance(p->cP(), q->cP(), t);
+                if (d <= tolerance)
+                    fn(p, q, d, double(viewDistance(p->cP() + (q->cP() - p->cP()) * float(t))));
+            };
+            if (edges)
+                forEachSelectableEdge(mesh, [&](const VCGVertex *const *ends, int, bool, auto) {
+                    consider(ends[0], ends[1]);
+                });
+            else
+                for (const VCGVertex &v : mesh.vert)
+                    if (!v.IsD())
+                        consider(&v, &v);
+        };
+        double front = std::numeric_limits<double>::max();
+        forEachCandidate([&](auto, auto, double, double depth) { front = std::min(front, depth); });
+        front += 0.02 * mesh.bbox.Diag();
+        double best = std::numeric_limits<double>::max();
+        forEachCandidate([&](const VCGVertex *p, const VCGVertex *q, double d, double depth) {
+            if (depth <= front && d < best) {
+                best = d;
+                a = p;
+                b = q;
+            }
+        });
+    }
+
+private:
+    static constexpr double kNearW = 1e-6;
+
+    QVector4D clip(const vcg::Point3f &p) const { return m_mvp * QVector4D(p.X(), p.Y(), p.Z(), 1.0f); }
+
+    bool corners(const VCGFace &f, vcg::Point3f *corner) const
+    {
+        for (int k = 0; k < 3; ++k) {
+            corner[k] = f.cP(k);
+            if (m_uvSpace) {
+                corner[k].Z() = 0;
+                if (!vcgFaceCornerUV(m_ioMask, f, k, corner[k].X(), corner[k].Y()))
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    // On screen, from the point to the segment pq, which may be a single point; `t` is where the
+    // nearest point falls along it. Infinite when an end is behind the eye.
+    double distance(const vcg::Point3f &p, const vcg::Point3f &q, double &t) const
+    {
+        const QVector4D cp = clip(p), cq = clip(q);
+        if (cp.w() <= kNearW || cq.w() <= kNearW)
+            return std::numeric_limits<double>::infinity();
+        const vcg::Point3d sp(m_aspect * (cp.x() / cp.w() + 1) / 2, (cp.y() / cp.w() + 1) / 2.0, 0);
+        const vcg::Point3d sq(m_aspect * (cq.x() / cq.w() + 1) / 2, (cq.y() / cq.w() + 1) / 2.0, 0);
+        const double length = vcg::Distance(sp, sq);
+        if (length == 0)
+            return vcg::Distance(sp, m_point);
+        vcg::Point3d closest;
+        double d = 0;
+        vcg::SegmentPointDistance(vcg::Segment3d(sp, sq), m_point, closest, d);
+        t = vcg::Distance(sp, closest) / length;
+        return d;
+    }
+
+    QMatrix4x4 m_mvp;
+    double m_aspect, m_ndcX, m_ndcY;
+    vcg::Point3d m_point;
+    bool m_uvSpace = false;
+    int m_ioMask = 0;
+};
 
 // Edges, polyline ones and triangle sides together, each counted once.
 std::size_t selectedEdgeCount(const VCGMesh &mesh)
@@ -362,7 +506,8 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
     }
 
     if (filterId == QString::fromLatin1(kFilterSelectByRectangle)
-        || filterId == QString::fromLatin1(kFilterSelectByPolygon)) {
+        || filterId == QString::fromLatin1(kFilterSelectByPolygon)
+        || filterId == QString::fromLatin1(kFilterSelectByPoint)) {
         // Build the projection that maps a mesh element to normalized screen
         // coordinates. Two spaces are supported: the 3D trackball view, and the
         // UV/parametrization view (ortho projection of texture coordinates).
@@ -402,6 +547,68 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
             const QVector3D t =
                 entry.transform.inverted().mapVector(-cam.cameraViewDirection()).normalized();
             towardViewerLocal = vcg::Point3f(t.x(), t.y(), t.z());
+        }
+
+        if (filterId == QString::fromLatin1(kFilterSelectByPoint)) {
+            const QString element = params.getEnum(QStringLiteral("element"));
+            const QString mode = params.getEnum(QStringLiteral("mode"));
+            ScreenPointPick pick(mvp, aspect, params.getDouble(QStringLiteral("screen_x")),
+                                 params.getDouble(QStringLiteral("screen_y")));
+            VCGFace *const face = pick.frontFace(mesh, uvSpace ? entry.ioMask : 0, uvSpace);
+            const auto wanted = [&mode](bool selected) {
+                return mode == QStringLiteral("toggle") ? !selected : mode != QStringLiteral("subtract");
+            };
+            const bool replace = mode == QStringLiteral("replace");
+
+            const VCGVertex *a = nullptr, *b = nullptr;   // the vertex, or the ends of the edge
+            if (element != QStringLiteral("face")) {
+                const bool edges = element == QStringLiteral("edge");
+                if (face) {
+                    pick.nearestOnFace(*face, edges, a, b);
+                } else if (!uvSpace) {
+                    // No surface there: the nearest vertex or edge within the tolerance, among
+                    // those about as near to the viewer as the first of them, so that a click on
+                    // a point cloud does not go through it.
+                    pick.nearestWithin(mesh, edges, params.getDouble(QStringLiteral("tolerance")),
+                        [&](const vcg::Point3f &p) {
+                            return orthographicView ? -(p * towardViewerLocal) : vcg::Distance(p, eyeLocal);
+                        }, a, b);
+                }
+            }
+            QString what;
+            if (element == QStringLiteral("face") && face) {
+                const bool on = wanted(face->IsS());
+                if (replace)
+                    Sel::FaceClear(mesh);
+                on ? face->SetS() : face->ClearS();
+                what = on ? QObject::tr("Face selected.") : QObject::tr("Face deselected.");
+            } else if (element == QStringLiteral("vertex") && a) {
+                VCGVertex &v = mesh.vert[vcg::tri::Index(mesh, a)];
+                const bool on = wanted(v.IsS());
+                if (replace)
+                    Sel::VertexClear(mesh);
+                on ? v.SetS() : v.ClearS();
+                what = on ? QObject::tr("Vertex selected.") : QObject::tr("Vertex deselected.");
+            } else if (element == QStringLiteral("edge") && a) {
+                // On every face that shares it, found by its two ends.
+                const auto forThisEdge = [&](auto fn) {
+                    forEachSelectableEdge(mesh, [&](const VCGVertex *const *ends, int, bool selected, auto select) {
+                        if ((ends[0] == a && ends[1] == b) || (ends[0] == b && ends[1] == a))
+                            fn(selected, select);
+                    });
+                };
+                bool selected = false;
+                forThisEdge([&](bool s, auto) { selected = selected || s; });
+                const bool on = wanted(selected);
+                if (replace)
+                    clearEdgeSelection(mesh);
+                forThisEdge([&](bool, auto select) { select(on); });
+                what = on ? QObject::tr("Edge selected.") : QObject::tr("Edge deselected.");
+            } else {
+                return fail(QObject::tr("Nothing to select at that point of '%1'.").arg(entry.name));
+            }
+            return selectionResult(meshIndex, entry,
+                                   QObject::tr("Select by point on '%1'").arg(entry.name), { what });
         }
 
         // The region of the screen that selects, in normalized coordinates (origin
