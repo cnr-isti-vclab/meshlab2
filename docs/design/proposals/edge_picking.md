@@ -1,6 +1,6 @@
 # Picking Edges for Cuts
 
-*Proposal, 2026-12-22. Clicking one element is done (stage A); Path mode is not implemented.
+*Proposal, 2026-12-22. Clicking one element (stage A) and Path mode (stage B) are done.
 This is the design note that stage 2d of [Mesh Unfolding](mesh_unfolding.md) asks for before
 code. The choices for the maintainer are under [Open decisions](#open-decisions).*
 
@@ -22,18 +22,21 @@ and UV views, described in [User Interface](../user_interface.md). It resolves t
 projecting the layer, as the rectangle does, and not by a surface pick, which misses polyline edges
 and does not work in the UV view.
 
-*Path* mode is for edges only (`E`), in the 3D view.
+*Path* mode, implemented the same day without crease attraction, is for edges only (`E`), in the 3D
+view.
 
 | Gesture | Effect |
 | --- | --- |
 | Click, in rectangle mode (done) | Toggles the face, vertex or edge under the pointer. |
 | *Path* mode: click | Sets the start, at the nearest vertex. |
-| *Path* mode: next click | Selects the shortest path of edges from the last point, and continues from there. |
+| *Path* mode: next click | Adds the shortest path of edges from the last point, and continues from there. |
 | *Path* mode: `Ctrl` + click | The same path, subtracted. |
-| `Backspace`, `Esc` | Drop the pending start point. What is already selected stays; undo removes it a segment at a time. |
+| `Backspace` | Drops the last point, so the next click starts elsewhere. What is already selected stays; undo removes it a segment at a time, and drops the last point too. |
 
 *Path* is a third shape beside the rectangle and *Lasso* (`P`), as a button on the tool strip.
-It needs a key of its own: `L` is free in this tool. It is there only in edge mode.
+Its key is `L`, and it is enabled only with edges, on a surface, in the 3D view. The last point is not
+a gesture in progress, which would disable the camera: a cut goes around the model, so the view has
+to turn between clicks. `Esc` therefore exits the tool.
 
 Each click that changes the selection is one filter run, so one undo step and one recorded script
 call, like every other gesture of the tool.
@@ -45,11 +48,11 @@ call, like every other gesture of the tool.
 
 | Parameter | Meaning |
 | --- | --- |
-| `startPoint`, `endPoint` | Points in the layer's coordinates; each stands for its nearest vertex, as in *Create Polyline from Geodesic Path*. |
+| `startPoint`, `endPoint` | Points in the layer's coordinates; each stands for its nearest vertex, as in *Create Polyline from Geodesic Path*. The tool passes the nearest corner of the face clicked, so on a thin part a click does not land on the other side. |
 | `mode` | Replace, add or subtract, as in the screen-region filters. |
-| `creaseAttraction`, if wanted | 0 to 0.9. How much cheaper a sharp edge is than a flat one. 0 is the plain shortest path. |
+| `creaseAttraction`, not implemented | 0 to 0.9. How much cheaper a sharp edge is than a flat one. 0 is the plain shortest path. |
 
-**The path can hug creases (undecided).** Seams are best hidden along sharp edges, and a plain shortest path cuts
+**The path can hug creases (left out for now).** Seams are best hidden along sharp edges, and a plain shortest path cuts
 the corner across a face instead. An edge of length *l* and dihedral angle *d* costs
 *l* · (1 − *a* · min(1, *d* / 60°)), where *a* is the attraction. Measured on a cube tessellated 32 × 32
 per side, between two points on adjacent rims, 0.25 and 0.75 of a side from their common corner:
@@ -62,20 +65,21 @@ per side, between two points on adjacent rims, 0.25 and 0.75 of a side from thei
 | 0.75, 0.9 | 32 | 1.000 | 32 |
 
 So 0.5 is enough on that case. Without attraction the user gets the same line with one more click,
-at the corner. My proposal is to build *Path* mode without it first, and add the parameter only if
-paths on real models keep leaving the edges they should follow: nothing else depends on it.
+at the corner. The maintainer chose to build *Path* mode without it (2026-12-22); the parameter can be
+added if paths on real models keep leaving the edges they should follow, since nothing depends on it.
 
 ### Reuse
 
 - **Search:** vcglib's `Geodesic::PerVertexDijkstraCompute`, which takes the cost as a functor,
-  records each vertex's parent and stops at a target. No vcglib change is expected.
-- **Cost:** a functor that looks at the faces around the edge through VF adjacency. It also gives
+  records each vertex's parent and stops at a target. No vcglib change was needed.
+- **Cost:** a functor that looks at the faces around the edge through VF adjacency, and gives
   the diagonals of polygon faces an unreachable cost; the search would otherwise walk along them.
 - **Vertex scalar:** the search writes distances into it, so the filter saves and restores it, as
   *Create Polyline from Geodesic Path* does.
 - **Picking:** `RenderWidget::requestSurfacePick`, as the Measuring Tool uses it. It returns a
   world point and the layer hit. A pick on another layer, or on nothing, is ignored.
-- **Nearest edge or vertex:** a scan over the layer.
+- **Nearest vertex or face:** a scan over the layer (`src/core/nearestelement.h`, shared with the
+  geodesic filters and the raster alignment tool).
 
 *Create Polyline from Geodesic Path* stays: it makes a new layer and takes no account of creases.
 
@@ -111,9 +115,9 @@ in a header both the tool and the plugin can include, or in vcglib beside `Geode
 - **Paths follow mesh edges**, so they zigzag on a coarse or irregular mesh. *Smooth Polyline on
   Surface* and *Embed Polyline in Surface* are the way to a straight line, at the price of new
   vertices.
-- **UV view.** A surface pick works only in the 3D view. A click could be resolved from the UVs
-  directly; left out until asked for.
-- **Polylines.** The search runs over faces. Clicking a polyline's edge is left out too.
+- **UV view.** A surface pick works only in the 3D view, so *Path* does too. A plain click works in
+  both.
+- **Polylines.** The search runs over faces, so *Path* is there only on a surface. A plain click takes a polyline's edge.
 
 ## Following a crease
 
@@ -127,7 +131,7 @@ at once.
 | Stage | Deliverable | Acceptance |
 | --- | --- | --- |
 | A (done 2026-12-22) | Click to toggle one face, vertex or edge. | The front element only; nothing on the background; both sides of a surface edge; point clouds, polylines and the UV view (`screenPointTogglesTheElementUnderIt`). |
-| B | The path filter and *Path* mode, without preview: the start point is marked. | Every face sharing an edge agrees. Polygon diagonals are never taken. The vertex scalar is unchanged. Disconnected points are refused. The clicks themselves need a hand check. |
+| B (done 2026-12-22) | The path filter and *Path* mode, without preview: the start point is marked. | Every face sharing an edge agrees. Polygon diagonals are never taken. The vertex scalar is unchanged. Disconnected points are refused. `shortestPathSelectsAChainOfEdges`. The clicks themselves need a hand check. |
 | C | Live preview. | The previewed path is the one the click selects. Hand check for lag on a mesh of about a million faces. |
 | D, if wanted | Crease attraction. | On the cube, the path follows the rim. Time at 1.3M faces, and a default chosen on real models. |
 
@@ -135,7 +139,6 @@ C is worth deciding after trying B.
 
 ## Open decisions
 
-1. **Crease attraction:** leave it out of the first version, as proposed above?
-2. **What a plain click does in *Path* mode.** I propose that it adds, as a click elsewhere toggles:
-   a cut is built up piece by piece, and replacing would drop the previous pieces.
+1. **Live preview** (stage C): worth its cost, after trying *Path* mode?
+2. **Crease attraction** (stage D): only if real models show the need.
 3. **Following a crease** by double click: leave it out, as argued above?

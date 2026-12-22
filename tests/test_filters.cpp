@@ -743,6 +743,7 @@ private slots:
     void cutGraphThenEmbedThenCutGivesADisk();
     void cutGraphIsReproducibleAndRefusesWhatItCannotCut();
     void geodesicPathFollowsMeshEdgesBetweenTwoPoints();
+    void shortestPathSelectsAChainOfEdges();
     void derivedLayersKeepTheSourceLayerMatrix();
     void measureFiltersReportPolylines();
     void handleAndTunnelLoopsEmbeddedThenCutGiveADisk();
@@ -20701,6 +20702,77 @@ void FilterTests::geodesicPathFollowsMeshEdgesBetweenTwoPoints()
 
     p.insert(QStringLiteral("endPoint"), QVariant::fromValue(QVector3D(0, 0.1f, 0)));
     QVERIFY(!doc.runFilter(filterKeyForId(doc, QStringLiteral("create_polyline_from_geodesic_path")), p).success);
+}
+
+// A cut placed point to point: the edges of the shortest path, on both faces of each, added and
+// subtracted a stretch at a time, around the diagonals of a quad mesh, and nothing else touched.
+void FilterTests::shortestPathSelectsAChainOfEdges()
+{
+    VCGMesh grid, other;
+    makeGridMesh(grid, 6);
+    makeGridMesh(other, 1);
+    for (VCGVertex &v : other.vert)
+        v.P() += vcg::Point3f(20, 0, 0);
+    vcg::tri::Append<VCGMesh, VCGMesh>::Mesh(grid, other);   // a second piece
+    vcg::tri::UpdateBounding<VCGMesh>::Box(grid);
+    for (VCGVertex &v : grid.vert)
+        v.Q() = 7.0f;
+    Document doc;
+    const int index = doc.addMesh(grid, QStringLiteral("grid"), vcg::tri::io::Mask::IOM_VERTQUALITY);
+    QMatrix4x4 mx;
+    mx.translate(10, 0, 0);
+    doc.setMeshTransform(index, mx);   // the points are in the layer's coordinates
+    doc.setCurrentMeshIndex(index);
+
+    const auto run = [&](const QVector3D &from, const QVector3D &to, const char *mode) {
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("select_edges_by_shortest_path")),
+                             { { QStringLiteral("startPoint"), QVariant::fromValue(from) },
+                               { QStringLiteral("endPoint"), QVariant::fromValue(to) },
+                               { QStringLiteral("mode"), QString::fromLatin1(mode) } });
+    };
+    const auto selected = [&] { return selectedFaceEdges(doc.mesh(index).mesh); };
+    const auto onRow = [&](float y) {   // every selected edge lies on that row
+        for (const VCGFace &f : doc.mesh(index).mesh.face)
+            for (int k = 0; k < 3; ++k)
+                if (f.IsFaceEdgeS(k) && (f.cP0(k)[1] != y || f.cP1(k)[1] != y))
+                    return false;
+        return true;
+    };
+
+    // Along the row y = 3, from points a little off it.
+    MeshFilterRunResult r = run({ 0.1f, 3.2f, 0.3f }, { 5.9f, 2.9f, 0 }, "replace");
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QCOMPARE(selected(), 6);
+    QVERIFY(onRow(3) && faceEdgeSelectionAgrees(doc.mesh(index).mesh));
+    QCOMPARE(r.outputValues.value(QStringLiteral("edges")).toInt(), 6);
+    QCOMPARE(r.outputValues.value(QStringLiteral("length")).toDouble(), 6.0);
+
+    QVERIFY(run({ 2, 3, 0 }, { 4, 3, 0 }, "subtract").success);
+    QCOMPARE(selected(), 4);
+    QVERIFY(run({ 4, 3, 0 }, { 2, 3, 0 }, "add").success);
+    QCOMPARE(selected(), 6);
+    QVERIFY(faceEdgeSelectionAgrees(doc.mesh(index).mesh));
+
+    // The other piece cannot be reached, and one vertex is no path: the selection stays.
+    QVERIFY(!run({ 0, 0, 0 }, { 20, 0, 0 }, "replace").success);
+    QVERIFY(!run({ 0, 0, 0 }, { 0.1f, 0, 0 }, "replace").success);
+    QCOMPARE(selected(), 6);
+
+    // Corner to corner: along the diagonals of the triangles, around those of the quads.
+    QVERIFY(run({ 0, 0, 0 }, { 6, 6, 0 }, "replace").success);
+    QCOMPARE(selected(), 6);
+    for (VCGFace &f : doc.mesh(index).mesh.face)
+        for (int k = 0; k < 3; ++k)
+            if (f.cP0(k)[0] != f.cP1(k)[0] && f.cP0(k)[1] != f.cP1(k)[1])
+                f.SetF(k);
+    QVERIFY(run({ 0, 0, 0 }, { 6, 6, 0 }, "replace").success);
+    QCOMPARE(selected(), 12);
+    for (const VCGFace &f : doc.mesh(index).mesh.face)
+        for (int k = 0; k < 3; ++k)
+            QVERIFY(!(f.IsF(k) && f.IsFaceEdgeS(k)));
+
+    for (const VCGVertex &v : doc.mesh(index).mesh.vert)
+        QCOMPARE(v.cQ(), 7.0f);
 }
 
 // A filter that builds a new layer from the current layer's local coordinates must give it

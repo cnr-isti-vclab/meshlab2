@@ -1,6 +1,7 @@
 #include "rubberbandselecttool.h"
 
 #include "document.h"
+#include "nearestelement.h"
 #include "renderwidget.h"
 #include "selectionshortcuts.h"
 
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -91,6 +93,10 @@ QString RubberBandSelectTool::statusHint() const
     if (m_shape == Shape::Polygon)
         return QObject::tr("Click the corners, double-click or Enter to close · Backspace takes "
                            "back a corner · Shift add · Ctrl subtract");
+    if (picksPath())
+        return hasPathStart()
+            ? QObject::tr("Click the next point of the path · Ctrl subtract · Backspace starts elsewhere")
+            : QObject::tr("Click where the path starts");
     return QObject::tr("Drag to select, click to toggle one · Shift add · Ctrl subtract");
 }
 
@@ -120,6 +126,9 @@ std::vector<ToolControl> RubberBandSelectTool::controls() const
         { QStringLiteral("lasso"), Kind::Toggle, QObject::tr("Lasso"),
           QObject::tr("Select inside a polygon clicked out corner by corner, instead of a rectangle"),
           { Qt::Key_P }, QStringLiteral("options") },
+        { QStringLiteral("path"), Kind::Toggle, QObject::tr("Path"),
+          QObject::tr("Select the shortest path of edges from click to click, on a surface in the 3D view"),
+          { Qt::Key_L }, QStringLiteral("options") },
         { QStringLiteral("all"), Kind::Action, QObject::tr("All"),
           QObject::tr("Select all"), { Qt::Key_A }, QStringLiteral("edit") },
         { QStringLiteral("none"), Kind::Action, QObject::tr("None"),
@@ -155,11 +164,29 @@ bool RubberBandSelectTool::isControlChecked(const QString &id) const
         return m_expansion == Expansion::UvIslands;
     if (id == QLatin1String("lasso"))
         return m_shape == Shape::Polygon;
+    if (id == QLatin1String("path"))
+        return picksPath();
     return false;
+}
+
+bool RubberBandSelectTool::canPickPath() const
+{
+    const Document *doc = m_view ? m_view->document() : nullptr;
+    const int meshIndex = doc ? doc->currentMeshIndex() : -1;
+    return m_element == SelectionElement::Edge && meshIndex >= 0 && meshIndex < doc->meshCount()
+        && m_view->viewMode() == RenderWidget::ViewMode::Scene3D && doc->mesh(meshIndex).mesh.FN() > 0;
+}
+
+bool RubberBandSelectTool::hasPathStart() const
+{
+    return m_pathStart && picksPath()
+        && m_view->document()->mesh(m_view->document()->currentMeshIndex()).meshId == m_pathStart->meshId;
 }
 
 bool RubberBandSelectTool::isControlEnabled(const QString &id) const
 {
+    if (id == QLatin1String("path"))
+        return canPickPath();
     // Occlusion and touching apply to faces and edges, which have an extent; growth to
     // faces and vertices.
     if (id == QLatin1String("visible") || id == QLatin1String("touch"))
@@ -228,6 +255,11 @@ void RubberBandSelectTool::triggerControl(const QString &id, Qt::KeyboardModifie
         log(m_shape == Shape::Polygon
                 ? QObject::tr("Rubber-band: polygon lasso (click the corners, double-click or Enter to close)")
                 : QObject::tr("Rubber-band: rectangle"));
+    } else if (id == QLatin1String("path")) {
+        m_shape = (m_shape == Shape::Path) ? Shape::Rectangle : Shape::Path;
+        cancelGesture();
+        log(m_shape == Shape::Path ? QObject::tr("Rubber-band: shortest path of edges, click to click")
+                                   : QObject::tr("Rubber-band: rectangle"));
     } else {
         for (const ToolControl &control : controls()) {
             if (control.id == id && control.kind == ToolControl::Kind::Action)
@@ -322,6 +354,8 @@ static QPixmap polygonizeCursor(const QPixmap &sprite)
 
 QCursor RubberBandSelectTool::cursor() const
 {
+    if (picksPath())
+        return InteractiveTool::cursor();
     // Reflect the composition modifier: Shift = add (+), Ctrl = subtract (−).
     // The eye variant marks visible-only mode (occlusion applies to faces and edges).
     const Qt::KeyboardModifiers mods = QGuiApplication::queryKeyboardModifiers();
@@ -368,6 +402,7 @@ void RubberBandSelectTool::deactivate(bool commit)
 {
     endDrag();
     clearPolygon();
+    m_pathStart.reset();
     delete m_band; // safe if null
     m_band = nullptr;
     delete m_lassoOverlay;
@@ -386,6 +421,7 @@ void RubberBandSelectTool::cancelGesture()
 {
     endDrag();
     clearPolygon();
+    m_pathStart.reset();
 }
 
 void RubberBandSelectTool::clearPolygon()
@@ -438,6 +474,10 @@ bool RubberBandSelectTool::mousePress(QMouseEvent *e)
         return true;
     }
     m_origin = e->position().toPoint();
+    if (picksPath()) {   // no band: only clicks count
+        m_dragging = true;
+        return true;
+    }
     if (!m_band)
         m_band = new QRubberBand(QRubberBand::Rectangle, m_view);
     m_band->setGeometry(QRect(m_origin, QSize()));
@@ -455,7 +495,8 @@ bool RubberBandSelectTool::mouseMove(QMouseEvent *e)
     }
     if (!m_dragging || !e)
         return false;
-    m_band->setGeometry(QRect(m_origin, e->position().toPoint()).normalized());
+    if (m_band)
+        m_band->setGeometry(QRect(m_origin, e->position().toPoint()).normalized());
     return true;
 }
 
@@ -474,7 +515,15 @@ bool RubberBandSelectTool::mouseRelease(QMouseEvent *e)
     Document *doc = m_view->document();
     if (!doc)
         return true;
-    if ((e->position().toPoint() - m_origin).manhattanLength() <= kRepeatDistance) {
+    const bool click = (e->position().toPoint() - m_origin).manhattanLength() <= kRepeatDistance;
+    if (picksPath()) {
+        if (click) {
+            m_pathSubtract = e->modifiers() & Qt::ControlModifier;
+            m_view->requestSurfacePick(m_origin);
+        }
+        return true;
+    }
+    if (click) {
         const QPointF p = normalizedScenePoint(m_origin);
         commitSelection(QStringLiteral("select_by_screen_point"),
                         { { QStringLiteral("screen_x"), p.x() }, { QStringLiteral("screen_y"), p.y() } },
@@ -584,10 +633,68 @@ void RubberBandSelectTool::commitSelection(const QString &filterId, QVariantMap 
                       click ? Document::LogLevel::Info : Document::LogLevel::Error);
 }
 
+void RubberBandSelectTool::onSurfacePicked(const SurfacePick &result)
+{
+    if (!picksPath())
+        return;
+    Document *doc = m_view->document();
+    const int meshIndex = doc->currentMeshIndex();
+    const Document::MeshEntry &entry = doc->mesh(meshIndex);
+    const QVector3D local = entry.transform.inverted().map(result.worldPos);
+    const vcg::Point3f p(local.x(), local.y(), local.z());
+    float distance = std::numeric_limits<float>::max();
+    const VCGFace *face =
+        result.hit && result.meshIndex == meshIndex ? nearestFace(entry.mesh, p, distance) : nullptr;
+    if (!face) {
+        doc->writeLog(QObject::tr("Path: no surface of '%1' at that point.").arg(entry.name),
+                      Document::LogSource::Application);
+        return;
+    }
+    // A corner of the face clicked, not simply the nearest vertex: on a thin part that may be on
+    // the other side.
+    vcg::Point3f corner = face->cP(0);
+    for (int k = 1; k < 3; ++k)
+        if (vcg::SquaredDistance(face->cP(k), p) < vcg::SquaredDistance(corner, p))
+            corner = face->cP(k);
+    const PathPoint next{ entry.meshId, QVector3D(corner[0], corner[1], corner[2]) };
+    if (hasPathStart()) {
+        if (m_pathStart->position == next.position)
+            return;   // the second click of a double click
+        const MeshFilterRunResult run = doc->runFilter(
+            QStringLiteral("meshlab2.filter.select::select_edges_by_shortest_path"),
+            { { QStringLiteral("startPoint"), QVariant::fromValue(m_pathStart->position) },
+              { QStringLiteral("endPoint"), QVariant::fromValue(next.position) },
+              { QStringLiteral("mode"), m_pathSubtract ? QStringLiteral("subtract") : QStringLiteral("add") } });
+        if (!run.success) {   // two separate pieces, say: the path stays where it was
+            doc->writeLog(run.errorMessage, Document::LogSource::Application, Document::LogLevel::Warning);
+            return;
+        }
+    }
+    m_pathStart = next;
+}
+
+void RubberBandSelectTool::paintOverlay(QPainter &painter)
+{
+    if (!hasPathStart())
+        return;
+    const Document *doc = m_view->document();
+    QPointF p;
+    if (!m_view->projectToWidget(doc->mesh(doc->currentMeshIndex()).transform.map(m_pathStart->position), p))
+        return;
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(Qt::black, 1.0));
+    painter.setBrush(Qt::white);
+    painter.drawEllipse(p, 4.5, 4.5);
+}
+
 bool RubberBandSelectTool::keyPress(QKeyEvent *e)
 {
     if (!e)
         return false;
+    if (hasPathStart() && (e->key() == Qt::Key_Backspace || e->key() == Qt::Key_Delete)) {
+        m_pathStart.reset();
+        return true;
+    }
     // A polygon being clicked out has its own keys. Esc reaches the tool first while one is open
     // (gestureInFlight), and drops it rather than leaving the tool; Tab is held back so the
     // camera does not take the mouse in the middle of an outline.

@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "filedialogdirectory.h"
+#include "nearestelement.h"
 #include "renderwidget.h"
 
 #include <QFile>
@@ -16,9 +17,6 @@
 #include <QRegion>
 #include <QSaveFile>
 #include <QtMath>
-
-#include <vcg/space/distance3.h>
-#include <vcg/space/triangle3.h>
 
 #include <algorithm>
 #include <cmath>
@@ -56,22 +54,12 @@ QVector3D surfaceNormal(const Document &doc, int meshIndex, const QVector3D &wor
         const QVector3D local = entry.transform.inverted(&invertible).map(world);
         if (!invertible)
             continue;
-        const vcg::Point3f q(local.x(), local.y(), local.z());
-        for (const auto &f : entry.mesh.face) {
-            if (f.IsD())
-                continue;
-            const vcg::Triangle3<float> t(f.cP(0), f.cP(1), f.cP(2));
-            float distance = 0.0f;
-            vcg::Point3f closest;
-            vcg::TrianglePointDistance(t, q, distance, closest);
-            if (distance < best) {
-                best = distance;
-                // Of the face as it stands in the world, which the layer's transform may shear
-                const auto corner = [&](int k) {
-                    return entry.transform.map(QVector3D(f.cP(k)[0], f.cP(k)[1], f.cP(k)[2]));
-                };
-                normal = QVector3D::crossProduct(corner(1) - corner(0), corner(2) - corner(0));
-            }
+        if (const VCGFace *f = nearestFace(entry.mesh, { local.x(), local.y(), local.z() }, best)) {
+            // Of the face as it stands in the world, which the layer's transform may shear
+            const auto corner = [&](int k) {
+                return entry.transform.map(QVector3D(f->cP(k)[0], f->cP(k)[1], f->cP(k)[2]));
+            };
+            normal = QVector3D::crossProduct(corner(1) - corner(0), corner(2) - corner(0));
         }
     }
     return normal.normalized();

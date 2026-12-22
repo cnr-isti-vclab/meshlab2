@@ -3,6 +3,7 @@
 #include "document.h"
 #include "meshfilterpluginmanager.h"
 #include "meshscalars.h"
+#include "nearestelement.h"
 #include "textureassociationutils.h"
 #include "viewpointoccluder.h"
 #include "viewtrackball.h"
@@ -19,6 +20,7 @@
 #include <vcg/complex/allocate.h>
 #include <vcg/complex/algorithms/clean.h>
 #include <vcg/complex/algorithms/convex_hull.h>
+#include <vcg/complex/algorithms/geodesic.h>
 #include <vcg/complex/algorithms/parametrization/distortion.h>
 #include <vcg/complex/algorithms/parametrization/texel_coverage.h>
 #include <vcg/complex/algorithms/parametrization/uv_utils.h>
@@ -79,6 +81,7 @@ constexpr QLatin1StringView kFilterSelectOutlier("select_outliers");
 constexpr QLatin1StringView kFilterSelectByRectangle("select_by_screen_rectangle");
 constexpr QLatin1StringView kFilterSelectByPolygon("select_by_screen_polygon");
 constexpr QLatin1StringView kFilterSelectByPoint("select_by_screen_point");
+constexpr QLatin1StringView kFilterSelectEdgePath("select_edges_by_shortest_path");
 
 
 // Flag the faces of `mesh` that sit on a texel of an unwanted kind (the TexelCoverage::FaceFlag
@@ -192,6 +195,43 @@ void clearEdgeSelection(VCGMesh &mesh)
 {
     vcg::tri::UpdateSelection<VCGMesh>::EdgeClear(mesh);
     vcg::tri::UpdateFlags<VCGMesh>::FaceClearFaceEdgeS(mesh);
+}
+
+// The shortest chain of edges from one vertex to another, both included; empty when none joins
+// them. Needs VF adjacency and vertex marks. The search writes its distances into the vertex
+// scalar, which is the user's, so it is put back.
+std::vector<const VCGVertex *> shortestEdgePath(VCGMesh &mesh, VCGVertex *from, VCGVertex *to)
+{
+    // The search steps along every side of a face. A side that is only a diagonal inside a
+    // polygon costs more than any path may.
+    constexpr float kNoWay = std::numeric_limits<float>::max();
+    const auto cost = [](const VCGVertex *a, const VCGVertex *b) {
+        for (vcg::face::VFIterator<VCGFace> it(const_cast<VCGVertex *>(a)); !it.End(); ++it) {
+            const int k = it.I(), previous = (k + 2) % 3;
+            if ((it.f->cV((k + 1) % 3) == b && !it.f->IsF(k))
+                || (it.f->cV(previous) == b && !it.f->IsF(previous)))
+                return vcg::Distance(a->cP(), b->cP());
+        }
+        return kNoWay;
+    };
+    std::vector<float> scalar;
+    scalar.reserve(mesh.vert.size());
+    for (const VCGVertex &v : mesh.vert)
+        scalar.push_back(v.cQ());
+    auto parent = vcg::tri::Allocator<VCGMesh>::AddPerVertexAttribute<VCGVertex *>(mesh);
+    for (VCGVertex &v : mesh.vert)
+        parent[v] = nullptr;
+    // From the far end, so that following the parents gives the path in order.
+    vcg::tri::Geodesic<VCGMesh>::PerVertexDijkstraCompute(mesh, { to }, cost, kNoWay, nullptr, nullptr,
+                                                          &parent, false, from);
+    std::vector<const VCGVertex *> path;
+    if (parent[from])
+        for (VCGVertex *v = from; path.push_back(v), v != to; )
+            v = parent[v];
+    vcg::tri::Allocator<VCGMesh>::DeletePerVertexAttribute(mesh, parent);
+    for (size_t i = 0; i < mesh.vert.size(); ++i)
+        mesh.vert[i].Q() = scalar[i];
+    return path;
 }
 
 // What lies under one point of the view. Screen distances are in viewport heights, so that they
@@ -503,6 +543,45 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
             meshIndex,
             entry,
             QObject::tr("Clear selection on '%1'").arg(entry.name));
+    }
+
+    if (filterId == QString::fromLatin1(kFilterSelectEdgePath)) {
+        const auto vertexAt = [&](const QString &id) {
+            const QVector3D p = params.getPoint3f(id);
+            return nearestVertex(mesh, { p.x(), p.y(), p.z() });
+        };
+        VCGVertex *const start = vertexAt(QStringLiteral("startPoint"));
+        VCGVertex *const end = vertexAt(QStringLiteral("endPoint"));
+        if (start == end)
+            return fail(QObject::tr("Both points are closest to the same vertex: choose two points farther apart."));
+        const std::vector<const VCGVertex *> path = shortestEdgePath(mesh, start, end);
+        if (path.empty())
+            return fail(QObject::tr("No chain of edges joins the two points on '%1'.").arg(entry.name));
+
+        const QString mode = params.getEnum(QStringLiteral("mode"));
+        if (mode == QStringLiteral("replace"))
+            clearEdgeSelection(mesh);
+        // A shortest path meets a vertex once, so its edges are those whose ends are one step
+        // apart along it, whichever face they are seen from.
+        std::vector<int> step(mesh.vert.size(), -2);
+        double length = 0;
+        for (size_t i = 0; i < path.size(); ++i) {
+            step[vcg::tri::Index(mesh, path[i])] = int(i);
+            if (i > 0)
+                length += vcg::Distance(path[i - 1]->cP(), path[i]->cP());
+        }
+        forEachSelectableEdge(mesh, [&](const VCGVertex *const *ends, int, bool, auto select) {
+            const int a = step[vcg::tri::Index(mesh, ends[0])], b = step[vcg::tri::Index(mesh, ends[1])];
+            if (a >= 0 && b >= 0 && std::abs(a - b) == 1)
+                select(mode != QStringLiteral("subtract"));
+        });
+        const int edges = int(path.size()) - 1;
+        MeshFilterRunResult result = selectionResult(
+            meshIndex, entry, QObject::tr("Select shortest path on '%1'").arg(entry.name),
+            { QObject::tr("Shortest path: %1 edges, length %2.").arg(edges).arg(length) });
+        result.outputValues["edges"] = edges;
+        result.outputValues["length"] = length;
+        return result;
     }
 
     if (filterId == QString::fromLatin1(kFilterSelectByRectangle)

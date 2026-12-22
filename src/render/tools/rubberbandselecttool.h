@@ -6,6 +6,10 @@
 #include <QPoint>
 #include <QVariantMap>
 #include <QVector>
+#include <QVector3D>
+
+#include <cstdint>
+#include <optional>
 
 class QRubberBand;
 class QWidget;
@@ -27,6 +31,11 @@ class QWidget;
 // first corner; Backspace takes back the last corner, Esc drops the polygon. It commits one
 // select_by_screen_polygon call, and the modifiers and the options apply to it as to the
 // rectangle.
+//
+// Path (L), with Edges in the 3D view: each click after the first selects the shortest chain of
+// edges from the last point, by one select_edges_by_shortest_path call (Ctrl subtracts it), and
+// Backspace lets the next click start elsewhere. The last point is no gesture in flight: the
+// camera stays available between clicks, to follow a cut around the model.
 class RubberBandSelectTool final : public InteractiveTool
 {
 public:
@@ -48,6 +57,8 @@ public:
     bool isControlEnabled(const QString &id) const override;
     void triggerControl(const QString &id, Qt::KeyboardModifiers modifiers) override;
     void cancelGesture() override;
+    void paintOverlay(QPainter &painter) override;
+    void onSurfacePicked(const SurfacePick &result) override;
     bool gestureInFlight() const override { return m_dragging || !m_polygon.isEmpty(); }
 
 private:
@@ -65,12 +76,26 @@ private:
     void clearPolygon();
     void updateLassoOverlay();
 
-    enum class Shape { Rectangle, Polygon };
+    // Path only works on the edges of a surface in the 3D view; elsewhere that shape acts as the
+    // rectangle.
+    bool canPickPath() const;
+    bool picksPath() const { return m_shape == Shape::Path && canPickPath(); }
+    // The last point of the path, unless another layer has become current since.
+    bool hasPathStart() const;
+
+    enum class Shape { Rectangle, Polygon, Path };
     Shape m_shape = Shape::Rectangle;
     QVector<QPoint> m_polygon;   // the corners clicked so far, in view pixels
     QPoint m_hover;              // where the pointer is, for the closing edge
     bool m_swallowRelease = false;
     QWidget *m_lassoOverlay = nullptr;
+
+    struct PathPoint {
+        std::uint64_t meshId = 0;
+        QVector3D position;      // of a vertex, in the layer's coordinates
+    };
+    std::optional<PathPoint> m_pathStart;
+    bool m_pathSubtract = false; // what the click being picked asked for
 
     QRubberBand *m_band = nullptr;
     QPoint m_origin;

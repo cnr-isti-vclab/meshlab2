@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "meshfilterpluginmanager.h"
+#include "nearestelement.h"
 #include "vcgmesh.h"
 #include <wrap/io_trimesh/io_mask.h>
 #include <vcg/complex/algorithms/geodesic.h>
@@ -16,18 +17,7 @@ constexpr QLatin1StringView kFilterSelectedGeodesic("compute_geodesic_distance_f
 constexpr QLatin1StringView kFilterHeatGeodesic("compute_heat_geodesic_distance_from_selection_vcglib");
 constexpr QLatin1StringView kFilterGeodesicPath("create_polyline_from_geodesic_path");
 
-VCGMesh::VertexPointer closestVertex(VCGMesh &mesh, const QVector3D &p)
-{
-    const vcg::Point3f sp(p.x(), p.y(), p.z());
-    VCGMesh::VertexPointer best = nullptr;
-    float minDistSq = std::numeric_limits<float>::max();
-    for (auto &v : mesh.vert) {
-        if (v.IsD()) continue;
-        const float dsq = vcg::SquaredDistance(sp, v.P());
-        if (dsq < minDistSq) { minDistSq = dsq; best = &v; }
-    }
-    return best;
-}
+vcg::Point3f toVcgPoint(const QVector3D &p) { return { p.x(), p.y(), p.z() }; }
 
 MeshFilterRunResult vertexQualityResult(int meshIndex, const QString &message)
 {
@@ -164,8 +154,8 @@ MeshFilterRunResult GeodesicFilterPlugin::runFilter(
     }
 
     if (filterId == QString::fromLatin1(kFilterGeodesicPath)) {
-        VCGMesh::VertexPointer startVertex = closestVertex(mesh, params.getPoint3f(QStringLiteral("startPoint")));
-        VCGMesh::VertexPointer endVertex = closestVertex(mesh, params.getPoint3f(QStringLiteral("endPoint")));
+        VCGMesh::VertexPointer startVertex = nearestVertex(mesh, toVcgPoint(params.getPoint3f(QStringLiteral("startPoint"))));
+        VCGMesh::VertexPointer endVertex = nearestVertex(mesh, toVcgPoint(params.getPoint3f(QStringLiteral("endPoint"))));
         if (!startVertex)
             return { false, false, QObject::tr("Mesh '%1' has no vertices.").arg(meshName) };
         if (startVertex == endVertex)
