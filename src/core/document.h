@@ -746,8 +746,10 @@ private:
     // during undo/redo, so every distinct geometry snapshot always gets a unique
     // (meshId, geometryRevision) key — preventing cross-branch cache collisions.
     // Material and selection revisions draw from it too, so a revision a layer was saved
-    // at is never reached again by a different state after an undo.
-    std::uint64_t m_nextGeometryRevision = 1;
+    // at is never reached again by a different state after an undo. One counter for the whole
+    // process: a cache that outlives a document (ViewpointOccluder's) would otherwise take a
+    // new document's mesh, allocated where an old one was and at the same count, for it.
+    static inline std::atomic<std::uint64_t> m_nextGeometryRevision = 1;
     // What the files hold, as of the last load or save (meshStoredState). Never restored by
     // undo. A layer's file and the revisions it was read or written at, by meshId; and, by
     // QImage::cacheKey, the file holding exactly that texture image -- the mesh file itself

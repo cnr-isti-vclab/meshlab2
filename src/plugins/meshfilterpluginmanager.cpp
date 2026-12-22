@@ -71,14 +71,16 @@ QString selectionSummaryFor(
     if (mesh.EN() > 0)
         add(Sel::EdgeCount(mesh), size_t(mesh.EN()), QObject::tr("edges"));
 
-    // FaceEdgeCount needs FF adjacency, and so does the matching total: both count every
-    // face edge twice bar the ones on a border, then halve. Without adjacency there is no
-    // way to tell a shared edge from two separate ones, so the line is left out rather
-    // than reported wrong -- the filters that mark face edges declare "FF" preparation.
+    // The matching total needs FF adjacency: it counts every face edge twice bar the ones on
+    // a border, then halves. Without adjacency the selected ones are reported alone: a filter
+    // that computes its marks from it declares "FF" preparation, the selection tool's do not.
     const bool wantsFaceEdges = outputModifies.contains(QStringLiteral("FES"));
-    if (mesh.FN() > 0 && vcg::tri::HasFFAdjacency(mesh)) {
+    if (mesh.FN() > 0) {
         const size_t selected = Sel::FaceEdgeCount(mesh);
-        if (wantsFaceEdges || selected > 0) {
+        if (!vcg::tri::HasFFAdjacency(mesh)) {
+            if (selected > 0)
+                parts << QObject::tr("%1 face edges").arg(selected);
+        } else if (wantsFaceEdges || selected > 0) {
             size_t total = 0;
             for (const auto &f : mesh.face) {
                 if (f.IsD())
@@ -1380,7 +1382,9 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
         && FilterParams(normalizedParameters).getBool(
                QStringLiteral("incremental_selection"));
 
-    std::vector<bool> savedFaceSel;
+    // The faces' selection bits: the face's own and its three edges'.
+    constexpr int kFaceSelectionBits = VCGFace::SELECTED | VCGFace::FACEEDGESEL012;
+    std::vector<int> savedFaceSel;
     std::vector<bool> savedVertSel;
     std::vector<bool> savedEdgeSel;
     if (saveSelection) {
@@ -1389,12 +1393,11 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
             const VCGMesh &m = doc.mesh(meshIdx).mesh;
             savedFaceSel.reserve(m.face.size());
             for (const VCGFace &f : m.face)
-                savedFaceSel.push_back(!f.IsD() && f.IsS());
+                savedFaceSel.push_back(f.IsD() ? 0 : f.cFlags() & kFaceSelectionBits);
             savedVertSel.reserve(m.vert.size());
             for (const VCGVertex &v : m.vert)
                 savedVertSel.push_back(!v.IsD() && v.IsS());
-            // Polyline edge elements; the per-face edge bits of a triangle mesh live in
-            // the face flags and are covered with them.
+            // Polyline edge elements; the edges of a triangle mesh are bits of its faces, above.
             savedEdgeSel.reserve(m.edge.size());
             for (const VCGEdge &e : m.edge)
                 savedEdgeSel.push_back(!e.IsD() && e.IsS());
@@ -1525,8 +1528,8 @@ MeshFilterRunResult MeshFilterPluginManager::runFilter(
             if (meshIdx >= 0 && meshIdx < doc.meshCount()) {
                 VCGMesh &m = doc.mesh(meshIdx).mesh;
                 for (size_t i = 0; i < savedFaceSel.size() && i < m.face.size(); ++i) {
-                    if (savedFaceSel[i] && !m.face[i].IsD())
-                        m.face[i].SetS();
+                    if (!m.face[i].IsD())
+                        m.face[i].Flags() |= savedFaceSel[i];
                 }
                 for (size_t i = 0; i < savedVertSel.size() && i < m.vert.size(); ++i) {
                     if (savedVertSel[i] && !m.vert[i].IsD())

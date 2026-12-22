@@ -103,7 +103,7 @@ std::vector<ToolControl> RubberBandSelectTool::controls() const
         { QStringLiteral("vertices"), Kind::Toggle, QObject::tr("Vertices"),
           QObject::tr("Select vertices"), { Qt::Key_V }, QStringLiteral("element") },
         { QStringLiteral("edges"), Kind::Toggle, QObject::tr("Edges"),
-          QObject::tr("Select the edges of a polyline, by their midpoint"),
+          QObject::tr("Select edges, of a surface or of a polyline, by their midpoint"),
           { Qt::Key_E }, QStringLiteral("element") },
         { QStringLiteral("touch"), Kind::Toggle, QObject::tr("Touching"),
           QObject::tr("Select every face or edge the region touches, not only those whose center "
@@ -168,7 +168,8 @@ bool RubberBandSelectTool::isControlEnabled(const QString &id) const
         return m_element != SelectionElement::Edge;
     // The selection must not change underneath an outline that is still being drawn. An
     // editing action is there only if it has a form for this kind of element; with edges,
-    // only on a layer that has some.
+    // only on a layer that has some, and Remove only for a polyline's: a surface has no
+    // edge to delete without its faces.
     for (const ToolControl &control : controls()) {
         if (control.id != id || control.kind != ToolControl::Kind::Action)
             continue;
@@ -178,7 +179,10 @@ bool RubberBandSelectTool::isControlEnabled(const QString &id) const
             return true;
         const Document *doc = m_view ? m_view->document() : nullptr;
         const int meshIndex = doc ? doc->currentMeshIndex() : -1;
-        return meshIndex >= 0 && meshIndex < doc->meshCount() && doc->mesh(meshIndex).mesh.EN() > 0;
+        if (meshIndex < 0 || meshIndex >= doc->meshCount())
+            return false;
+        const VCGMesh &mesh = doc->mesh(meshIndex).mesh;
+        return mesh.EN() > 0 || (mesh.FN() > 0 && id != QLatin1String("remove"));
     }
     return true;
 }
@@ -613,6 +617,7 @@ void RubberBandSelectTool::runEditingShortcut(int key)
             ? vcg::tri::UpdateSelection<VCGMesh>::FaceCount(mesh)
             : m_element == SelectionElement::Edge
             ? vcg::tri::UpdateSelection<VCGMesh>::EdgeCount(mesh)
+                + vcg::tri::UpdateSelection<VCGMesh>::FaceEdgeCount(mesh)
             : vcg::tri::UpdateSelection<VCGMesh>::VertexCount(mesh);
         if (selected == 0)
             return;

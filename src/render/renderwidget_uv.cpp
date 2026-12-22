@@ -1,5 +1,6 @@
 #include "textureassociationutils.h"
 #include "renderwidget.h"
+#include "preferences.h"
 #include "document.h"
 #include "renderwidget_internal.h"
 #include <vcg/complex/allocate.h>
@@ -1024,6 +1025,12 @@ void RenderWidget::renderParametrization(QRhiCommandBuffer *cb)
         // Selection overlay, reusing the 3D scene's selection pipelines so the look matches
         // (translucent red faces + red points), projected with the UV ortho MVP.
         const MeshGpuResourceCache::SelectionPassView selection = cache.selectionPassView(m_rhi, layoutId);
+        if (meshSettings.showSelectionEdges)
+            drawUvLineSetStable(
+                QColor::fromRgbF(kSelectionColor[0], kSelectionColor[1], kSelectionColor[2],
+                                 kSelectionColor[3]),
+                float(Preferences::instance().doubleValue(QStringLiteral("render.selectedEdgeWidth"))),
+                selection.selectedEdgesBuffer, selection.selectedEdgesVertexCount);
         const bool hasSelFaces = !selection.selectedFaces.empty();
         const bool hasSelVerts = !selection.selectedVertices.empty();
         if (m_selectionUbuf && m_selectionSrb && (hasSelFaces || hasSelVerts)) {

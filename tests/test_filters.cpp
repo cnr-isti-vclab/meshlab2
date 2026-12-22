@@ -698,6 +698,10 @@ private slots:
     void polylineComponentsColorsAndEdgeAttributes();
     void edgeExpressionsMeasureAlongChains();
     void selectAllNoneAndInvertCoverPolylineEdges();
+    void edgeSelectionCoversTheEdgesOfASurface();
+    void uvEdgeSelectionTakesBothSidesOfASeam();
+    void edgeSelectionSkipsPolygonDiagonals();
+    void incrementalSelectionPreservesFaceEdges();
     void screenSelectionTakesEdgesByTheirMidpoint();
     void screenSelectionTouchingTakesWhatTheRegionGrazes();
     void visibleOnlyTouchingCountsAFaceSeenByACorner();
@@ -18416,9 +18420,210 @@ void FilterTests::selectAllNoneAndInvertCoverPolylineEdges()
     QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::VertexCount(doc.mesh(index).mesh)), 4);
 }
 
+namespace {
+
+// Whether every face sharing an edge agrees on its selection, as every reader of it expects.
+bool faceEdgeSelectionAgrees(const VCGMesh &m)
+{
+    std::map<std::pair<size_t, size_t>, bool> seen;
+    for (const VCGFace &f : m.face)
+        for (int k = 0; k < 3 && !f.IsD(); ++k) {
+            const auto key = std::minmax({ vcg::tri::Index(m, f.cV(k)), vcg::tri::Index(m, f.cV((k + 1) % 3)) });
+            const auto [it, isNew] = seen.insert({ key, f.IsFaceEdgeS(k) });
+            if (!isNew && it->second != f.IsFaceEdgeS(k))
+                return false;
+        }
+    return true;
+}
+
+int selectedFaceEdges(const VCGMesh &m)
+{
+    return int(vcg::tri::UpdateSelection<VCGMesh>::FaceEdgeCount(m));
+}
+
+MeshFilterParameterValues wholeScreenEdges(const QString &space)
+{
+    return {
+        { QStringLiteral("space"), space },
+        { QStringLiteral("camera_state"), QStringLiteral(
+            R"({"kind":"MeshLab.CameraState","version":1,"trackball":{"center":[0,0,0],)"
+            R"("rotation_xyzw":[0,0,0,1],"distance":4,"radius":1,"fov_y_degrees":60}})") },
+        { QStringLiteral("aspect"), 1.0 },
+        { QStringLiteral("rect_min_x"), 0.0 }, { QStringLiteral("rect_max_x"), 1.0 },
+        { QStringLiteral("rect_min_y"), 0.0 }, { QStringLiteral("rect_max_y"), 1.0 },
+        { QStringLiteral("element"), QStringLiteral("edge") },
+        { QStringLiteral("mode"), QStringLiteral("replace") },
+    };
+}
+
+}
+
+// The tool's edge mode on a closed surface: every key, the rectangle with Visible Only, undo,
+// and the plain Select All, which leaves a set of picked edges alone.
+void FilterTests::edgeSelectionCoversTheEdgesOfASurface()
+{
+    Document doc;
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 3);
+    const int index = doc.addMesh(sphere, QStringLiteral("sphere"));
+    doc.setCurrentMeshIndex(index);
+    const auto mesh = [&]() -> VCGMesh & { return doc.mesh(index).mesh; };
+    const int edges = mesh().FN() * 3 / 2;
+    const auto press = [&](int key) {
+        const auto shortcut = selectionShortcutFor(key, SelectionElement::Edge);
+        return shortcut.has_value()
+            && doc.runFilter(QStringLiteral("meshlab2.filter.select::") + shortcut->filterId,
+                             shortcut->params).success
+            && faceEdgeSelectionAgrees(mesh());
+    };
+
+    QVERIFY(press(Qt::Key_A));
+    QCOMPARE(selectedFaceEdges(mesh()), edges);
+    QVERIFY(press(Qt::Key_I));
+    QCOMPARE(selectedFaceEdges(mesh()), 0);
+
+    // One edge, on both faces. Growing takes the edges around its two ends; shrinking the
+    // result gives the edge back.
+    VCGFace &f = mesh().face[0];
+    const VCGVertex *a = f.cV(0), *b = f.cV(1);
+    int around = 0;
+    for (VCGFace &g : mesh().face)
+        for (int k = 0; k < 3; ++k) {
+            const VCGVertex *p = g.cV(k), *q = g.cV((k + 1) % 3);
+            if ((p == a && q == b) || (p == b && q == a))
+                g.SetFaceEdgeS(k);
+            around += p == a || q == a || p == b || q == b;
+        }
+    doc.markMeshSelectionChanged(index);
+    QCOMPARE(selectedFaceEdges(mesh()), 1);
+    QVERIFY(press(Qt::Key_Plus));
+    QCOMPARE(selectedFaceEdges(mesh()), around / 2);
+    QVERIFY(press(Qt::Key_Minus));
+    QCOMPARE(selectedFaceEdges(mesh()), 1);
+
+    // A plain Select All and a face selection leave it; Select None takes it, and undo gives it back.
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_all")), {}).success);
+    QCOMPARE(selectedFaceEdges(mesh()), 1);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_none")), {}).success);
+    QCOMPARE(selectedFaceEdges(mesh()), 0);
+    QVERIFY(doc.undo());
+    QCOMPARE(selectedFaceEdges(mesh()), 1);
+
+    // From the front, an edge is in sight when one of its faces turns towards the eye, but for
+    // the few on the silhouette, where a grazing ray may go either way.
+    const QString rectangle = filterKeyForId(doc, QStringLiteral("select_by_screen_rectangle"));
+    MeshFilterParameterValues params = wholeScreenEdges(QStringLiteral("view3d"));
+    QVERIFY(doc.runFilter(rectangle, params).success);
+    QCOMPARE(selectedFaceEdges(mesh()), edges);
+    params[QStringLiteral("visible_only")] = true;
+    QVERIFY(doc.runFilter(rectangle, params).success);
+    QVERIFY(faceEdgeSelectionAgrees(mesh()));
+    const vcg::Point3f eye(0, 0, 4);
+    int wrong = 0;
+    for (const VCGFace &g : mesh().face)
+        for (int k = 0; k < 3; ++k) {
+            const vcg::Point3f mid = (g.cP(k) + g.cP((k + 1) % 3)) * 0.5f;
+            const float facing = vcg::Point3f(mid).Normalize() * (eye - mid).Normalize();
+            if (std::fabs(facing) > 0.2f)
+                wrong += g.IsFaceEdgeS(k) != (facing > 0);
+        }
+    QCOMPARE(wrong, 0);
+    params[QStringLiteral("mode")] = QStringLiteral("subtract");
+    QVERIFY(doc.runFilter(rectangle, params).success);
+    QCOMPARE(selectedFaceEdges(mesh()), 0);
+}
+
+// A seam edge lies in two places in the UV layout. Picking either takes the edge on both faces.
+void FilterTests::uvEdgeSelectionTakesBothSidesOfASeam()
+{
+    Document doc;
+    VCGMesh square;
+    vcg::tri::Allocator<VCGMesh>::AddVertex(square, vcg::Point3f(0, 0, 0));
+    vcg::tri::Allocator<VCGMesh>::AddVertex(square, vcg::Point3f(1, 0, 0));
+    vcg::tri::Allocator<VCGMesh>::AddVertex(square, vcg::Point3f(1, 1, 0));
+    vcg::tri::Allocator<VCGMesh>::AddVertex(square, vcg::Point3f(0, 1, 0));
+    vcg::tri::Allocator<VCGMesh>::AddFace(square, size_t(0), size_t(1), size_t(2));
+    vcg::tri::Allocator<VCGMesh>::AddFace(square, size_t(0), size_t(2), size_t(3));
+    square.face.EnableWedgeTexCoord();
+    // Face 0 right of u = 0, face 1 left of it: the diagonal is side 2 of one, side 0 of the other.
+    const float u[2][3] = { { 0.2f, 0.8f, 0.8f }, { -0.8f, -0.2f, -0.8f } };
+    const float v[2][3] = { { 0.0f, 0.0f, 0.6f }, { 0.0f, 0.6f, 0.6f } };
+    for (int i = 0; i < 2; ++i)
+        for (int k = 0; k < 3; ++k) {
+            square.face[size_t(i)].WT(k).U() = u[i][k];
+            square.face[size_t(i)].WT(k).V() = v[i][k];
+            square.face[size_t(i)].WT(k).N() = 0;
+        }
+    const int index = doc.addMesh(square, QStringLiteral("square"), vcg::tri::io::Mask::IOM_WEDGTEXCOORD);
+    doc.setCurrentMeshIndex(index);
+
+    // The right half of the view holds face 0's copy only.
+    MeshFilterParameterValues params = wholeScreenEdges(QStringLiteral("uv"));
+    params[QStringLiteral("rect_min_x")] = 0.5;
+    params[QStringLiteral("uv_pan_x")] = 0.0;
+    params[QStringLiteral("uv_pan_y")] = 0.0;
+    params[QStringLiteral("uv_zoom")] = 1.0;
+    const MeshFilterRunResult r =
+        doc.runFilter(filterKeyForId(doc, QStringLiteral("select_by_screen_rectangle")), params);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    const VCGMesh &m = doc.mesh(index).mesh;
+    QVERIFY(m.face[0].IsFaceEdgeS(0) && m.face[0].IsFaceEdgeS(1) && m.face[0].IsFaceEdgeS(2));
+    QVERIFY(m.face[1].IsFaceEdgeS(0) && !m.face[1].IsFaceEdgeS(1) && !m.face[1].IsFaceEdgeS(2));
+    QCOMPARE(selectedFaceEdges(m), 3);
+}
+
+// A quad has four edges: the diagonal it is stored with is not one.
+void FilterTests::edgeSelectionSkipsPolygonDiagonals()
+{
+    Document doc;
+    VCGMesh quad;
+    vcg::tri::Allocator<VCGMesh>::AddVertex(quad, vcg::Point3f(-0.5f, -0.5f, 0));
+    vcg::tri::Allocator<VCGMesh>::AddVertex(quad, vcg::Point3f(0.5f, -0.5f, 0));
+    vcg::tri::Allocator<VCGMesh>::AddVertex(quad, vcg::Point3f(0.5f, 0.5f, 0));
+    vcg::tri::Allocator<VCGMesh>::AddVertex(quad, vcg::Point3f(-0.5f, 0.5f, 0));
+    vcg::tri::Allocator<VCGMesh>::AddFace(quad, size_t(0), size_t(1), size_t(2))->SetF(2);
+    vcg::tri::Allocator<VCGMesh>::AddFace(quad, size_t(0), size_t(2), size_t(3))->SetF(0);
+    const int index = doc.addMesh(quad, QStringLiteral("quad"), vcg::tri::io::Mask::IOM_BITPOLYGONAL);
+    doc.setCurrentMeshIndex(index);
+    const VCGMesh &m = doc.mesh(index).mesh;
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_all")),
+                          { { QStringLiteral("allEdges"), true } }).success);
+    QCOMPARE(selectedFaceEdges(m), 4);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_none")), {}).success);
+    QCOMPARE(selectedFaceEdges(m), 0);
+    QVERIFY(doc.runFilter(filterKeyForId(doc, QStringLiteral("select_by_screen_rectangle")),
+                          wholeScreenEdges(QStringLiteral("view3d"))).success);
+    QCOMPARE(selectedFaceEdges(m), 4);
+}
+
+// Keeping the previous selection covers the edges of a surface too: a second crease selection
+// that finds nothing used to drop the first one.
+void FilterTests::incrementalSelectionPreservesFaceEdges()
+{
+    Document doc;
+    VCGMesh cube;
+    vcg::tri::Hexahedron(cube);
+    const int index = doc.addMesh(cube, QStringLiteral("cube"));
+    doc.setCurrentMeshIndex(index);
+    const QString key = filterKeyForId(doc, QStringLiteral("select_crease_edges_vcglib"));
+    if (key.isEmpty())
+        QSKIP("Meshing filter plugin is not available in this build.");
+    const auto creases = [&](double degrees, bool keep) {
+        return doc.runFilter(key, { { QStringLiteral("AngleDegNeg"), -degrees },
+                                    { QStringLiteral("AngleDegPos"), degrees },
+                                    { QStringLiteral("incremental_selection"), keep } }).success;
+    };
+    QVERIFY(creases(45, false));
+    QCOMPARE(selectedFaceEdges(doc.mesh(index).mesh), 12);
+    QVERIFY(creases(120, true));
+    QCOMPARE(selectedFaceEdges(doc.mesh(index).mesh), 12);
+    QVERIFY(creases(120, false));
+    QCOMPARE(selectedFaceEdges(doc.mesh(index).mesh), 0);
+}
+
 // The rubber band's edge mode: an edge of a polyline is taken when its midpoint projects
-// inside the region, as a face is by its barycenter. A triangle mesh stores no edges, so on
-// one the mode refuses rather than mark the sides on its faces.
+// inside the region, as a face is by its barycenter, and so is an edge of a surface, on every
+// face that shares it.
 // The camera looks down -Z at the origin through a view 2 * 0.5 * tan(60 deg) tall, so a
 // point at x lands at 0.5 + 0.577 x across the screen.
 void FilterTests::screenSelectionTakesEdgesByTheirMidpoint()
@@ -18531,13 +18736,18 @@ void FilterTests::screenSelectionTakesEdgesByTheirMidpoint()
     for (const VCGVertex &v : doc.mesh(line).mesh.vert)
         QVERIFY(v.IsD() || v.cP().X() < 0.05f);
 
-    // The square has no edges to select, so the whole screen is refused and no face-edge bit
-    // is set behind the user's back.
+    // The square: its right side alone has its midpoint right of x = 0.62; the whole screen
+    // takes all five edges, the diagonal on both faces, and no face.
     doc.setCurrentMeshIndex(tris);
+    r = select(0.62, QStringLiteral("replace"));
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    QVERIFY(doc.mesh(tris).mesh.face[0].IsFaceEdgeS(1));
+    QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceEdgeCount(doc.mesh(tris).mesh)), 1);
     r = select(0.0, QStringLiteral("replace"));
-    QVERIFY(!r.success);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
     for (const VCGFace &f : doc.mesh(tris).mesh.face)
-        QVERIFY(!f.IsFaceEdgeS(0) && !f.IsFaceEdgeS(1) && !f.IsFaceEdgeS(2) && !f.IsS());
+        QVERIFY(f.IsFaceEdgeS(0) && f.IsFaceEdgeS(1) && f.IsFaceEdgeS(2) && !f.IsS());
+    QCOMPARE(int(vcg::tri::UpdateSelection<VCGMesh>::FaceEdgeCount(doc.mesh(tris).mesh)), 5);
 
     // On a mixed layer an end a face still uses stays, and so does a point that was already
     // on its own: only what the removed edges leave unused goes.

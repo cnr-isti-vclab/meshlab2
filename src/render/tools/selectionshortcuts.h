@@ -14,15 +14,15 @@
 //
 // Every one acts on the kind of element the tool is currently picking -- faces, vertices or
 // edges -- which is why it is an argument and not left to the filter's defaults: those act on
-// every kind, polyline edges included (select all and select none), act on whichever kind
+// more than one kind (select all and select none), act on whichever kind
 // already has something selected (invert, which would do nothing to an empty selection), or
 // work from faces and clear a vertex selection (dilate and erode, before they took an
 // `element`).
 //
 // Kept in a header of its own, free of any widget, so a test can run exactly what the tool
 // would send without a view to send it from.
-// What the selection tool picks. Edges are the edges of a polyline layer: a triangle mesh
-// stores none.
+// What the selection tool picks. Edges are the edges of a polyline layer, and the edges of a
+// surface, kept as bits on the faces that share them.
 enum class SelectionElement { Face, Vertex, Edge };
 
 struct SelectionShortcut

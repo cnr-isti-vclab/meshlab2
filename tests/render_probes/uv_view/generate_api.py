@@ -2,7 +2,7 @@
 # group laid out in UV space (one vertex per vertex and UV pair). This probe renders the UV
 # view of a parametrized gargoyle and checks that the fill covers the charts, that scalars
 # go through the same range uniform as in 3D, that a selection change alone reaches the
-# overlay, and that seams show.
+# overlay, for faces and for edges, and that seams show.
 #
 # Run it with a real GPU and a real window server (QT_QPA_PLATFORM=offscreen gives no QRhi):
 #
@@ -85,6 +85,11 @@ ms.apply_filter("select_none")
 cleared = render("cleared", show_selection=True, show_selection_faces=True)
 check("select none, a selection change alone, clears the tint", differing(cleared, blue) == 0,
       differing(cleared, blue))
+
+ms.apply_filter("select_all", {"allFaces": False, "allVerts": False, "allEdges": True})
+edges = render("edges", show_selection=True, show_selection_edges=True)
+check("the selected edges of a surface are drawn", differing(edges, blue) > charts // 4, differing(edges, blue))
+ms.apply_filter("select_none")
 
 wire = render("wire", show_wire=True, wire_color=[255, 255, 255, 255])
 check("the wire is drawn over the fill", differing(wire, blue) > charts // 4, differing(wire, blue))

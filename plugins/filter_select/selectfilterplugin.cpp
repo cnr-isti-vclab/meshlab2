@@ -150,57 +150,81 @@ void updateGeometryAfterDeletion(VCGMesh &mesh)
         vcg::tri::UpdateNormal<VCGMesh>::PerVertexNormalizedPerFaceNormalized(mesh);
 }
 
-// Grow or shrink one kind of selection by a ring, working from the incidence of cells (faces
-// or polyline edges) and vertices, and writing only the kind it was asked about. The classic
-// path goes from faces to vertices and back through vcglib's helpers, which clear the vertex
-// selection on the way: on a selection made as vertices that left nothing selected, and on
-// one made as faces it left a vertex selection nobody had asked for.
-//
-// Every decision is made from the selection as it stood, and applied afterwards, so one call
-// moves the border by exactly one ring however the cells happen to be numbered. Faces and
-// edges are the same algorithm on a different container: a cell has N corners.
-template <int N, class Cells>
-void dilateCellSelection(VCGMesh &mesh, Cells &cells)
+// Calls fn(corners, n, selected, select) for every live face; select(bool) sets its selection.
+template <class Fn>
+void forEachSelectableFace(VCGMesh &mesh, Fn fn)
 {
-    std::vector<char> inSelectedCell(mesh.vert.size(), 0);
-    for (const auto &c : cells) {
-        if (c.IsD() || !c.IsS())
-            continue;
-        for (int k = 0; k < N; ++k)
-            inSelectedCell[vcg::tri::Index(mesh, c.cV(k))] = 1;
-    }
-    for (auto &c : cells) {
-        if (c.IsD() || c.IsS())
-            continue;
-        for (int k = 0; k < N; ++k) {
-            if (inSelectedCell[vcg::tri::Index(mesh, c.cV(k))]) {
-                c.SetS();
-                break;
-            }
+    for (VCGFace &f : mesh.face)
+        if (!f.IsD()) {
+            const VCGVertex *corners[3] = { f.cV(0), f.cV(1), f.cV(2) };
+            fn(corners, 3, f.IsS(), [&f](bool on) { on ? f.SetS() : f.ClearS(); });
         }
-    }
 }
 
-template <int N, class Cells>
-void erodeCellSelection(VCGMesh &mesh, Cells &cells)
+void setFaceEdgeSelected(VCGFace &f, int side, bool on)
 {
-    std::vector<char> inUnselectedCell(mesh.vert.size(), 0);
-    for (const auto &c : cells) {
-        if (c.IsD() || c.IsS())
-            continue;
-        for (int k = 0; k < N; ++k)
-            inUnselectedCell[vcg::tri::Index(mesh, c.cV(k))] = 1;
-    }
-    for (auto &c : cells) {
-        if (c.IsD() || !c.IsS())
-            continue;
-        for (int k = 0; k < N; ++k) {
-            if (inUnselectedCell[vcg::tri::Index(mesh, c.cV(k))]) {
-                c.ClearS();
+    on ? f.SetFaceEdgeS(side) : f.ClearFaceEdgeS(side);
+}
+
+// The same for every edge: the edges of a polyline and the sides of the faces. A side is stored
+// on each face that shares it, so it is visited once per face, and a rule that looks only at its
+// two ends and its own selection leaves those copies agreeing with no adjacency to consult. The
+// diagonals inside the faces of a polygon mesh (faux) are not edges of it and are left out.
+template <class Fn>
+void forEachSelectableEdge(VCGMesh &mesh, Fn fn)
+{
+    for (VCGEdge &e : mesh.edge)
+        if (!e.IsD()) {
+            const VCGVertex *ends[2] = { e.cV(0), e.cV(1) };
+            fn(ends, 2, e.IsS(), [&e](bool on) { on ? e.SetS() : e.ClearS(); });
+        }
+    for (VCGFace &f : mesh.face)
+        for (int k = 0; k < 3 && !f.IsD(); ++k)
+            if (!f.IsF(k)) {
+                const VCGVertex *ends[2] = { f.cV(k), f.cV((k + 1) % 3) };
+                fn(ends, 2, f.IsFaceEdgeS(k), [&f, k](bool on) { setFaceEdgeSelected(f, k, on); });
+            }
+}
+
+void clearEdgeSelection(VCGMesh &mesh)
+{
+    vcg::tri::UpdateSelection<VCGMesh>::EdgeClear(mesh);
+    vcg::tri::UpdateFlags<VCGMesh>::FaceClearFaceEdgeS(mesh);
+}
+
+// Edges, polyline ones and triangle sides together, each counted once.
+std::size_t selectedEdgeCount(const VCGMesh &mesh)
+{
+    using Sel = vcg::tri::UpdateSelection<VCGMesh>;
+    return Sel::EdgeCount(mesh) + Sel::FaceEdgeCount(mesh);
+}
+
+// Grow or shrink one kind of selection by a ring, working from the incidence of cells (faces
+// or edges, as one of the two visitors above lists them) and vertices, and writing only the
+// kind it was asked about. The classic path goes from faces to vertices and back through
+// vcglib's helpers, which clear the vertex selection on the way: on a selection made as
+// vertices that left nothing selected, and on one made as faces it left a vertex selection
+// nobody had asked for.
+//
+// Every decision is made from the selection as it stood, and applied afterwards, so one call
+// moves the border by exactly one ring however the cells happen to be numbered. Growing and
+// shrinking are one rule: a cell takes the state of any cell it shares a vertex with that is
+// already in the wanted one.
+template <class ForEachCell>
+void moveSelectionBorder(VCGMesh &mesh, ForEachCell forEach, bool grow)
+{
+    std::vector<char> reached(mesh.vert.size(), 0);
+    forEach([&](const VCGVertex *const *corners, int n, bool selected, auto) {
+        for (int k = 0; k < n && selected == grow; ++k)
+            reached[vcg::tri::Index(mesh, corners[k])] = 1;
+    });
+    forEach([&](const VCGVertex *const *corners, int n, bool selected, auto select) {
+        for (int k = 0; k < n && selected != grow; ++k)
+            if (reached[vcg::tri::Index(mesh, corners[k])]) {
+                select(grow);
                 break;
             }
-        }
-    }
+    });
 }
 
 // Calls fn(corners, n) for every live face and polyline edge: a vertex's neighbours are the
@@ -317,7 +341,7 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
         if (params.getBool(QStringLiteral("allFaces")))
             Sel::FaceAll(mesh);
         if (params.getBool(QStringLiteral("allEdges")))
-            Sel::EdgeAll(mesh);
+            forEachSelectableEdge(mesh, [](auto, int, bool, auto select) { select(true); });
         return selectionResult(
             meshIndex,
             entry,
@@ -330,7 +354,7 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
         if (params.getBool(QStringLiteral("allFaces")))
             Sel::FaceClear(mesh);
         if (params.getBool(QStringLiteral("allEdges")))
-            Sel::EdgeClear(mesh);
+            clearEdgeSelection(mesh);
         return selectionResult(
             meshIndex,
             entry,
@@ -452,9 +476,8 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
 
         const QString element = params.getEnum(QStringLiteral("element"));
         const QString mode = params.getEnum(QStringLiteral("mode"));
-        // Edges are the edges of a polyline, each taken by its midpoint as a face is by its
-        // barycenter. The sides of a triangle are not edges here: a triangle mesh stores no
-        // edges, and selection works on the elements a layer has.
+        // Edges are the edges of a polyline and the sides of the faces, each taken by its
+        // midpoint as a face is by its barycenter.
         const bool doEdges = (element == QStringLiteral("edge"));
         const bool doFaces = (element == QStringLiteral("face"));
 
@@ -464,7 +487,7 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
         // along the view direction instead). The occlusion query is
         // delegated to ViewpointOccluder (embree when built, vcglib grid otherwise),
         // cached by geometryRevision so repeated drags reuse it. 3D, faces and edges (by
-        // their midpoint): a polyline is hidden only by faces of its own layer, and a
+        // their midpoint): an edge is hidden only by faces of its own layer, and a
         // polyline alone has nothing to hide behind.
         const bool visibleOnly =
             params.getBool(QStringLiteral("visible_only")) && !uvSpace && (doFaces || doEdges)
@@ -476,10 +499,10 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
 
         if (doFaces && mesh.FN() <= 0)
             return fail(QObject::tr("Current mesh has no faces."));
-        if (doEdges && mesh.EN() <= 0)
+        if (doEdges && mesh.EN() <= 0 && mesh.FN() <= 0)
             return fail(QObject::tr("Current mesh has no edges."));
-        if (doEdges && uvSpace)
-            return fail(QObject::tr("Edges have no UV coordinates: select them in the 3D view."));
+        if (doEdges && uvSpace && mesh.FN() <= 0)
+            return fail(QObject::tr("The edges of a polyline have no UV coordinates: select them in the 3D view."));
         const auto hidden = [&](const vcg::Point3f &p) {
             return visibleOnly
                 && (orthographicView ? occluder->isOccludedAlong(p, towardViewerLocal)
@@ -545,13 +568,14 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
         const bool subtract = !regroup && (mode == QStringLiteral("subtract"));
         if (regroup || mode == QStringLiteral("replace")) {
             if (doEdges) {
-                Sel::EdgeClear(mesh);
+                clearEdgeSelection(mesh);
             } else if (doFaces) {
                 Sel::FaceClear(mesh);
             } else {
                 Sel::VertexClear(mesh);
             }
         }
+        const std::size_t edgesBefore = doEdges ? selectedEdgeCount(mesh) : 0;
         QElapsedTimer timer;
         timer.start();
         unsigned nThreads = 1;
@@ -562,6 +586,7 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
             // "select what projects inside" rule is exactly right. Single pass —
             // vertices are shared between faces, so parallel writes are avoided.
             const int ioMask = entry.ioMask;
+            std::vector<std::pair<VCGFace *, int>> hitSides;
             for (VCGFace &f : mesh.face) {
                 if (f.IsD())
                     continue;
@@ -580,6 +605,13 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
                     } else if (!f.IsS()) {
                         f.SetS(); ++changed;
                     }
+                } else if (doEdges) {
+                    for (int k = 0; k < 3; ++k) {
+                        const int n = (k + 1) % 3;
+                        const vcg::Point3f ends[2] = { { u[k], v[k], 0.0f }, { u[n], v[n], 0.0f } };
+                        if (!f.IsF(k) && hitBy(ends, 2))
+                            hitSides.push_back({ &f, k });
+                    }
                 } else {
                     for (int c = 0; c < 3; ++c) {
                         VCGVertex *vp = f.V(c);
@@ -591,6 +623,22 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
                             vp->SetS(); ++changed;
                         }
                     }
+                }
+            }
+            // The two sides of a seam lie apart in the layout but are one edge: taking either
+            // takes it on every face around it.
+            if (!hitSides.empty()) {
+                VCGMeshFFAdjScope _ffAdj(mesh);
+                vcg::tri::UpdateTopology<VCGMesh>::FaceFace(mesh);
+                for (const auto &[first, firstSide] : hitSides) {
+                    VCGFace *f = first;
+                    int k = firstSide;
+                    do {
+                        setFaceEdgeSelected(*f, k, !subtract);
+                        VCGFace *const next = f->FFp(k);
+                        k = f->FFi(k);
+                        f = next;
+                    } while (f != first || k != firstSide);
                 }
             }
         } else {
@@ -612,6 +660,18 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
                             f.SetS(); ++local;
                         }
                     }
+                } else if (doEdges) {
+                    // Each face judges its own copy of a side. The ends go in the same order
+                    // from every face, so that rounding cannot make the copies disagree.
+                    for (std::size_t i = lo; i < hi; ++i) {
+                        VCGFace &f = mesh.face[i];
+                        for (int k = 0; k < 3 && !f.IsD(); ++k) {
+                            const auto [a, b] = std::minmax({ f.cV(k), f.cV((k + 1) % 3) });
+                            const vcg::Point3f ends[2] = { a->cP(), b->cP() };
+                            if (!f.IsF(k) && hitBy(ends, 2))
+                                setFaceEdgeSelected(f, k, !subtract);
+                        }
+                    }
                 } else {
                     for (std::size_t i = lo; i < hi; ++i) {
                         VCGVertex &v = mesh.vert[i];
@@ -630,8 +690,9 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
                 return local;
             };
 
-            // Polylines are small next to faces and vertices: their edges take one pass below.
-            const std::size_t elemCount = doEdges ? 0 : doFaces ? mesh.face.size() : mesh.vert.size();
+            // Sides are judged face by face. Polylines are small next to faces and vertices:
+            // their edges take one pass below.
+            const std::size_t elemCount = (doFaces || doEdges) ? mesh.face.size() : mesh.vert.size();
             nThreads = std::max(1u, std::thread::hardware_concurrency());
             if (elemCount < 200000)
                 nThreads = 1; // thread setup isn't worth it below this size
@@ -659,13 +720,8 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
                     if (e.IsD())
                         continue;
                     const vcg::Point3f ends[2] = { e.cP(0), e.cP(1) };
-                    if (!hitBy(ends, 2))
-                        continue;
-                    if (subtract) {
-                        if (e.IsS()) { e.ClearS(); ++changed; }
-                    } else if (!e.IsS()) {
-                        e.SetS(); ++changed;
-                    }
+                    if (hitBy(ends, 2))
+                        subtract ? e.ClearS() : e.SetS();
                 }
             }
         }
@@ -720,7 +776,14 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
         }
 
         const qint64 elapsedMs = timer.elapsed();
-        const int total = doEdges ? mesh.EN() : doFaces ? mesh.FN() : mesh.VN();
+        // Counted as edges, not as the copies of a side its faces keep: adding only adds and
+        // subtracting only removes, so the difference is what changed.
+        if (doEdges) {
+            const std::size_t edgesAfter = selectedEdgeCount(mesh);
+            changed = int(subtract ? edgesBefore - edgesAfter : edgesAfter - edgesBefore);
+        }
+        // What the pass went over: the sides of the faces are reached through the faces.
+        const int total = doEdges ? mesh.EN() + mesh.FN() : doFaces ? mesh.FN() : mesh.VN();
         const QString elementName = doEdges ? QObject::tr("edges")
             : doFaces ? QObject::tr("faces") : QObject::tr("vertices");
         QStringList messages = {
@@ -731,7 +794,7 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
             QObject::tr("Projection over %1 %2 took %3 ms across %4 thread(s) "
                         "(GPU overlay update happens afterwards on the render thread).")
                 .arg(total)
-                .arg(elementName)
+                .arg(doEdges && mesh.FN() > 0 ? QObject::tr("faces and polyline edges") : elementName)
                 .arg(elapsedMs)
                 .arg(nThreads)
         };
@@ -982,7 +1045,7 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
         if (params.getBool(QStringLiteral("InvFaces")))
             Sel::FaceInvert(mesh);
         if (params.getBool(QStringLiteral("InvEdges")))
-            Sel::EdgeInvert(mesh);
+            forEachSelectableEdge(mesh, [](auto, int, bool selected, auto select) { select(!selected); });
         return selectionResult(
             meshIndex,
             entry,
@@ -1205,14 +1268,14 @@ MeshFilterRunResult SelectFilterPlugin::runFilter(
         || filterId == QString::fromLatin1(kFilterSelectDilate)) {
         const bool erode = (filterId == QString::fromLatin1(kFilterSelectErode));
         const QString element = params.getEnum(QStringLiteral("element"), QStringLiteral("both"));
-        if (element == QStringLiteral("edge") ? mesh.EN() == 0
+        if (element == QStringLiteral("edge") ? mesh.EN() == 0 && mesh.FN() == 0
                                               : element != QStringLiteral("vertex") && mesh.FN() == 0)
             return fail(element == QStringLiteral("edge") ? QObject::tr("Current mesh has no edges.")
                                                           : QObject::tr("Current mesh has no faces."));
         if (element == QStringLiteral("face")) {
-            erode ? erodeCellSelection<3>(mesh, mesh.face) : dilateCellSelection<3>(mesh, mesh.face);
+            moveSelectionBorder(mesh, [&](auto fn) { forEachSelectableFace(mesh, fn); }, !erode);
         } else if (element == QStringLiteral("edge")) {
-            erode ? erodeCellSelection<2>(mesh, mesh.edge) : dilateCellSelection<2>(mesh, mesh.edge);
+            moveSelectionBorder(mesh, [&](auto fn) { forEachSelectableEdge(mesh, fn); }, !erode);
         } else if (element == QStringLiteral("vertex")) {
             erode ? erodeVertexSelection(mesh) : dilateVertexSelection(mesh);
         } else if (erode) {

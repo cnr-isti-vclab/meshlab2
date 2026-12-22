@@ -648,6 +648,25 @@ void LayerWidgetTests::selectedCountsFollowEverySelectionChange()
     QTest::qWait(50);
     QCOMPARE(row(QStringLiteral("Vert")), QStringLiteral("3/"));
     QCOMPARE(row(QStringLiteral("Face")), QStringLiteral("1/"));
+
+    // The Edge row of a surface shows while some of its edges are selected, and only then.
+    const auto edgeRowHidden = [&] {
+        QTreeWidgetItem *layer = tree->topLevelItem(0);
+        for (int c = 0; c < layer->childCount(); ++c)
+            if (layer->child(c)->text(1) == QStringLiteral("Edge"))
+                return layer->child(c)->isHidden();
+        return false;
+    };
+    QVERIFY(edgeRowHidden());
+    mesh.face[0].SetFaceEdgeS(1);
+    doc.markMeshSelectionChanged(0);
+    QTest::qWait(50);
+    QVERIFY(!edgeRowHidden());
+    QCOMPARE(row(QStringLiteral("Edge")), QStringLiteral("/1"));
+    mesh.face[0].ClearFaceEdgeS(1);
+    doc.markMeshSelectionChanged(0);
+    QTest::qWait(50);
+    QVERIFY(edgeRowHidden());
 }
 
 // No row of zeros: a point cloud is counted in vertices, a polyline in vertices and edges, a

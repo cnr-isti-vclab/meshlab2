@@ -42,7 +42,7 @@
       "name": "Select All",
       "pythonName": "select_all",
       "shortDescription": "Select all the faces, vertices and edges of the current mesh.",
-      "longDescriptionMarkdown": "Select all the faces, vertices and edges of the current mesh. Edges are the real edges of a polyline layer, not the sides of triangles.",
+      "longDescriptionMarkdown": "Select all the faces, vertices and edges of the current mesh. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges. On a surface **Select all Edges** starts off, so that a set of edges picked as creases or cuts is not lost to a plain *Select All*.",
       "tags": [
         "selection"
       ],
@@ -68,16 +68,17 @@
         {
           "id": "allEdges",
           "label": "Select all Edges",
-          "help": "If true the filter will select all the edges of a polyline layer.",
+          "help": "If true the filter will select all the edges, of a polyline or of a surface.",
           "group": "main",
           "type": "bool",
-          "default": true
+          "default": "@hasPolylineEdges"
         }
       ],
       "outputModifies": [
         "VS",
         "FS",
-        "ES"
+        "ES",
+        "FES"
       ]
     },
     {
@@ -88,7 +89,7 @@
       "name": "Select None",
       "pythonName": "select_none",
       "shortDescription": "Clear the current set of selected faces, vertices and edges.",
-      "longDescriptionMarkdown": "Clear the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.",
+      "longDescriptionMarkdown": "Clear the current set of selected faces, vertices and edges. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges.",
       "tags": [
         "selection"
       ],
@@ -114,7 +115,7 @@
         {
           "id": "allEdges",
           "label": "De-select all Edges",
-          "help": "If true the filter will de-select all the edges of a polyline layer.",
+          "help": "If true the filter will de-select all the edges, of a polyline or of a surface.",
           "group": "main",
           "type": "bool",
           "default": true
@@ -123,7 +124,8 @@
       "outputModifies": [
         "VS",
         "FS",
-        "ES"
+        "ES",
+        "FES"
       ]
     },
     {
@@ -280,7 +282,7 @@
       "name": "Invert Selection",
       "pythonName": "invert_selection",
       "shortDescription": "Invert the current set of selected faces, vertices and edges.",
-      "longDescriptionMarkdown": "Invert the current set of selected faces, vertices and edges. Edges are the real edges of a polyline layer, not the sides of triangles.",
+      "longDescriptionMarkdown": "Invert the current set of selected faces, vertices and edges. Edges are the edges of a polyline layer and the edges between the faces of a surface; on a polygon mesh the diagonals inside its faces are not edges. Each kind is inverted by default only when some of it is selected.",
       "tags": [
         "selection"
       ],
@@ -306,7 +308,7 @@
         {
           "id": "InvEdges",
           "label": "Invert Edges",
-          "help": "If true the filter will invert the set of selected edges of a polyline layer.",
+          "help": "If true the filter will invert the set of selected edges, of a polyline or of a surface.",
           "group": "main",
           "type": "bool",
           "default": "@hasSelectedEdges"
@@ -315,7 +317,8 @@
       "outputModifies": [
         "VS",
         "FS",
-        "ES"
+        "ES",
+        "FES"
       ]
     },
     {
@@ -491,7 +494,7 @@
       "name": "Remove Selected Edges",
       "pythonName": "remove_selected_edges",
       "shortDescription": "Delete the selected edges of a polyline, and the vertices they leave unused.",
-      "longDescriptionMarkdown": "Delete the selected polyline edges. An end of a removed edge is deleted too when no remaining edge or face uses it, so cutting a piece out of a polyline leaves no stray points; vertices that were already on their own are kept.\n\nThe sides of triangles are not edges here: a triangle mesh stores none.\n\nSelection tool shortcut, in edge mode: `X`.",
+      "longDescriptionMarkdown": "Delete the selected polyline edges. An end of a removed edge is deleted too when no remaining edge or face uses it, so cutting a piece out of a polyline leaves no stray points; vertices that were already on their own are kept.\n\nOnly the edges of a polyline are deleted. An edge of a surface cannot go without its faces: to open the surface along selected edges use *Cut Along Selected Edges*.\n\nSelection tool shortcut, in edge mode: `X`.",
       "tags": [
         "selection",
         "delete",
@@ -542,7 +545,7 @@
       "name": "Erode Selection",
       "pythonName": "erode_selection",
       "shortDescription": "Shrink the selection by one ring of faces, edges or vertices.",
-      "longDescriptionMarkdown": "Shrink the selection by one ring: only what is completely surrounded by the selection stays.\n\nOn a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are polyline edges; triangle sides are not reached. Choose which with **Elements**; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.\n\nSelection tool shortcut: `-`.",
+      "longDescriptionMarkdown": "Shrink the selection by one ring: only what is completely surrounded by the selection stays.\n\nOn a face selection, a face stays if none of its corners also belongs to an unselected face. On an edge selection, an edge stays if neither of its ends also belongs to an unselected edge, so the open end of a polyline, like the border of a surface, does not shrink. On a vertex selection, a vertex stays if every face and edge around it has all its corners selected. Edges are those of a polyline or of a surface; on a surface every edge around an end counts, so a single line of edges, such as a crease, shrinks to nothing. Choose which with **Elements**; the default keeps the classic behavior of shrinking the faces and letting the vertex selection follow.\n\nSelection tool shortcut: `-`.",
       "tags": [
         "selection",
         "morphology",
@@ -573,7 +576,8 @@
       "outputModifies": [
         "VS",
         "FS",
-        "ES"
+        "ES",
+        "FES"
       ]
     },
     {
@@ -584,7 +588,7 @@
       "name": "Dilate Selection",
       "pythonName": "dilate_selection",
       "shortDescription": "Grow the selection by one ring of faces, edges or vertices.",
-      "longDescriptionMarkdown": "Grow the selection by one ring: everything that shares a face, an edge or a vertex with it joins in.\n\nOn a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are polyline edges; triangle sides are not reached. Choose which with **Elements**; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.\n\nSelection tool shortcut: `+`.",
+      "longDescriptionMarkdown": "Grow the selection by one ring: everything that shares a face, an edge or a vertex with it joins in.\n\nOn a face selection, the faces touching a selected face are added. On an edge selection, the edges sharing an end with a selected edge are added. On a vertex selection, the vertices sharing a face or an edge with a selected one are added. Edges are those of a polyline or of a surface; on a surface every edge around an end joins in, not only the ones that continue the line. Choose which with **Elements**; the default keeps the classic behavior of growing the faces and letting the vertex selection follow.\n\nSelection tool shortcut: `+`.",
       "tags": [
         "selection",
         "morphology",
@@ -615,7 +619,8 @@
       "outputModifies": [
         "VS",
         "FS",
-        "ES"
+        "ES",
+        "FES"
       ]
     },
     {
@@ -1228,8 +1233,8 @@
       ],
       "name": "Select by Screen Polygon",
       "pythonName": "select_by_screen_polygon",
-      "shortDescription": "Select vertices or faces whose screen projection falls inside a polygon.",
-      "longDescriptionMarkdown": "Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool's polygon mode (**P**), and is equally usable from scripting.\n\nEverything else -- *Composition*, *Touching*, *Visible faces only*, *Expand to* -- is as in *Select by Screen Rectangle*.",
+      "shortDescription": "Select vertices, faces or edges whose screen projection falls inside a polygon.",
+      "longDescriptionMarkdown": "Screen-space lasso selection. Given a camera and a polygon in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside it. Edges are the edges of a polyline layer or of a surface. An edge of a surface is selected for all the faces that share it, ready for *Cut Along Selected Edges*, *Create Polyline from Selected Edges* or *Parametrize by Rigid Unfolding*; in the UV view, picking one side of a seam picks the edge. A polyline has no UVs, so its edges are selected in the 3D view only. The polygon is a list of at least three points, closed implicitly, and is tested with the even-odd rule, so a lasso that crosses itself leaves the doubly-enclosed part out. This is the filter committed by the interactive selection tool's polygon mode (**P**), and is equally usable from scripting.\n\nEverything else -- *Composition*, *Touching*, *Visible faces only*, *Expand to* -- is as in *Select by Screen Rectangle*.",
       "tags": [
         "selection"
       ],
@@ -1304,7 +1309,7 @@
         {
           "id": "element",
           "label": "Elements",
-          "help": "Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).",
+          "help": "Whether to select vertices, faces (by centroid) or edges, of a polyline or of a surface (by midpoint).",
           "group": "main",
           "type": "enum",
           "default": "face",
@@ -1387,7 +1392,8 @@
       "outputModifies": [
         "VS",
         "FS",
-        "ES"
+        "ES",
+        "FES"
       ]
     },
     {
@@ -1397,8 +1403,8 @@
       ],
       "name": "Select by Screen Rectangle",
       "pythonName": "select_by_screen_rectangle",
-      "shortDescription": "Select vertices or faces whose screen projection falls inside a rectangle.",
-      "longDescriptionMarkdown": "Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With *Touching*, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer, selected in the 3D view; a triangle mesh stores no edges, so its sides are not selectable. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.\n\n*Expand to* is what the rubber-band tool's **C** (connected components) and **T** (UV islands) modifiers set: the rectangle only has to graze a piece for all of it to be selected.",
+      "shortDescription": "Select vertices, faces or edges whose screen projection falls inside a rectangle.",
+      "longDescriptionMarkdown": "Screen-space rubber-band selection. Given a camera and a rectangle in normalized viewport coordinates (origin bottom-left, y up, range 0..1), selects the vertices, face centroids or edge midpoints of the current mesh that project inside the rectangle. With *Touching*, a face or edge is selected when any part of it projects inside, not only its centroid or midpoint. Edges are the edges of a polyline layer or of a surface. An edge of a surface is selected for all the faces that share it, ready for *Cut Along Selected Edges*, *Create Polyline from Selected Edges* or *Parametrize by Rigid Unfolding*; in the UV view, picking one side of a seam picks the edge. A polyline has no UVs, so its edges are selected in the 3D view only. This is the filter committed by the interactive rubber-band tool, and is equally usable from scripting.\n\n*Expand to* is what the rubber-band tool's **C** (connected components) and **T** (UV islands) modifiers set: the rectangle only has to graze a piece for all of it to be selected.",
       "tags": [
         "selection"
       ],
@@ -1497,7 +1503,7 @@
         {
           "id": "element",
           "label": "Elements",
-          "help": "Whether to select vertices, faces (by centroid) or the edges of a polyline layer (by midpoint).",
+          "help": "Whether to select vertices, faces (by centroid) or edges, of a polyline or of a surface (by midpoint).",
           "group": "main",
           "type": "enum",
           "default": "face",
@@ -1580,7 +1586,8 @@
       "outputModifies": [
         "VS",
         "FS",
-        "ES"
+        "ES",
+        "FES"
       ]
     },
     {

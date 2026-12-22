@@ -72,6 +72,11 @@ Selected Edges* (2026-11-28), which also removes the ends no other edge or face 
 all are disabled on a layer without polyline edges. Vertex-mode dilate and erode step along polyline
 edges as well as faces.
 
+> Superseded on 2026-12-22: the edge mode and the edge option of the set-operation and
+> screen-region filters reach the edges of a surface too, since cutting and unfolding along
+> them made that selection worth picking by hand. See
+> [User Interface](../user_interface.md).
+
 **Edge selection is for polylines only** (decided 2026-11-27). A triangle mesh
 stores no edges: its sides exist only as bits on each incident face, with no
 identity, so a side selection could not be counted, listed or acted on as a set
