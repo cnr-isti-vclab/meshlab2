@@ -115,7 +115,7 @@ std::vector<ToolControl> RubberBandSelectTool::controls() const
           QObject::tr("Select every face or edge the region touches, not only those whose center "
                       "is inside"), { Qt::Key_O }, QStringLiteral("options") },
         { QStringLiteral("visible"), Kind::Toggle, QObject::tr("Visible Only"),
-          QObject::tr("Select only the faces or edges in sight, not those hidden behind others"),
+          QObject::tr("Select only the faces or edges in sight, not those hidden behind others, in the 3D view"),
           { Qt::Key_B }, QStringLiteral("options") },
         { QStringLiteral("components"), Kind::Toggle, QObject::tr("Components"),
           QObject::tr("Grow the selection to whole connected components"),
@@ -155,7 +155,7 @@ bool RubberBandSelectTool::isControlChecked(const QString &id) const
     if (id == QLatin1String("edges"))
         return m_element == SelectionElement::Edge;
     if (id == QLatin1String("visible"))
-        return m_visibleOnly && m_element != SelectionElement::Vertex;
+        return picksVisibleOnly();
     if (id == QLatin1String("touch"))
         return m_touch && m_element != SelectionElement::Vertex;
     if (id == QLatin1String("components"))
@@ -167,6 +167,12 @@ bool RubberBandSelectTool::isControlChecked(const QString &id) const
     if (id == QLatin1String("path"))
         return picksPath();
     return false;
+}
+
+bool RubberBandSelectTool::canPickVisibleOnly() const
+{
+    return m_element != SelectionElement::Vertex && m_view
+        && m_view->viewMode() == RenderWidget::ViewMode::Scene3D;
 }
 
 bool RubberBandSelectTool::canPickPath() const
@@ -187,9 +193,10 @@ bool RubberBandSelectTool::isControlEnabled(const QString &id) const
 {
     if (id == QLatin1String("path"))
         return canPickPath();
-    // Occlusion and touching apply to faces and edges, which have an extent; growth to
-    // faces and vertices.
-    if (id == QLatin1String("visible") || id == QLatin1String("touch"))
+    if (id == QLatin1String("visible"))
+        return canPickVisibleOnly();
+    // Touching applies to faces and edges, which have an extent; growth to faces and vertices.
+    if (id == QLatin1String("touch"))
         return m_element != SelectionElement::Vertex;
     if (id == QLatin1String("components") || id == QLatin1String("islands"))
         return m_element != SelectionElement::Edge;
@@ -357,9 +364,9 @@ QCursor RubberBandSelectTool::cursor() const
     if (picksPath())
         return InteractiveTool::cursor();
     // Reflect the composition modifier: Shift = add (+), Ctrl = subtract (−).
-    // The eye variant marks visible-only mode (occlusion applies to faces and edges).
+    // The eye variant marks visible-only mode.
     const Qt::KeyboardModifiers mods = QGuiApplication::queryKeyboardModifiers();
-    const bool eye = m_visibleOnly && m_element != SelectionElement::Vertex;
+    const bool eye = picksVisibleOnly();
     const QString img = (mods & Qt::ShiftModifier)
         ? (eye ? QStringLiteral(":/img/cur_sel_rect_plus_eye.png")
                : QStringLiteral(":/img/cur_sel_rect_plus.png"))
@@ -605,7 +612,7 @@ void RubberBandSelectTool::commitSelection(const QString &filterId, QVariantMap 
         : m_element == SelectionElement::Edge ? QStringLiteral("edge") : QStringLiteral("vertex");
     params[QStringLiteral("mode")] = mode;
     if (!click) {   // a click takes one element, the one in sight
-        params[QStringLiteral("visible_only")] = m_visibleOnly;
+        params[QStringLiteral("visible_only")] = picksVisibleOnly();
         params[QStringLiteral("touch")] = m_touch;
         params[QStringLiteral("expand_to")] = m_element == SelectionElement::Edge ? QStringLiteral("none")
             : m_expansion == Expansion::Components ? QStringLiteral("connected_components")

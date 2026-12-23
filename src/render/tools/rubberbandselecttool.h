@@ -76,6 +76,11 @@ private:
     void clearPolygon();
     void updateLassoOverlay();
 
+    // Visible Only works on faces and edges in the 3D view: nothing hides anything in the UV view.
+    // The option keeps its value where it does not apply.
+    bool canPickVisibleOnly() const;
+    bool picksVisibleOnly() const { return m_visibleOnly && canPickVisibleOnly(); }
+
     // Path only works on the edges of a surface in the 3D view; elsewhere that shape acts as the
     // rectangle.
     bool canPickPath() const;
