@@ -9347,13 +9347,26 @@ Build an offset mesh from a signed distance field sampled on a regular grid.
 ```{py:function} ms.remesh_uniformly_by_volumetric_resampling(**params)
 :module: _meshlab
 
-Create a new mesh that is a resampled version of the current one.\
-The resampling is done by building a uniform volumetric representation where each voxel contains the signed distance from the original surface. The resampled surface is reconstructed using the <b>marching cube</b> algorithm over this volume.
+Create a new mesh that is a resampled version of the current one, or an offset of it. A uniform grid is filled with the signed distance from the original surface, negative inside, and the surface at distance **Offset** is extracted from it with **marching cubes**.
+
+A positive offset thickens the shape, a negative one thins it. To hollow a solid, run the filter with a negative offset, run *Invert Face Orientation* on the result and join it to the original with *Merge Visible Layers*.
+
+**The sign of the distance.** With *Winding Number Sign*, a point is inside where the generalized winding number of the mesh (Jacobson et al.) is over 1/2; it is evaluated with the fast hierarchical method of Barill et al. This holds up where the mesh is imperfect: the parts of a self-intersecting mesh that lie inside it disappear, and the holes of an open mesh are closed by a smooth cap, so the result is watertight. It suits any model that encloses a volume, such as a scan with a few holes. The distance is still measured from every face, though: to thin a self-intersecting mesh, first run the filter with *Offset* 0, then apply the negative offset to the result.
+
+Turned off, the sign comes from the normal at the closest point of the surface, which says nothing near a border: the holes and the outer border are left open there, with an edge as jagged as the grid. Use this for an open sheet that has no inside, such as a height field or a single range map.
+
+The faces must be coherently oriented. Time and memory grow quickly as *Precision* shrinks; an open mesh takes longer with *Winding Number Sign*, since the whole grid is evaluated.
+
+**References:**
+
+- Alec Jacobson, Ladislav Kavan, Olga Sorkine-Hornung. **Robust Inside-Outside Segmentation using Generalized Winding Numbers**. *ACM Transactions on Graphics* (2013). [DOI](https://doi.org/10.1145/2461912.2461916)
+- Gavin Barill, Neil G. Dickson, Ryan Schmidt, David I. W. Levin, Alec Jacobson. **Fast Winding Numbers for Soups and Clouds**. *ACM Transactions on Graphics* (2018). [DOI](https://doi.org/10.1145/3197517.3201337) [Web](https://www.dgp.toronto.edu/projects/fast-winding-numbers/)
 
 **Parameters:**
 
 - **CellSize** (*absperc*, default: `@bboxDiag01`) — Sampling cell size. Smaller cells give more precise results at higher cost.
 - **Offset** (*absperc*, default: `0.0`) — Offset of the extracted surface relative to the original mesh.
+- **windingNumberSign** (*bool*, default: `True`) — Decide the sign of the distance, inside or outside, with the generalized winding number instead of the normal at the closest point. More reliable on open or self-intersecting meshes, and it closes the holes. Turn it off for open sheets that enclose no volume. No effect with Absolute Distance.
 - **mergeCloseVert** (*bool*, default: `False`) — Merge nearly coincident vertices in the generated mesh.
 - **discretize** (*bool*, default: `False`) — Use fixed edge midpoints instead of linear interpolation for a stair-step appearance.
 - **multisample** (*bool*, default: `False`) — Compute the distance field more accurately by multisampling the volume.

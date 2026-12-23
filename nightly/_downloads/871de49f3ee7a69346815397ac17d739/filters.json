@@ -29,6 +29,40 @@
       "page": "914-924",
       "issued": { "date-parts": [[2012]] },
       "DOI": "10.1109/TVCG.2012.34"
+    },
+    {
+      "id": "jacobson2013winding",
+      "type": "article-journal",
+      "title": "Robust Inside-Outside Segmentation using Generalized Winding Numbers",
+      "author": [
+        { "family": "Jacobson", "given": "Alec" },
+        { "family": "Kavan", "given": "Ladislav" },
+        { "family": "Sorkine-Hornung", "given": "Olga" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "32",
+      "issue": "4",
+      "page": "33:1-33:12",
+      "issued": { "date-parts": [[2013]] },
+      "DOI": "10.1145/2461912.2461916"
+    },
+    {
+      "id": "barill2018fastwinding",
+      "type": "article-journal",
+      "title": "Fast Winding Numbers for Soups and Clouds",
+      "author": [
+        { "family": "Barill", "given": "Gavin" },
+        { "family": "Dickson", "given": "Neil G." },
+        { "family": "Schmidt", "given": "Ryan" },
+        { "family": "Levin", "given": "David I. W." },
+        { "family": "Jacobson", "given": "Alec" }
+      ],
+      "container-title": "ACM Transactions on Graphics",
+      "volume": "37",
+      "issue": "4",
+      "issued": { "date-parts": [[2018]] },
+      "DOI": "10.1145/3197517.3201337",
+      "URL": "https://www.dgp.toronto.edu/projects/fast-winding-numbers/"
     }
   ],
   "filters": [
@@ -845,8 +879,9 @@
       "categories": ["Meshing/Remeshing"],
       "name": "Remesh Uniformly by Volumetric Resampling",
       "pythonName": "remesh_uniformly_by_volumetric_resampling",
+      "referenceIds": ["jacobson2013winding", "barill2018fastwinding"],
       "shortDescription": "Build an offset mesh from a signed distance field sampled on a regular grid.",
-      "longDescriptionMarkdown": "Create a new mesh that is a resampled version of the current one.\\\nThe resampling is done by building a uniform volumetric representation where each voxel contains the signed distance from the original surface. The resampled surface is reconstructed using the <b>marching cube</b> algorithm over this volume.",
+      "longDescriptionMarkdown": "Create a new mesh that is a resampled version of the current one, or an offset of it. A uniform grid is filled with the signed distance from the original surface, negative inside, and the surface at distance **Offset** is extracted from it with **marching cubes**.\n\nA positive offset thickens the shape, a negative one thins it. To hollow a solid, run the filter with a negative offset, run *Invert Face Orientation* on the result and join it to the original with *Merge Visible Layers*.\n\n**The sign of the distance.** With *Winding Number Sign*, a point is inside where the generalized winding number of the mesh (Jacobson et al.) is over 1/2; it is evaluated with the fast hierarchical method of Barill et al. This holds up where the mesh is imperfect: the parts of a self-intersecting mesh that lie inside it disappear, and the holes of an open mesh are closed by a smooth cap, so the result is watertight. It suits any model that encloses a volume, such as a scan with a few holes. The distance is still measured from every face, though: to thin a self-intersecting mesh, first run the filter with *Offset* 0, then apply the negative offset to the result.\n\nTurned off, the sign comes from the normal at the closest point of the surface, which says nothing near a border: the holes and the outer border are left open there, with an edge as jagged as the grid. Use this for an open sheet that has no inside, such as a height field or a single range map.\n\nThe faces must be coherently oriented. Time and memory grow quickly as *Precision* shrinks; an open mesh takes longer with *Winding Number Sign*, since the whole grid is evaluated.",
       "tags": [
         "sampling",
         "resampling",
@@ -886,6 +921,14 @@
           "min": "@negBboxDiagTenth",
           "max": "@bboxDiagTenth",
           "decimals": 6
+        },
+        {
+          "id": "windingNumberSign",
+          "label": "Winding Number Sign",
+          "help": "Decide the sign of the distance, inside or outside, with the generalized winding number instead of the normal at the closest point. More reliable on open or self-intersecting meshes, and it closes the holes. Turn it off for open sheets that enclose no volume. No effect with Absolute Distance.",
+          "group": "main",
+          "type": "bool",
+          "default": true
         },
         {
           "id": "mergeCloseVert",
