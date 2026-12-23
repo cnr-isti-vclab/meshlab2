@@ -1352,6 +1352,9 @@ MeshFilterRunResult SamplingFilterPlugin::runFilter(
 
         const double offset = params.getDouble(QStringLiteral("Offset"));
         std::unique_ptr<VCGMesh> baseMesh = makePreparedSurfaceMesh(entry.mesh);
+        // Vertices duplicated along seams, or in a triangle soup, would look like borders.
+        vcg::tri::Clean<VCGMesh>::RemoveDuplicateVertex(*baseMesh);
+        vcg::tri::Allocator<VCGMesh>::CompactEveryVector(*baseMesh);
         VCGMesh output;
         vcg::Point3i volumeDim;
         vcg::Box3f volumeBox = baseMesh->bbox;
@@ -1368,7 +1371,12 @@ MeshFilterRunResult SamplingFilterPlugin::runFilter(
             params.getBool(QStringLiteral("discretize")),
             params.getBool(QStringLiteral("multisample")),
             params.getBool(QStringLiteral("absDist")),
-            cb);
+            cb,
+            params.getBool(QStringLiteral("windingNumberSign")));
+        if (output.FN() == 0)
+            return failResult(QObject::tr(
+                "The extracted surface is empty: the offset is larger than the thickness of the mesh, "
+                "or Winding Number Sign is on for an open sheet that encloses no volume."));
         vcg::tri::UpdateBounding<VCGMesh>::Box(output);
         if (params.getBool(QStringLiteral("mergeCloseVert"))) {
             const float mergeThreshold = output.bbox.Diag() / 10000.0f;
