@@ -177,17 +177,27 @@ untracked `CMakeUserPresets.json`.
 
 ### Build from VS Code (CMake Tools)
 
-VS Code started from the Dock or the Start menu may not see the shell's `VCPKG_ROOT`. Set it in
-`.vscode/settings.json`, which is not tracked, so every new clone needs its own:
+VS Code started from the Dock or the Start menu may not see the shell's `VCPKG_ROOT`, and its
+`cmake.environment` setting does not reach the presets. Set the variable in a preset of your own,
+in a `CMakeUserPresets.json` beside `CMakePresets.json`. That file is not tracked, so every new
+clone needs its own:
 
 ```json
 {
-    "cmake.useCMakePresets": "always",
-    "cmake.environment": { "VCPKG_ROOT": "${workspaceFolder}/vcpkg" }
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "release",
+      "inherits": "default",
+      "environment": { "VCPKG_ROOT": "${sourceDir}/vcpkg" },
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [ { "name": "release", "configurePreset": "release" } ]
 }
 ```
 
-1. `CMake: Select Configure Preset` -> choose `default`, then set the build type.
+1. `CMake: Select Configure Preset` -> choose `release`.
 2. `CMake: Configure`
 3. `CMake: Build`
 4. Launch with the CMake Tools run/debug actions.

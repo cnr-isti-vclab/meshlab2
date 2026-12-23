@@ -20,8 +20,7 @@ if (IS_ABSOLUTE "${CMAKE_TOOLCHAIN_FILE}" AND NOT EXISTS "${CMAKE_TOOLCHAIN_FILE
         "  ${CMAKE_TOOLCHAIN_FILE}\n"
         "VCPKG_ROOT must name a vcpkg checkout; it is now \"$ENV{VCPKG_ROOT}\".\n"
         "In a terminal:  export VCPKG_ROOT=/absolute/path/to/vcpkg\n"
-        "In VS Code, in .vscode/settings.json:\n"
-        "  \"cmake.environment\": { \"VCPKG_ROOT\": \"/absolute/path/to/vcpkg\" }\n"
+        "In VS Code, set it in a CMakeUserPresets.json: see \"Build from VS Code\" in readme.md.\n"
         "To build without vcpkg, and without some plugins, use the local-no-vcpkg preset.")
 endif()
 
