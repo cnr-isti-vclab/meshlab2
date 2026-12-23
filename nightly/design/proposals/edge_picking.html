@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="picking-edges-for-cuts">
 <h1>Picking Edges for Cuts<a class="headerlink" href="#picking-edges-for-cuts" title="Link to this heading">¶</a></h1>
-<p><em>Proposal, 2026-12-22. Clicking one element is done (stage A); Path mode is not implemented.
+<p><em>Proposal, 2026-12-22. Clicking one element (stage A) and Path mode (stage B) are done.
 This is the design note that stage 2d of <a class="reference internal" href="mesh_unfolding.html"><span class="std std-doc">Mesh Unfolding</span></a> asks for before
 code. The choices for the maintainer are under <a class="reference internal" href="#open-decisions"><span class="xref myst">Open decisions</span></a>.</em></p>
 <section id="goal">
@@ -266,7 +266,8 @@ vertices and edges. It is the filter <em>Select by Screen Point</em> (<code clas
 and UV views, described in <a class="reference internal" href="../user_interface.html"><span class="std std-doc">User Interface</span></a>. It resolves the click by
 projecting the layer, as the rectangle does, and not by a surface pick, which misses polyline edges
 and does not work in the UV view.</p>
-<p><em>Path</em> mode is for edges only (<code class="docutils literal notranslate"><span class="pre">E</span></code>), in the 3D view.</p>
+<p><em>Path</em> mode, implemented the same day without crease attraction, is for edges only (<code class="docutils literal notranslate"><span class="pre">E</span></code>), in the 3D
+view.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -282,19 +283,21 @@ and does not work in the UV view.</p>
 <td><p>Sets the start, at the nearest vertex.</p></td>
 </tr>
 <tr class="row-even"><td><p><em>Path</em> mode: next click</p></td>
-<td><p>Selects the shortest path of edges from the last point, and continues from there.</p></td>
+<td><p>Adds the shortest path of edges from the last point, and continues from there.</p></td>
 </tr>
 <tr class="row-odd"><td><p><em>Path</em> mode: <code class="docutils literal notranslate"><span class="pre">Ctrl</span></code> + click</p></td>
 <td><p>The same path, subtracted.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Backspace</span></code>, <code class="docutils literal notranslate"><span class="pre">Esc</span></code></p></td>
-<td><p>Drop the pending start point. What is already selected stays; undo removes it a segment at a time.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Backspace</span></code></p></td>
+<td><p>Drops the last point, so the next click starts elsewhere. What is already selected stays; undo removes it a segment at a time, and drops the last point too.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p><em>Path</em> is a third shape beside the rectangle and <em>Lasso</em> (<code class="docutils literal notranslate"><span class="pre">P</span></code>), as a button on the tool strip.
-It needs a key of its own: <code class="docutils literal notranslate"><span class="pre">L</span></code> is free in this tool. It is there only in edge mode.</p>
+Its key is <code class="docutils literal notranslate"><span class="pre">L</span></code>, and it is enabled only with edges, on a surface, in the 3D view. The last point is not
+a gesture in progress, which would disable the camera: a cut goes around the model, so the view has
+to turn between clicks. <code class="docutils literal notranslate"><span class="pre">Esc</span></code> therefore exits the tool.</p>
 <p>Each click that changes the selection is one filter run, so one undo step and one recorded script
 call, like every other gesture of the tool.</p>
 </section>
@@ -311,18 +314,18 @@ call, like every other gesture of the tool.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">startPoint</span></code>, <code class="docutils literal notranslate"><span class="pre">endPoint</span></code></p></td>
-<td><p>Points in the layer’s coordinates; each stands for its nearest vertex, as in <em>Create Polyline from Geodesic Path</em>.</p></td>
+<td><p>Points in the layer’s coordinates; each stands for its nearest vertex, as in <em>Create Polyline from Geodesic Path</em>. The tool passes the nearest corner of the face clicked, so on a thin part a click does not land on the other side.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mode</span></code></p></td>
 <td><p>Replace, add or subtract, as in the screen-region filters.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">creaseAttraction</span></code>, if wanted</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">creaseAttraction</span></code>, not implemented</p></td>
 <td><p>0 to 0.9. How much cheaper a sharp edge is than a flat one. 0 is the plain shortest path.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><strong>The path can hug creases (undecided).</strong> Seams are best hidden along sharp edges, and a plain shortest path cuts
+<p><strong>The path can hug creases (left out for now).</strong> Seams are best hidden along sharp edges, and a plain shortest path cuts
 the corner across a face instead. An edge of length <em>l</em> and dihedral angle <em>d</em> costs
 <em>l</em> · (1 − <em>a</em> · min(1, <em>d</em> / 60°)), where <em>a</em> is the attraction. Measured on a cube tessellated 32 × 32
 per side, between two points on adjacent rims, 0.25 and 0.75 of a side from their common corner:</p>
@@ -360,20 +363,21 @@ per side, between two points on adjacent rims, 0.25 and 0.75 of a side from thei
 </table>
 </div>
 <p>So 0.5 is enough on that case. Without attraction the user gets the same line with one more click,
-at the corner. My proposal is to build <em>Path</em> mode without it first, and add the parameter only if
-paths on real models keep leaving the edges they should follow: nothing else depends on it.</p>
+at the corner. The maintainer chose to build <em>Path</em> mode without it (2026-12-22); the parameter can be
+added if paths on real models keep leaving the edges they should follow, since nothing depends on it.</p>
 <section id="reuse">
 <h3>Reuse<a class="headerlink" href="#reuse" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Search:</strong> vcglib’s <code class="docutils literal notranslate"><span class="pre">Geodesic::PerVertexDijkstraCompute</span></code>, which takes the cost as a functor,
-records each vertex’s parent and stops at a target. No vcglib change is expected.</p></li>
-<li><p><strong>Cost:</strong> a functor that looks at the faces around the edge through VF adjacency. It also gives
+records each vertex’s parent and stops at a target. No vcglib change was needed.</p></li>
+<li><p><strong>Cost:</strong> a functor that looks at the faces around the edge through VF adjacency, and gives
 the diagonals of polygon faces an unreachable cost; the search would otherwise walk along them.</p></li>
 <li><p><strong>Vertex scalar:</strong> the search writes distances into it, so the filter saves and restores it, as
 <em>Create Polyline from Geodesic Path</em> does.</p></li>
 <li><p><strong>Picking:</strong> <code class="docutils literal notranslate"><span class="pre">RenderWidget::requestSurfacePick</span></code>, as the Measuring Tool uses it. It returns a
 world point and the layer hit. A pick on another layer, or on nothing, is ignored.</p></li>
-<li><p><strong>Nearest edge or vertex:</strong> a scan over the layer.</p></li>
+<li><p><strong>Nearest vertex or face:</strong> a scan over the layer (<code class="docutils literal notranslate"><span class="pre">src/core/nearestelement.h</span></code>, shared with the
+geodesic filters and the raster alignment tool).</p></li>
 </ul>
 <p><em>Create Polyline from Geodesic Path</em> stays: it makes a new layer and takes no account of creases.</p>
 </section>
@@ -430,9 +434,9 @@ and fail as disconnected. Cuts should be picked before cutting.</p></li>
 <li><p><strong>Paths follow mesh edges</strong>, so they zigzag on a coarse or irregular mesh. <em>Smooth Polyline on
 Surface</em> and <em>Embed Polyline in Surface</em> are the way to a straight line, at the price of new
 vertices.</p></li>
-<li><p><strong>UV view.</strong> A surface pick works only in the 3D view. A click could be resolved from the UVs
-directly; left out until asked for.</p></li>
-<li><p><strong>Polylines.</strong> The search runs over faces. Clicking a polyline’s edge is left out too.</p></li>
+<li><p><strong>UV view.</strong> A surface pick works only in the 3D view, so <em>Path</em> does too. A plain click works in
+both.</p></li>
+<li><p><strong>Polylines.</strong> The search runs over faces, so <em>Path</em> is there only on a surface. A plain click takes a polyline’s edge.</p></li>
 </ul>
 </section>
 <section id="following-a-crease">
@@ -457,9 +461,9 @@ at once.</p>
 <td><p>Click to toggle one face, vertex or edge.</p></td>
 <td><p>The front element only; nothing on the background; both sides of a surface edge; point clouds, polylines and the UV view (<code class="docutils literal notranslate"><span class="pre">screenPointTogglesTheElementUnderIt</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p>B</p></td>
+<tr class="row-odd"><td><p>B (done 2026-12-22)</p></td>
 <td><p>The path filter and <em>Path</em> mode, without preview: the start point is marked.</p></td>
-<td><p>Every face sharing an edge agrees. Polygon diagonals are never taken. The vertex scalar is unchanged. Disconnected points are refused. The clicks themselves need a hand check.</p></td>
+<td><p>Every face sharing an edge agrees. Polygon diagonals are never taken. The vertex scalar is unchanged. Disconnected points are refused. <code class="docutils literal notranslate"><span class="pre">shortestPathSelectsAChainOfEdges</span></code>. The clicks themselves need a hand check.</p></td>
 </tr>
 <tr class="row-even"><td><p>C</p></td>
 <td><p>Live preview.</p></td>
@@ -477,9 +481,8 @@ at once.</p>
 <section id="open-decisions">
 <h2>Open decisions<a class="headerlink" href="#open-decisions" title="Link to this heading">¶</a></h2>
 <ol class="arabic simple">
-<li><p><strong>Crease attraction:</strong> leave it out of the first version, as proposed above?</p></li>
-<li><p><strong>What a plain click does in <em>Path</em> mode.</strong> I propose that it adds, as a click elsewhere toggles:
-a cut is built up piece by piece, and replacing would drop the previous pieces.</p></li>
+<li><p><strong>Live preview</strong> (stage C): worth its cost, after trying <em>Path</em> mode?</p></li>
+<li><p><strong>Crease attraction</strong> (stage D): only if real models show the need.</p></li>
 <li><p><strong>Following a crease</strong> by double click: leave it out, as argued above?</p></li>
 </ol>
 </section>

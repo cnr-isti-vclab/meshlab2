@@ -1227,6 +1227,87 @@
       ]
     },
     {
+      "id": "select_edges_by_shortest_path",
+      "categories": [
+        "Selection/by Topology"
+      ],
+      "name": "Select Edges by Shortest Path",
+      "pythonName": "select_edges_by_shortest_path",
+      "shortDescription": "Select the shortest chain of surface edges between two points.",
+      "longDescriptionMarkdown": "Selects a connected line of mesh edges from one point of a surface to another: the shortest one that follows the edges. Each point stands for its closest vertex. Run it again from the last point with *Add* to continue the line, and with *Subtract* to take a stretch back.\n\nUse it to place a cut: the selected edges are what *Cut Along Selected Edges*, *Create Polyline from Selected Edges* and *Parametrize by Rigid Unfolding* read. Each edge is selected for all the faces that share it. On a polygon mesh the path follows the sides of the polygons and never their internal diagonals.\n\nThe path follows edges, so it zigzags where the straight line would cross faces, and it takes no account of creases: to follow a sharp edge, give points along it. To get the path as a new layer instead of a selection, use *Create Polyline from Geodesic Path*.\n\nThe filter fails, and the selection stays as it was, when both points are closest to the same vertex or no chain of edges joins them. The vertex scalar is left as it was.",
+      "tags": [
+        "selection",
+        "path",
+        "shortest path",
+        "seam",
+        "cut",
+        "geodesic"
+      ],
+      "inputDomain": "SingleMesh",
+      "outputDomain": "ModifyCurrentMesh",
+      "inputRequirements": {
+        "requireFaces": true
+      },
+      "inputPrepare": [
+        "VF",
+        "VMark"
+      ],
+      "outputModifies": [
+        "FES",
+        "ES"
+      ],
+      "parameters": [
+        {
+          "id": "startPoint",
+          "label": "Start Point",
+          "help": "Where the path starts, in the layer's coordinates; its closest vertex is used.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "endPoint",
+          "label": "End Point",
+          "help": "Where the path ends, in the layer's coordinates; its closest vertex is used.",
+          "group": "main",
+          "type": "point3f",
+          "point3fRole": "point",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "mode",
+          "label": "Composition",
+          "help": "Make the path the whole edge selection, add it to the selected edges, or subtract it from them.",
+          "group": "main",
+          "type": "enum",
+          "default": "replace",
+          "enumOptions": [
+            {
+              "id": "replace",
+              "label": "Replace"
+            },
+            {
+              "id": "add",
+              "label": "Add"
+            },
+            {
+              "id": "subtract",
+              "label": "Subtract"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "select_by_screen_polygon",
       "categories": [
         "Selection/by Visibility"

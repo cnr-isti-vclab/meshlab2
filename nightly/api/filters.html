@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="filters">
 <span id="id1"></span><h1>Filters<a class="headerlink" href="#filters" title="Link to this heading">¶</a></h1>
-<p>This reference contains all 465 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
+<p>This reference contains all 466 filters found in the descriptor registry when it was generated. Each filter can be called as a method on a <code class="docutils literal notranslate"><span class="pre">MeshSet</span></code> object, for example <code class="docutils literal notranslate"><span class="pre">ms.apply_filter(&quot;remove_duplicate_vertices&quot;,</span> <span class="pre">...)</span></code>, or using the dynamically-bound snake_case name: <code class="docutils literal notranslate"><span class="pre">ms.remove_duplicate_vertices(...)</span></code>.</p>
 <p>A combined bibliography for cited algorithms is available as <a class="reference download internal" download="" href="../_downloads/56bee1c1a2b746abad29fa6cd7e7e0bb/references.bib"><code class="xref download docutils literal notranslate"><span class="pre">BibTeX</span></code></a>.</p>
 <section id="filter-add-noise-to-vertex-color">
 <span id="add-noise-to-vertex-color"></span><h2>Add Noise to Vertex Color<a class="headerlink" href="#filter-add-noise-to-vertex-color" title="Link to this heading">¶</a></h2>
@@ -9973,6 +9973,28 @@ Angle between face normal is considered signed according to convexity/concavity.
 
 <hr class="docutils" />
 </section>
+<section id="filter-select-edges-by-shortest-path">
+<span id="select-edges-by-shortest-path"></span><h2>Select Edges by Shortest Path<a class="headerlink" href="#filter-select-edges-by-shortest-path" title="Link to this heading">¶</a></h2>
+<p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Topology</span></code></p>
+<p><strong>Plugin:</strong> meshlab2.filter.select</p>
+<p>Select the shortest chain of surface edges between two points.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="meshlab.ms.select_edges_by_shortest_path">
+<span class="sig-prename descclassname"><span class="pre">ms.</span></span><span class="sig-name descname"><span class="pre">select_edges_by_shortest_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#meshlab.ms.select_edges_by_shortest_path" title="Link to this definition">¶</a></dt>
+<dd><p>Selects a connected line of mesh edges from one point of a surface to another: the shortest one that follows the edges. Each point stands for its closest vertex. Run it again from the last point with <em>Add</em> to continue the line, and with <em>Subtract</em> to take a stretch back.</p>
+<p>Use it to place a cut: the selected edges are what <em>Cut Along Selected Edges</em>, <em>Create Polyline from Selected Edges</em> and <em>Parametrize by Rigid Unfolding</em> read. Each edge is selected for all the faces that share it. On a polygon mesh the path follows the sides of the polygons and never their internal diagonals.</p>
+<p>The path follows edges, so it zigzags where the straight line would cross faces, and it takes no account of creases: to follow a sharp edge, give points along it. To get the path as a new layer instead of a selection, use <em>Create Polyline from Geodesic Path</em>.</p>
+<p>The filter fails, and the selection stays as it was, when both points are closest to the same vertex or no chain of edges joins them. The vertex scalar is left as it was.</p>
+<p><strong>Parameters:</strong></p>
+<ul class="simple">
+<li><p><strong>startPoint</strong> (<em>point3f</em>, default: <code class="docutils literal notranslate"><span class="pre">[0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0]</span></code>) — Where the path starts, in the layer’s coordinates; its closest vertex is used.</p></li>
+<li><p><strong>endPoint</strong> (<em>point3f</em>, default: <code class="docutils literal notranslate"><span class="pre">[0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0]</span></code>) — Where the path ends, in the layer’s coordinates; its closest vertex is used.</p></li>
+<li><p><strong>mode</strong> (<em>enum</em>, default: <code class="docutils literal notranslate"><span class="pre">replace</span></code>) — Make the path the whole edge selection, add it to the selected edges, or subtract it from them.</p></li>
+</ul>
+</dd></dl>
+
+<hr class="docutils" />
+</section>
 <section id="filter-select-faces-from-vertices">
 <span id="select-faces-from-vertices"></span><h2>Select Faces from Vertices<a class="headerlink" href="#filter-select-faces-from-vertices" title="Link to this heading">¶</a></h2>
 <p><strong>Categories:</strong> <code class="docutils literal notranslate"><span class="pre">Selection/by</span> <span class="pre">Topology</span></code></p>
@@ -12823,6 +12845,10 @@ The algorithm assumes that the two meshes are reasonably similar and aligned.</p
 </li>
 <li><a class="reference internal" href="#filter-select-crease-edges-vcglib">Select Crease Edges (vcglib)</a><ul>
 <li><a class="reference internal" href="#meshlab.ms.select_crease_edges_vcglib"><code class="docutils literal notranslate"><span class="pre">ms.select_crease_edges_vcglib()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#filter-select-edges-by-shortest-path">Select Edges by Shortest Path</a><ul>
+<li><a class="reference internal" href="#meshlab.ms.select_edges_by_shortest_path"><code class="docutils literal notranslate"><span class="pre">ms.select_edges_by_shortest_path()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#filter-select-faces-from-vertices">Select Faces from Vertices</a><ul>

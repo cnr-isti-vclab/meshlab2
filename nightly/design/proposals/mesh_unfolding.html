@@ -247,7 +247,7 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="mesh-unfolding-for-papercraft">
 <h1>Mesh Unfolding for Papercraft<a class="headerlink" href="#mesh-unfolding-for-papercraft" title="Link to this heading">¶</a></h1>
-<p>Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author’s solver built headless and measured) and Stage 1 (<em>Parametrize by Rigid Unfolding</em>, in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>) done 2026-12-17, Stages 2a to 2c the same day, 3a (<em>Parametrize by Approximate Unfolding (Surface Flows)</em>) on 2026-12-18 and 2e (compaction) on 2026-12-19, see their records; the region-selection part of 2d on 2026-12-22; the rest of 2d, 3b and 3c pending. Target: meshes up to about 2,000 faces.</p>
+<p>Status: proposed 2026-12-17 and revised the same day after a review against the existing code. Literature surveyed and the EvoDevelop source and bundled executable audited. Stage 0 (the author’s solver built headless and measured) and Stage 1 (<em>Parametrize by Rigid Unfolding</em>, in <code class="docutils literal notranslate"><span class="pre">filter_unfolding</span></code>) done 2026-12-17, Stages 2a to 2c the same day, 3a (<em>Parametrize by Approximate Unfolding (Surface Flows)</em>) on 2026-12-18 and 2e (compaction) on 2026-12-19, see their records; 2d on 2026-12-22; 3b and 3c pending. Target: meshes up to about 2,000 faces.</p>
 <p>MeshLab should unfold a triangular mesh into paper patterns whose 2D triangles have the same edge lengths as their 3D counterparts. Start with one filter that searches for a single connected net and can split it into several pieces at the user’s option. Later filters can approximate the 3D surface when a simpler pattern matters more than exact reproduction of the input.</p>
 <section id="goal-and-scope">
 <h2>Goal and scope<a class="headerlink" href="#goal-and-scope" title="Link to this heading">¶</a></h2>
@@ -842,8 +842,8 @@
 <td><p>The written selection reproduces the layout’s seams. Unfolding along a given cut set adds and reports only the cuts the angle defect needs, and reports overlaps.</p></td>
 </tr>
 <tr class="row-odd"><td><p>2d. Interactive edge selection on triangle meshes</p></td>
-<td><p>Pick the cuts in the viewer. First part done 2026-12-22: the selection tool’s edge mode, its editing keys and the filters behind them work on the edges of a surface, in the 3D and UV views. A click toggles one edge. Left: the shortest path between two vertices.</p></td>
-<td><p>Every face sharing an edge agrees on its selection. Clicking single elements is done; the rest is designed in <a class="reference internal" href="edge_picking.html"><span class="std std-doc">Picking Edges for Cuts</span></a>.</p></td>
+<td><p>Pick the cuts in the viewer. Done 2026-12-22: the selection tool’s edge mode, its editing keys and the filters behind them work on the edges of a surface, in the 3D and UV views. A click toggles one edge; <em>Path</em> selects the shortest path from click to click.</p></td>
+<td><p>Every face sharing an edge agrees on its selection. Clicking single elements and shortest paths is done; what is left open is in <a class="reference internal" href="edge_picking.html"><span class="std std-doc">Picking Edges for Cuts</span></a>.</p></td>
 </tr>
 <tr class="row-even"><td><p>2e. Compact nets (done 2026-12-19)</p></td>
 <td><p>Least wasted paper: after the search finds an overlap-free net, keep searching to raise its coverage (net area over the area of its oriented bounding rectangle), for both filters, and report the coverage.</p></td>
@@ -941,7 +941,7 @@
 <ol class="arabic simple">
 <li><p>~~Confirm which upstream components to vendor after the headless build and license review.~~ Settled in Stage 1: the tabu search and its unfold core, vendored (see the Stage 1 record and <code class="docutils literal notranslate"><span class="pre">plugins/filter_unfolding/UPSTREAM.md</span></code>).</p></li>
 <li><p>~~Choose the default search budget and seed policy from the benchmarks.~~ Stage 1 uses 60 s and the project’s <code class="docutils literal notranslate"><span class="pre">randomSeed</span></code> convention (0 draws a seed, reported in the log); revisit the budget once the Thingi10k subset is benchmarked.</p></li>
-<li><p>~~Settle the durable representation of cut, fold and seam data.~~ Decided 2026-12-17: the export derives cuts, folds and seams from per-wedge UVs and the 3D mesh, so it works on any layout. Cuts as an editable set are the face-edge selection, the input and output of unfolding (2c), and picking them by hand is 2d, whose region selection is done.</p></li>
+<li><p>~~Settle the durable representation of cut, fold and seam data.~~ Decided 2026-12-17: the export derives cuts, folds and seams from per-wedge UVs and the 3D mesh, so it works on any layout. Cuts as an editable set are the face-edge selection, the input and output of unfolding (2c), and picking them by hand is 2d, done.</p></li>
 <li><p>~~Decide how the SVG export converts the common scale to physical units.~~ Decided 2026-12-17: the mesh unit (mm, cm, m, inch) and a scale ratio 1:N, in the export’s options.</p></li>
 </ol>
 </section>
