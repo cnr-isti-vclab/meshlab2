@@ -146,11 +146,17 @@ git clone https://github.com/microsoft/vcpkg ./vcpkg
 ./vcpkg/bootstrap-vcpkg.sh
 ```
 
-If your vcpkg is elsewhere, set:
+The `default` preset finds vcpkg only through `VCPKG_ROOT`, so set it even for the clone
+above:
 
 ```bash
-export VCPKG_ROOT="/absolute/path/to/vcpkg"
+export VCPKG_ROOT="$PWD/vcpkg"
 ```
+
+If you already have a vcpkg checkout, skip the clone and point `VCPKG_ROOT` at that one. The
+first build on a machine can take hours because vcpkg compiles every dependency, but later ones,
+in other source folders too, reuse the packages from its per-user binary cache until the
+compiler, vcpkg or the package versions change.
 
 ### Build from terminal
 
@@ -170,6 +176,16 @@ Presets of your own, for example with a different build directory or a fixed
 untracked `CMakeUserPresets.json`.
 
 ### Build from VS Code (CMake Tools)
+
+VS Code started from the Dock or the Start menu may not see the shell's `VCPKG_ROOT`. Set it in
+`.vscode/settings.json`, which is not tracked, so every new clone needs its own:
+
+```json
+{
+    "cmake.useCMakePresets": "always",
+    "cmake.environment": { "VCPKG_ROOT": "${workspaceFolder}/vcpkg" }
+}
+```
 
 1. `CMake: Select Configure Preset` -> choose `default`, then set the build type.
 2. `CMake: Configure`

@@ -10,6 +10,21 @@ if (APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET 15.0)
 endif()
 
+# The presets build this path from $env{VCPKG_ROOT}, which is empty when the variable is not
+# set -- the usual case for an IDE started from the Dock or the Start menu, which does not
+# read the shell's profile. project() would then report a missing "/scripts/..." file followed
+# by errors about Ninja and the compilers, none of which is the cause.
+if (IS_ABSOLUTE "${CMAKE_TOOLCHAIN_FILE}" AND NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
+    message(FATAL_ERROR
+        "The toolchain file does not exist:\n"
+        "  ${CMAKE_TOOLCHAIN_FILE}\n"
+        "VCPKG_ROOT must name a vcpkg checkout; it is now \"$ENV{VCPKG_ROOT}\".\n"
+        "In a terminal:  export VCPKG_ROOT=/absolute/path/to/vcpkg\n"
+        "In VS Code, in .vscode/settings.json:\n"
+        "  \"cmake.environment\": { \"VCPKG_ROOT\": \"/absolute/path/to/vcpkg\" }\n"
+        "To build without vcpkg, and without some plugins, use the local-no-vcpkg preset.")
+endif()
+
 project(MeshLab2 LANGUAGES C CXX)
 
 # Core, Plugins and every plugin library depend on each other: Document's constructor
