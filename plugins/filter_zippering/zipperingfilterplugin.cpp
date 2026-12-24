@@ -6,6 +6,7 @@
 #include "meshfilterpluginmanager.h"
 #include "meshscalars.h"
 
+#include <vcg/complex/algorithms/clean.h>
 #include <vcg/complex/algorithms/update/bounding.h>
 #include <vcg/complex/algorithms/update/normal.h>
 #include <vcg/complex/append.h>
@@ -103,7 +104,8 @@ void sampleEdges(const VCGMesh &mesh, std::vector<float> &lengths)
 
 // Apply layer coordinates on a temporary mesh and exchange only the quantities ZipPack uses.
 QString writeScan(const Document::MeshEntry &entry, const QString &path, bool useConfidence,
-                  bool estimateSpacing, std::vector<float> &lengths, double &maxCoordinate)
+                  bool estimateSpacing, std::vector<float> &lengths, double &maxCoordinate,
+                  bool &closed)
 {
     VCGMesh mesh;
     vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopyConst(mesh, entry.mesh);
@@ -117,6 +119,9 @@ QString writeScan(const Document::MeshEntry &entry, const QString &path, bool us
         }
     if (estimateSpacing)
         sampleEdges(mesh, lengths);
+    int edges = 0, borderEdges = 0, nonManifoldEdges = 0;
+    vcg::tri::Clean<VCGMesh>::CountEdgeNum(mesh, edges, borderEdges, nonManifoldEdges);
+    closed = borderEdges == 0;
 
     vcg::tri::io::PlyInfo info;
     info.mask = Mask::IOM_VERTCOORD | Mask::IOM_FACEINDEX;
@@ -182,15 +187,19 @@ MeshFilterRunResult ZipperingFilterPlugin::runFilter(
     std::vector<float> lengths;
     double maxCoordinate = 0.0;
     QStringList scans;
+    QStringList closedLayers;
     for (size_t i = 0; i < layers.size(); ++i) {
         progress(doc, int(10 * i / layers.size()), QObject::tr("Preparing scan layers…").toUtf8());
         if (doc.isOperationCancelRequested())
             return fail(QObject::tr("Zippering was interrupted."));
         const QString file = QStringLiteral("scan_%1.ply").arg(i);
-        const QString error = writeScan(doc.mesh(layers[i]), directory.filePath(file),
-                                        useConfidence, spacing == 0.0, lengths, maxCoordinate);
+        bool closed = false;
+        const QString error = writeScan(doc.mesh(layers[i]), directory.filePath(file), useConfidence,
+                                        spacing == 0.0, lengths, maxCoordinate, closed);
         if (!error.isEmpty())
             return fail(error);
+        if (closed)
+            closedLayers.append(QStringLiteral("'%1'").arg(doc.mesh(layers[i]).name));
         scans.append(file);
     }
     if (spacing == 0.0 && !lengths.empty()) {
@@ -202,6 +211,17 @@ MeshFilterRunResult ZipperingFilterPlugin::runFilter(
     if (!(spacing > 0.0) || !std::isfinite(1.0f / float(spacing))
         || maxCoordinate / spacing > 1e9)
         return fail(QObject::tr("Sample spacing must be positive and suitable for the scan coordinates."));
+    // ZipPack eats redundant triangles from the borders inward (eat_edge_pair), so a closed
+    // layer is never trimmed and the layers it overlaps are eaten instead.
+    QString closedWarning;
+    if (!closedLayers.isEmpty())
+        closedWarning = QObject::tr("Warning: no border in %1. Zippering trims overlaps starting from the borders, "
+                                    "so a closed layer is kept whole and replaces the layers it overlaps. Keep only "
+                                    "the part you need of it, plus a small overlap; see the filter help.")
+                            .arg(closedLayers.join(QStringLiteral(", ")));
+    const auto failMerge = [&closedWarning](const QString &message) {
+        return fail(closedWarning.isEmpty() ? message : message + QLatin1Char('\n') + closedWarning);
+    };
     const QString resolution = QString::number(spacing, 'g', 12);
 
     QString error;
@@ -218,7 +238,7 @@ MeshFilterRunResult ZipperingFilterPlugin::runFilter(
         if (!runHelper(doc, directory, program, {QStringLiteral("merge"), resolution, next, current, scans.at(i)},
                        {QStringLiteral("Removing redundant triangles"), QStringLiteral("Clipping the seam"),
                         QStringLiteral("Cleaning the seam")}, begin, end, error))
-            return fail(error);
+            return failMerge(error);
         if (i > 1)
             QFile::remove(directory.filePath(current));
         current = next;
@@ -243,7 +263,7 @@ MeshFilterRunResult ZipperingFilterPlugin::runFilter(
         return fail(QObject::tr("Cannot import the ZipPack result: %1")
                     .arg(QString::fromLatin1(PlyImport::ErrorMsg(code))));
     if (output.FN() == 0)
-        return fail(QObject::tr("ZipPack produced no triangles."));
+        return failMerge(QObject::tr("ZipPack produced no triangles."));
     for (const auto &vertex : output.vert)
         if (!std::isfinite(vertex.cP()[0]) || !std::isfinite(vertex.cP()[1]) || !std::isfinite(vertex.cP()[2]))
             return fail(QObject::tr("ZipPack produced a non-finite vertex."));
@@ -261,6 +281,8 @@ MeshFilterRunResult ZipperingFilterPlugin::runFilter(
     result.newMeshIndices.push_back(index);
     result.outputValues.insert(QStringLiteral("sample_spacing"), spacing);
     result.outputValues.insert(QStringLiteral("scan_count"), scans.size());
+    if (!closedWarning.isEmpty())
+        result.infoMessages << closedWarning;
     return result;
 }
 
