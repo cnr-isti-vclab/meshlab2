@@ -444,6 +444,7 @@ private slots:
     void basicFiltersRunOnLoadedMesh();
     void planarSectionSurfaceUsesCpuTessellator();
     void zipperingMergesAlignedScansAndRefinesTheirGeometry();
+    void zipperingWarnsAboutClosedLayers();
     void basReliefCreatesAClosedPlate();
     void basReliefFitsTheCurrentMeshFromTheCameraEye();
     void filterCallbacksHandleCancelAtFixedProgress();
@@ -673,11 +674,12 @@ private slots:
     void packUvChartsWorksWithoutATexture();
     void parametrizationFiltersCarryTheirTextures();
     void isometricPerTriangleLayoutKeepsEveryFaceShape();
+    void volumetricResamplingHandlesOpenMeshes();
     void rigidUnfoldingLaysOutCongruentPieces();
     void rigidUnfoldingCutsRoundTripThroughEdgeSelection();
     void approximateUnfoldingChangesTheShapeOnlyWithoutANet();
     void unfoldingCompactionWastesLessPaper();
-    void exportUvLayoutDrawsAFoldablePattern();
+    void exportUvFlatPatternIsFoldable();
     void bakingKeepsTheMaterialsOtherMaps();
     void projectingRastersRefusesSeveralTextures();
     void transferBySameFacesCarriesEveryMap();
@@ -1055,6 +1057,47 @@ void FilterTests::zipperingMergesAlignedScansAndRefinesTheirGeometry()
     const auto insufficient = doc.runFilter(key, {});
     QVERIFY(!insufficient.success);
     QCOMPARE(doc.meshCount(), 4);
+}
+
+void FilterTests::zipperingWarnsAboutClosedLayers()
+{
+    Document doc;
+    const QString key = filterKeyForId(doc, QStringLiteral("reconstruct_surface_by_zippering"));
+    if (key.isEmpty())
+        QSKIP("Zippering plugin is disabled.");
+
+    // Two coincident spheres, both open: one lacks the bottom, the other the top.
+    VCGMesh sphere;
+    vcg::tri::Sphere(sphere, 4);
+    const auto addCut = [&doc, &sphere](const QString &name, float side) {
+        VCGMesh mesh;
+        vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopyConst(mesh, sphere);
+        for (auto &face : mesh.face)
+            if (side * vcg::Barycenter(face).Z() > 0.5f)
+                vcg::tri::Allocator<VCGMesh>::DeleteFace(mesh, face);
+        vcg::tri::Clean<VCGMesh>::RemoveUnreferencedVertex(mesh);
+        vcg::tri::Allocator<VCGMesh>::CompactEveryVector(mesh);
+        return doc.addMesh(mesh, name);
+    };
+    const int original = addCut(QStringLiteral("Original"), -1.0f);
+    const int patch = addCut(QStringLiteral("Patch"), 1.0f);
+    const auto warnings = [](const MeshFilterRunResult &result) {
+        return result.infoMessages.filter(QStringLiteral("no border in"));
+    };
+
+    const auto open = doc.runFilter(key, {});
+    QVERIFY2(open.success, qPrintable(open.errorMessage));
+    QVERIFY(warnings(open).isEmpty());
+    doc.setMeshVisible(open.newMeshIndices.front(), false);
+
+    // The closed sphere is named in the warning, the open one is not.
+    doc.setMeshVisible(patch, false);
+    doc.addMesh(sphere, QStringLiteral("Closed"));
+    const auto closed = doc.runFilter(key, {});
+    QVERIFY2(closed.success, qPrintable(closed.errorMessage));
+    QCOMPARE(warnings(closed).size(), 1);
+    QVERIFY(warnings(closed).front().contains(QStringLiteral("'Closed'")));
+    QVERIFY(!warnings(closed).front().contains(doc.mesh(original).name));
 }
 
 void FilterTests::basReliefCreatesAClosedPlate()
@@ -22651,6 +22694,91 @@ static void checkUnfoldedLayout(Document &doc, int index, const MeshFilterRunRes
     QCOMPARE(measure.outputValues.value(QStringLiteral("nfolds")).toInt(), 0);
 }
 
+// The sign of the distance is undefined near a border, and used to give curtains and spikes
+// around every hole. The winding number caps them, watertight; without it they stay open, cleanly.
+void FilterTests::volumetricResamplingHandlesOpenMeshes()
+{
+    Document doc;
+    const QString key =
+        filterKeyForId(doc, QStringLiteral("remesh_uniformly_by_volumetric_resampling"));
+    QVERIFY(!key.isEmpty());
+    const auto resample = [&](const VCGMesh &mesh, bool windingSign, double offset) {
+        doc.setCurrentMeshIndex(doc.addMesh(mesh, QStringLiteral("Input"),
+                                            vcg::tri::io::Mask::IOM_VERTCOORD));
+        MeshFilterParameterValues params;
+        params.insert(QStringLiteral("CellSize"), mesh.bbox.Diag() / 60.0);
+        params.insert(QStringLiteral("Offset"), offset);
+        params.insert(QStringLiteral("windingNumberSign"), windingSign);
+        return doc.runFilter(key, params);
+    };
+    const auto borderEdges = [](VCGMesh &m) {
+        int edges = 0, border = 0, nonManifold = 0;
+        vcg::tri::Clean<VCGMesh>::CountEdgeNum(m, edges, border, nonManifold);
+        return border;
+    };
+
+    // A sphere without its top, where z > 0.9 r. The big one overflowed the winding number.
+    for (const float radius : { 1.0f, 1e6f }) {
+        VCGMesh sphere;
+        vcg::tri::Sphere(sphere, 4);
+        for (VCGFace &f : sphere.face)
+            if (vcg::Barycenter(f).Z() > 0.9f)
+                vcg::tri::Allocator<VCGMesh>::DeleteFace(sphere, f);
+        vcg::tri::Clean<VCGMesh>::RemoveUnreferencedVertex(sphere);
+        vcg::tri::Allocator<VCGMesh>::CompactEveryVector(sphere);
+        vcg::tri::UpdatePosition<VCGMesh>::Scale(sphere, radius);
+        vcg::tri::UpdateBounding<VCGMesh>::Box(sphere);
+        for (const double offset : { 0.0, 0.1 })
+            for (const bool winding : { true, false }) {
+                const MeshFilterRunResult r = resample(sphere, winding, offset * radius);
+                QVERIFY2(r.success, qPrintable(r.errorMessage));
+                VCGMesh &out = doc.mesh(r.newMeshIndices.front()).mesh;
+                QCOMPARE(borderEdges(out) == 0, winding);
+                // Every vertex is on the offset sphere, or on the cap that fills its top.
+                for (const VCGVertex &v : out.vert) {
+                    const double d = v.cP().Norm() / radius, z = v.cP().Z() / radius;
+                    QVERIFY2(d < 1.02 + offset && (d > 0.96 + offset || (winding && z > 0.8)),
+                             qPrintable(QStringLiteral("radius %1 offset %2 winding %3: vertex at %4, z %5")
+                                            .arg(radius).arg(offset).arg(winding).arg(d).arg(z)));
+                }
+            }
+    }
+
+    // Unshared vertices are not holes: a closed triangle soup stays closed either way.
+    VCGMesh shared, soup;
+    vcg::tri::Sphere(shared, 3);
+    for (const VCGFace &f : shared.face)
+        vcg::tri::Allocator<VCGMesh>::AddFace(soup, f.cP(0), f.cP(1), f.cP(2));
+    vcg::tri::UpdateBounding<VCGMesh>::Box(soup);
+    for (const bool winding : { true, false }) {
+        const MeshFilterRunResult r = resample(soup, winding, 0.0);
+        QVERIFY2(r.success, qPrintable(r.errorMessage));
+        QCOMPARE(borderEdges(doc.mesh(r.newMeshIndices.front()).mesh), 0);
+    }
+
+    // Two overlapping spheres: only the winding number drops the parts inside the union.
+    VCGMesh pair, second;
+    vcg::tri::Sphere(pair, 4);
+    vcg::tri::Append<VCGMesh, VCGMesh>::MeshCopy(second, pair);
+    vcg::tri::UpdatePosition<VCGMesh>::Translate(second, vcg::Point3f(1.0f, 0.0f, 0.0f));
+    vcg::tri::Append<VCGMesh, VCGMesh>::Mesh(pair, second);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(pair);
+    const MeshFilterRunResult united = resample(pair, true, 0.0);
+    QVERIFY2(united.success, qPrintable(united.errorMessage));
+    VCGMesh &unitedMesh = doc.mesh(united.newMeshIndices.front()).mesh;
+    QCOMPARE(borderEdges(unitedMesh), 0);
+    for (const VCGVertex &v : unitedMesh.vert)
+        QVERIFY(std::min(v.cP().Norm(), (v.cP() - vcg::Point3f(1.0f, 0.0f, 0.0f)).Norm()) > 0.96f);
+
+    // A flat sheet has no inside to close, but resamples as a sheet.
+    VCGMesh sheet;
+    vcg::tri::Grid(sheet, 11, 11, 1.0f, 1.0f, nullptr);
+    vcg::tri::UpdateBounding<VCGMesh>::Box(sheet);
+    const MeshFilterRunResult open = resample(sheet, false, 0.0);
+    QVERIFY2(open.success, qPrintable(open.errorMessage));
+    QVERIFY(borderEdges(doc.mesh(open.newMeshIndices.front()).mesh) > 0);
+}
+
 void FilterTests::rigidUnfoldingLaysOutCongruentPieces()
 {
     const auto checkLayout = checkUnfoldedLayout;
@@ -23163,11 +23291,11 @@ void FilterTests::unfoldingCompactionWastesLessPaper()
     checkUnfoldedLayout(doc, doc.currentMeshIndex(), shredded);
 }
 
-// Export UV Layout to SVG (plugins/filter_texture/uvlayoutsvg.cpp) on unfolded meshes. The SVG is
+// Export UV Flat Pattern to SVG (plugins/filter_texture/uvlayoutsvg.cpp) on unfolded meshes. The SVG is
 // read back: at true size every drawn line is an edge of the mesh at its length in millimetres, a
 // cube folds only by mountain folds, each seam number appears on both of its copies, and every line
 // stays inside the page margins. A piece too large for the page is refused with its length.
-void FilterTests::exportUvLayoutDrawsAFoldablePattern()
+void FilterTests::exportUvFlatPatternIsFoldable()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -23195,7 +23323,7 @@ void FilterTests::exportUvLayoutDrawsAFoldablePattern()
     };
     const auto exportSvg = [&](Document &doc, const QString &name, MeshFilterParameterValues params) {
         params.insert(QStringLiteral("output_file"), dir.filePath(name));
-        return doc.runFilter(filterKeyForId(doc, QStringLiteral("export_uv_layout_to_svg")), params);
+        return doc.runFilter(filterKeyForId(doc, QStringLiteral("export_uv_flat_pattern_to_svg")), params);
     };
     const auto insidePage = [](const Drawing &drawing) {
         for (const QList<QLineF> &lines : drawing.lines)
@@ -23259,6 +23387,28 @@ void FilterTests::exportUvLayoutDrawsAFoldablePattern()
     QCOMPARE(int(tabbed.lines.value(QStringLiteral("cut")).size()), 14 - tabs + 3 * tabs);
     QVERIFY(insidePage(tabbed));
 
+    // Two faces of a flat 20 mm square, cut along the diagonal: the tab there does not fold.
+    Document flatDoc;
+    VCGMesh square;
+    vcg::tri::Allocator<VCGMesh>::AddVertices(square, 4);
+    square.vert[1].P() = { 20, 0, 0 };
+    square.vert[2].P() = { 20, 20, 0 };
+    square.vert[3].P() = { 0, 20, 0 };
+    vcg::tri::Allocator<VCGMesh>::AddFace(square, 0, 1, 2);
+    vcg::tri::Allocator<VCGMesh>::AddFace(square, 0, 2, 3);
+    square.face[0].SetFaceEdgeS(2);
+    square.face[1].SetFaceEdgeS(0);
+    flatDoc.setCurrentMeshIndex(flatDoc.addMesh(square, QStringLiteral("Square"), vcg::tri::io::Mask::IOM_VERTCOORD));
+    r = flatDoc.runFilter(filterKeyForId(flatDoc, QStringLiteral("parametrize_by_rigid_unfolding")),
+                          { { QStringLiteral("cuts"), QStringLiteral("selected_edges") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    r = exportSvg(flatDoc, QStringLiteral("flat.svg"), { { QStringLiteral("mesh_unit"), QStringLiteral("mm") } });
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    Drawing flat;
+    readSvg(dir.filePath(QStringLiteral("flat.svg")), flat);
+    QCOMPARE(int(flat.lines.value(QStringLiteral("glue")).size()), 1);
+    QVERIFY(flat.lines.value(QStringLiteral("mountain")).isEmpty() && flat.lines.value(QStringLiteral("valley")).isEmpty());
+
     // At 2.5 times the size the net is 206 mm long, wider than A4 inside its margins but not
     // taller: it is turned a quarter to fit.
     params.insert(QStringLiteral("scale_ratio"), 0.4);
@@ -23306,6 +23456,15 @@ void FilterTests::exportUvLayoutDrawsAFoldablePattern()
         readSvg(file, torusDrawing);
     QVERIFY(!torusDrawing.lines.value(QStringLiteral("valley")).isEmpty());
     QVERIFY(!torusDrawing.lines.value(QStringLiteral("mountain")).isEmpty());
+    // Tabs across a concave seam fold as a valley: more valley lines than the folds alone.
+    torusParams.insert(QStringLiteral("tab_depth"), 0.0);
+    r = exportSvg(torusDoc, QStringLiteral("bare.svg"), torusParams);
+    QVERIFY2(r.success, qPrintable(r.errorMessage));
+    Drawing bareTorus;
+    for (const QString &file : r.outputValues.value(QStringLiteral("files")).toStringList())
+        readSvg(file, bareTorus);
+    QVERIFY(torusDrawing.lines.value(QStringLiteral("valley")).size()
+            > bareTorus.lines.value(QStringLiteral("valley")).size());
     QCOMPARE(int(torusDrawing.labels.size()), r.outputValues.value(QStringLiteral("seam_pairs")).toInt());
     for (const int copies : torusDrawing.labels)
         QCOMPARE(copies, 2);

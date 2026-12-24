@@ -54,7 +54,7 @@ constexpr QLatin1StringView kFilterTransferToTexture("transfer_vertex_attributes
 constexpr QLatin1StringView kFilterTextureToTexture("transfer_texture_from_another_layer");
 constexpr QLatin1StringView kFilterObjectToTangentNormal("convert_object_space_normal_map_to_tangent_space");
 constexpr QLatin1StringView kFilterPackTextures("pack_texture_images");
-constexpr QLatin1StringView kFilterExportUvLayoutSvg("export_uv_layout_to_svg");
+constexpr QLatin1StringView kFilterExportUvFlatPatternSvg("export_uv_flat_pattern_to_svg");
 
 using Mask = vcg::tri::io::Mask;
 namespace Tex = TextureAssociationUtils;
@@ -614,7 +614,7 @@ MeshFilterRunResult TextureFilterPlugin::runFilter(
         return result;
     }
 
-    if (filterId == QString::fromLatin1(kFilterExportUvLayoutSvg)) {
+    if (filterId == QString::fromLatin1(kFilterExportUvFlatPatternSvg)) {
         const QString path = params.getFileSave(QStringLiteral("output_file")).trimmed();
         if (path.isEmpty())
             return fail(QObject::tr("No SVG output file selected."));

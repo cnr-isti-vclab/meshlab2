@@ -6,7 +6,7 @@
 #include <QString>
 #include <QStringList>
 
-// Writes a UV layout as a pattern to print, cut, fold and glue: Export UV Layout to SVG. The geometry
+// Writes a UV layout as a pattern to print, cut, fold and glue: Export UV Flat Pattern to SVG. The geometry
 // (cuts, seam pairs, folds, glue tabs, page packing) is vcglib's UVPattern and PackOnPages; this file
 // only draws it.
 namespace UvLayoutSvg {

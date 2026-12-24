@@ -99,6 +99,8 @@ These use the plain length as cost: the crease functor will be slower, and is no
 
 ## Live preview
 
+**Decided 2026-12-23: not needed.** What it would have taken, for the record:
+
 With the tree from the last point computed once, the path to any vertex under the pointer is a
 walk back along the parents, so it can follow the mouse. The tool draws it through
 `depthCuedLines()`, which exists. The cost is the whole tree at every click (130 ms at 1.3M faces)
@@ -132,13 +134,10 @@ at once.
 | --- | --- | --- |
 | A (done 2026-12-22) | Click to toggle one face, vertex or edge. | The front element only; nothing on the background; both sides of a surface edge; point clouds, polylines and the UV view (`screenPointTogglesTheElementUnderIt`). |
 | B (done 2026-12-22) | The path filter and *Path* mode, without preview: the start point is marked. | Every face sharing an edge agrees. Polygon diagonals are never taken. The vertex scalar is unchanged. Disconnected points are refused. `shortestPathSelectsAChainOfEdges`. The clicks themselves need a hand check. |
-| C | Live preview. | The previewed path is the one the click selects. Hand check for lag on a mesh of about a million faces. |
+| C (dropped 2026-12-23) | Live preview. | |
 | D, if wanted | Crease attraction. | On the cube, the path follows the rim. Time at 1.3M faces, and a default chosen on real models. |
-
-C is worth deciding after trying B.
 
 ## Open decisions
 
-1. **Live preview** (stage C): worth its cost, after trying *Path* mode?
-2. **Crease attraction** (stage D): only if real models show the need.
-3. **Following a crease** by double click: leave it out, as argued above?
+1. **Crease attraction** (stage D): only if real models show the need.
+2. **Following a crease** by double click: leave it out, as argued above?

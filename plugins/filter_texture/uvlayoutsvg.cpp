@@ -26,7 +26,7 @@ using Point2 = vcg::Point2d;
 // The drawing of one page, as SVG path data per line style, and its labels.
 struct Page
 {
-    QString cut, mountain, valley;
+    QString cut, mountain, valley, glue;
     struct Label { Point2 at; double size; int text; };
     std::vector<Label> labels;
 };
@@ -59,12 +59,13 @@ QString writePage(const QString &file, const Page &page, const Options &options)
     xml.writeAttribute(QStringLiteral("width"), number(w) + QStringLiteral("mm"));
     xml.writeAttribute(QStringLiteral("height"), number(h) + QStringLiteral("mm"));
     xml.writeAttribute(QStringLiteral("viewBox"), QStringLiteral("0 0 %1 %2").arg(number(w), number(h)));
-    // Cut solid, mountain folds dash-dot, valley folds dashed (the origami convention), each in a
-    // group of its own so that a cutting plotter can be given one style at a time.
+    // Cut solid, mountain folds dash-dot, valley folds dashed (the origami convention), and dotted
+    // the base of a tab that stays flat, up to which its partner is glued. Each is a path of its own so that a cutting plotter can be given one style at a time.
     const struct { const char *id; const QString &d; const char *color; const char *dash; } styles[] = {
         { "cut", page.cut, "#000000", nullptr },
         { "mountain", page.mountain, "#d01010", "3 1 0.6 1" },
         { "valley", page.valley, "#1040d0", "2 1" },
+        { "glue", page.glue, "#808080", "0.4 0.8" },
     };
     for (const auto &style : styles) {
         if (style.d.isEmpty())
@@ -238,17 +239,21 @@ QString write(UVMesh &m, const QString &path, const Options &options, Report &re
             continue;
         Page &page = pages[size_t(pageOf[c])];
         const Point2 a = onPaper(c, s.a), b = onPaper(c, s.b);
+        // The line to fold a side of this piece along, by the angle to the face across it.
+        const auto foldLine = [&](double dihedral, QString *flat) {
+            QString *d = std::abs(dihedral) < minFold ? flat
+                : (dihedral > 0) == (areaUV[c] > 0) ? &page.mountain : &page.valley;
+            if (d)
+                line(*d, a, b);
+        };
         if (s.kind == Pattern::SideKind::Fold) {
-            if (std::abs(s.dihedral) < minFold)
-                continue;
-            const bool mountain = (s.dihedral > 0) == (areaUV[c] > 0);
-            line(mountain ? page.mountain : page.valley, a, b);
+            foldLine(s.dihedral, nullptr);
             continue;
         }
         if (tabOfSide[k] >= 0) {
-            // The tab folds behind the piece, away from the printed side: a mountain fold.
+            // The tab is glued behind the partner piece, so it folds as the surface does at the seam.
             const auto &corner = tabs[size_t(tabOfSide[k])].corner;
-            line(page.mountain, a, b);
+            foldLine(vcg::face::DihedralAngleRad(m.face[size_t(s.face)], s.edge), &page.glue);
             line(page.cut, onPaper(c, corner[1]), onPaper(c, corner[2]));
             line(page.cut, onPaper(c, corner[2]), onPaper(c, corner[3]));
             line(page.cut, onPaper(c, corner[3]), onPaper(c, corner[0]));

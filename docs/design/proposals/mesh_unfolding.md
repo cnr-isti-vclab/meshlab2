@@ -190,7 +190,7 @@ Turning a UV layout into a paper pattern does not depend on how the layout was m
   - each chart gets its UV-per-3D-length scale and its stretch, so a true-size export can tell an isometric chart from a distorted one;
   - glue tabs: a trapezoid outside one side of each seam pair, tried full size, then shorter, then on the partner side, and dropped (and reported) when it overlaps its own chart or another tab on every try.
 - **Page packing at a fixed scale, in vcglib** (`RectPacker`, `PolyPacker`): the charts with their tabs, at true size, on as few pages of a given size as the existing multi-container packer (`PackIntMulti`) needs.
-- **SVG writing, in MeshLab**: *Export UV Layout (SVG)*, with the drawing conventions (line styles, label font, page margins).
+- **SVG writing, in MeshLab**: *Export UV Flat Pattern to SVG*, with the drawing conventions (line styles, label font, page margins).
 - The printed side is the outside of the surface (faces counter-clockwise in UV). A convex edge, with a positive dihedral angle, is folded away from the viewer: a mountain fold; a concave one is a valley fold.
 
 **2a record (2026-12-17).** In vcglib:
@@ -205,14 +205,14 @@ Checked standalone (clang, `-Wall -Wextra`, no new warnings):
 
 The fallbacks (half height, partner side, no tab) were not reached by the cross net, which has no concave notch deep enough; they are left for the 2b test on real unfolded nets.
 
-**2b record (2026-12-17).** *Export UV Layout to SVG* (`export_uv_layout_to_svg`, `Parametrization`, in `filter_texture`; the drawing is `uvlayoutsvg.{h,cpp}`). It reads the layer through `UvLayerUtils::buildUvLayer`, so per-vertex UVs work too, and merges duplicate vertices so that their seams find their partners. Nothing in the document changes. The details:
+**2b record (2026-12-17; the filter was *Export UV Layout to SVG* until 2026-12-23).** *Export UV Flat Pattern to SVG* (`export_uv_flat_pattern_to_svg`, `Parametrization`, in `filter_texture`; the drawing is `uvlayoutsvg.{h,cpp}`). It reads the layer through `UvLayerUtils::buildUvLayer`, so per-vertex UVs work too, and merges duplicate vertices so that their seams find their partners. Nothing in the document changes. The details:
 - Lines: cuts solid black, mountain folds red dash-dot, valley folds blue dashed, as three paths with the ids `cut`, `mountain` and `valley`. Folds under 1 degree are not drawn. A clockwise chart swaps mountain and valley, since its printed side is the inside.
 - True size: the document unit (millimetres when it is not set) and 1:N. Each chart is drawn at its own mean scale, and the log warns above 1% stretch. Pages are A4 by default with 10 mm margins. A piece that fits only turned by a quarter is turned. A piece that does not fit at all is refused with its length.
 - Texture space: the UV square fills the page, one page per texture, with no tabs.
-- Tab bases are mountain folds. Labels sit inside the piece, at most half their side's length tall.
+- Tab bases fold as the surface does at the seam (corrected 2026-12-23; they were all mountain folds, wrong at a concave or flat seam). A coplanar seam gets a dotted gray line, path `glue`: that tab stays flat. Labels sit inside the piece, at most half their side's length tall.
 - Packing needed one fix in vcglib: `RectPacker::PackOnPages` now turns a rectangle by a quarter when only that way it fits.
 
-Checked by `FilterTests::exportUvLayoutDrawsAFoldablePattern`, which reads the SVG back:
+Checked by `FilterTests::exportUvFlatPatternIsFoldable`, which reads the SVG back:
 - The unfolded cube at 20 mm:
   - every line is a side or a diagonal at its length within 0.01 mm;
   - the hinges are all mountain folds, with no valley;
@@ -223,7 +223,9 @@ Checked by `FilterTests::exportUvLayoutDrawsAFoldablePattern`, which reads the S
 - A 17-piece torus on 100 mm pages spreads over 3 files (`_1`, `_2`, `_3`), has valley folds, and its 142 numbers pair up.
 - 13 of its seam pairs get no tab, so the no-tab fallback that the cube net cannot reach is now exercised.
 
-Not checked: a sheet printed and folded by hand, which is still the acceptance test for the mountain and valley convention.
+**Folded numerically (2026-12-23).** A prism over an L (70 x 50 mm, with a slanted top, so that it differs from its mirror image and has one concave edge) was unfolded 8 times: shortest cuts, and steepest edge with seeds 1 to 7. A script outside MeshLab read back only the SVG, and folded each panel to the side its line style says, taking just the size of the angles from the model. All 8 sheets fold into the model within 0.002 mm, and not into its mirror image; the 11 numbers of each sheet pair the right edges; every tab base has the style of its seam. The check found that tab bases were all drawn as mountain folds, wrong at the concave and the flat seams (the net can cut across a flat panel).
+
+Not checked: a sheet printed and folded by hand, for the paper scale and how the tabs glue.
 
 **2c record (2026-12-17).** *Parametrize by Rigid Unfolding* gained a *Cuts* parameter (`cuts`: `search`, the default, or `selected_edges`) and now declares `FES`. The mesh-side code is in vcglib, `tri::RigidUnfolding` (`vcg/complex/algorithms/parametrization/rigid_unfolding.h`):
 - `UnfoldAlongSelectedFaceEdges` lays the faces out breadth first across the edges that are neither selected nor on a border. A hinge left out of the breadth-first tree whose two sides land apart is a cut as well, a *closing cut*. These cuts run from each curved vertex away from the root. Their number is not minimized in general, although on a cube with nothing selected the 7 cuts are a spanning tree of the vertices, the fewest a single net can have. Overlaps inside a piece are kept and reported, not split, so the result is the net the edges describe.
@@ -310,7 +312,7 @@ Not checked: the GUI, and a printed and folded approximation.
 | 0. Headless spike | Pin and build the author solver and test its adapter on representative meshes. Review the dependency and license footprint. | Record the revision, build configuration, success rate and runtime by face-count band. Reproduce the baseline on the same inputs and budget as the MeshLab adapter. |
 | 1. Rigid unfolding | The vcglib overlap test and unfolding search, the single-net search and the multi-piece fallback, written as per-wedge UVs by the filter. | Each input face appears once. Corresponding edge lengths agree with one common scale to a scale-aware tolerance, as in the isometric per-triangle test. `nfolds` and `overwrittenTexels` are zero at the stated resolution, and the packed pieces are disjoint. Single-net success has exactly one connected piece. A single-net timeout reports **No net found within the search budget**. With multiple pieces allowed, it returns the best multi-piece layout found instead. The piece count is reported against the per-triangle baseline, in which every face is its own piece. |
 | 2a. Pattern geometry (vcglib) | For any mesh with per-wedge UVs: charts, paired seam edges with matched labels, fold edges with signed dihedral angles, glue tabs with clearance, and true-size packing on pages. See the Stage 2 design. | Pairing and labels checked on a cube and an open mesh; tabs never overlap their chart or each other; a tab that fits neither side is reported; packed pages at the requested size with no two charts overlapping. |
-| 2b. Export UV Layout (SVG) | A general filter for any UV layout, not only unfolded ones: texture space or true size (mesh unit and 1:N ratio), one SVG per page in millimetres. | Dimensions after export match the 3D edge lengths at the stated scale; seam labels pair up; tabs and pieces stay on their page. Fold a sample to verify the mountain and valley convention. |
+| 2b. Export UV Flat Pattern to SVG | A general filter for any UV layout, not only unfolded ones: texture space or true size (mesh unit and 1:N ratio), one SVG per page in millimetres. | Dimensions after export match the 3D edge lengths at the stated scale; seam labels pair up; tabs and pieces stay on their page. Fold a sample to verify the mountain and valley convention. |
 | 2c. Cuts as edge selection | *Parametrize by Rigid Unfolding* writes its cuts to the face-edge selection, and gains a mode that unfolds along the selected edges with no search. | The written selection reproduces the layout's seams. Unfolding along a given cut set adds and reports only the cuts the angle defect needs, and reports overlaps. |
 | 2d. Interactive edge selection on triangle meshes | Pick the cuts in the viewer. Done 2026-12-22: the selection tool's edge mode, its editing keys and the filters behind them work on the edges of a surface, in the 3D and UV views. A click toggles one edge; *Path* selects the shortest path from click to click. | Every face sharing an edge agrees on its selection. Clicking single elements and shortest paths is done; what is left open is in [Picking Edges for Cuts](edge_picking.md). |
 | 2e. Compact nets (done 2026-12-19) | Least wasted paper: after the search finds an overlap-free net, keep searching to raise its coverage (net area over the area of its oriented bounding rectangle), for both filters, and report the coverage. | Coverage before and after on the benchmark meshes, at the same budget; the net stays overlap-free and isometric. |

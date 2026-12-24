@@ -367,6 +367,7 @@ display name leads with a word that is not here.
 | Texture coordinates | `UV` (user-facing), `texcoord` (code/API) | `tex coords`, `UVW`, `st` |
 | UV creation | `parametrization` | `parameterization`, `unwrapping` |
 | Connected piece of a UV layout (2026-10-01) | `UV island` — the faces reachable from one another across edges whose UVs agree on both sides, so the mesh borders and the UV seams bound it | `UV shell` |
+| A UV layout drawn to be cut from a sheet and folded (2026-12-23, for *Export UV Flat Pattern to SVG*) | `flat pattern`, the sheet-metal and sewing term: it says what the drawing is for and names no material | `paper pattern` (one material of many), `net` (a single piece), `UV layout` (the data the pattern is drawn from) |
 | Texture image | `texture` | `image`, `map` (except `normal map`) |
 | Registered photo layer | `raster` | `image`, `photo`, `camera image` |
 | [Shallow relief made from a 3D view](history/bas_relief.md) | `bas-relief` in prose, `Bas-Relief` in filter names | `basrelief`, `low relief` in filter names |
